@@ -65,6 +65,12 @@ const FX_CLASS: Record<BattleCellFx['kind'], string> = {
   shield: 'battle-cell-fx-shield',
 };
 
+/** 有无 buff / 气条时框高一致：状态条与气条恒定占位，不随内容伸缩 */
+function cellMinHeight(side: 'enemy' | 'ally', compact?: boolean): string {
+  if (compact) return 'min-h-[2.75rem]';
+  return side === 'ally' ? 'min-h-[5.25rem]' : 'min-h-[4.5rem]';
+}
+
 function GridCell({
   slot,
   unit,
@@ -80,12 +86,14 @@ function GridCell({
   cellFx?: BattleCellFx;
   cellFloats?: BattleCellFloat[];
 }) {
+  const shellMin = cellMinHeight(side, compact);
+
   if (!unit) {
     return (
       <div
         className={cn(
           'flex flex-col items-center justify-center rounded-lg border border-dashed border-border/50 bg-muted/15',
-          compact ? 'min-h-[2.35rem]' : 'min-h-[4.25rem]',
+          shellMin,
           side === 'enemy' ? 'border-rose-500/15' : 'border-teal-500/15',
         )}
       >
@@ -95,14 +103,22 @@ function GridCell({
   }
 
   const down = !isLiving(unit);
-  const statuses = unit.statuses.filter((s) => s.remaining > 0).slice(0, 4);
+  const statuses = unit.statuses.filter((s) => s.remaining > 0).slice(0, 3);
   const extraStatus = unit.statuses.filter((s) => s.remaining > 0).length - statuses.length;
+  const showQi = side === 'ally';
 
   return (
     <div
       className={cn(
-        'relative flex flex-col gap-0.5 rounded-lg border px-1.5 py-1 text-left transition',
-        compact ? 'min-h-[2.35rem]' : 'min-h-[4.25rem] gap-1 px-2 py-1.5',
+        'relative grid rounded-lg border px-1.5 py-1 text-left transition',
+        compact
+          ? cn(shellMin, 'grid-rows-[auto_auto_1rem] gap-0.5')
+          : cn(
+              shellMin,
+              showQi
+                ? 'grid-rows-[auto_auto_1.125rem_auto] gap-1 px-2 py-1.5'
+                : 'grid-rows-[auto_auto_1.125rem] gap-1 px-2 py-1.5',
+            ),
         unitCellFrame(unit, side),
         down && 'opacity-40 grayscale',
         unit.isHero && side === 'ally' && 'ring-1 ring-primary/45',
@@ -140,7 +156,7 @@ function GridCell({
           {f.text}
         </span>
       ))}
-      <div className="flex items-start justify-between gap-1">
+      <div className="flex min-h-[1.125rem] items-start justify-between gap-1">
         <span
           className={cn(
             'truncate text-xs font-medium leading-tight',
@@ -153,16 +169,19 @@ function GridCell({
         <span className="shrink-0 font-mono text-[9px] text-muted-foreground/55">{slot}</span>
       </div>
       <HpBar unit={unit} />
-      <div className="flex flex-wrap items-center gap-0.5">
+      <div
+        className="flex h-full min-h-0 flex-nowrap items-center gap-0.5 overflow-hidden"
+        aria-label="状态"
+      >
         {unit.shield > 0 ? (
-          <span className={specTone('shield')} title="护盾">
+          <span className={cn(specTone('shield'), 'shrink-0')} title="护盾">
             盾{unit.shield}
           </span>
         ) : null}
         {statuses.map((s) => (
           <span
             key={`${s.statusId}-${s.remaining}`}
-            className={specTone(statusToneKey(s.statusId))}
+            className={cn(specTone(statusToneKey(s.statusId)), 'shrink-0')}
             title={`${statusLabel(s.statusId)} · 剩 ${s.remaining} 动`}
           >
             {statusLabel(s.statusId)}
@@ -170,13 +189,17 @@ function GridCell({
           </span>
         ))}
         {extraStatus > 0 ? (
-          <span className="text-[9px] text-muted-foreground">+{extraStatus}</span>
+          <span className="shrink-0 text-[9px] text-muted-foreground">+{extraStatus}</span>
         ) : null}
       </div>
-      {!down && unit.maxQi > 0 && side === 'ally' ? (
-        <div className="mt-auto flex items-center gap-1 font-mono text-[9px] text-muted-foreground">
-          <span className="text-sky-400/90">气</span>
-          {unit.qi}/{unit.maxQi}
+      {showQi ? (
+        <div className="flex h-[0.875rem] items-center gap-1 font-mono text-[9px] text-muted-foreground">
+          {!down && unit.maxQi > 0 ? (
+            <>
+              <span className="text-sky-400/90">气</span>
+              {unit.qi}/{unit.maxQi}
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>

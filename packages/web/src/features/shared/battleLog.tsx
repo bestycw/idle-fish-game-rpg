@@ -38,7 +38,7 @@ export function eventTone(ev: BattleEvent): string {
   if (ev.code === 'crit') return 'log-crit';
   if (ev.code === 'status_apply') {
     const st = String(ev.payload.status ?? '');
-    if (/眩晕|沉默|混乱|禁疗|流血|破甲|迟缓|沉眠|狂乱/.test(st)) return 'log-special';
+    if (/眩晕|魅惑|沉默|混乱|禁疗|流血|破甲|迟缓|沉眠|狂乱/.test(st)) return 'log-special';
     return 'log-status';
   }
   if (ev.code === 'status_remove' || ev.code === 'status_block') return 'log-special';
@@ -175,7 +175,7 @@ function buildLines(battle: BattleState, verbose: boolean): LogLine[] {
       text: line,
       tone: /【暴击】|暴击/.test(line)
         ? 'log-crit'
-        : /获得|沉默|眩晕|混乱|禁疗|流血|破甲|迟缓/.test(line)
+        : /获得|沉默|眩晕|魅惑|混乱|禁疗|流血|破甲|迟缓/.test(line)
           ? 'log-special'
           : /伤害 \d+/.test(line)
             ? 'log-hit'

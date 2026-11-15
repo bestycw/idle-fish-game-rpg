@@ -34,6 +34,7 @@ export function skillSpecialty(skill: SkillDef): { label: string; tone: string }
 export function statusToneKey(statusId: string): string {
   const map: Record<string, string> = {
     stun: 'stun',
+    charm: 'charm',
     silence: 'silence',
     bleed: 'bleed',
     heal_block: 'heal-block',

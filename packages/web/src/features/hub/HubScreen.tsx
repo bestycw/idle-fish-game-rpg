@@ -7,7 +7,6 @@ import {
   canClaimDaily,
   currentChapterBattleContext,
   formatChapterBattleWaveProgress,
-  formatMainlineBattleNodeCommitment,
   canMine,
   climbTower,
   doMine,
@@ -17,7 +16,6 @@ import {
   getChapterView,
   getTowerFloor,
   isContentUnlocked,
-  isTowerMilestone,
   listUnlockedGearDungeons,
   STAMINA_COST_GEAR,
   MINE_DAILY_LIMIT,
@@ -32,12 +30,11 @@ import {
   runStardustRealm,
   tryClaimDaily,
   trySpendStamina,
-  xiuweiForFloor,
   type PlayerState,
 } from '@moyu/game-core';
 import type { NarrativeDialogueBeat } from '@moyu/game-core';
 import { useState } from 'react';
-import { EntryCard } from '@/components/game/EntryCard';
+import { HubQuickRow } from '@/components/game/HubQuickRow';
 import { MainlineJourneyCard } from './MainlineJourneyCard';
 import { ParallelRealWorldCard } from './ParallelRealWorldCard';
 import { HubOnboarding } from './HubOnboarding';
@@ -50,13 +47,9 @@ type HubScreenProps = {
   onStartChapterBattle: () => void;
   onOpenFormation: () => void;
   pushNotice: (msg: string) => void;
+  pushObtain: (before: PlayerState, after: PlayerState) => void;
   onOpenParallelRealWorld?: () => void;
 };
-
-const LOCKED_ENTRIES = [
-  { id: 'quest', title: '悬赏', mark: '悬', subtitle: '日常战斗委托' },
-  { id: 'arena', title: '竞技', mark: '竞', subtitle: '切磋演武' },
-] as const;
 
 /**
  * 冒险首页：只放战斗/刷本相关
@@ -71,6 +64,7 @@ export function HubScreen({
   onStartChapterBattle,
   onOpenFormation,
   pushNotice,
+  pushObtain,
   onOpenParallelRealWorld,
 }: HubScreenProps) {
   const [showMinePicker, setShowMinePicker] = useState(false);
@@ -97,7 +91,6 @@ export function HubScreen({
     return player.mineDay === todayStr ? (player.mineCountToday ?? 0) : 0;
   })();
   const mineReady = canMine(player);
-
   const onMine = () => {
     setShowMinePicker(true);
   };
@@ -107,8 +100,9 @@ export function HubScreen({
     if (!result.ok) {
       pushNotice(result.message);
     } else {
+      const before = player;
       setPlayer(result.state);
-      pushNotice(result.message);
+      pushObtain(before, result.state);
     }
     setShowMinePicker(false);
   };
@@ -146,22 +140,18 @@ export function HubScreen({
     };
   };
 
-  const storyPlace = here ?? '当前';
   const blurb = chapter.finished
-    ? '卷一十章已通。猎装刷量、镜渊对症 T3、八题轮换 —— 按战前提示改阵；卷二将另开。'
+    ? '卷一已通。可猎装、爬塔或继续养成。'
     : node
       ? node.kind === 'story' && storyDialogueBeats && storyDialogueBeats.length > 0
-        ? `点下方「进入 · ${storyPlace}」推进剧情；想闲聊可开地图找人物。`
+        ? (resolvedNode?.blurb ?? node.blurb)
         : [
             resolvedNode?.blurb ?? node.blurb,
-            node.kind === 'battle' && playing
-              ? formatMainlineBattleNodeCommitment(node, playing.order)
-              : '',
-            battlePrep ? `战前：${battlePrep}` : '',
+            node.kind === 'battle' && battlePrep ? battlePrep : '',
           ]
             .filter(Boolean)
-            .join(' ')
-      : '夜色里，试炼的门还亮着。';
+            .join(' · ')
+      : '';
 
   const completeStoryNode = () => {
     setStoryDialogue(null);
@@ -209,9 +199,11 @@ export function HubScreen({
   };
 
   const onDaily = () => {
+    const before = player;
     const r = tryClaimDaily(player);
     setPlayer(r.state);
-    pushNotice(r.message);
+    if (r.ok) pushObtain(before, r.state);
+    else pushNotice(r.message);
   };
 
   const onStardustRealm = () => {
@@ -225,9 +217,10 @@ export function HubScreen({
       pushNotice(spend.message);
       return;
     }
+    const before = spend.state;
     const result = runStardustRealm(spend.state);
     setPlayer(result.state);
-    pushNotice(`星尘秘境：星尘 +${result.gainedStardust}`);
+    pushObtain(before, result.state);
   };
 
   const onTower = () => {
@@ -237,11 +230,10 @@ export function HubScreen({
       pushNotice(spend.message);
       return;
     }
+    const before = spend.state;
     const result = climbTower(spend.state);
     setPlayer(result.state);
-    const dustBit =
-      result.gainedStardust > 0 ? `，里程碑星尘 +${result.gainedStardust}` : '';
-    pushNotice(`通关第 ${result.clearedFloor} 层，修为 +${result.gainedXiuwei}${dustBit}`);
+    pushObtain(before, result.state);
   };
 
   const ctaLabel = chapter.finished
@@ -285,113 +277,56 @@ export function HubScreen({
   );
 
   const playPanel = (
-    <div className="space-y-3 sm:space-y-4">
-      <div>
-        <p className="mb-2 font-mono text-[11px] tracking-[0.16em] text-muted-foreground">今日</p>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          <EntryCard
-            title="摸鱼补给"
-            subtitle={dailyReady ? '体力 + 券 · 每日一次' : '今日已领'}
-            mark="补"
-            accent="amber"
-            badge={dailyReady ? '可领' : undefined}
-            disabled={!dailyReady}
-            onClick={onDaily}
-            wide
-          />
-          <EntryCard
-            title="星尘秘境"
-            subtitle={
-              stardustUnlocked ? `刷星尘 · 体力 ${STAMINA_COST_STARDUST}` : '未解锁'
-            }
-            mark="星"
-            accent="rose"
-            disabled={!stardustUnlocked}
-            onClick={onStardustRealm}
-            wide
-          />
-        </div>
-      </div>
-
-      <div>
-        <p className="mb-2 font-mono text-[11px] tracking-[0.16em] text-muted-foreground">历练</p>
-        <div className="mb-3 grid grid-cols-2 gap-2 sm:gap-3">
-          <EntryCard
-            title="猎装秘境"
-            subtitle={
-              gearHubUnlocked
-                ? `主题副本 · 左选右看 · 体力约 ${STAMINA_COST_GEAR} 起`
-                : '推进主线后开放'
-            }
-            mark="装"
-            accent="amber"
-            disabled={!gearHubUnlocked}
-            onClick={onOpenGearDungeons}
-            wide
-          />
-          <EntryCard
-            title="修炼塔"
-            subtitle={
-              towerUnlocked
-                ? `第 ${getTowerFloor(player)} 层 · +${xiuweiForFloor(getTowerFloor(player))} 修为` +
-                  (isTowerMilestone(getTowerFloor(player)) ? ' · 里程碑' : '')
-                : '未解锁'
-            }
-            mark="塔"
-            accent="teal"
-            badge={`体力 ${STAMINA_COST_TOWER}`}
-            disabled={!towerUnlocked}
-            onClick={onTower}
-            wide
-          />
-          <EntryCard
-            title="挖矿"
-            subtitle={`体力 ${MINE_STAMINA_COST} · 今日 ${mineCount}/${MINE_DAILY_LIMIT}`}
-            mark="矿"
-            accent="amber"
-            disabled={!mineReady}
-            onClick={onMine}
-            wide
-          />
-        </div>
-      </div>
-
-      <div>
-        <p className="mb-2 font-mono text-[11px] tracking-[0.16em] text-muted-foreground">挑战</p>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          {LOCKED_ENTRIES.map((e) => (
-            <EntryCard
-              key={e.id}
-              title={e.title}
-              subtitle={e.subtitle}
-              mark={e.mark}
-              accent="slate"
-              locked
-              wide
-              onClick={() => pushNotice(`${e.title}后置，本切片先占位。`)}
-            />
-          ))}
-        </div>
-      </div>
-
-      <p className="text-center text-xs text-muted-foreground">
-        出战 {formationCount}/{MAX_PARTY_SIZE}
-        <span className="mx-1.5 text-border">·</span>
+    <section className="rounded-xl border border-border/60 bg-card/35 p-2.5">
+      <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
+        <p className="text-xs font-medium text-muted-foreground">历练</p>
         <button
           type="button"
           onClick={onOpenFormation}
-          className="text-primary underline-offset-2 hover:underline"
+          className="text-[11px] text-primary hover:underline"
         >
-          去布阵
+          布阵 {formationCount}/{MAX_PARTY_SIZE}
+          {resonancePreview ? ` · ${resonancePreview}` : ''}
         </button>
-        {resonancePreview ? (
-          <>
-            <span className="mx-1.5 text-border">·</span>
-            <span className="text-teal-300/85">{resonancePreview}</span>
-          </>
-        ) : null}
-      </p>
-    </div>
+      </div>
+      <div className="space-y-1.5">
+        <HubQuickRow
+          title="摸鱼补给"
+          hint={dailyReady ? '体力与寻访帖' : '今日已领'}
+          badge={dailyReady ? '可领' : undefined}
+          disabled={!dailyReady}
+          onClick={onDaily}
+        />
+        <HubQuickRow
+          title="猎装秘境"
+          hint={gearHubUnlocked ? `体力约 ${STAMINA_COST_GEAR}` : '通关第一章后开放'}
+          disabled={!gearHubUnlocked}
+          onClick={onOpenGearDungeons}
+        />
+        <HubQuickRow
+          title="修炼塔"
+          hint={
+            towerUnlocked
+              ? `第 ${getTowerFloor(player)} 层 · 体力 ${STAMINA_COST_TOWER}`
+              : '未解锁'
+          }
+          disabled={!towerUnlocked}
+          onClick={onTower}
+        />
+        <HubQuickRow
+          title="星尘秘境"
+          hint={stardustUnlocked ? `体力 ${STAMINA_COST_STARDUST}` : '未解锁'}
+          disabled={!stardustUnlocked}
+          onClick={onStardustRealm}
+        />
+        <HubQuickRow
+          title="挖矿"
+          hint={`今日 ${mineCount}/${MINE_DAILY_LIMIT} · 体力 ${MINE_STAMINA_COST}`}
+          disabled={!mineReady}
+          onClick={onMine}
+        />
+      </div>
+    </section>
   );
 
   return (

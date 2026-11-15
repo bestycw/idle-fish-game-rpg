@@ -1,14 +1,20 @@
 import {
   GACHA_TICKET_COST,
-  RARITY_LABELS,
+  GACHA_LEGENDARY_PITY,
+  primaryFreeTicketFocus,
   pullGacha,
+  resolveWorldPreset,
   shouldForceCh1TeachRare,
+  tItem,
   type GachaPullItem,
   type PlayerState,
 } from '@moyu/game-core';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { rarityFrame } from '@/lib/tones';
+import { TicketObtainRoutesModal } from '@/components/game/TicketObtainRoutesModal';
+import { GachaPoolPreviewModal } from './GachaPoolPreviewModal';
+import { GachaSimpleReveal } from './GachaSimpleReveal';
+import { GachaResultStrip } from './GachaRevealCeremony';
 
 type GachaScreenProps = {
   player: PlayerState;
@@ -17,89 +23,127 @@ type GachaScreenProps = {
   pushNotice: (msg: string) => void;
 };
 
-/** 召唤页：手游卡池舞台 + 大按钮，文字只做规则说明 */
+function parseDeployHint(message: string): string | undefined {
+  const m = message.match(/已自动上阵[^。]+/);
+  return m?.[0];
+}
+
 export function GachaScreen({ player, setPlayer, onBack: _onBack, pushNotice }: GachaScreenProps) {
   void _onBack;
+  const [revealItems, setRevealItems] = useState<GachaPullItem[]>([]);
   const [lastItems, setLastItems] = useState<GachaPullItem[]>([]);
+  const [deployHint, setDeployHint] = useState<string | undefined>();
+  const [routesOpen, setRoutesOpen] = useState(false);
+  const [poolOpen, setPoolOpen] = useState(false);
+
+  const preset = resolveWorldPreset(player);
+  const ticketName = tItem('ticket', preset);
   const tickets = player.currencies?.ticket ?? 0;
   const teachPull = shouldForceCh1TeachRare(player);
+  const revealing = revealItems.length > 0;
+  const ticketFocus = primaryFreeTicketFocus(player, ticketName);
+  const pityLeft = Math.max(0, GACHA_LEGENDARY_PITY - (player.gachaLegendaryPity ?? 0));
 
-  const doPull = (times: number) => {
+  const startPull = (times: number) => {
+    if (revealing) return;
     const result = pullGacha(player, times);
     if (!result.ok) {
       pushNotice(result.message);
       return;
     }
+    setDeployHint(parseDeployHint(result.message));
     setPlayer(result.state);
-    setLastItems(result.items);
-    pushNotice(result.message);
+    setRevealItems(result.items);
+  };
+
+  const finishReveal = () => {
+    setLastItems(revealItems);
+    setRevealItems([]);
+    setDeployHint(undefined);
   };
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 pb-4">
-      <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-b from-primary/25 via-card to-[#0c1118] px-4 pb-6 pt-8 text-center sm:px-6">
-        <div className="mx-auto mb-4 flex size-20 items-center justify-center rounded-full border-2 border-primary/50 bg-primary/15 font-display text-3xl text-primary shadow-[0_0_28px_rgba(226,160,74,0.25)]">
-          召
-        </div>
-        <p className="font-mono text-[11px] tracking-[0.2em] text-primary/80">常驻池</p>
-        <h2 className="font-display mt-1 text-3xl tracking-wide">召唤伙伴</h2>
-        <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
-          {teachPull
-            ? '教学抽：本次单抽必出良品（蓝）。抽完记得上阵，再回去破精锐。'
-            : '新人补解法，重复变碎片。缺职能加权；软保底。'}{' '}
-          手中券 <span className="font-mono text-primary">{tickets}</span>
-        </p>
-      </div>
+    <>
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-lg flex-1 flex-col overflow-hidden">
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
+          <div className="min-w-0">
+            <h2 className="font-display text-lg leading-tight">寻访</h2>
+            <p className="text-[11px] text-muted-foreground">
+              {ticketName} {tickets} · 绝品 1% · 保底 {pityLeft}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPoolOpen(true)}
+            className="shrink-0 rounded-md border border-border/70 px-2.5 py-1 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-primary"
+          >
+            卷宗
+          </button>
+        </header>
 
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          disabled={tickets < 1}
-          onClick={() => doPull(1)}
-          className={cn(
-            'rounded-xl border py-4 transition disabled:opacity-40',
-            teachPull
-              ? 'border-teal-400/55 bg-teal-950/40 hover:brightness-110'
-              : 'border-border/80 bg-card/70 hover:border-primary/50',
+        <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-4 py-6">
+          {teachPull && !revealing ? (
+            <span className="rounded-md border border-teal-500/40 bg-teal-950/40 px-2 py-0.5 text-[11px] text-teal-200">
+              教学必出良品
+            </span>
+          ) : null}
+          {lastItems.length > 0 && !revealing ? (
+            <div className="w-full">
+              <p className="mb-2 text-center text-[11px] text-muted-foreground">上次收获</p>
+              <GachaResultStrip items={lastItems} />
+            </div>
+          ) : (
+            <p className="text-center text-sm text-muted-foreground">投卷招募伙伴入阵</p>
           )}
-        >
-          <div className="font-display text-lg">{teachPull ? '教学召唤 ×1' : '召唤 ×1'}</div>
-          <div className="mt-1 font-mono text-xs text-muted-foreground">{GACHA_TICKET_COST} 券</div>
-        </button>
-        <button
-          type="button"
-          disabled={tickets < 10}
-          onClick={() => doPull(10)}
-          className="rounded-xl border border-primary/40 bg-primary/15 py-4 transition hover:brightness-110 disabled:opacity-40"
-        >
-          <div className="font-display text-lg text-primary">召唤 ×10</div>
-          <div className="mt-1 font-mono text-xs text-primary/80">
-            {GACHA_TICKET_COST * 10} 券
+        </main>
+
+        <footer className="shrink-0 space-y-2 border-t border-border/60 p-3 pb-1">
+          {!revealing && ticketFocus ? (
+            <button
+              type="button"
+              onClick={() => setRoutesOpen(true)}
+              className="flex w-full items-center justify-between text-left text-[11px] text-muted-foreground"
+            >
+              <span className="min-w-0 truncate">下一张{ticketName} · {ticketFocus.headline}</span>
+              <span className="shrink-0 text-primary">途径</span>
+            </button>
+          ) : null}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={revealing || tickets < 1}
+              onClick={() => startPull(1)}
+              className={cn(
+                'rounded-lg border border-primary/40 bg-primary/15 py-2.5 text-sm font-medium text-primary hover:bg-primary/25 disabled:opacity-40',
+                teachPull && 'border-teal-400/50',
+              )}
+            >
+              {teachPull ? '教学寻访' : '寻访 ×1'}
+              <span className="mt-0.5 block text-[10px] font-normal opacity-80">
+                {GACHA_TICKET_COST} {ticketName}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={revealing || tickets < 10}
+              onClick={() => startPull(10)}
+              className="rounded-lg border border-border/70 bg-card/60 py-2.5 text-sm font-medium hover:border-primary/35 disabled:opacity-40"
+            >
+              十连
+              <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
+                {GACHA_TICKET_COST * 10} {ticketName}
+              </span>
+            </button>
           </div>
-        </button>
+        </footer>
+
+        <TicketObtainRoutesModal player={player} open={routesOpen} onClose={() => setRoutesOpen(false)} />
+        <GachaPoolPreviewModal player={player} open={poolOpen} onClose={() => setPoolOpen(false)} />
       </div>
 
-      {lastItems.length > 0 ? (
-        <div className="rounded-xl border border-border/70 bg-card/40 px-3 py-3">
-          <p className="mb-2 font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
-            本次结果
-          </p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {lastItems.map((it, i) => (
-              <div
-                key={`${it.templateId}-${i}`}
-                className={cn('rounded-xl border px-2 py-2.5 text-center', rarityFrame(it.rarity))}
-              >
-                <p className="font-mono text-[9px] text-muted-foreground">
-                  {RARITY_LABELS[it.rarity]}
-                  {it.kind === 'new' ? ' · 新' : ' · 碎片'}
-                </p>
-                <p className="font-display mt-1 text-sm leading-tight">{it.name}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+      {revealing ? (
+        <GachaSimpleReveal items={revealItems} deployHint={deployHint} onDone={finishReveal} />
       ) : null}
-    </div>
+    </>
   );
 }

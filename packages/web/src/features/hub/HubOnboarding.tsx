@@ -43,10 +43,9 @@ function resolveTip(player: PlayerState): HubTipId | null {
 }
 
 const TIP_COPY: Record<HubTipId, string> = {
-  mainline:
-    '先点主线「进入」。教学关两人即可，不必凑满五人。每阵是：两场小怪 → 一场精锐。',
-  formation: '打完了？去伙伴页布阵：换人、调站位；前排满 3 格可触发铁壁共鸣。',
-  gear: '第一章通关后已开猎装·盾鸣廊。卡关时去历练刷对症装，再推主线。',
+  mainline: '点主线大按钮推进。教学关两人即可开战。',
+  formation: '伙伴页可换人、调站位。',
+  gear: '通关第一章后，历练里开猎装刷装。',
 };
 
 export function HubOnboarding({ player }: HubOnboardingProps) {

@@ -46,6 +46,8 @@ import {
   characterPower,
   characterIntro,
   bondsFor,
+  getLegendTagDef,
+  legendTagsFor,
   CIRCLE_LABELS,
   getZhongtuEntry,
   markItemSeen,
@@ -779,18 +781,32 @@ export function CharacterSheet({
           {(() => {
             const meta = getZhongtuEntry(templateId);
             const bonds = bondsFor(templateId);
-            if (!meta?.circleId && bonds.length === 0) return null;
+            const tagIds = legendTagsFor(templateId);
+            if (!meta?.circleId && bonds.length === 0 && tagIds.length === 0) return null;
             const circle = meta?.circleId ? CIRCLE_LABELS[meta.circleId] : null;
             const bondText = bonds
               .slice(0, 4)
               .map((b) => `${b.label}·${getTemplate(b.with)?.name ?? b.with}`)
               .join('、');
+            const tagText = tagIds
+              .map((id) => {
+                const def = getLegendTagDef(id);
+                if (!def) return id;
+                const tiers = def.tiers.map((t) => `${t.minCount}人${t.log}`).join('/');
+                return `${def.label}（${tiers}）`;
+              })
+              .join(' · ');
             return (
-              <p className="mt-0.5 line-clamp-1 text-[10px] text-muted-foreground">
-                {circle ? `故事圈 · ${circle}` : null}
-                {circle && bondText ? ' · ' : null}
-                {bondText || null}
-              </p>
+              <div className="mt-0.5 space-y-0.5 text-[10px] text-muted-foreground">
+                {circle || bondText ? (
+                  <p className="line-clamp-1">
+                    {circle ? `故事圈 · ${circle}` : null}
+                    {circle && bondText ? ' · ' : null}
+                    {bondText || null}
+                  </p>
+                ) : null}
+                {tagText ? <p className="line-clamp-2 text-amber-200/75">羁绊 {tagText}</p> : null}
+              </div>
             );
           })()}
         </div>

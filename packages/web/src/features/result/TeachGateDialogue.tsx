@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { PrologueDialogueBubble } from '../hub/prologue/PrologueDialogueBubble';
 
 type TeachGateDialogueProps = {
+  ticketName: string;
   onGoGacha: () => void;
   onDismiss: () => void;
 };
@@ -11,7 +12,11 @@ type TeachGateDialogueProps = {
 /**
  * 第一章第一阵精锐战败：嘲讽 → 发券 → 推向召唤。
  */
-export function TeachGateDialogue({ onGoGacha, onDismiss }: TeachGateDialogueProps) {
+export function TeachGateDialogue({
+  ticketName,
+  onGoGacha,
+  onDismiss,
+}: TeachGateDialogueProps) {
   const beats = useMemo(() => ch1EliteDefeatDialogueBeats(), []);
   const [beatIndex, setBeatIndex] = useState(0);
   const isLast = beatIndex >= beats.length - 1;
@@ -75,7 +80,7 @@ export function TeachGateDialogue({ onGoGacha, onDismiss }: TeachGateDialoguePro
           {grantBeat ? (
             <div className="mx-auto max-w-xs rounded-xl border border-amber-400/40 bg-amber-950/35 px-3 py-2.5 text-center">
               <p className="font-mono text-[10px] tracking-widest text-amber-200/80">获得</p>
-              <p className="font-display mt-0.5 text-xl text-amber-100">抽卡券 ×1</p>
+              <p className="font-display mt-0.5 text-xl text-amber-100">{ticketName} ×1</p>
             </div>
           ) : null}
           {!isLast ? (

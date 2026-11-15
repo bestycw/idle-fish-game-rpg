@@ -82,23 +82,18 @@ export function MainlineJourneyCard({
                 onSelect={onSelectStop}
                 labelForStop={labelForStop}
               />
-              <button
-                type="button"
-                onClick={() => setMapOpen(true)}
-                className="w-full text-left font-mono text-[10px] text-muted-foreground hover:text-primary"
-              >
-                地图：选城镇与场景，人物同页
-              </button>
             </div>
 
             <div className="mt-2.5 space-y-1.5">
               {here ? (
-                <p className="truncate text-sm font-medium text-primary/90">此地 · {here}</p>
+                <p className="truncate text-sm font-medium text-primary/90">{here}</p>
+              ) : null}
+              {blurb ? (
+                <p className="line-clamp-2 text-sm leading-relaxed text-foreground/85">{blurb}</p>
               ) : null}
               {skinStub ? (
-                <p className="font-mono text-[9px] text-muted-foreground">定参已保存 · 文案润色后续更新</p>
+                <p className="text-[10px] text-muted-foreground">文案润色中</p>
               ) : null}
-              <p className="line-clamp-2 text-sm leading-relaxed text-foreground/85">{blurb}</p>
               {showBattleMeta ? (
                 <p className="font-mono text-[10px] text-muted-foreground">
                   建议战力 {recommendedPower}

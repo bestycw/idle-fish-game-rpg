@@ -1,4 +1,10 @@
-import { deployedPartyPower, getStaminaView, type PlayerState } from '@moyu/game-core';
+import {
+  deployedPartyPower,
+  getStaminaView,
+  resolveWorldPreset,
+  tItem,
+  type PlayerState,
+} from '@moyu/game-core';
 import { cn } from '@/lib/utils';
 
 type StatusBarProps = {
@@ -31,6 +37,7 @@ export function StatusBar({
 }: StatusBarProps) {
   const stamina = getStaminaView(player);
   const deployedPower = deployedPartyPower(player);
+  const ticketName = tItem('ticket', resolveWorldPreset(player));
   if (compact) {
     return (
       <div
@@ -60,7 +67,7 @@ export function StatusBar({
       <span className="text-border">·</span>
       <Stat label="体力" value={`${stamina.current}/${stamina.max}`} />
       <span className="text-border">·</span>
-      <Stat label="券" value={player.currencies?.ticket ?? 0} />
+      <Stat label={ticketName} value={player.currencies?.ticket ?? 0} />
       <span className="text-border">·</span>
       <Stat label="石" value={player.gold} />
       <span className="text-border">·</span>

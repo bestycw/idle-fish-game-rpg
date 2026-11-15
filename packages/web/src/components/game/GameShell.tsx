@@ -94,25 +94,16 @@ export function GameShell({
           aria-live="polite"
           aria-label="关闭提示"
           onClick={() => onDismissNotice?.()}
-          className="fixed inset-0 z-[55] flex cursor-default items-center justify-center bg-black/45 px-5 backdrop-blur-[2px] sm:px-8"
+          className={cn(
+            'pointer-events-auto fixed left-3 right-3 z-[55] mx-auto max-w-md',
+            dock ? 'bottom-[calc(3.75rem+env(safe-area-inset-bottom))]' : 'bottom-4',
+          )}
         >
           <div
             role="status"
-            className="game-notice-pop max-w-[min(100%,22rem)] cursor-pointer rounded-xl border border-primary/55 bg-card/96 px-5 py-4 text-center shadow-[0_12px_48px_rgba(0,0,0,0.55)] sm:max-w-md sm:px-6 sm:py-4"
+            className="game-notice-pop cursor-pointer rounded-lg border border-border/80 bg-[#141a22]/96 px-3.5 py-2.5 text-left shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-sm"
           >
-            <p
-              className={cn(
-                'leading-snug',
-                notice.length > 72
-                  ? 'font-mono text-xs leading-relaxed text-foreground/95 sm:text-sm'
-                  : 'font-display text-base tracking-wide text-primary sm:text-lg',
-              )}
-            >
-              {notice}
-            </p>
-            <p className="mt-2.5 font-mono text-[10px] tracking-wide text-muted-foreground">
-              点击关闭
-            </p>
+            <p className="line-clamp-3 text-sm leading-snug text-foreground/95">{notice}</p>
           </div>
         </button>
       ) : null}

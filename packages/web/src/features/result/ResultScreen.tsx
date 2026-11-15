@@ -4,6 +4,7 @@ import {
   markCh1EliteDialogueSeen,
   markCh2GearGuideSeen,
   resolveWorldPreset,
+  tItem,
   wearLoot,
   type BattleSettlement,
   type BattleState,
@@ -88,6 +89,7 @@ export function ResultScreen({
 
   const showRewardBlock = won && settlementShowsRewardBlock(settlement);
   const worldPreset = resolveWorldPreset(player);
+  const ticketName = tItem('ticket', worldPreset);
 
   const closeTeachDialogue = (goGacha: boolean) => {
     setTeachDialogueOpen(false);
@@ -127,6 +129,7 @@ export function ResultScreen({
     <div className="result-stage relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
       {teachDialogueOpen && onGoGacha ? (
         <TeachGateDialogue
+          ticketName={ticketName}
           onGoGacha={() => closeTeachDialogue(true)}
           onDismiss={() => closeTeachDialogue(false)}
         />
@@ -176,7 +179,7 @@ export function ResultScreen({
                     ? '系统正在接入……'
                     : player.tutorialFlags?.ch1EliteTicketGranted &&
                         !hasOwnedRareCompanion(player)
-                      ? '券已到账。去召唤补蓝，再回来破这一阵精锐。'
+                      ? `${ticketName}已到账。去召唤补蓝，再回来破这一阵精锐。`
                       : player.tutorialFlags?.ch2GearGuideSeen
                         ? '装没跟上。去猎装刷两件破甲，再回来推主线。'
                         : '阵脚已散。需要时可翻开战报，自己琢磨下一手。'}
@@ -222,7 +225,7 @@ export function ResultScreen({
               onClick={onGoGacha}
               className="w-full rounded-2xl bg-teal-600/90 py-4 text-sm font-medium text-white shadow-[0_8px_28px_rgba(13,148,136,0.28)] transition hover:brightness-110"
             >
-              去召唤（教学券已到账）
+              {`去召唤（教学${ticketName}已到账）`}
             </button>
           ) : null}
           {showGearCta ? (

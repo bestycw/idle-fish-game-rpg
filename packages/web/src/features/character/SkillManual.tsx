@@ -88,9 +88,21 @@ export function SkillManual({
           </div>
         </div>
 
-        <p className="relative mt-2.5 text-[13px] leading-[1.65] text-foreground/90">
-          <LinkedCopy text={skill.rulesLine} />
-        </p>
+        {skill.blurb ? (
+          <p className="relative mt-2.5 text-[13px] leading-snug text-foreground/92">
+            <LinkedCopy text={skill.blurb} />
+          </p>
+        ) : null}
+        <details className="relative mt-2 group">
+          <summary className="cursor-pointer list-none text-[11px] text-muted-foreground hover:text-primary [&::-webkit-details-marker]:hidden">
+            完整规则
+            <span className="ml-1 text-primary/80 group-open:hidden">▸</span>
+            <span className="ml-1 hidden text-primary/80 group-open:inline">▾</span>
+          </summary>
+          <p className="mt-1.5 text-[12px] leading-[1.55] text-foreground/80">
+            <LinkedCopy text={skill.rulesLine} />
+          </p>
+        </details>
 
         {inscriptions.length > 0 ? (
           <ul className="relative mt-2 space-y-1">

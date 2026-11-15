@@ -8,6 +8,9 @@ import {
   resolveChapterBattleAfterWin,
   buildBattleSettlement,
   EMPTY_SETTLEMENT,
+  obtainLinesFromPlayerDelta,
+  obtainLinesFromSettlement,
+  resolveWorldPreset,
   getChapterBand,
   getDungeon,
   grantDungeonReward,
@@ -41,6 +44,11 @@ import { useEffect, useRef, useState } from 'react';
 import { localSaveAdapter } from './adapters/localSave';
 import { BottomNav, type NavTab } from '@/components/game/BottomNav';
 import { GameShell } from '@/components/game/GameShell';
+import {
+  ObtainOverlay,
+  OBTAIN_FLOAT_LINE_MS,
+  OBTAIN_FLOAT_STAGGER_MS,
+} from '@/components/game/ObtainOverlay';
 import { StatusBar } from '@/components/game/StatusBar';
 import { BattleScreen } from './features/battle/BattleScreen';
 import type { BattleSpeed } from './features/battle/BattleSpeedControls';
@@ -110,6 +118,7 @@ export default function App() {
   );
   const [battlePrep, setBattlePrep] = useState<BattlePrepConfig | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [obtainLines, setObtainLines] = useState<string[] | null>(null);
   const [battleSpeed, setBattleSpeed] = useState<BattleSpeed>(1);
   const [pendingParallelArc, setPendingParallelArc] = useState<ParallelArcId | null>(null);
   const [parallelArcBrowse, setParallelArcBrowse] = useState<ParallelArcId | null>(null);
@@ -121,6 +130,7 @@ export default function App() {
   const dungeonRef = useRef<DungeonId>(activeDungeonId);
   const battleSourceRef = useRef<BattleSource>('dungeon');
   const noticeTimerRef = useRef<number | null>(null);
+  const obtainTimerRef = useRef<number | null>(null);
   /** 平行线结算：等离开战斗结算页再弹，避免盖住战利 */
   const deferredParallelArcRef = useRef<ParallelArcId | null>(null);
   const prepReturnScreenRef = useRef<Screen>('hub');
@@ -137,6 +147,33 @@ export default function App() {
     setNotice(msg);
     if (noticeTimerRef.current != null) window.clearTimeout(noticeTimerRef.current);
     noticeTimerRef.current = window.setTimeout(() => dismissNotice(), 4200);
+  };
+
+  const dismissObtain = () => {
+    if (obtainTimerRef.current != null) {
+      window.clearTimeout(obtainTimerRef.current);
+      obtainTimerRef.current = null;
+    }
+    setObtainLines(null);
+  };
+
+  const showObtainLines = (lines: string[]) => {
+    if (!lines.length) return;
+    dismissObtain();
+    setObtainLines(lines);
+    const total =
+      OBTAIN_FLOAT_LINE_MS + Math.max(0, lines.length - 1) * OBTAIN_FLOAT_STAGGER_MS;
+    obtainTimerRef.current = window.setTimeout(() => dismissObtain(), total);
+  };
+
+  const pushObtain = (before: PlayerState, after: PlayerState) => {
+    const preset = resolveWorldPreset(after);
+    showObtainLines(obtainLinesFromPlayerDelta(before, after, preset));
+  };
+
+  const pushObtainSettlement = (settlement: BattleSettlement) => {
+    const preset = resolveWorldPreset(playerRef.current);
+    showObtainLines(obtainLinesFromSettlement(settlement, preset));
   };
 
   useEffect(() => {
@@ -172,6 +209,7 @@ export default function App() {
     return () => {
       if (timerRef.current != null) window.clearInterval(timerRef.current);
       if (noticeTimerRef.current != null) window.clearTimeout(noticeTimerRef.current);
+      if (obtainTimerRef.current != null) window.clearTimeout(obtainTimerRef.current);
     };
   }, []);
 
@@ -206,6 +244,7 @@ export default function App() {
         if (done.ok) {
           setPlayer(done.state);
           setLastSettlement(done.settlement);
+          pushObtainSettlement(done.settlement);
           if (done.clearedChapter) {
             queueParallelArcAfterResult(done.state);
           }
@@ -213,29 +252,31 @@ export default function App() {
           setLastSettlement(EMPTY_SETTLEMENT);
         }
       } else {
-        const { state, loot, bonusLoot, characterExpPerMember, partyExpRows } = grantDungeonReward(
-          basePlayer,
-          dungeonRef.current,
-        );
+        const { state, loot, bonusLoot, characterExpPerMember, partyExpRows, fortuneLootHint } =
+          grantDungeonReward(basePlayer, dungeonRef.current);
+        const lines: string[] = [];
+        if (fortuneLootHint) lines.push(fortuneLootHint);
+        if (!loot) lines.push('本局未出装备，再试一把。');
+        const settlement = buildBattleSettlement({
+          source: 'dungeon',
+          before: basePlayer,
+          after: state,
+          equipment: loot,
+          bonusEquipment: bonusLoot,
+          characterExpPerMember,
+          partyExpRows,
+          lines,
+        });
         setPlayer(state);
-        setLastSettlement(
-          buildBattleSettlement({
-            source: 'dungeon',
-            before: basePlayer,
-            after: state,
-            equipment: loot,
-            bonusEquipment: bonusLoot,
-            characterExpPerMember,
-            partyExpRows,
-            lines: loot ? [] : ['本局未出装备，再试一把。'],
-          }),
-        );
+        setLastSettlement(settlement);
+        pushObtainSettlement(settlement);
       }
     } else {
       setLastSettlement(EMPTY_SETTLEMENT);
       if (battleSourceRef.current === 'chapter') {
         const afterDefeat = chapterBattleAfterDefeat(basePlayer);
         setPlayer(afterDefeat);
+        pushObtain(basePlayer, afterDefeat);
       }
     }
     setScreen('result');
@@ -504,20 +545,22 @@ export default function App() {
 
   const subtitle =
     screen === 'prologue'
-      ? '跨维入职（Beta）'
+      ? '跨维入职'
       : screen === 'battle'
-        ? '战报翻页中'
+        ? undefined
         : screen === 'battle_prep'
-          ? '战前整备'
+          ? '战前'
           : screen === 'result'
-            ? '尘埃落定'
+            ? undefined
             : screen === 'formation'
-              ? '九宫站位'
+              ? '布阵'
               : screen === 'bag'
-                ? '行囊'
+                ? '背包'
                 : screen === 'gear_dungeons'
-                  ? '猎装秘境'
-                  : '布阵刷装 · 摸鱼深构筑';
+                  ? '猎装'
+                  : screen === 'hub'
+                    ? undefined
+                    : undefined;
 
   const combatFocus =
     screen === 'battle_prep' || screen === 'battle' || screen === 'result';
@@ -528,7 +571,6 @@ export default function App() {
     screen !== 'result';
   const scrollMain =
     screen === 'hub' ||
-    screen === 'gacha' ||
     screen === 'characters' ||
     screen === 'bag' ||
     screen === 'character';
@@ -546,7 +588,7 @@ export default function App() {
       scrollMain={scrollMain}
       subtitle={subtitle}
       layout={
-        screen === 'gacha' || screen === 'characters' ? 'home' : 'focus'
+        screen === 'characters' ? 'home' : 'focus'
       }
       hideBrand={
         screen === 'prologue' ||
@@ -649,6 +691,7 @@ export default function App() {
           onStartChapterBattle={openChapterPrep}
           onOpenFormation={() => openFormation('hub')}
           pushNotice={pushNotice}
+          pushObtain={pushObtain}
           onOpenParallelRealWorld={openParallelRealWorldFromHub}
         />
       )}
@@ -706,12 +749,14 @@ export default function App() {
       )}
 
       {screen === 'gacha' && (
-        <GachaScreen
-          player={player}
-          setPlayer={setPlayer}
-          onBack={() => setScreen('hub')}
-          pushNotice={pushNotice}
-        />
+        <div className="flex min-h-0 flex-1 flex-col">
+          <GachaScreen
+            player={player}
+            setPlayer={setPlayer}
+            onBack={() => setScreen('hub')}
+            pushNotice={pushNotice}
+          />
+        </div>
       )}
 
       {screen === 'bag' && (
@@ -778,6 +823,8 @@ export default function App() {
           onLater={() => closeParallelArc(false)}
         />
       ) : null}
+
+      {obtainLines?.length ? <ObtainOverlay lines={obtainLines} /> : null}
     </GameShell>
   );
 }

@@ -9,6 +9,7 @@ export function specTone(kind: string): string {
     shield: 'border-sky-500/35 bg-sky-500/10 text-sky-200',
     silence: 'border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-200',
     stun: 'border-yellow-500/35 bg-yellow-500/10 text-yellow-100',
+    charm: 'border-rose-400/40 bg-rose-500/12 text-rose-100',
     bleed: 'border-red-500/35 bg-red-500/10 text-red-200',
     'heal-block': 'border-rose-500/35 bg-rose-500/10 text-rose-200',
     havoc: 'border-pink-500/35 bg-pink-500/10 text-pink-200',
@@ -31,6 +32,56 @@ export function rarityTone(rarity: string): string {
   if (rarity === 'epic') return 'border-l-fuchsia-400/70';
   if (rarity === 'rare') return 'border-l-sky-400/70';
   return 'border-l-border';
+}
+
+/** 寻访卷宗正面（羊皮纸底）将名着色 */
+export function scrollRarityNameClass(rarity: string): string {
+  if (rarity === 'legendary') return 'gx-scroll-name-leg';
+  if (rarity === 'epic') return 'gx-scroll-name-epic';
+  if (rarity === 'rare') return 'gx-scroll-name-rare';
+  if (rarity === 'uncommon') return 'gx-scroll-name-uncommon';
+  return 'gx-scroll-name-common';
+}
+
+export function scrollRarityFrameClass(rarity: string): string {
+  if (rarity === 'legendary') return 'gx-scroll-rarity-leg';
+  if (rarity === 'epic') return 'gx-scroll-rarity-epic';
+  if (rarity === 'rare') return 'gx-scroll-rarity-rare';
+  if (rarity === 'uncommon') return 'gx-scroll-rarity-uncommon';
+  return 'gx-scroll-rarity-common';
+}
+
+/** 寻访揭晓卡 · 外框与底 */
+export function gachaRevealFaceClass(rarity: string): string {
+  if (rarity === 'legendary') return 'gacha-reveal-face-leg';
+  if (rarity === 'epic') return 'gacha-reveal-face-epic';
+  if (rarity === 'rare') return 'gacha-reveal-face-rare';
+  if (rarity === 'uncommon') return 'gacha-reveal-face-uncommon';
+  return 'gacha-reveal-face-common';
+}
+
+export function gachaRevealTierClass(rarity: string): string {
+  if (rarity === 'legendary') return 'gacha-reveal-tier-leg';
+  if (rarity === 'epic') return 'gacha-reveal-tier-epic';
+  if (rarity === 'rare') return 'gacha-reveal-tier-rare';
+  if (rarity === 'uncommon') return 'gacha-reveal-tier-uncommon';
+  return 'gacha-reveal-tier-common';
+}
+
+export function gachaRevealGlyphClass(rarity: string): string {
+  if (rarity === 'legendary') return 'gacha-reveal-glyph-leg';
+  if (rarity === 'epic') return 'gacha-reveal-glyph-epic';
+  if (rarity === 'rare') return 'gacha-reveal-glyph-rare';
+  if (rarity === 'uncommon') return 'gacha-reveal-glyph-uncommon';
+  return 'gacha-reveal-glyph-common';
+}
+
+export function gachaRevealNameClass(rarity: string): string {
+  if (rarity === 'legendary') return 'gacha-reveal-name-leg';
+  if (rarity === 'epic') return 'gacha-reveal-name-epic';
+  if (rarity === 'rare') return 'gacha-reveal-name-rare';
+  if (rarity === 'uncommon') return 'gacha-reveal-name-uncommon';
+  return 'gacha-reveal-name-common';
 }
 
 /** 装备名着色（暗黑式 tooltip 标题） */

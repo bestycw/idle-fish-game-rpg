@@ -482,8 +482,12 @@ export function FormationEditor({
       {hints.missingRoleLine ? (
         <p className="font-mono text-[10px] text-amber-200/85">{hints.missingRoleLine}</p>
       ) : null}
-      {!compact && hints.resonanceLine ? (
-        <p className="font-mono text-[10px] text-teal-200/85">{hints.resonanceLine}</p>
+      {!compact && (hints.resonanceLine || hints.legendTagLine || hints.legendTagHint) ? (
+        <div className="space-y-0.5 font-mono text-[10px]">
+          {hints.resonanceLine ? <p className="text-teal-200/85">{hints.resonanceLine}</p> : null}
+          {hints.legendTagLine ? <p className="text-amber-200/90">羁绊 {hints.legendTagLine}</p> : null}
+          {hints.legendTagHint ? <p className="text-muted-foreground">{hints.legendTagHint}</p> : null}
+        </div>
       ) : null}
 
       {selectedTemplate ? (

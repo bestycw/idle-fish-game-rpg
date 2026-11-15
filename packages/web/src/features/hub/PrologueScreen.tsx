@@ -56,14 +56,20 @@ export function PrologueScreen({ player, setPlayer, onComplete }: PrologueScreen
   const companionId = resolveStarterCompanionId(player.seed, player.starterCompanionId);
   const companionName = starterCompanionDisplayName(companionId);
   const [step, setStep] = useState(0);
-  const [preset, setPreset] = useState<WorldPreset | null>(null);
+  /** 当前仅开放仙侠线；位面三选一暂屏蔽，后续再接千人千面 Skill */
+  const [preset, setPreset] = useState<WorldPreset | null>(PROLOGUE_SKIP_DEFAULT_PRESET);
   const [heroName, setHeroName] = useState('');
   const [narrativeProfile, setNarrativeProfile] = useState<PrologueNarrativeProfile | null>(null);
   const [transition, setTransition] = useState<PrologueTransitionKind | null>(null);
 
+  useEffect(() => {
+    if (step !== STEP_WORLD) return;
+    setPreset(PROLOGUE_SKIP_DEFAULT_PRESET);
+    setStep(STEP_WORLD + 1);
+  }, [step]);
+
   const progressLabel = useMemo(() => {
     if (step < STEP_WORLD) return `序章 · ${step + 1} / ${STEP_WORLD}`;
-    if (step === STEP_WORLD) return '【关键抉择】位面三选一';
     if (step < STEP_P10) return '落地 · 绑定说明';
     if (step === STEP_HERO_NAME) return '序章终幕 · 称呼';
     if (step === STEP_PREFERENCES) return '序章终幕 · 定锚';
@@ -126,54 +132,6 @@ export function PrologueScreen({ player, setPlayer, onComplete }: PrologueScreen
           continueLabel={beat.continueLabel ?? '继续'}
           onContinue={() => advanceFromBeat(beat)}
         />
-      </>
-    );
-  }
-
-  if (step === STEP_WORLD) {
-    return (
-      <>
-        {transitionLayer}
-        <PrologueFrame mood="void" progressLabel={progressLabel} onSkip={skipAll} title="三扇门 · 选服" hideContinue>
-        <p className="prologue-line-in mb-1 font-display text-base text-primary/90">
-          风停了。你站在三条副本入口前——原服的工位灯，还在很远的地方亮着。
-        </p>
-        <p className="mb-4 text-xs text-muted-foreground">点击位面进入 · 历史投影将在该线与你绑定</p>
-        <div className="space-y-2.5">
-          {WORLD_PICK_OPTIONS.map((opt, i) => (
-            <button
-              key={opt.preset}
-              type="button"
-              onClick={() => {
-                setPreset(opt.preset);
-                setStep(STEP_WORLD + 1);
-              }}
-              className={cn(
-                'prologue-world-card w-full rounded-xl border px-3 py-3 text-left transition',
-                'border-border/80 bg-card/50 hover:border-primary/50 hover:bg-primary/10',
-                opt.preset === 'xianxia' && 'border-primary/35 shadow-[0_0_24px_rgba(226,160,74,0.12)]',
-              )}
-              style={{ animationDelay: `${i * 80}ms` }}
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="font-display text-lg text-primary">{opt.title}</p>
-                <span className="font-mono text-[9px] text-muted-foreground">{opt.tagline}</span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">{opt.subtitle}</p>
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setPreset(PROLOGUE_SKIP_DEFAULT_PRESET);
-            setStep(STEP_WORLD + 1);
-          }}
-          className="mt-4 w-full font-mono text-[11px] text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
-        >
-          我不挑了，就去修仙那个 →
-        </button>
-      </PrologueFrame>
       </>
     );
   }
