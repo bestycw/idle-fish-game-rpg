@@ -31,7 +31,7 @@ describe('starterRoster', () => {
   });
 
   it('resolveStarterCompanionId keeps stored pool id', () => {
-    assert.equal(resolveStarterCompanionId(99, 'daqiao'), 'daqiao');
+    assert.equal(resolveStarterCompanionId(99, 'mozi'), 'mozi');
     assert.equal(resolveStarterCompanionId(3, 'not_a_unit'), pickStarterCompanionId(3));
   });
 

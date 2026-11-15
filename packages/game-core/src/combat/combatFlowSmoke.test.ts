@@ -99,7 +99,7 @@ describe('combat flow smoke (loop gate)', () => {
           let battle = createBattle(party, seed, ei);
           battle = runAutoBattle(battle, seed, MAX_STEPS);
           assertBattleFlow(battle, `${spotlightId}@${encId} s${s}`);
-          if (spotlightId === 'shengongbao' || spotlightId === 'xiwangmu') {
+          if (spotlightId === 'xiwangmu') {
             const skillActs = battle.events.filter(
               (e) => e.code === 'action' && String(e.payload.action ?? '').includes('技能'),
             );

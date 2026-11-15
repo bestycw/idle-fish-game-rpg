@@ -14,11 +14,11 @@ import { getTemplate } from './templates.js';
 export const STARTER_EPIC_POOL = [
   'machao',
   'huangzhong',
-  'huangyueying',
-  'jiangwei',
+  'hexiangu',
+  'quyuan',
   'bajie',
   'honghaier',
-  'daqiao',
+  'mozi',
   'xuchu',
 ] as const;
 

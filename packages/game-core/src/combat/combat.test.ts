@@ -161,7 +161,8 @@ describe('knife-2 combat', () => {
   });
 
   it('player ctrl skill applies havoc; heal cleanses; hero purges', () => {
-    assert.equal(getSkill('skill_baigujing_huagu').applyStatus[0]?.statusId, 'havoc');
+    assert.equal(getSkill('skill_baigujing_huagu').applyStatus[0]?.statusId, 'slow');
+    assert.equal(getSkill('mob_chaos_wave').applyStatus[0]?.statusId, 'havoc');
     assert.equal(getTemplate('baigujing')!.skillId, 'skill_baigujing_huagu');
     assert.ok(getSkill('skill_huatuo_qingnang').effects?.some((e) => e.kind === 'cleanse'));
     assert.ok(getSkill('skill_hero_strike').effects?.some((e) => e.kind === 'purge'));
@@ -218,6 +219,7 @@ describe('knife-2 combat', () => {
 
   it('boss rank blocks havoc', () => {
     const ctrl = createUnitFromTemplate(getTemplate('baigujing')!, 6);
+    ctrl.skill = getSkill('mob_chaos_wave');
     ctrl.qi = 100;
     ctrl.spd = 99;
     ctrl.masteryRating = 80;

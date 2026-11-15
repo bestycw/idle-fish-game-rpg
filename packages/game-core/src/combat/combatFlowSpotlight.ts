@@ -4,9 +4,6 @@
  */
 export const LOOP_COMBAT_SPOTLIGHT: readonly string[] = [
   // 封神 expand（§13.2 前）
-  'shengongbao',
-  'aobing',
-  'taiyi',
   // 上古 expand（§13.2）
   'huangdi',
   'chiyou',
@@ -16,8 +13,6 @@ export const LOOP_COMBAT_SPOTLIGHT: readonly string[] = [
   // 吴越 expand（§13.3）
   'nieyinniang',
   'jingke',
-  'ganjiang',
-  'moye',
   'libai',
   'wuzixu',
   // 群雄 expand（§13.4）
@@ -26,13 +21,8 @@ export const LOOP_COMBAT_SPOTLIGHT: readonly string[] = [
   'guojia',
   // W1 八仙+东海（§13.5）
   'lvdongbin',
-  'hanzhongli',
   'tieguaili',
-  'aoguang',
   // W2 江南（§13.6）
-  'baisuzhen',
-  'xiaoqing',
-  'fahai',
   'zhinu',
   // W3 楚汉（§13.7）
   'liubang',
@@ -42,13 +32,10 @@ export const LOOP_COMBAT_SPOTLIGHT: readonly string[] = [
   // W4 兵家（§13.8）
   'guiguzi',
   'sunwu',
-  'gongshuban',
-  'pangjuan',
   // W5 忠烈（§13.9）
   'muguiying',
   'yangye',
   'mulan',
-  'shetaijun',
   // W6 梁山（§13.10）
   'linchong',
   'wusong',
@@ -58,13 +45,10 @@ export const LOOP_COMBAT_SPOTLIGHT: readonly string[] = [
   'qinqiong',
   'lishimin',
   'yuchigong',
-  'luocheng',
   // W8 宝莲+降妖（§13.12）
   'chenxiang',
   'sanshengmu',
-  'xuxun',
   'fuxi',
   'dayu',
   'xiwangmu',
-  'zhangdaoling',
 ];

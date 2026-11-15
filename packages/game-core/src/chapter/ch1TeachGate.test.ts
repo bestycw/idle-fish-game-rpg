@@ -42,7 +42,7 @@ describe('ch1 teach gate', () => {
     const beats = ch1EliteDefeatDialogueBeats();
     assert.ok(beats.length >= 4);
     assert.match(beats[0]!.text, /精锐|硬凿/);
-    assert.match(beats[3]!.text, /抽卡券|券/);
+    assert.match(beats[3]!.text, /寻访帖|抽卡券|券/);
   });
 
   it('forced gacha pull after ticket is a rare and auto-deploys', () => {

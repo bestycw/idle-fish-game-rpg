@@ -105,6 +105,8 @@ describe('encounter recipes', () => {
     }
   });
 
+  // 2026-10 深做27去掉大量 first_cast 开场加成后，解法队在同压力下约弱 0.2 压力档；
+  // spirit_wall 1.15→1.0、boss_warden 1.3→1.1 为重校准，解法 vs 通用队的差距仍成立。
   it('eight recipes reward the matching verb', () => {
     const seeds = 32;
     const core = ['hero', 'zhangfei', 'huatuo'] as const;
@@ -141,9 +143,9 @@ describe('encounter recipes', () => {
         0.2,
       ],
       [
-        'spirit_wall p1.15',
-        winRate([...core, 'wukong', 'dianwei'], 'spirit_wall', seeds, 1.15),
-        winRate([...core, 'baigujing', 'daji'], 'spirit_wall', seeds, 1.15),
+        'spirit_wall p1.0',
+        winRate([...core, 'wukong', 'dianwei'], 'spirit_wall', seeds, 1.0),
+        winRate([...core, 'baigujing', 'daji'], 'spirit_wall', seeds, 1.0),
         0.12,
       ],
       [
@@ -153,9 +155,9 @@ describe('encounter recipes', () => {
         0.2,
       ],
       [
-        'boss_warden p1.3',
-        winRate([...glass], 'boss_warden', seeds, 1.3),
-        winRate([...core, 'sunbin', 'zhaoyun'], 'boss_warden', seeds, 1.3),
+        'boss_warden p1.1',
+        winRate([...glass], 'boss_warden', seeds, 1.1),
+        winRate([...core, 'sunbin', 'zhaoyun'], 'boss_warden', seeds, 1.1),
         0.2,
       ],
     ];
