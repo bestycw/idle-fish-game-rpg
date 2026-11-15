@@ -3,6 +3,7 @@
  * 新 kind：在此加联合成员 → deriveGrowthStats / skillCompose / summarizeStarEffect 各加一支。
  */
 import { ratingToPct } from '../combat/ratings.js';
+import { formatStatusStarSummary } from '../combat/statusApplyCopy.js';
 import { getStatusDef, statusLabel } from '../combat/statusFx.js';
 import type { ApplyStatusDef, SkillEffect } from '../shared/types.js';
 
@@ -114,53 +115,20 @@ const TICK_HP_PCT: Record<string, number> = {
   regen_hp_pct: 0.04,
 };
 
-/** 挂状一句：时长 / 强度 / 命中，给升星「解锁 XX」用 */
+/** 挂状一句：时长 / 强度 / 命中，给升星「解锁 XX」用（与战斗同源 hostileStatusApplyRate） */
 export function summarizeApplyStatus(s: ApplyStatusDef): string {
   const meta = getStatusDef(s.statusId);
-  const name = statusLabel(s.statusId);
-  const head: string[] = [name];
-  if (s.layers != null && s.layers > 1) head.push(`${s.layers}层`);
-  if (s.duration != null && !meta?.appliesAsShield) head.push(`${s.duration}回`);
-  const potency: string[] = [];
-  if (meta?.incomingDefMultFromValue && s.value != null) {
-    potency.push(`防御×${Math.round(s.value * 100)}%`);
+  const extra: string[] = [];
+  if (meta?.deferIncomingRatio) extra.push(`承伤推迟${fmtPct(meta.deferIncomingRatio)}`);
+  if (meta?.healOnTakenHit) extra.push(`挨打回血${fmtPct(s.value ?? 0.05)}`);
+  if (meta?.backlashOnCleanse) extra.push('驱则反噬');
+  let line = formatStatusStarSummary(s);
+  if (extra.length) {
+    line = line.includes('（')
+      ? line.replace('）', `、${extra.join('、')}）`)
+      : `${line}（${extra.join('、')}）`;
   }
-  if (meta?.incomingDamageTakenFromValue && s.value != null) {
-    potency.push(`承伤×${Math.round(s.value * 100)}%`);
-  }
-  if (meta?.tickKind && TICK_HP_PCT[meta.tickKind] != null) {
-    const pct = s.value ?? TICK_HP_PCT[meta.tickKind]!;
-    const layers = s.layers ?? 1;
-    potency.push(`每回生命上限${Math.round(pct * layers * 100)}%`);
-  }
-  if (meta?.actionWeightMult != null && meta.actionWeightMult !== 1) {
-    potency.push(`行动权重×${Math.round(meta.actionWeightMult * 100)}%`);
-  }
-  if (meta?.outgoingDamageMult != null && meta.outgoingDamageMult !== 1) {
-    potency.push(`出手伤害×${Math.round(meta.outgoingDamageMult * 100)}%`);
-  }
-  if (meta?.deferIncomingRatio) {
-    potency.push(`承伤推迟${fmtPct(meta.deferIncomingRatio)}`);
-  }
-  if (meta?.healOnTakenHit) {
-    potency.push(`挨打回血${fmtPct(s.value ?? 0.05)}`);
-  }
-  if (meta?.backlashOnCleanse) {
-    potency.push('驱则反噬');
-  }
-  let line = head.join(' ');
-  if (potency.length) line += `（${potency.join('、')}）`;
-  const isHostile = meta?.kind === 'debuff' || meta?.kind === 'cc';
-  if (!isHostile) return line;
-  if (meta?.guaranteedLand) {
-    if (s.chance != null && s.chance < 1) return `${fmtPct(s.chance)}附加${line}`;
-    return line;
-  }
-  const land = Math.round((meta?.landBase ?? 0.75) * 100);
-  if (s.chance != null && s.chance < 1) {
-    return `${fmtPct(s.chance)}附加${line} · 命中率${land}%`;
-  }
-  return `${line} · 命中率${land}%`;
+  return line;
 }
 
 /** 魔兽/新的开始式：效果写进条件句，给技能正文和升星说明共用 */

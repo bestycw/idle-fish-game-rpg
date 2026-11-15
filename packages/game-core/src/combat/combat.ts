@@ -19,6 +19,11 @@ import {
   resonanceLogLines,
   resolveFormationResonances,
 } from '../formation/resonance.js';
+import {
+  applyLegendTagEffects,
+  legendTagLogLines,
+  resolveActiveLegendTags,
+} from '../character/roster/legendTagBonds.js';
 import { createRng } from '../shared/rng.js';
 import type {
   ActionKind,
@@ -52,7 +57,7 @@ import {
   shieldMasteryMult,
   shredValueWithMastery,
   STATUS_LAND_BASE,
-  statusLandChance,
+  hostileStatusApplyRate,
   tankDamageTakenMult,
 } from './mastery.js';
 
@@ -578,18 +583,6 @@ function applyDamageToTarget(
   return dealt;
 }
 
-function rollStatusLand(
-  actor: UnitRuntime,
-  target: UnitRuntime,
-  rng: Rng,
-  statusId: string,
-): boolean {
-  return (
-    rng.next() <
-    statusLandChance(actor.role, actor.masteryRating, target.fortuneRating, statusId)
-  );
-}
-
 function applyOneStatus(
   state: BattleState,
   actor: UnitRuntime,
@@ -597,9 +590,6 @@ function applyOneStatus(
   def: ApplyStatusDef,
   rng: Rng,
 ): void {
-  const chance = def.chance ?? 1;
-  if (rng.next() > chance) return;
-
   const statusMeta = getStatusDef(def.statusId);
   const label = statusLabel(def.statusId);
   const gate = rankGate(target.rank ?? 'normal', def.statusId);
@@ -627,11 +617,15 @@ function applyOneStatus(
     }
   }
 
-  // Buff / 铺垫类必中；硬控与强扰乱走抵抗检定
   const isAllyBuff = statusMeta?.kind === 'buff';
   const guaranteed = isAllyBuff || !!statusMeta?.guaranteedLand;
-  if (!guaranteed && !rollStatusLand(actor, target, rng, def.statusId)) {
-    emit(state, 'resist', { actor: actor.name, target: target.name, status: label });
+  const applyRate = guaranteed
+    ? (def.chance ?? 1)
+    : hostileStatusApplyRate(actor.role, actor.masteryRating, def, target.fortuneRating);
+  if (rng.next() > applyRate) {
+    if (!guaranteed && statusMeta?.kind !== 'buff') {
+      emit(state, 'resist', { actor: actor.name, target: target.name, status: label });
+    }
     return;
   }
 
@@ -1362,6 +1356,9 @@ export function createBattle(
   state.formationResonanceIds = resonances.map((r) => r.id);
   for (const line of resonanceLogLines(resonances)) state.log.push(line);
   applyFormationResonanceEffects(state.player.units, resonances);
+  const tagBonds = resolveActiveLegendTags(state.player.units.map((u) => u.templateId));
+  for (const line of legendTagLogLines(tagBonds)) state.log.push(line);
+  applyLegendTagEffects(state.player.units, tagBonds);
   const startRng = createRng(_seed);
   for (const u of [...state.player.units, ...state.enemy.units]) {
     onBattleStart(state, u, startRng);

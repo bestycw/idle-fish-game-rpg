@@ -12,6 +12,8 @@ describe('chapter first clear', () => {
     const r1 = applyChapterFirstClear(p, ch);
     assert.ok(r1.applied);
     assert.equal(r1.state.gold, p.gold + r1.applied!.gold);
+    assert.equal(r1.applied!.ticket, 1);
+    assert.equal(r1.state.currencies.ticket, 1);
     assert.ok(hasClaimedChapterFirstClear(r1.state, 1));
 
     const r2 = applyChapterFirstClear(r1.state, ch);

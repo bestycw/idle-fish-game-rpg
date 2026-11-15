@@ -38,6 +38,8 @@ export type GenerateEquipmentOptions = {
   t3IdWeights?: { id: string; weight: number }[];
   /** 入门装已有 softenStarterItem，勿再叠 earlyGearBaseSoft */
   skipEarlyBaseSoft?: boolean;
+  /** 0～1：副属性 roll 时双掷取高 */
+  fortuneAffixDoubleRollChance?: number;
 };
 
 let equipSeq = 0;
@@ -110,6 +112,7 @@ function rollRandomAffixes(
   slot: EquipSlot,
   guaranteed: number,
   open: number,
+  affixDoubleChance = 0,
 ): AffixInstance[] {
   const used = new Set<string>();
   const out: AffixInstance[] = [];
@@ -119,13 +122,13 @@ function rollRandomAffixes(
     const def = takeWithoutReplacement(rng, subPool, used);
     if (!def) break;
     used.add(def.stat);
-    out.push(rollAffixValue(rng, def));
+    out.push(rollAffixValue(rng, def, affixDoubleChance));
   }
   for (let i = 0; i < open; i += 1) {
     const def = takeWithoutReplacement(rng, OPEN_POOL_DEFS, used);
     if (!def) break;
     used.add(def.stat);
-    out.push(rollAffixValue(rng, def));
+    out.push(rollAffixValue(rng, def, affixDoubleChance));
   }
   return out;
 }
@@ -163,7 +166,13 @@ function rollConditions(
   return out;
 }
 
-function rollRares(rng: Rng, first: number, second: number, usedStats: Set<string>): AffixInstance[] {
+function rollRares(
+  rng: Rng,
+  first: number,
+  second: number,
+  usedStats: Set<string>,
+  affixDoubleChance = 0,
+): AffixInstance[] {
   const n = chanceChain(rng, first, second);
   if (n <= 0) return [];
   const pool = RARE_AFFIX_DEFS.filter((d) => !usedStats.has(d.stat));
@@ -171,7 +180,7 @@ function rollRares(rng: Rng, first: number, second: number, usedStats: Set<strin
   for (let i = 0; i < n && pool.length > 0; i += 1) {
     const def = pool.splice(rng.int(0, pool.length - 1), 1)[0]!;
     usedStats.add(def.stat);
-    out.push(rollAffixValue(rng, def));
+    out.push(rollAffixValue(rng, def, affixDoubleChance));
   }
   return out;
 }
@@ -210,8 +219,15 @@ export function generateEquipment(
   const rarity = opts?.rarity ?? rollRarity(rng, opts?.rarityWeights);
   const table = droptableOf(rarity);
   const itemLevel = Math.max(1, Math.min(100, opts?.itemLevel ?? 1));
+  const affixDouble = opts?.fortuneAffixDoubleRollChance ?? 0;
 
-  const affixes = rollRandomAffixes(rng, chosenSlot, table.guaranteedSubs, table.openRolls).map(
+  const affixes = rollRandomAffixes(
+    rng,
+    chosenSlot,
+    table.guaranteedSubs,
+    table.openRolls,
+    affixDouble,
+  ).map(
     (a) => ({ ...a, value: scaleRolledValue(a.value, itemLevel) }),
   );
   const used = new Set(affixes.map((a) => a.stat));
@@ -224,7 +240,7 @@ export function generateEquipment(
     table.conditionSecond * condRateScale,
     table.extremeCondition,
   ).map((c) => ({ ...c, value: scaleRolledValue(c.value, itemLevel) }));
-  const rares = rollRares(rng, table.rareFirst, table.rareSecond, used).map((a) => ({
+  const rares = rollRares(rng, table.rareFirst, table.rareSecond, used, affixDouble).map((a) => ({
     ...a,
     value: scaleRolledValue(a.value, itemLevel),
   }));

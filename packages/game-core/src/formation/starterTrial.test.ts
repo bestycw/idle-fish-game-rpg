@@ -5,7 +5,7 @@ import {
   starterGiftIds,
 } from '../character/starterRoster.js';
 import { createInitialPlayer } from '../save/player.js';
-import { ensureStarterTrialRoster } from './starterTrial.js';
+import { ensureStarterTrialRoster, isLegacyDefaultFiveFormation } from './starterTrial.js';
 
 describe('starterTrial', () => {
   it('createInitialPlayer is hero + one random epic', () => {
@@ -36,6 +36,20 @@ describe('starterTrial', () => {
     assert.ok(fixed.formation.hero != null);
     assert.ok(fixed.formation[companionId] != null);
     assert.equal(fixed.heroManual, false);
+  });
+
+  it('detects legacy five-person default formation', () => {
+    assert.ok(
+      isLegacyDefaultFiveFormation({
+        hero: 2,
+        zhangfei: 1,
+        zhaoyun: 5,
+        wukong: 8,
+        huatuo: 4,
+      }),
+    );
+    const p = createInitialPlayer(3);
+    assert.equal(isLegacyDefaultFiveFormation(p.formation), false);
   });
 
   it('different seeds can yield different epics', () => {

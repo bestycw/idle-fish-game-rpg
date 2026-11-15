@@ -1,4 +1,5 @@
 import { grantCurrency } from '../character/growth.js';
+import { grantFreeTicket } from '../reward/ticketGrants.js';
 import { syncStamina, STAMINA_MAX } from '../stamina/stamina.js';
 import type { PlayerState } from '../shared/types.js';
 
@@ -44,12 +45,12 @@ export function tryClaimDaily(state: PlayerState, now = Date.now()): DailyClaimR
     stamina: Math.min(STAMINA_MAX, before + DAILY_CLAIM_STAMINA),
     staminaUpdatedAt: now,
   };
-  next = grantCurrency(next, 'ticket', DAILY_CLAIM_TICKET);
+  next = grantFreeTicket(next, DAILY_CLAIM_TICKET, 'daily_moyu');
   next = grantCurrency(next, 'stardust', DAILY_CLAIM_STARDUST);
   const staminaGot = (next.stamina ?? 0) - before;
   return {
     ok: true,
     state: next,
-    message: `摸鱼补给：体力 +${staminaGot} · 券 +${DAILY_CLAIM_TICKET} · 星尘 +${DAILY_CLAIM_STARDUST}`,
+    message: `摸鱼补给：体力 +${staminaGot} · 寻访帖 +${DAILY_CLAIM_TICKET} · 星尘 +${DAILY_CLAIM_STARDUST}`,
   };
 }

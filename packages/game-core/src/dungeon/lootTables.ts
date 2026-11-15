@@ -47,6 +47,13 @@ import { grantDeployedBattleExp, type PartyExpGainRow } from '../reward/battleEx
 import { grantExpPillDrop, rollExpPillDrop } from '../reward/expPills.js';
 import { getDungeon, type DungeonId } from './defs.js';
 import { normalizeFormation } from '../formation/formation.js';
+import {
+  applyFortuneToEquipRollChances,
+  applyFortuneToRarityWeights,
+  fortuneAffixDoubleRollChance,
+  formatFortuneLootHint,
+  partyFortuneRating,
+} from '../reward/fortuneLoot.js';
 
 export interface LootTable {
   id: string;
@@ -198,6 +205,8 @@ export type DungeonRewardResult = {
   dungeonId: DungeonId;
   characterExpPerMember: number;
   partyExpRows: PartyExpGainRow[];
+  /** 本场气运（掉宝加成说明） */
+  fortuneLootHint?: string;
 };
 
 /**
@@ -215,6 +224,9 @@ export function grantDungeonReward(
   const table = getLootTable(dungeon.lootTableId);
   const rng = createRng(state.seed + state.wins * 13 + state.inventory.length * 7 + dungeonId.length);
 
+  const fortuneRating = partyFortuneRating(state);
+  const fortuneHint = formatFortuneLootHint(fortuneRating);
+
   const gearOpts = buildGearEquipOptions(state, dungeonId);
   const equipOpts: GenerateEquipmentOptions = gearOpts ?? {
     setIdChance: table.setIdChance,
@@ -222,8 +234,15 @@ export function grantDungeonReward(
     itemLevel: itemLevelFromProgress(state.chapterCleared ?? 0, state.chapterNodeIndex ?? 0),
     ...buildLegacyAbyssEquipOptions(dungeonId),
   };
+  if (equipOpts.rarityWeights) {
+    equipOpts.rarityWeights = applyFortuneToRarityWeights(equipOpts.rarityWeights, fortuneRating);
+  }
+  equipOpts.fortuneAffixDoubleRollChance = fortuneAffixDoubleRollChance(fortuneRating);
 
-  const rollChances = resolveEquipmentRollChances(table, dungeonId);
+  const rollChances = applyFortuneToEquipRollChances(
+    resolveEquipmentRollChances(table, dungeonId),
+    fortuneRating,
+  );
   const dropCount = rollEquipmentDropCount(rng, rollChances);
   const drops: Equipment[] = [];
   for (let i = 0; i < dropCount; i++) {
@@ -271,5 +290,6 @@ export function grantDungeonReward(
     dungeonId,
     characterExpPerMember,
     partyExpRows: expGrant.partyRows,
+    fortuneLootHint: fortuneHint || undefined,
   };
 }

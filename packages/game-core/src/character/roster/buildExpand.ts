@@ -3,6 +3,8 @@ import { buildStubTemplate } from './roleBaselines.js';
 import { EXPAND_ROSTER } from './expandRoster.js';
 import { composeKitSkill } from './kitCompose.js';
 import { applyLegendaryExpandHook } from './legendaryExpandHooks.js';
+import { applyLegendaryShapePatch } from './legendaryShapePatches.js';
+import { applyExpandSkillPatch } from './expandSkillPatches.js';
 
 export function buildExpandSkills(): Record<string, SkillDef> {
   const out: Record<string, SkillDef> = {};
@@ -17,7 +19,13 @@ export function buildExpandSkills(): Record<string, SkillDef> {
       motif: e.motif,
       kits: legendarySolo ? [e.kits[0]!] : e.kits,
     });
-    out[skillId] = applyLegendaryExpandHook(e.id, composed, e.motif);
+    out[skillId] = applyExpandSkillPatch(
+      e.id,
+      applyLegendaryShapePatch(
+        e.id,
+        applyLegendaryExpandHook(e.id, composed, e.motif),
+      ),
+    );
   }
   return out;
 }

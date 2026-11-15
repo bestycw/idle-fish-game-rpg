@@ -2,7 +2,6 @@
  * 章节内容表（B4 框架）。
  * 后续加章、改解锁、改节点 → 只改本文件；禁止在 Hub/战斗主循环写死章 id 业务。
  */
-import { expandIdsByUnlock } from '../character/roster/expandRoster.js';
 import type { MainlineBattleCap } from './mainlineBattleWaves.js';
 
 /** 解锁种类：各系统用 isContentUnlocked 查询 */
@@ -72,19 +71,14 @@ export function isChapterFinaleBattleNode(
 
 /**
  * 开局即解锁。调开局内容池只改这里。
- * 注意：未列入的 gacha_unit / encounter / dungeon 默认锁定，直到某章 unlocksOnClear。
+ * 注意：未列入的 encounter / dungeon 默认锁定，直到某章 unlocksOnClear。寻访池与通关无关。
  */
-function gachaUnlocks(...ids: string[]): ContentUnlock[] {
-  return ids.map((id) => ({ kind: 'gacha_unit' as const, id }));
-}
-
 /** 开局无猎装；通第一章才开第一本（见 ch1.unlocksOnClear） */
 export const START_UNLOCKS: ContentUnlock[] = [
   { kind: 'dungeon', id: 'tower' },
   { kind: 'dungeon', id: 'stardust_realm' },
   { kind: 'encounter', id: 'wall' },
   { kind: 'encounter', id: 'archers' },
-  ...gachaUnlocks(...expandIdsByUnlock('start')),
 ];
 
 /**
@@ -140,7 +134,6 @@ export const CHAPTERS: ChapterDef[] = [
       /** 卷一第一本猎装：通关第一章才开 */
       { kind: 'dungeon', id: 'gear_break_wall' },
       { kind: 'encounter', id: 'raiders' },
-      ...gachaUnlocks(...expandIdsByUnlock('ch1')),
     ],
   },
   {
@@ -206,7 +199,6 @@ export const CHAPTERS: ChapterDef[] = [
       { kind: 'encounter', id: 'spirit_wall' },
       { kind: 'encounter', id: 'oil_cask' },
       { kind: 'encounter', id: 'shield_stack' },
-      ...gachaUnlocks(...expandIdsByUnlock('ch2')),
     ],
   },
   {
@@ -259,7 +251,6 @@ export const CHAPTERS: ChapterDef[] = [
       { kind: 'dungeon', id: 'gear_arrow_hard' },
       { kind: 'dungeon', id: 'gear_raider_hard' },
       { kind: 'encounter', id: 'boss_warden' },
-      ...gachaUnlocks(...expandIdsByUnlock('ch3')),
     ],
   },
   {
@@ -311,7 +302,6 @@ export const CHAPTERS: ChapterDef[] = [
       { kind: 'dungeon', id: 'gear_shield_bastion' },
       { kind: 'dungeon', id: 'gear_spirit_array' },
       { kind: 'dungeon', id: 'gear_chaos_shrine' },
-      ...gachaUnlocks(...expandIdsByUnlock('ch4')),
     ],
   },
   {
@@ -362,7 +352,6 @@ export const CHAPTERS: ChapterDef[] = [
       /** 地狱档：章 5～6 */
       { kind: 'dungeon', id: 'gear_wall_hell' },
       { kind: 'dungeon', id: 'gear_chaos_hell' },
-      ...gachaUnlocks(...expandIdsByUnlock('ch5')),
     ],
   },
   {
@@ -426,7 +415,6 @@ export const CHAPTERS: ChapterDef[] = [
     ],
     unlocksOnClear: [
       { kind: 'dungeon', id: 'gear_warden_trial' },
-      ...gachaUnlocks(...expandIdsByUnlock('ch6')),
     ],
   },
   {

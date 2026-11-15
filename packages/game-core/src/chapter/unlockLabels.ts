@@ -1,5 +1,3 @@
-import { CIRCLE_LABELS } from '../character/roster/circles.js';
-import { ZHONGTU_ROSTER } from '../character/roster/zhongtuRoster.js';
 import { ENCOUNTERS } from '../dungeon/encounters.js';
 import type { ContentUnlock } from './defs.js';
 
@@ -27,26 +25,12 @@ export function formatContentUnlockLabel(u: ContentUnlock): string {
     return enc ? `八题·${enc.name}` : `遭遇·${u.id}`;
   }
   if (u.kind === 'gacha_unit') {
-    return `召唤池·${u.id}`;
+    return `伙伴·${u.id}`;
   }
   return `${u.kind}:${u.id}`;
 }
 
-function summarizeGachaUnlocks(ids: string[]): string {
-  if (ids.length === 0) return '';
-  const byCircle = new Map<string, number>();
-  for (const id of ids) {
-    const entry = ZHONGTU_ROSTER.find((e) => e.id === id);
-    const label = entry?.circleId ? CIRCLE_LABELS[entry.circleId] : '伙伴';
-    byCircle.set(label, (byCircle.get(label) ?? 0) + 1);
-  }
-  const groups = [...byCircle.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([circle, n]) => `${circle} ${n} 人`);
-  return `召唤入池 · ${groups.join('、')}`;
-}
-
-/** 通关 toast：副本/八题逐条，召唤按故事圈汇总 */
+/** 通关 toast：副本 / 八题 */
 export function formatUnlockSummary(unlocks: ContentUnlock[]): string {
   if (unlocks.length === 0) return '';
 
@@ -56,9 +40,6 @@ export function formatUnlockSummary(unlocks: ContentUnlock[]): string {
       parts.push(formatContentUnlockLabel(u));
     }
   }
-  const gachaIds = unlocks.filter((u) => u.kind === 'gacha_unit').map((u) => u.id);
-  const gachaLine = summarizeGachaUnlocks(gachaIds);
-  if (gachaLine) parts.push(gachaLine);
 
   return `解锁：${parts.join(' · ')}`;
 }

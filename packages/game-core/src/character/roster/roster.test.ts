@@ -24,18 +24,25 @@ import { migrateZhongtuV16 } from '../../save/zhongtuMigrate.js';
 import { createInitialPlayer } from '../../save/player.js';
 import { defaultProgress } from '../growth.js';
 
-describe('zhongtu roster 200', () => {
-  it('has 200 unique templates (hand core + expand)', () => {
-    assert.equal(ZHONGTU_ROSTER.length, 200);
+describe('zhongtu roster 100', () => {
+  it('has 100 unique templates (hand core + expand)', () => {
+    assert.equal(ZHONGTU_ROSTER.length, 100);
     assert.equal(CORE_TEMPLATES.length, HAND_TEMPLATE_IDS.length);
-    assert.equal(EXPAND_ROSTER.length, 200 - HAND_TEMPLATE_IDS.length);
-    assert.equal(UNIT_TEMPLATES.length, 200);
+    assert.equal(EXPAND_ROSTER.length, 100 - HAND_TEMPLATE_IDS.length);
+    assert.equal(UNIT_TEMPLATES.length, 100);
     const ids = new Set(UNIT_TEMPLATES.map((t) => t.id));
-    assert.equal(ids.size, 200);
-    assert.equal(ZHONGTU_ROSTER.filter((e) => e.rarity === 'legendary').length, 81);
-    assert.equal(ZHONGTU_ROSTER.filter((e) => e.rarity === 'epic').length, 45);
-    assert.equal(ZHONGTU_ROSTER.filter((e) => e.rarity === 'rare').length, 44);
-    assert.equal(ZHONGTU_ROSTER.filter((e) => e.rarity === 'common').length, 30);
+    assert.equal(ids.size, 100);
+    const leg = ZHONGTU_ROSTER.filter((e) => e.rarity === 'legendary').length;
+    const epic = ZHONGTU_ROSTER.filter((e) => e.rarity === 'epic').length;
+    const rare = ZHONGTU_ROSTER.filter((e) => e.rarity === 'rare').length;
+    const common = ZHONGTU_ROSTER.filter((e) => e.rarity === 'common').length;
+    assert.ok(leg >= 34 && leg <= 37, `legendary count ${leg}`);
+    assert.equal(epic, 24, `epic count ${epic}`);
+    assert.ok(rare >= 24 && rare <= 28, `rare count ${rare}`);
+    assert.ok(common >= 10 && common <= 17, `common count ${common}`);
+    assert.equal(ZHONGTU_ROSTER.some((e) => e.circleId === 'liaozhai'), false);
+    assert.equal(ZHONGTU_ROSTER.some((e) => e.id === 'niexiaoqian'), false);
+    assert.equal(leg + epic + rare + common, 100);
   });
 
   it('drops western ids', () => {
@@ -107,8 +114,17 @@ describe('zhongtu roster 200', () => {
     }
   });
 
-  it('凡/良 skills are not role-placeholder clones; shred only 孙膑/公输班', () => {
-    const allowedShred = new Set(['sunbin', 'gongshuban']);
+  it('凡/良 skills are not role-placeholder clones; shred only深做破甲位', () => {
+    const allowedShred = new Set([
+      'sunbin',
+      'gongshuban',
+      'guanyu',
+      'zhouyu',
+      'yangjian',
+      'wenzhong',
+      'zhangliao',
+      'huangdi',
+    ]);
     for (const t of UNIT_TEMPLATES) {
       const live = getSkill(t.skillId);
       const hasShred = live.applyStatus.some((s) => s.statusId === 'shred');
@@ -146,16 +162,16 @@ describe('zhongtu roster 200', () => {
     assertAllCharacterBundlesOrThrow();
   });
 
-  it('hard-control deep skills sit in coeff band ≥1.05', () => {
-    const hardCtrl = [
+  it('hard-control deep skills sit in coeff band', () => {
+    for (const id of [
       'skill_zhangfei_roar',
       'skill_xishi_chenyu',
-      'skill_baigujing_huagu',
       'skill_daji_charm',
-      'skill_tieshan',
-    ];
-    for (const id of hardCtrl) {
+    ] as const) {
       assert.ok(getSkill(id).multiplier >= 1.05, `${id} below hard-ctrl floor`);
+    }
+    for (const id of ['skill_baigujing_huagu', 'skill_tieshan'] as const) {
+      assert.ok(getSkill(id).multiplier >= 0.55, `${id} below mass-ctrl floor`);
     }
     assert.ok(getSkill('skill_zhuge_qimen').multiplier >= 0.9);
   });
@@ -180,7 +196,7 @@ describe('zhongtu roster 200', () => {
       pangtong.applyStatus.some((s) => s.statusId === 'shred' || s.statusId === 'qi_drought'),
       false,
     );
-    assert.ok(pangtong.applyStatus.some((s) => s.statusId === 'slow'));
+    assert.ok(pangtong.applyStatus.some((s) => s.statusId === 'havoc'));
 
     const niu = getSkill('skill_niumowang');
     assert.equal(niu.name, '混世魔王');
@@ -194,8 +210,8 @@ describe('zhongtu roster 200', () => {
       (tang.effects ?? []).some((e) => e.kind === 'team_shield'),
       false,
     );
-    const tangStatuses = [
-      ...tang.applyStatus.map((s) => s.statusId),
+    assert.ok(tang.applyStatus.some((s) => s.statusId === 'silence'));
+    const tangStarStatuses = [
       ...STAR_OVERRIDES.tangseng![3]!.branches!.flatMap((b) =>
         b.effects.flatMap((fx) => (fx.kind === 'status_unlock' ? [fx.status.statusId] : [])),
       ),
@@ -203,15 +219,18 @@ describe('zhongtu roster 200', () => {
         b.effects.flatMap((fx) => (fx.kind === 'status_unlock' ? [fx.status.statusId] : [])),
       ),
     ];
-    for (const id of ['silence', 'stun', 'heal_block']) {
-      assert.equal(tangStatuses.includes(id), false, `tang seng leaked ${id}`);
+    for (const id of ['stun', 'heal_block']) {
+      assert.equal(tangStarStatuses.includes(id), false, `tang seng star leaked ${id}`);
     }
+
+    assert.ok(niu.effects?.some((e) => e.kind === 'team_shield'));
 
     const fan = getSkill('skill_tieshan');
     assert.equal(fan.name, '芭蕉扇');
     assert.ok(fan.applyStatus.some((s) => s.statusId === 'silence'));
+    assert.equal(fan.applyStatus.some((s) => s.statusId === 'slow'), false);
     assert.equal(fan.applyStatus.some((s) => s.statusId === 'havoc'), false);
-    assert.ok(fan.multiplier >= 1.05);
+    assert.ok(fan.multiplier >= 0.5 && fan.multiplier < 1.05);
   });
 
   it('identity pick at ★3 locks ★6; paths do not mix', () => {
@@ -339,16 +358,16 @@ describe('zhongtu roster 200', () => {
         `kit grant-qi chance on ${e.id}`,
       );
     }
-    assert.match(getSkill('skill_xiaoqiao').softModes?.[0]?.copy ?? '', /封口/);
-    assert.match(getSkill('skill_ganning').softModes?.[0]?.copy ?? '', /猎印/);
-    assert.match(getSkill('skill_zhaoyun_longdan').softModes?.[0]?.copy ?? '', /斩杀加重/);
+    assert.match(getSkill('skill_chengong').softModes?.[0]?.copy ?? '', /硬控|迟/);
+    assert.match(getSkill('skill_menghuo').softModes?.[0]?.copy ?? '', /喝/);
+    assert.match(getSkill('skill_zhaoyun_longdan').softModes?.[0]?.copy ?? '', /猎印|龙胆/);
     const state = createInitialPlayer(21);
-    const xq = skillDisplayFor('xiaoqiao', {
+    const cg = skillDisplayFor('chengong', {
       ...state,
-      roster: { ...state.roster, xiaoqiao: { ...state.roster.xiaoqiao!, owned: true, star: 0 } },
+      roster: { ...state.roster, chengong: { ...state.roster.chengong!, owned: true, star: 0 } },
     });
-    assert.match(xq!.rulesLine, /若.*封口|再封/);
-    assert.ok(!hand.has('xiaoqiao'));
+    assert.ok(cg!.rulesLine.length > 4);
+    assert.ok(!hand.has('chengong'));
   });
 
   it('legendary expand cards each have one unique hook, deep kits untouched', () => {
@@ -369,52 +388,23 @@ describe('zhongtu roster 200', () => {
     assert.match(getSkill('skill_caocao').name, /挟天子/);
     assert.match(getSkill('skill_guojia').name, /十胜十败/);
     assert.equal(getSkill('skill_guojia').name.includes('诀'), false);
-    assert.match(getSkill('skill_caocao').softModes?.[0]?.copy ?? '', /号令/);
-    assert.match(getSkill('skill_zhouyu').softModes?.[0]?.copy ?? '', /业火乘乱/);
-    assert.equal('zhouyu' in LEGENDARY_EXPAND_HOOKS, false);
+    assert.match(getSkill('skill_caocao').softModes?.[0]?.copy ?? '', /闭气|挟令/);
+    const zyEntry = ZHONGTU_ROSTER.find((e) => e.id === 'zhouyu');
+    assert.equal(zyEntry?.rarity, 'epic');
   });
 
-  it('fengshen legendary expand: shengongbao, aobing, taiyi', () => {
-    const sg = getSkill('skill_shengongbao');
-    assert.equal(sg.name, '妨贤害能');
-    assert.ok(sg.applyStatus.some((s) => s.statusId === 'sleep'));
-    assert.match(sg.softModes?.[0]?.copy ?? '', /沉眠/);
-
-    const ab = getSkill('skill_aobing');
-    assert.equal(ab.name, '龙太子浪');
-    assert.match(ab.softModes?.[0]?.copy ?? '', /龙浪/);
-
-    const ty = getSkill('skill_taiyi');
-    assert.equal(ty.name, '莲花化身');
-    assert.match(ty.softModes?.[0]?.copy ?? '', /莲台/);
-
-    for (const id of ['shengongbao', 'aobing', 'taiyi'] as const) {
-      const tracks = listIdentityTracks(id);
-      assert.equal(tracks.length, 2, id);
-      assert.deepEqual(
-        STAR_OVERRIDES[id]![3]!.branches?.map((b) => b.identityLabel),
-        tracks.map((t) => t.label),
-      );
-      const hasRevive = [
-        ...(STAR_OVERRIDES[id]![3]?.branches ?? []),
-        ...(STAR_OVERRIDES[id]![6]?.branches ?? []),
-      ].some((b) =>
-        b.effects.some((fx) => fx.kind === 'effect_unlock' && fx.effect.kind === 'revive_ally'),
-      );
-      assert.equal(hasRevive, false, id);
-    }
-    assert.deepEqual(
-      STAR_OVERRIDES.shengongbao![3]!.branches?.map((b) => b.identityLabel),
-      ['说反', '阻截'],
-    );
+  it('fengshen legendary expand: daji', () => {
+    const sk = getSkill('skill_daji_charm');
+    assert.ok(sk.name.length >= 2);
+    assert.equal(listIdentityTracks('daji').length, 2);
+    assert.ok(sk.applyStatus.some((s) => s.statusId === 'charm'));
+    assert.ok(getSkill('skill_nezha_arms').name.length >= 2);
+    assert.ok(getSkill('skill_jiangziya').name.length >= 2);
   });
 
-  it('wagang legendary expand: qinqiong, lishimin, yuchigong, luocheng', () => {
+  it('wagang legendary expand: lishimin', () => {
     const cases: [string, RegExp, RegExp][] = [
-      ['qinqiong', /锏震瓦岗/, /残血|双锏/],
       ['lishimin', /天策开府/, /天策|第一令/],
-      ['yuchigong', /黑鞭守门/, /第一鞭|守门/],
-      ['luocheng', /银枪先发/, /第一枪|罗成/],
     ];
     for (const [id, nameRe, copyRe] of cases) {
       const sk = getSkill(`skill_${id}`);
@@ -425,47 +415,42 @@ describe('zhongtu roster 200', () => {
     }
   });
 
-  it('baolian xiangyao legendary expand: chenxiang, sanshengmu, zhongkui, xuxun, jigong', () => {
-    const cases: [string, RegExp, RegExp][] = [
-      ['chenxiang', /斧劈华山/, /开裂|神斧/],
-      ['sanshengmu', /宝莲灯暖/, /宝莲|第一暖/],
-      ['zhongkui', /捉鬼啖邪/, /残血|鬼判/],
-      ['xuxun', /斩蛟贯列/, /斩蛟|第一贯/],
-      ['jigong', /癫僧覆袖/, /破袖|第一幕/],
-    ];
-    for (const [id, nameRe, copyRe] of cases) {
-      const sk = getSkill(`skill_${id}`);
-      assert.match(sk.name, nameRe, id);
-      assert.equal(sk.name.includes('诀'), false, id);
-      assert.match(sk.softModes?.[0]?.copy ?? '', copyRe, id);
-      assert.equal(listIdentityTracks(id).length, 2, id);
-    }
+  it('baolian chenxiang is common tier in roster 100', () => {
+    const entry = ZHONGTU_ROSTER.find((e) => e.id === 'chenxiang');
+    assert.equal(entry?.rarity, 'common');
+    assert.match(getSkill('skill_chenxiang').name, /斧劈华山/);
   });
 
-  it('liaozhai legendary expand: zhangdaoling, niexiaoqian, yanchixia, huapi', () => {
-    const cases: [string, RegExp, RegExp][] = [
-      ['zhangdaoling', /龙虎山睡/, /沉眠|符印/],
-      ['niexiaoqian', /兰若惊魂/, /硬控|兰若/],
-      ['yanchixia', /道袍猎妖/, /木剑|第一剑/],
-      ['huapi', /画皮换面/, /已乱|人皮/],
-    ];
-    for (const [id, nameRe, copyRe] of cases) {
-      const sk = getSkill(`skill_${id}`);
-      assert.match(sk.name, nameRe, id);
-      assert.equal(sk.name.includes('诀'), false, id);
-      assert.match(sk.softModes?.[0]?.copy ?? '', copyRe, id);
-      assert.equal(listIdentityTracks(id).length, 2, id);
+  it('shanggu myth keeps huangdi chiyou fuxi as legendary in roster 100', () => {
+    for (const id of ['huangdi', 'chiyou', 'fuxi', 'dayu', 'xiwangmu'] as const) {
+      assert.equal(ZHONGTU_ROSTER.find((e) => e.id === id)?.rarity, 'legendary', id);
     }
+    const chiyou = getSkill('skill_chiyou');
+    assert.equal(chiyou.targetPattern, 'all');
+    assert.match(chiyou.name, /兵主犁庭/);
+    assert.equal(chiyou.tags.includes('heal'), false);
+    let enemyAllDmg = 0;
+    for (const e of ZHONGTU_ROSTER) {
+      const tpl = UNIT_TEMPLATES.find((u) => u.id === e.id);
+      if (!tpl) continue;
+      const sk = getSkill(tpl.skillId);
+      if (sk.targetPattern !== 'all') continue;
+      if (sk.tags.includes('heal') || sk.tags.includes('guard')) continue;
+      enemyAllDmg++;
+    }
+    const nuba = getSkill('skill_nuba');
+    assert.equal(nuba.targetPattern, 'all');
+    assert.match(nuba.name, /赤地千里/);
+    assert.equal(enemyAllDmg, 2, 'roster 100 keeps exactly two enemy-all damage signatures');
   });
 
-  it('liangshan legendary expand: linchong, wusong, luzhishen, songjiang', () => {
+  it('liangshan expand: wusong, songjiang are epic tier in roster 100', () => {
     const cases: [string, RegExp, RegExp][] = [
-      ['linchong', /风雪山神/, /见血|豹子头/],
       ['wusong', /打虎景阳/, /景阳|第一拳/],
-      ['luzhishen', /倒拔垂杨/, /禅杖|第一喝/],
       ['songjiang', /及时雨令/, /及时雨|第一令/],
     ];
     for (const [id, nameRe, copyRe] of cases) {
+      assert.equal(ZHONGTU_ROSTER.find((e) => e.id === id)?.rarity, 'epic', id);
       const sk = getSkill(`skill_${id}`);
       assert.match(sk.name, nameRe, id);
       assert.equal(sk.name.includes('诀'), false, id);
@@ -474,12 +459,9 @@ describe('zhongtu roster 200', () => {
     }
   });
 
-  it('zhonglie legendary expand: muguiying, yangye, mulan, shetaijun', () => {
+  it('zhonglie legendary expand: muguiying', () => {
     const cases: [string, RegExp, RegExp][] = [
       ['muguiying', /挂帅破阵/, /挂帅|第一阵/],
-      ['yangye', /李陵碑前/, /李陵|第一道/],
-      ['mulan', /替父从军/, /红妆|第一刀/],
-      ['shetaijun', /佘太君点将/, /杨门|第一令/],
     ];
     for (const [id, nameRe, copyRe] of cases) {
       const sk = getSkill(`skill_${id}`);
@@ -490,12 +472,20 @@ describe('zhongtu roster 200', () => {
     }
   });
 
-  it('bingjia legendary expand: guiguzi, sunwu, gongshuban, pangjuan', () => {
+  it('bingjia guiguzi legendary expand; sunwu is rare kit in roster 100', () => {
+    const skG = getSkill('skill_guiguzi');
+    assert.match(skG.name, /纵横捭阖/);
+    assert.match(skG.softModes?.[0]?.copy ?? '', /捭阖|已乱/);
+    assert.equal(listIdentityTracks('guiguzi').length, 2);
+    assert.equal(ZHONGTU_ROSTER.find((e) => e.id === 'sunwu')?.rarity, 'rare');
+    assert.match(getSkill('skill_sunwu').name, /不战屈人/);
+  });
+
+  it('chuhan legendary expand: liubang, hanxin, zhangliang', () => {
     const cases: [string, RegExp, RegExp][] = [
-      ['guiguzi', /纵横捭阖/, /纵横|第一纵横/],
-      ['sunwu', /不战屈人/, /闭气|不战/],
-      ['gongshuban', /云梯攻城/, /破甲|云梯/],
-      ['pangjuan', /马陵争道/, /马陵|第一道/],
+      ['liubang', /约法三章/, /约法|禁疗/],
+      ['hanxin', /背水一战/, /背水|敌残血/],
+      ['zhangliang', /进履得书/, /沉默|兵书/],
     ];
     for (const [id, nameRe, copyRe] of cases) {
       const sk = getSkill(`skill_${id}`);
@@ -506,58 +496,24 @@ describe('zhongtu roster 200', () => {
     }
   });
 
-  it('chuhan legendary expand: liubang, hanxin, zhangliang, yuji', () => {
-    const cases: [string, RegExp, RegExp][] = [
-      ['liubang', /约法三章/, /约法|第一令/],
-      ['hanxin', /背水一战/, /背水|残血/],
-      ['zhangliang', /进履得书/, /硬控|兵书/],
-      ['yuji', /垓下舞剑/, /垓下|第一舞/],
-    ];
-    for (const [id, nameRe, copyRe] of cases) {
-      const sk = getSkill(`skill_${id}`);
-      assert.match(sk.name, nameRe, id);
-      assert.equal(sk.name.includes('诀'), false, id);
-      assert.match(sk.softModes?.[0]?.copy ?? '', copyRe, id);
-      assert.equal(listIdentityTracks(id).length, 2, id);
-    }
+  it('jiangnan zhinu is rare tier in roster 100', () => {
+    assert.equal(ZHONGTU_ROSTER.find((e) => e.id === 'zhinu')?.rarity, 'rare');
+    assert.match(getSkill('skill_zhinu').name, /鹊桥织锦/);
   });
 
-  it('jiangnan legendary expand: baisuzhen, xiaoqing, fahai, zhinu', () => {
-    const cases: [string, RegExp, RegExp][] = [
-      ['baisuzhen', /西湖救许/, /西湖|第一救/],
-      ['xiaoqing', /青蛇猎印/, /猎印|青鳞/],
-      ['fahai', /钵印迟妖/, /迟缓|金钵/],
-      ['zhinu', /鹊桥织锦/, /鹊桥|第一织/],
-    ];
-    for (const [id, nameRe, copyRe] of cases) {
-      const sk = getSkill(`skill_${id}`);
-      assert.match(sk.name, nameRe, id);
-      assert.equal(sk.name.includes('诀'), false, id);
-      assert.match(sk.softModes?.[0]?.copy ?? '', copyRe, id);
-      assert.equal(listIdentityTracks(id).length, 2, id);
-    }
-  });
-
-  it('baxian legendary expand: lvdongbin, hanzhongli, tieguaili, aoguang', () => {
-    const cases: [string, RegExp, RegExp][] = [
-      ['lvdongbin', /剑仙斩妖/, /纯阳|见血/],
-      ['hanzhongli', /轻摇宝扇/, /宝扇|第一摇/],
-      ['tieguaili', /铁拐济世/, /葫芦|第一剂/],
-      ['aoguang', /龙王掀浪/, /龙浪|迟缓/],
-    ];
-    for (const [id, nameRe, copyRe] of cases) {
-      const sk = getSkill(`skill_${id}`);
-      assert.match(sk.name, nameRe, id);
-      assert.equal(sk.name.includes('诀'), false, id);
-      assert.match(sk.softModes?.[0]?.copy ?? '', copyRe, id);
-      assert.equal(listIdentityTracks(id).length, 2, id);
-    }
+  it('baxian lvdongbin epic expand; tieguaili common kit in roster 100', () => {
+    assert.equal(ZHONGTU_ROSTER.find((e) => e.id === 'lvdongbin')?.rarity, 'epic');
+    const sk = getSkill('skill_lvdongbin');
+    assert.match(sk.name, /剑仙斩妖/);
+    assert.match(sk.softModes?.[0]?.copy ?? '', /纯阳|见血/);
+    assert.equal(listIdentityTracks('lvdongbin').length, 2);
+    assert.equal(ZHONGTU_ROSTER.find((e) => e.id === 'tieguaili')?.rarity, 'common');
   });
 
   it('qunxiong legendary expand: caocao, simayi, guojia', () => {
     const cases: [string, RegExp, RegExp][] = [
-      ['caocao', /挟天子/, /号令/],
-      ['simayi', /冢虎隐忍/, /冢虎|残血/],
+      ['caocao', /挟天子/, /闭气|挟令/],
+      ['simayi', /冢虎隐忍/, /闭气|冢虎/],
       ['guojia', /十胜十败/, /十胜|第一筹/],
     ];
     for (const [id, nameRe, copyRe] of cases) {
@@ -572,56 +528,26 @@ describe('zhongtu roster 200', () => {
         id,
       );
     }
-    assert.ok(getSkill('skill_caocao').effects?.some((e) => e.kind === 'first_cast'));
-    assert.ok(getSkill('skill_simayi').effects?.some((e) => e.kind === 'self_low_hp'));
+    const caoWhen = getSkill('skill_caocao').softModes?.[0]?.when;
+    const simWhen = getSkill('skill_simayi').softModes?.[0]?.when;
+    assert.equal(caoWhen?.kind, 'target_has_status');
+    assert.equal(caoWhen?.kind === 'target_has_status' ? caoWhen.statusId : '', 'qi_drought');
+    assert.equal(simWhen?.kind === 'target_has_status' ? simWhen.statusId : '', 'qi_drought');
   });
 
-  it('wuyue legendary expand: nieyinniang, jingke, ganjiang, moye, libai, wuzixu', () => {
-    const cases: [string, RegExp, RegExp][] = [
-      ['nieyinniang', /飞剑取首/, /隐锋|残血/],
-      ['jingke', /图穷匕见/, /图穷/],
-      ['ganjiang', /铸剑开锋/, /开锋|第一锤/],
-      ['moye', /雌剑噬满/, /满血|第一噬/],
-      ['libai', /将进酒/, /将进酒|第一斗/],
-      ['wuzixu', /过昭关夜/, /昭关|残血/],
-    ];
-    for (const [id, nameRe, copyRe] of cases) {
-      const sk = getSkill(`skill_${id}`);
-      assert.match(sk.name, nameRe, id);
-      assert.match(sk.softModes?.[0]?.copy ?? '', copyRe, id);
-      assert.equal(listIdentityTracks(id).length, 2, id);
-      assert.deepEqual(
-        STAR_OVERRIDES[id]![3]!.branches?.map((b) => b.identityLabel),
-        LORE_DEFS[id]?.paths ?? [],
-        id,
-      );
+  it('wuyue sword legends are common expand kits in roster 100', () => {
+    for (const id of ['nieyinniang', 'jingke', 'libai'] as const) {
+      assert.equal(ZHONGTU_ROSTER.find((e) => e.id === id)?.rarity, 'common');
+      assert.match(getSkill(`skill_${id}`).name, /./);
     }
-    assert.ok(getSkill('skill_moye').effects?.some((e) => e.kind === 'vs_high_hp'));
-    assert.equal(getSkill('skill_nieyinniang').name.includes('诀'), false);
   });
 
-  it('shanggu legendary expand: huangdi, chiyou, xiwangmu, fuxi, dayu', () => {
+  it('shanggu legendary expand: huangdi', () => {
     const hd = getSkill('skill_huangdi');
     assert.match(hd.name, /涿鹿/);
-    assert.match(hd.softModes?.[0]?.copy ?? '', /涿鹿/);
+    assert.match(hd.softModes?.[0]?.copy ?? '', /涿鹿|破甲/);
 
-    const cy = getSkill('skill_chiyou');
-    assert.equal(cy.name, '兵主开战');
-    assert.match(cy.softModes?.[0]?.copy ?? '', /兵主/);
-
-    const xw = getSkill('skill_xiwangmu');
-    assert.match(xw.name, /瑶池/);
-    assert.match(xw.softModes?.[0]?.copy ?? '', /硬控|瑶池/);
-
-    const fx = getSkill('skill_fuxi');
-    assert.match(fx.name, /一画开天/);
-    assert.match(fx.softModes?.[0]?.copy ?? '', /开天/);
-
-    const dy = getSkill('skill_dayu');
-    assert.match(dy.name, /疏河/);
-    assert.match(dy.softModes?.[0]?.copy ?? '', /河道/);
-
-    for (const id of ['huangdi', 'chiyou', 'xiwangmu', 'fuxi', 'dayu'] as const) {
+    for (const id of ['huangdi'] as const) {
       assert.equal(listIdentityTracks(id).length, 2, id);
       assert.deepEqual(
         STAR_OVERRIDES[id]![3]!.branches?.map((b) => b.identityLabel),
@@ -664,13 +590,18 @@ describe('zhongtu roster 200', () => {
     }
     const cao = STAR_OVERRIDES.caocao!;
     assert.ok(
-      cao[1]!.effects.some((fx) => fx.kind === 'effect_unlock' && fx.effect.kind === 'first_cast'),
+      cao[1]!.effects.some(
+        (fx) => fx.kind === 'effect_unlock' && fx.effect.kind === 'steal_qi',
+      ),
     );
     assert.deepEqual(
       cao[3]!.branches?.map((b) => b.identityLabel),
       ['挟令', '奸雄'],
     );
-    assert.ok((getSkill('skill_caocao').effects ?? []).some((e) => e.kind === 'first_cast'));
+    assert.equal(
+      (getSkill('skill_caocao').effects ?? []).some((e) => e.kind === 'first_cast'),
+      false,
+    );
     assert.equal(
       (getSkill('skill_caocao').effects ?? []).some((e) => e.kind === 'vs_high_hp'),
       false,

@@ -90,9 +90,6 @@ describe('chapter', () => {
     assert.equal(p.chapterNodeIndex, 0);
     assert.equal(isContentUnlocked(p, 'dungeon', 'gear_break_wall'), false);
     assert.ok(isContentUnlocked(p, 'dungeon', 'tower'));
-    assert.ok(isContentUnlocked(p, 'gacha_unit', 'zhangfei'));
-    assert.ok(isContentUnlocked(p, 'gacha_unit', 'houyi'));
-    assert.equal(isContentUnlocked(p, 'gacha_unit', 'baigujing'), false);
     assert.equal(isContentUnlocked(p, 'encounter', 'raiders'), false);
   });
 
@@ -150,8 +147,6 @@ describe('chapter', () => {
     assert.ok(isContentUnlocked(p, 'dungeon', 'gear_break_wall'));
     assert.equal(isContentUnlocked(p, 'dungeon', 'gear_arrow_lane'), false);
     assert.ok(isContentUnlocked(p, 'encounter', 'raiders'));
-    assert.equal(isContentUnlocked(p, 'gacha_unit', 'baigujing'), true);
-    assert.equal(isContentUnlocked(p, 'gacha_unit', 'nuwa'), false);
     assert.ok(listUnlockedIds(p, 'encounter').includes('raiders'));
     assert.ok(isContentUnlocked(p, 'encounter', 'raiders'));
   });

@@ -2,17 +2,40 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createInitialPlayer } from '../save/player.js';
 import { getProgress, isOwned, tryStarUp } from '../character/growth.js';
-import { GACHA_SOFT_PITY, gachaPoolIds, pullGacha } from './gacha.js';
+import { createRng } from '../shared/rng.js';
+import {
+  GACHA_LEGENDARY_PITY,
+  GACHA_LEGENDARY_RATE_BPS,
+  GACHA_RARITY_BPS,
+  GACHA_SOFT_PITY,
+  gachaPoolIds,
+  pullGacha,
+  rollGachaRarityTier,
+} from './gacha.js';
 
 describe('gacha', () => {
-  it('pool excludes hero; chapter gates baigujing', () => {
+  it('rarity tier table sums to 100% with 1% legendary', () => {
+    const sum = GACHA_RARITY_BPS.reduce((s, row) => s + row.bps, 0);
+    assert.equal(sum, 10_000);
+    assert.equal(GACHA_LEGENDARY_RATE_BPS, 100);
+    const hist: Record<string, number> = {};
+    const rng = createRng(90210);
+    for (let i = 0; i < 50_000; i += 1) {
+      const r = rollGachaRarityTier(rng);
+      hist[r] = (hist[r] ?? 0) + 1;
+    }
+    const legRate = (hist.legendary ?? 0) / 50_000;
+    assert.ok(legRate > 0.008 && legRate < 0.012, `tier legendary ${legRate}`);
+  });
+
+  it('pool is full roster minus hero', () => {
     const state = createInitialPlayer(1);
     assert.ok(!gachaPoolIds(state).includes('hero'));
     assert.ok(gachaPoolIds(state).includes('houyi'));
     assert.ok(gachaPoolIds(state).includes('dianwei'));
     assert.ok(!gachaPoolIds(state).includes('heracles'));
-    assert.ok(!gachaPoolIds(state).includes('baigujing'));
-    assert.ok(gachaPoolIds().includes('baigujing'));
+    assert.ok(gachaPoolIds(state).includes('baigujing'));
+    assert.equal(gachaPoolIds(state).length, gachaPoolIds().length);
   });
 
   it('pull consumes ticket and can unlock unowned', () => {
@@ -59,6 +82,20 @@ describe('gacha', () => {
         assert.equal(up.state.currencies.stardust, 0);
       }
     }
+  });
+
+  it('legendary pity forces legendary on 40th miss', () => {
+    let state = createInitialPlayer(101);
+    state = {
+      ...state,
+      currencies: { ...state.currencies, ticket: 5 },
+      gachaLegendaryPity: GACHA_LEGENDARY_PITY - 1,
+    };
+    const r = pullGacha(state, 1);
+    assert.equal(r.ok, true);
+    if (!r.ok) return;
+    assert.equal(r.items[0]?.rarity, 'legendary');
+    assert.equal(r.state.gachaLegendaryPity, 0);
   });
 
   it('soft pity eventually forces new when missing remain', () => {

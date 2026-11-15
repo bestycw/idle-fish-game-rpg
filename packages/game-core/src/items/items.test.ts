@@ -4,7 +4,9 @@ import { createInitialPlayer } from '../save/player.js';
 import { grantItem } from './grants.js';
 import { tItem } from './locale.js';
 import { getItemDef, listItemDefs } from './registry.js';
+import { obtainLinesFromPlayerDelta, playerGrantDeltaRows } from './obtainDisplay.js';
 import { settlementGrantRows } from './settlementDisplay.js';
+import { grantCurrency } from '../character/growth.js';
 import { buildBattleSettlement } from '../reward/battleSettlement.js';
 
 describe('item registry', () => {
@@ -45,6 +47,17 @@ describe('item registry', () => {
       { itemId: 'gold', amount: 4 },
       { itemId: 'enhance_stone', amount: 2 },
     ]);
+  });
+
+  it('playerGrantDeltaRows lists positive currency gains', () => {
+    let before = createInitialPlayer(4);
+    let after = grantCurrency(before, 'ticket', 1);
+    after = { ...after, stamina: (after.stamina ?? 0) + 20 };
+    const rows = playerGrantDeltaRows(before, after);
+    assert.ok(rows.some((r) => r.itemId === 'ticket' && r.amount === 1));
+    assert.ok(rows.some((r) => r.itemId === 'stamina' && r.amount === 20));
+    const lines = obtainLinesFromPlayerDelta(before, after, 'xianxia');
+    assert.ok(lines.some((l) => l.includes('寻访帖')));
   });
 
   it('hides character_exp grant when partyExpRows present', () => {

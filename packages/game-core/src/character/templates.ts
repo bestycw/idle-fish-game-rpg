@@ -3,7 +3,7 @@ import { EXPAND_TEMPLATES } from './roster/buildExpand.js';
 
 /**
  * 核心 24（含主角）：24 张均深做技能/星章。
- * 扩展 76：8 张绝品已升格深做，其余职能占位技 + 共用星轨。合计 100。
+ * 扩展 83：名册 100 中非手填深做卡。合计 100（2026-10-11 从 200 缩池）。
  */
 export const CORE_TEMPLATES: UnitTemplate[] = [
   {

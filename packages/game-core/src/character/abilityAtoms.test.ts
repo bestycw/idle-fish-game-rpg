@@ -154,8 +154,7 @@ describe('ability atoms', () => {
     assert.match(shred, /破甲/);
     assert.match(shred, /防御×88%/);
     const silence = summarizeStarEffect(ABILITY_ATOMS.g_silence.effect);
-    assert.match(silence, /55%/);
-    assert.match(silence, /命中率/);
+    assert.match(silence, /约22%命中/);
     const qi = summarizeStarEffect(ABILITY_ATOMS.k_ally_qi.effect);
     assert.match(qi, /灌气 \+8/);
     for (const atom of Object.values(ABILITY_ATOMS)) {

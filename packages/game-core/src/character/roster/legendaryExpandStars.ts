@@ -25,6 +25,7 @@ function pathsFor(id: string, when: SoftModeWhen): readonly [string, string] {
   if (when.kind === 'target_hp_below') return ['追命', '毕命'];
   if (when.kind === 'target_has_status') return ['延势', '加码'];
   if (when.kind === 'target_under_cc') return ['钉控', '砸实'];
+  if (when.kind === 'target_has_shield') return ['裂盾', '结阵'];
   return ['先令', '加厚'];
 }
 
@@ -96,6 +97,14 @@ function hookBranch(when: SoftModeWhen, then: SoftModeThen, climax: boolean): St
         ]
       : [{ kind: 'effect_unlock', effect: { kind: 'vs_cc', multiplier: 1.2 } }];
   }
+  if (when.kind === 'target_has_shield') {
+    return climax
+      ? [
+          { kind: 'effect_unlock', effect: { kind: 'vs_shield', multiplier: 1.28 } },
+          { kind: 'skill_mult', delta: 0.1 },
+        ]
+      : [{ kind: 'effect_unlock', effect: { kind: 'vs_shield', multiplier: 1.18 } }];
+  }
   return [{ kind: 'skill_mult', delta: climax ? 0.15 : 0.1 }];
 }
 
@@ -110,6 +119,9 @@ function kitOverlapsWhen(kit: KitId, when: SoftModeWhen): boolean {
   }
   if (when.kind === 'target_under_cc') {
     return kit === 'stun' || kit === 'flex_stun' || kit === 'sleep' || kit === 'silence';
+  }
+  if (when.kind === 'target_has_shield') {
+    return kit === 'first_guard' || kit === 'earth' || kit === 'team_wall';
   }
   return false;
 }
@@ -255,6 +267,11 @@ export const LEGENDARY_EXPAND_STAR_OVERRIDES: Record<
   Partial<Record<number, StarNodeDef>>
 > = {};
 
+const legendaryInPool = new Set(
+  ZHONGTU_ROSTER.filter((e) => e.rarity === 'legendary').map((e) => e.id),
+);
+
 for (const id of Object.keys(LEGENDARY_EXPAND_HOOKS)) {
+  if (!legendaryInPool.has(id)) continue;
   LEGENDARY_EXPAND_STAR_OVERRIDES[id] = compileOne(id);
 }

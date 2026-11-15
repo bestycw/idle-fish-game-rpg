@@ -44,8 +44,8 @@ function fork(
 const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   skill_hero_strike: {
     name: '破妄斩',
-    blurb: '对单体力系重击并驱散一道增益；本场第一刀更锋利。目标有盾时，破妄专克护盾。',
-    effects: [{ kind: 'purge' }, { kind: 'first_cast', multiplier: 1.25 }],
+    blurb: '对单体力系重击并驱散一道增益。目标有盾时，破妄专克护盾。',
+    effects: [{ kind: 'purge' }, { kind: 'vs_shield', multiplier: 1.22 }],
     softModes: [
       {
         when: { kind: 'target_has_shield' },
@@ -56,46 +56,51 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_zhangfei_roar: {
     name: '当阳吼',
-    blurb: '怒吼眩晕单体；本场第一吼先声夺人，并锁住敌方焦点。',
+    blurb: '怒吼震晕前排；已震慑的人再被吼中，为全队立一道薄壁（与典韦纯护主分流）。',
+    targetPattern: 'row_front',
+    tags: ['aoe', 'damage'],
+    multiplier: 1.18,
     applyStatus: [{ statusId: 'stun', duration: 1 }],
-    effects: [{ kind: 'first_cast', multiplier: 1.4 }],
+    effects: [],
     softModes: [
       {
-        when: { kind: 'first_cast' },
-        then: { statusPatches: [{ statusId: 'taunt', duration: 2, chance: 0.7 }] },
-        copy: '第一吼：当阳锁敌',
+        when: { kind: 'target_has_status', statusId: 'stun' },
+        then: {
+          effectPatches: [{ kind: 'team_shield', multiplier: 0.32 }],
+          statusPatches: [{ statusId: 'taunt', duration: 1, chance: 0.65 }],
+        },
+        copy: '震慑：当阳立壁',
       },
     ],
   },
   skill_zhaoyun_longdan: {
     name: '龙胆枪',
-    blurb: '银枪穿透点杀：撕开流血，专克护盾；猎物一旦被猎印锁定，枪尖直取残命。',
-    applyStatus: [{ statusId: 'bleed', duration: 3, layers: 1 }],
-    effects: [{ kind: 'vs_shield', multiplier: 1.25 }],
+    blurb: '银枪直取后排：挂上猎印并专克护盾；印在身时枪尖直取残命。',
+    focusPolicy: 'backline',
     softModes: [
       {
         when: { kind: 'target_has_status', statusId: 'mark_prey' },
         then: {
-          effectPatches: [{ kind: 'execute', value: 0.3, multiplier: 1.45 }],
+          effectPatches: [{ kind: 'execute', value: 0.32, multiplier: 1.42 }],
           multiplierDelta: 0.08,
         },
-        copy: '猎印目标：斩杀加重',
+        copy: '猎印目标：龙胆收命',
       },
     ],
   },
   skill_wukong_sweep: {
     name: '定海神针',
-    blurb: '十字打击并眩晕；身旁有人时棒势更沉。本场第一棍再扫一圈。',
+    blurb: '十字打击并眩晕；身旁有人时棒势更沉。已受制时再扫一圈（与雷震子风雷分流）。',
     targetPattern: 'cross',
     tags: ['aoe', 'damage'],
-    multiplier: 1.15,
+    multiplier: 1.22,
     applyStatus: [{ statusId: 'stun', duration: 1 }],
-    effects: [{ kind: 'first_cast', multiplier: 1.2 }, { kind: 'surround', multiplier: 1.2 }],
+    effects: [{ kind: 'surround', multiplier: 1.2 }],
     softModes: [
       {
-        when: { kind: 'first_cast' },
+        when: { kind: 'target_under_cc' },
         then: { followUp: { chance: 0.45, multiplier: 0.5, targetPattern: 'cross' } },
-        copy: '第一棍：定海再扫',
+        copy: '受制：定海再扫',
       },
     ],
   },
@@ -116,24 +121,21 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_houyi_luori: {
     name: '九日尽',
-    blurb: '穿透点残并撕开流血。猎物已在流血时，九日再沉、专收残命。',
-    applyStatus: [{ statusId: 'bleed', duration: 3, layers: 1 }],
-    effects: [{ kind: 'execute', value: 0.35, multiplier: 1.35 }],
-    focusPolicy: 'lowest_hp',
+    blurb: '神箭点最残之人，并烙下九日印；印在身时箭势再沉、专收残命。',
     softModes: [
       {
-        when: { kind: 'target_has_status', statusId: 'bleed' },
+        when: { kind: 'target_hp_below', value: 0.38 },
         then: {
-          effectPatches: [{ kind: 'execute', value: 0.35, multiplier: 1.5 }],
-          multiplierDelta: 0.08,
+          effectPatches: [{ kind: 'execute', value: 0.38, multiplier: 1.48 }],
+          multiplierDelta: 0.1,
         },
-        copy: '流血目标：九日再沉',
+        copy: '残命：九日沉箭',
       },
     ],
   },
   skill_zhuge_qimen: {
     name: '借东风',
-    blurb: '抽干敌人能量并迟滞；25% 给友军灌一大口气。本场第一阵东风抽得更狠。',
+    blurb: '奇门闭气并迟滞；敌军已闭气时东风再抽一口。偶给友军灌气续航。',
     applyStatus: [
       { statusId: 'qi_drought', duration: 2 },
       { statusId: 'slow', duration: 2 },
@@ -141,52 +143,67 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
     effects: [{ kind: 'ally_grant_qi', value: 64, chance: 0.25 }],
     softModes: [
       {
-        when: { kind: 'first_cast' },
-        then: { statusPatches: [{ statusId: 'qi_drought', duration: 1 }] },
-        copy: '第一阵：东风更深',
+        when: { kind: 'target_has_status', statusId: 'qi_drought' },
+        then: {
+          statusPatches: [{ statusId: 'qi_drought', duration: 1 }],
+          effectPatches: [{ kind: 'steal_qi', value: 14 }],
+          multiplierDelta: 0.06,
+        },
+        copy: '已闭气：东风再抽',
       },
     ],
   },
   skill_baigujing_huagu: {
     name: '化骨绵掌',
-    blurb: '横扫前排并扰乱心神；印被驱散时反噬。敌军已乱时，化骨咬得更狠。',
-    applyStatus: [{ statusId: 'havoc', duration: 1 }, { statusId: 'unstable', duration: 3 }],
+    blurb: '迟滞前排；已迟缓者再沉眠，已沉眠者封住疗伤（与周瑜火排、妲己惑心分流）。',
+    targetPattern: 'row_front',
+    tags: ['aoe', 'damage'],
+    multiplier: 0.92,
+    applyStatus: [{ statusId: 'slow', duration: 2 }],
     softModes: [
       {
-        when: { kind: 'target_has_status', statusId: 'havoc' },
-        then: { effectPatches: [{ kind: 'vs_cc', multiplier: 1.28 }], multiplierDelta: 0.08 },
-        copy: '混乱目标：化骨加码',
+        when: { kind: 'target_has_status', statusId: 'slow' },
+        then: { statusPatches: [{ statusId: 'sleep', duration: 1, chance: 0.85 }] },
+        copy: '已迟滞：化骨沉眠',
+      },
+      {
+        when: { kind: 'target_has_status', statusId: 'sleep' },
+        then: { statusPatches: [{ statusId: 'heal_block', duration: 2 }] },
+        copy: '沉眠：化骨封疗',
       },
     ],
   },
   skill_guanyu_slash: {
     name: '温酒青龙',
-    blurb: '单体重创并流血，伤害会抬队里最残的人。敌方残血时，温酒斩杀。',
-    applyStatus: [{ statusId: 'bleed', duration: 3, layers: 1 }],
-    effects: [{ kind: 'first_cast', multiplier: 1.3 }, { kind: 'atonement', value: 0.22 }],
+    blurb: '青龙偃月沿列破甲，义薄抬扶队里最残的人；同列已破甲时再劈一刀。',
+    targetPattern: 'col_focus',
+    tags: ['aoe', 'damage'],
     softModes: [
       {
-        when: { kind: 'target_hp_below', value: 0.35 },
-        then: { effectPatches: [{ kind: 'execute', value: 0.35, multiplier: 1.4 }], multiplierDelta: 0.1 },
-        copy: '残血：温酒斩杀',
+        when: { kind: 'target_has_status', statusId: 'shred' },
+        then: {
+          followUp: { chance: 0.38, multiplier: 0.62, targetPattern: 'col_focus' },
+          multiplierDelta: 0.08,
+        },
+        copy: '破甲列：温酒再劈',
       },
     ],
   },
   skill_lvbu_wushuang: {
     name: '人中吕布',
-    blurb: '方天一戟：本场首击先声裂阵，残血时愈战愈凶；血线危急时戟影连环，专收残局。',
+    blurb: '方天单挑：满血压得更狠；敌血将尽时方天收命（与项羽排浪、韩信背水分流）。',
     effects: [
-      { kind: 'first_cast', multiplier: 1.35 },
-      { kind: 'self_low_hp', value: 0.4, multiplier: 1.3 },
+      { kind: 'vs_high_hp', value: 0.65, multiplier: 1.32 },
+      { kind: 'execute', value: 0.32, multiplier: 1.38 },
     ],
     softModes: [
       {
-        when: { kind: 'self_hp_below', value: 0.4 },
+        when: { kind: 'target_hp_below', value: 0.32 },
         then: {
-          multiplierDelta: 0.12,
-          followUp: { chance: 0.28, multiplier: 0.58 },
+          followUp: { chance: 0.3, multiplier: 0.55 },
+          effectPatches: [{ kind: 'execute', value: 0.32, multiplier: 1.48 }],
         },
-        copy: '残血：戟影连环',
+        copy: '残血：方天收命',
       },
     ],
   },
@@ -194,7 +211,6 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
     name: '恶来护主',
     blurb: '为自己叠盾并卸力，挨打的伤分后扣，再按承伤回血。自己残血时护主更厚。',
     effects: [
-      { kind: 'first_cast', multiplier: 1.2 },
       { kind: 'self_stagger' },
       { kind: 'heal_from_taken', value: 0.5 },
     ],
@@ -208,33 +224,39 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_nezha_arms: {
     name: '风火连枪',
-    blurb: '穿透点杀并流血，连打同一人越打越疼。猎物已在流血时，风火再燃。',
-    applyStatus: [{ statusId: 'bleed', duration: 2, layers: 1 }],
+    blurb: '近身突刺并短晕；目标已受制时风火再燃连打（与赵云猎印、悟空十字分流）。',
+    applyStatus: [{ statusId: 'stun', duration: 1 }],
     effects: [{ kind: 'focus_streak', value: 0.08 }],
     softModes: [
       {
-        when: { kind: 'target_has_status', statusId: 'bleed' },
+        when: { kind: 'target_under_cc' },
         then: { followUp: { chance: 0.32, multiplier: 0.55 } },
-        copy: '流血目标：风火再燃',
+        copy: '受制：风火再燃',
       },
     ],
   },
   skill_daji_charm: {
     name: '九尾狐火',
-    blurb: '横扫前排并扰乱心神。敌军已乱时，狐火抽走一口元气。',
-    applyStatus: [{ statusId: 'havoc', duration: 1 }],
+    blurb: '媚瞳惑心单体，灵火灼魂；目标已受制时狐火乱心、夺一口元气（与周瑜火排分流）。',
+    targetPattern: 'single',
+    multiplier: 1.06,
+    applyStatus: [{ statusId: 'charm', duration: 1 }],
     softModes: [
       {
-        when: { kind: 'target_has_status', statusId: 'havoc' },
-        then: { effectPatches: [{ kind: 'steal_qi', value: 12 }] },
-        copy: '混乱目标：狐火夺气',
+        when: { kind: 'target_under_cc' },
+        then: {
+          statusPatches: [{ statusId: 'havoc', duration: 1, chance: 0.85 }],
+          effectPatches: [{ kind: 'steal_qi', value: 14 }],
+          multiplierDelta: 0.1,
+        },
+        copy: '已受制：狐火乱心',
       },
     ],
   },
   skill_yangjian_blade: {
     name: '天眼破妄',
-    blurb: '穿透点残并流血。目标有盾时，天眼专破护盾。',
-    applyStatus: [{ statusId: 'bleed', duration: 3, layers: 1 }],
+    blurb: '穿透点残并破甲。目标有盾时，天眼专破护盾。',
+    applyStatus: [{ statusId: 'shred', duration: 2, layers: 1 }],
     focusPolicy: 'lowest_hp',
     effects: [{ kind: 'vs_shield', multiplier: 1.2 }],
     softModes: [
@@ -247,34 +269,59 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_xishi_chenyu: {
     name: '沉鱼落雁',
-    blurb: '低伤使目标沉眠。已沉眠的人再被点中，连招式也被封住。',
-    applyStatus: [{ statusId: 'sleep', duration: 2 }],
+    blurb: '封住疗伤并迟滞；已禁疗者再封招，已迟滞者沉眠（与妲己魅惑分流）。',
+    multiplier: 1.06,
+    applyStatus: [
+      { statusId: 'heal_block', duration: 2 },
+      { statusId: 'slow', duration: 1 },
+    ],
     softModes: [
       {
-        when: { kind: 'target_has_status', statusId: 'sleep' },
-        then: { statusPatches: [{ statusId: 'silence', duration: 1, chance: 0.7 }] },
-        copy: '沉眠目标：再封其招',
+        when: { kind: 'target_has_status', statusId: 'heal_block' },
+        then: { statusPatches: [{ statusId: 'silence', duration: 1 }] },
+        copy: '已禁疗：沉鱼封招',
+      },
+      {
+        when: { kind: 'target_has_status', statusId: 'slow' },
+        then: { statusPatches: [{ statusId: 'sleep', duration: 1, chance: 0.8 }] },
+        copy: '已迟滞：沉鱼入梦',
       },
     ],
   },
   skill_change_moon: {
     name: '月华',
-    blurb: '月华覆全体：治疗并净化；25% 再灌一口月露。',
-    effects: [{ kind: 'cleanse' }, { kind: 'ally_grant_qi', value: 32, chance: 0.25 }],
+    blurb: '月华结界覆全体：护盾、回春并净化；25% 再灌一口月露（与女娲招魂分流）。',
+    applyStatus: [{ statusId: 'regen', duration: 2, value: 0.04 }],
+    effects: [
+      { kind: 'team_shield', multiplier: 0.34 },
+      { kind: 'cleanse' },
+      { kind: 'ally_grant_qi', value: 32, chance: 0.25 },
+    ],
+    softModes: [
+      {
+        when: { kind: 'self_hp_below', value: 0.45 },
+        then: { effectPatches: [{ kind: 'team_shield', multiplier: 0.42 }] },
+        copy: '残月：结界更厚',
+      },
+    ],
   },
   skill_sunbin_jianzao: {
     name: '减灶',
-    blurb: '点破护甲并迟滞；身旁有人时合围加伤。已破甲时减灶套得更死。',
+    blurb: '布下破甲机关：单体破甲并标记不稳；敌旁有人时合围更狠。已破甲者再被灶火缠住。',
+    multiplier: 0.42,
     applyStatus: [
-      { statusId: 'shred', duration: 2, value: 0.78 },
-      { statusId: 'slow', duration: 2 },
+      { statusId: 'shred', duration: 3, value: 0.75 },
+      { statusId: 'unstable', duration: 3 },
     ],
-    effects: [{ kind: 'surround', multiplier: 1.2 }],
+    effects: [{ kind: 'surround', multiplier: 1.22 }],
     softModes: [
       {
         when: { kind: 'target_has_status', statusId: 'shred' },
-        then: { effectPatches: [{ kind: 'surround', multiplier: 1.35 }], multiplierDelta: 0.08 },
-        copy: '破甲目标：减灶合围',
+        then: {
+          statusPatches: [{ statusId: 'slow', duration: 2 }],
+          effectPatches: [{ kind: 'surround', multiplier: 1.38 }],
+        },
+        copy: '破甲：减灶缠阵',
       },
     ],
   },

@@ -441,6 +441,8 @@ export interface PlayerState {
   roster: Record<string, CharacterProgress>;
   towerFloor: number;
   gachaPity: number;
+  /** 连续未出绝品计数（达 GACHA_LEGENDARY_PITY 必出绝） */
+  gachaLegendaryPity?: number;
   stamina: number;
   staminaUpdatedAt: number;
   chapterCleared: number;

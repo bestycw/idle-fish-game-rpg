@@ -1,7 +1,9 @@
-/** 中土故事圈全表（含主角）。由 spec 表生成，勿手改人数。 */
+/** 中土故事圈卡池（含主角）。全量行在 ALL_ROWS，对外导出名册 100。 */
 import type { Rarity, Role } from '../../shared/types.js';
+import { isRoster100KeepId, roster100Rarity } from './roster100Keep.js';
 import {
   CIRCLE_LABELS,
+  riverEraForCircle,
   unlockFor,
   type CircleId,
   type UnlockBatch,
@@ -21,7 +23,7 @@ export interface ZhongtuEntry {
   kits: KitId[];
 }
 
-const ROWS: Array<[
+const ALL_ROWS: Array<[
   string, string, CircleId | null, Rarity, Role, string, string, KitId, KitId, KitId
 ]> = [
   ['liubei', '刘备', 'shu', 'legendary', 'aoe_heal', '仁德聚义', '桃园结义', 'team_heal', 'slow_pin', 'flex_qi'],
@@ -94,7 +96,7 @@ const ROWS: Array<[
   ['huangdi', '黄帝', 'shanggu', 'legendary', 'group_amp', '涿鹿誓师', '涿鹿誓师', 'amp_atk', 'flex_bleed', 'first_strike'],
   ['chiyou', '蚩尤', 'shanggu', 'legendary', 'aoe_dps', '兵主开战', '兵主开战', 'first_wave', 'surround_aoe', 'heal_low'],
   ['houyi', '后羿', 'shanggu', 'legendary', 'st_burst', '射落九日', '九日尽', 'col_kill', 'heal_low', 'amp_def'],
-  ['xiwangmu', '西王母', 'shanggu', 'legendary', 'st_ctrl', '瑶池点穴', '瑶池点穴', 'stun', 'first_strike', 'slow_pin'],
+  ['xiwangmu', '西王母', 'shanggu', 'legendary', 'st_ctrl', '瑶池点穴', '瑶池点穴', 'sleep', 'heal_block', 'slow_pin'],
   ['change', '嫦娥', 'shanggu', 'legendary', 'aoe_heal', '奔月余晖', '月华清辉', 'team_aegis', 'first_strike', 'slow_pin'],
   ['fuxi', '伏羲', 'shanggu', 'legendary', 'group_amp', '一画开天', '一画开天', 'amp_qi', 'flex_qi', 'high_hp'],
   ['dayu', '大禹', 'shanggu', 'legendary', 'flex', '疏河定州', '疏河定州', 'flex_purge', 'high_hp', 'surround_aoe'],
@@ -147,7 +149,7 @@ const ROWS: Array<[
   ['xiangyu', '项羽', 'chuhan', 'legendary', 'aoe_dps', '不肯过江', '破釜沉舟', 'first_wave', 'high_hp', 'surround_aoe'],
   ['liubang', '刘邦', 'chuhan', 'legendary', 'group_amp', '约法三章', '约法三章', 'amp_def', 'high_hp', 'surround_aoe'],
   ['hanxin', '韩信', 'chuhan', 'legendary', 'group_amp', '背水一战', '背水一战', 'amp_atk', 'amp_def', 'flex_bleed'],
-  ['zhangliang', '张良', 'chuhan', 'legendary', 'st_ctrl', '进履得书', '进履得书', 'stun', 'flex_bleed', 'first_strike'],
+  ['zhangliang', '张良', 'chuhan', 'legendary', 'st_ctrl', '进履得书', '进履得书', 'silence', 'flex_bleed', 'first_strike'],
   ['yuji', '虞姬', 'chuhan', 'legendary', 'aoe_heal', '垓下舞剑', '垓下舞剑', 'heal_low', 'flex_bleed', 'first_strike'],
   ['fanzeng', '范增', 'chuhan', 'epic', 'aoe_ctrl', '鸿门玉玦', '范增·范诀', 'havoc', 'amp_def', 'flex_bleed'],
   ['xiaohe', '萧何', 'chuhan', 'epic', 'group_amp', '月下追韩', '萧诀', 'amp_qi', 'slow_pin', 'flex_qi'],
@@ -226,8 +228,9 @@ const ROWS: Array<[
   ['hero', '主角', null, 'legendary', 'flex', '无名行者补位', '破妄斩', 'flex_purge', 'slow_pin', 'flex_qi'],
 ];
 
-export const ZHONGTU_ROSTER: ZhongtuEntry[] = ROWS.map((r) => {
-  const [id, name, circleId, rarity, role, motif, skillName, k1, k2, k3] = r;
+export const ZHONGTU_ROSTER: ZhongtuEntry[] = ALL_ROWS.filter((r) => isRoster100KeepId(r[0])).map((r) => {
+  const [id, name, circleId, tableRarity, role, motif, skillName, k1, k2, k3] = r;
+  const rarity = roster100Rarity(id, tableRarity);
   return {
     id,
     name,
@@ -236,7 +239,7 @@ export const ZHONGTU_ROSTER: ZhongtuEntry[] = ROWS.map((r) => {
     role,
     motif,
     skillName,
-    lore: circleId ? CIRCLE_LABELS[circleId] : '旅途',
+    lore: circleId ? `${riverEraForCircle(circleId)} · ${CIRCLE_LABELS[circleId]}` : '今世 · 旅途',
     unlock: unlockFor(id, circleId, rarity),
     kits: [k1, k2, k3],
   };
@@ -246,5 +249,11 @@ const byId = new Map(ZHONGTU_ROSTER.map((e) => [e.id, e]));
 
 export function getZhongtuEntry(id: string): ZhongtuEntry | undefined {
   return byId.get(id);
+}
+
+/** v20 迁移：退场伙伴职能（仅 ALL_ROWS 中未保留者） */
+export function roleForRetiredRosterId(id: string): Role | undefined {
+  const row = ALL_ROWS.find((r) => r[0] === id);
+  return row ? (row[4] as Role) : undefined;
 }
 

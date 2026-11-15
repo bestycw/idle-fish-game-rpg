@@ -359,7 +359,7 @@ describe('character growth', () => {
     assert.equal(listStarTrackRows('zhangfei', 0).length, 6); // legendary
     const bt = listBreakthroughPerkRows('zhangfei', 0);
     assert.ok(bt.next);
-    assert.equal(UNIT_TEMPLATES.length, 200);
+    assert.equal(UNIT_TEMPLATES.length, 100);
   });
 
   it('star cap follows rarity (凡3/良4/珍5/绝6)', () => {

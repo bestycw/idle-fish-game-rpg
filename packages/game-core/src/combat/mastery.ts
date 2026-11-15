@@ -1,6 +1,6 @@
 import { getStatusDef } from './statusFx.js';
 import { ratingToPct } from './ratings.js';
-import type { Role, StatusId, UnitRuntime } from '../shared/types.js';
+import type { ApplyStatusDef, Role, StatusId, UnitRuntime } from '../shared/types.js';
 
 export function masteryPct(unit: UnitRuntime): number {
   return ratingToPct(unit.masteryRating, 'masteryRating');
@@ -87,6 +87,27 @@ export function statusLandChance(
   }
   const raw = base + bonus - targetFortune * 0.005;
   return Math.min(0.95, Math.max(0.15, raw));
+}
+
+/**
+ * 对敌方挂状态的「一次掷骰」成功率（展示与战斗同源）。
+ * - 必中铺垫（流血/破甲等）：仅用 applyStatus.chance 作触发率。
+ * - 硬控/扰乱：proc × 抵抗检定，不再分两层展示「X%附加 · 命中率Y%」。
+ */
+export function hostileStatusApplyRate(
+  role: Role,
+  masteryRating: number,
+  def: ApplyStatusDef,
+  targetFortune = 0,
+): number {
+  const meta = getStatusDef(def.statusId);
+  const proc = def.chance ?? 1;
+  if (!meta) return Math.min(1, proc);
+  if (meta.guaranteedLand) return Math.min(1, Math.max(0, proc));
+  const isHostile = meta.kind === 'debuff' || meta.kind === 'cc';
+  if (!isHostile) return 1;
+  const land = statusLandChance(role, masteryRating, targetFortune, def.statusId);
+  return Math.min(0.95, Math.max(0, proc * land));
 }
 
 /** 穿透：st_burst 精通减目标有效防御 */

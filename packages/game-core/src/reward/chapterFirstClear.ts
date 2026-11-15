@@ -1,6 +1,7 @@
 import { grantCurrency } from '../character/growth.js';
 import type { ChapterDef } from '../chapter/defs.js';
 import type { PlayerState } from '../shared/types.js';
+import { grantFreeTicket } from './ticketGrants.js';
 
 export interface ChapterFirstClearReward {
   stardust: number;
@@ -11,8 +12,8 @@ export interface ChapterFirstClearReward {
 
 /** 卷一章节首通包（不进猎装掉落表） */
 export const CHAPTER_FIRST_CLEAR: Record<number, ChapterFirstClearReward> = {
-  1: { stardust: 6, gold: 25 },
-  2: { stardust: 6, gold: 28 },
+  1: { stardust: 6, gold: 25, ticket: 1 },
+  2: { stardust: 6, gold: 28, ticket: 1 },
   3: { stardust: 7, gold: 30, ticket: 1 },
   4: { stardust: 7, gold: 32 },
   5: { stardust: 8, gold: 35 },
@@ -48,7 +49,9 @@ export function applyChapterFirstClear(
   let next = state;
   if (pack.gold > 0) next = { ...next, gold: next.gold + pack.gold };
   if (pack.stardust > 0) next = grantCurrency(next, 'stardust', pack.stardust);
-  if (pack.ticket && pack.ticket > 0) next = grantCurrency(next, 'ticket', pack.ticket);
+  if (pack.ticket && pack.ticket > 0) {
+    next = grantFreeTicket(next, pack.ticket, 'first_clear_chapter');
+  }
   if (pack.enhanceStones && pack.enhanceStones > 0) {
     next = { ...next, enhanceStones: (next.enhanceStones ?? 0) + pack.enhanceStones };
   }

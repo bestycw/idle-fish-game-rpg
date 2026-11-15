@@ -62,12 +62,9 @@ export const LOOP_COMBAT_SPOTLIGHT: readonly string[] = [
   // W8 宝莲+降妖（§13.12）
   'chenxiang',
   'sanshengmu',
-  'zhongkui',
   'xuxun',
-  'jigong',
-  // W9 聊斋（§13.13）
+  'fuxi',
+  'dayu',
+  'xiwangmu',
   'zhangdaoling',
-  'niexiaoqian',
-  'yanchixia',
-  'huapi',
 ];

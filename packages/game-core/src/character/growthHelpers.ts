@@ -1,13 +1,17 @@
 import {
-  markPreyValueWithMastery,
-  shredValueWithMastery,
-  statusLandChance,
-} from '../combat/mastery.js';
+  formatStatusRulesClause,
+  formatStatusDetailLine,
+  type StatusDisplayCtx,
+} from '../combat/statusApplyCopy.js';
 import { getStatusDef, statusLabel } from '../combat/statusFx.js';
 import { sumEquipmentBonuses } from '../equipment/equipment.js';
 import { characterPower } from '../equipment/power.js';
 import { listEquipmentSkillModifiers } from '../equipment/morphs.js';
-import { buildPlayerParty } from '../formation/formation.js';
+import { buildPlayerParty, deployedOrStarterIds } from '../formation/formation.js';
+import {
+  legendTagNearHint,
+  legendTagPreviewLine,
+} from './roster/legendTagBonds.js';
 import { rowLabel, rowOf } from '../formation/grid.js';
 import { resolveFormationResonances } from '../formation/resonance.js';
 import type {
@@ -389,83 +393,13 @@ function followUpText(fu: { chance: number; multiplier?: number } | undefined): 
   return `连击 ${Math.round(fu.chance * 100)}% · 倍率×${fu.multiplier ?? 1}`;
 }
 
-type StatusDisplayCtx = {
-  role: Role;
-  masteryRating: number;
-};
-
-const TICK_HP_PCT_DEFAULT: Record<string, number> = {
-  bleed_hp_pct: 0.03,
-  regen_hp_pct: 0.04,
-};
-
-/** 状态强度一句（与命中分开；含精通预览） */
-function statusPotencyText(s: ApplyStatusDef, ctx: StatusDisplayCtx): string | null {
-  const meta = getStatusDef(s.statusId);
-  if (!meta) return null;
-  const carrier = { role: ctx.role, masteryRating: ctx.masteryRating };
-  const bits: string[] = [];
-  if (meta.incomingDefMultFromValue && s.value != null) {
-    const v = shredValueWithMastery(carrier, s.value);
-    bits.push(`防御×${Math.round(v * 100)}%`);
-  }
-  if (meta.incomingDamageTakenFromValue && s.value != null) {
-    const v = markPreyValueWithMastery(carrier, s.value);
-    bits.push(`承伤×${Math.round(v * 100)}%`);
-  }
-  if (meta.tickKind && TICK_HP_PCT_DEFAULT[meta.tickKind] != null) {
-    const pct = s.value ?? TICK_HP_PCT_DEFAULT[meta.tickKind]!;
-    const layers = s.layers ?? 1;
-    bits.push(`每回生命上限${Math.round(pct * layers * 100)}%`);
-  }
-  if (meta.actionWeightMult != null && meta.actionWeightMult !== 1) {
-    bits.push(`行动权重×${Math.round(meta.actionWeightMult * 100)}%`);
-  }
-  if (meta.outgoingDamageMult != null && meta.outgoingDamageMult !== 1) {
-    bits.push(`出手伤害×${Math.round(meta.outgoingDamageMult * 100)}%`);
-  }
-  return bits.length > 0 ? bits.join('、') : null;
-}
-
-function statusBody(s: ApplyStatusDef, ctx: StatusDisplayCtx): string {
-  const meta = getStatusDef(s.statusId);
-  const name = statusLabel(s.statusId);
-  const bits: string[] = [name];
-  if (s.layers != null && s.layers > 1) bits.push(`${s.layers}层`);
-  if (s.duration != null && !meta?.appliesAsShield) bits.push(`${s.duration}回`);
-  const potency = statusPotencyText(s, ctx);
-  if (potency) bits.push(`（${potency}）`);
-  return bits.join('');
-}
-
-function statusEntryText(s: ApplyStatusDef, ctx: StatusDisplayCtx): string {
-  const meta = getStatusDef(s.statusId);
-  const body = statusBody(s, ctx);
-  const isHostile = meta?.kind === 'debuff' || meta?.kind === 'cc';
-  if (!isHostile) return body;
-  // 铺垫类不写「必中」；硬控/扰乱写命中率（按状态 landBase）
-  if (meta?.guaranteedLand) {
-    if (s.chance != null && s.chance < 1) {
-      return `${Math.round(s.chance * 100)}%附加${body}`;
-    }
-    return `附加${body}`;
-  }
-  const land = Math.round(
-    statusLandChance(ctx.role, ctx.masteryRating, 0, s.statusId) * 100,
-  );
-  if (s.chance != null && s.chance < 1) {
-    return `${Math.round(s.chance * 100)}%附加${body} · 命中率${land}%`;
-  }
-  return `附加${body} · 命中率${land}%`;
-}
-
-/** 导出供单测；技能页状态一句 */
+/** 导出供单测；勿与 rulesLine 同屏（命中数字只写在 rules 里） */
 export function statusText(
   skill: { applyStatus: ApplyStatusDef[] },
   ctx: StatusDisplayCtx = { role: 'flex', masteryRating: 0 },
 ): string {
   if (skill.applyStatus.length === 0) return '';
-  return skill.applyStatus.map((s) => statusEntryText(s, ctx)).join(' · ');
+  return skill.applyStatus.map((s) => formatStatusDetailLine(s, ctx)).join(' · ');
 }
 
 function skillPreviewKind(skill: SkillDef): 'damage' | 'heal' | 'shield' {
@@ -526,6 +460,48 @@ function effectMatchingSoftMode(mode: SoftModeDef, effects: SkillEffect[]): Skil
 const CONDITION_PREFIX =
   /^(自身生命低于[^，]+时|目标生命低于[^，]+时|目标生命高于[^，]+时|本场首次施放时|若目标带有[^，]+|若目标已被硬控|若目标有护盾|己方有人倒下时)/;
 
+const PARALLEL_DAMAGE_BOOST =
+  /^(本场首次施放时|自身生命低于|目标生命低于|目标生命高于|若目标有护盾|若目标已被硬控)/;
+
+function compactBoostBullet(s: string): string {
+  const tail = s.includes('，并') ? s.split('，并').slice(1).join('，并') : '';
+  const tailSuffix = tail ? `并${tail}` : '';
+
+  let m = s.match(/本场首次施放时，伤害提高至(×[\d.]+)/);
+  if (m) return `首击${m[1]}${tailSuffix}`;
+
+  m = s.match(/若目标有护盾，对盾增伤至(×[\d.]+)/);
+  if (m) return `有盾对盾${m[1]}${tailSuffix}`;
+
+  m = s.match(/自身生命低于([\d%]+)时，伤害提高至(×[\d.]+)/);
+  if (m) return `自血低于${m[1]}${m[2]}${tailSuffix}`;
+
+  m = s.match(/目标生命低于([\d%]+)时，斩杀至(×[\d.]+)/);
+  if (m) return `敌血低于${m[1]}斩杀${m[2]}${tailSuffix}`;
+
+  m = s.match(/目标生命高于([\d%]+)时，伤害提高至(×[\d.]+)/);
+  if (m) return `敌血高于${m[1]}${m[2]}${tailSuffix}`;
+
+  return s.replace(/^若目标有护盾，/, '有盾时，').replace(/^自身生命低于/, '自血低于');
+}
+
+/** 多条「条件增伤」收成一条，避免读成无限叠乘 */
+function compactParallelDamageBoosts(parts: string[]): string[] {
+  if (parts.length <= 1) return parts;
+  const [head, ...rest] = parts;
+  const boosts: string[] = [];
+  const other: string[] = [];
+  for (const s of rest) {
+    if (PARALLEL_DAMAGE_BOOST.test(s) && /提高至×|增伤至×|斩杀至×/.test(s)) {
+      boosts.push(compactBoostBullet(s));
+    } else {
+      other.push(s);
+    }
+  }
+  if (boosts.length < 2) return parts;
+  return [head, `下列场合分别强化：${boosts.join('；')}`, ...other];
+}
+
 function foldSameConditionSentences(parts: string[]): string[] {
   const out: string[] = [];
   for (const raw of parts) {
@@ -546,8 +522,25 @@ function foldSameConditionSentences(parts: string[]): string[] {
   return out;
 }
 
+function statusChainSoftSentence(mode: SoftModeDef): string | null {
+  const w = mode.when;
+  if (w.kind !== 'target_has_status') return null;
+  const then = thenFromCopy(mode.copy);
+  const stPatch = mode.then?.statusPatches?.[0];
+  const hasExecute = mode.then?.effectPatches?.some((e) => e.kind === 'execute');
+  if (!stPatch && !hasExecute) return null;
+  const bits = [then];
+  if (stPatch) {
+    bits.push(`再${statusLabel(stPatch.statusId)}${stPatch.duration ?? 1}回`);
+  }
+  if (hasExecute) bits.push('残血斩势加重');
+  return `若目标带有${statusLabel(w.statusId)}，则${bits.join('，')}`;
+}
+
 /** 软模式写成魔兽/新的开始式条件句，不用「变招」标签 */
 export function softModeSentence(mode: SoftModeDef): string {
+  const chained = statusChainSoftSentence(mode);
+  if (chained) return chained;
   const then = thenFromCopy(mode.copy);
   const w = mode.when;
   if (w.kind === 'target_has_status') {
@@ -569,28 +562,6 @@ export function softModeSentence(mode: SoftModeDef): string {
     return `若目标有护盾，则${then}`;
   }
   return `己方有人倒下时，${then}`;
-}
-
-function tooltipStatusClause(s: ApplyStatusDef, ctx: StatusDisplayCtx): string {
-  const meta = getStatusDef(s.statusId);
-  const name = statusLabel(s.statusId);
-  const bits: string[] = [name];
-  if (s.layers != null && s.layers > 1) bits.push(`${s.layers}层`);
-  if (s.duration != null && !meta?.appliesAsShield) bits.push(`${s.duration}回`);
-  const potency = statusPotencyText(s, ctx);
-  if (potency) bits.push(potency);
-  const body = bits[0] + (bits.length > 1 ? `（${bits.slice(1).join('，')}）` : '');
-  const isHostile = meta?.kind === 'debuff' || meta?.kind === 'cc';
-  if (!isHostile) return `并获得${body}`;
-  if (meta?.guaranteedLand) {
-    if (s.chance != null && s.chance < 1) {
-      return `有${Math.round(s.chance * 100)}%几率附加${body}`;
-    }
-    return `并附加${body}`;
-  }
-  const land = Math.round(statusLandChance(ctx.role, ctx.masteryRating, 0, s.statusId) * 100);
-  const p = s.chance != null && s.chance < 1 ? Math.round(s.chance * 100) : land;
-  return `并有${p}%几率使其${body}`;
 }
 
 function tooltipEffectClause(e: SkillEffect): string {
@@ -627,7 +598,7 @@ export function buildSkillRulesLine(
     head = `${tgt}造成${preview.schoolLabel}×${preview.multiplier}的${pierce}伤害${amount}`;
   }
 
-  const attach = skill.applyStatus.map((s) => tooltipStatusClause(s, extras.statusCtx));
+  const attach = skill.applyStatus.map((s) => formatStatusRulesClause(s, extras.statusCtx));
   if (attach.length === 1) {
     head = `${head}，${attach[0]}`;
   } else if (attach.length > 1) {
@@ -666,7 +637,9 @@ export function buildSkillRulesLine(
     if (foldedModes.has(mode)) continue;
     sentences.push(softModeSentence(mode));
   }
-  return `${foldSameConditionSentences(sentences).join('。')}。`;
+  const merged = foldSameConditionSentences(sentences);
+  const compacted = compactParallelDamageBoosts(merged);
+  return `${compacted.join('。')}。`;
 }
 
 export function skillDisplayFor(templateId: string, state: PlayerState): SkillDisplayInfo | null {
@@ -686,24 +659,17 @@ export function skillDisplayFor(templateId: string, state: PlayerState): SkillDi
   const previewKind = skillPreviewKind(skill);
   const previewLabel = previewLabelOf(previewKind);
   const previewAmount = Math.max(1, Math.floor(atk * multiplier));
-  const st = statusText(skill, {
-    role: template.role,
-    masteryRating,
-  });
+  const statusCtx: StatusDisplayCtx = { role: template.role, masteryRating };
   const effectsLine =
     skill.effects && skill.effects.length > 0
       ? skill.effects.map(summarizeSkillEffect).join(' · ')
       : null;
   const followUpLine = followUpText(skill.followUp);
-  const softModeLine =
-    skill.softModes && skill.softModes.length > 0
-      ? skill.softModes.map(softModeSentence).join(' ')
-      : null;
   const rulesLine = buildSkillRulesLine(
     skill,
     { kind: previewKind, amount: previewAmount, schoolLabel, multiplier },
     {
-      statusCtx: { role: template.role, masteryRating },
+      statusCtx,
     },
   );
 
@@ -719,10 +685,12 @@ export function skillDisplayFor(templateId: string, state: PlayerState): SkillDi
     previewLabel,
     previewAmount,
     rulesLine,
-    statusLine: st,
+    /** @deprecated 命中与状态已写入 rulesLine，UI 勿再单独展示 */
+    statusLine: '',
     effectsLine,
     followUpLine,
-    softModeLine,
+    /** @deprecated 变招已写入 rulesLine */
+    softModeLine: null,
     morphLine: morphBits.length > 0 ? morphBits.join(' · ') : null,
     roleLine: roleLabel(template.role),
     jobLine: jobLabel(template.job),
@@ -734,6 +702,10 @@ export interface FormationHints {
   missingRoleLine: string | null;
   /** 已触发共鸣或差一步提示；无则 null */
   resonanceLine: string | null;
+  /** 已激活绝品标签羁绊 */
+  legendTagLine: string | null;
+  /** 差一人激活羁绊提示 */
+  legendTagHint: string | null;
   /** templateId → 推荐排名 */
   preferredRowById: Record<string, string>;
   /** 推荐格位集合（空位高亮） */
@@ -775,6 +747,9 @@ export function formationHints(state: PlayerState): FormationHints {
   }
 
   const party = buildPlayerParty(state);
+  const deployedIds = deployedOrStarterIds(state);
+  const legendTagLine = legendTagPreviewLine(deployedIds);
+  const legendTagHint = legendTagLine ? null : legendTagNearHint(deployedIds);
 
   return {
     missingRoleLine:
@@ -784,6 +759,8 @@ export function formationHints(state: PlayerState): FormationHints {
           ? '尚未上阵；建议先上坦克与治疗'
           : null,
     resonanceLine: formationResonanceLine(party),
+    legendTagLine,
+    legendTagHint,
     preferredRowById,
     preferredSlots: [...new Set(preferredSlots)],
   };

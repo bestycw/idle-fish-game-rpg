@@ -10,8 +10,15 @@ export function rollInt(rng: Rng, min: number, max: number): number {
   return rng.int(min, max);
 }
 
-export function rollAffixValue(rng: Rng, def: AffixDef): AffixInstance {
-  const raw = rng.int(def.min, def.max);
+export function rollAffixValue(
+  rng: Rng,
+  def: AffixDef,
+  doubleRollChance = 0,
+): AffixInstance {
+  let raw = rng.int(def.min, def.max);
+  if (doubleRollChance > 0 && rng.next() < doubleRollChance) {
+    raw = Math.max(raw, rng.int(def.min, def.max));
+  }
   return {
     defId: def.id,
     name: def.name,

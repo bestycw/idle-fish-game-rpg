@@ -21,13 +21,17 @@ import {
   playerNeedsStarterKit,
   rebalanceStarterKitInventory,
 } from '../equipment/starterKit.js';
-import { ensureStarterTrialRoster } from '../formation/starterTrial.js';
+import {
+  ensureStarterTrialRoster,
+  isLegacyDefaultFiveFormation,
+} from '../formation/starterTrial.js';
 import { STAMINA_MAX, syncStamina } from '../stamina/stamina.js';
 import { migrateZhongtuV16, REMOVED_FOREIGN_IDS } from './zhongtuMigrate.js';
+import { migrateRoster100V20, migrateRoster100V21 } from './roster100Migrate.js';
 
 type LegacySave = Omit<Partial<PlayerState>, 'version'> & { version?: number };
 
-const SAVE_VERSION = 18 as const;
+const SAVE_VERSION = 21 as const;
 
 function normalizePlayerNarrativeOnLoad(
   narrative: PlayerState['narrative'],
@@ -94,10 +98,11 @@ export function createInitialPlayer(seed = Date.now() % 1_000_000): PlayerState 
     wins: 0,
     seed,
     encounterIndex: 0,
-    currencies: { ...defaultCurrencies(), xiuwei: 36, stardust: 20, ticket: 12 },
+    currencies: { ...defaultCurrencies(), xiuwei: 36, stardust: 20, ticket: 0 },
     roster: {},
     towerFloor: 1,
     gachaPity: 0,
+    gachaLegendaryPity: 0,
     stamina: STAMINA_MAX,
     staminaUpdatedAt: now,
     chapterCleared: 0,
@@ -212,6 +217,7 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
       roster: loaded.roster ?? {},
       towerFloor: Math.max(1, loaded.towerFloor ?? 1),
       gachaPity: Math.max(0, loaded.gachaPity ?? 0),
+      gachaLegendaryPity: Math.max(0, loaded.gachaLegendaryPity ?? 0),
       stamina: loaded.stamina ?? STAMINA_MAX,
       staminaUpdatedAt: loaded.staminaUpdatedAt ?? now,
       chapterCleared: Math.max(0, loaded.chapterCleared ?? 0),
@@ -281,10 +287,35 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
     if ((loadedVersion ?? 0) < 17) {
       migrated.narrative = migrated.narrative ?? migratedMainlineNarrative();
     }
+    if ((loadedVersion ?? 0) < 20) {
+      Object.assign(migrated, migrateRoster100V20(migrated));
+    }
+    if ((loadedVersion ?? 0) < 21) {
+      Object.assign(migrated, migrateRoster100V21(migrated));
+    }
+    if ((loadedVersion ?? 0) < 19) {
+      // 旧档仍带 v9「五人默认阵」或从未写入 starterCompanionId 的早期进度 → 主角+开局紫
+      const early =
+        (migrated.chapterCleared ?? 0) === 0 &&
+        (migrated.chapterNodeIndex ?? 0) === 0 &&
+        (migrated.wins ?? 0) === 0;
+      if (
+        isLegacyDefaultFiveFormation(migrated.formation) ||
+        (early && !migrated.starterCompanionId && Object.keys(normalizeFormation(migrated.formation)).length > 2)
+      ) {
+        Object.assign(migrated, ensureStarterTrialRoster(migrated));
+      }
+    }
     migrated.roster = pruneRoster(migrated.roster);
     // 迁移后若阵容被剔空，回默认（主角 + 开局紫）
     if (Object.keys(normalizeFormation(migrated.formation)).length === 0) {
-      migrated.formation = defaultFormation(migrated.starterCompanionId);
+      const companionId = migrated.starterCompanionId;
+      migrated.formation = defaultFormation(
+        companionId ?? undefined,
+      );
+      if (!companionId) {
+        Object.assign(migrated, ensureStarterTrialRoster(migrated));
+      }
     }
     migrated.equipped = {};
     let ready = withStaminaDefaults(ensureRoster(migrated), now);

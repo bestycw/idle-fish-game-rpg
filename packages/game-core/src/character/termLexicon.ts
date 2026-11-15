@@ -23,8 +23,8 @@ export const TERM_FAMILY_LABELS: Record<TermFamily, string> = {
 /** 制作侧备注；不要进玩家弹窗。 */
 export const TERM_FAMILY_HINTS: Record<TermFamily, string> = {
   setup: '必上，不写必中。强度在括号里。',
-  hard_cc: '要掷命中，会抵抗。命中率 ≠ 强度。',
-  swing: '更难上；首领常免疫。',
+  hard_cc: '需一次命中检定；几率只写在招式正文，点词不写第二套数字。',
+  swing: '扰乱类同样只认招式正文里的命中；首领常免疫。',
   rating: '整数评分换百分比，堆得越多越薄。',
   skill: '条件乘区。本卡倍率写在词后面。',
   aid: '净化、结界、招魂、灌气。',
@@ -77,31 +77,37 @@ export const TERM_LEXICON: TermEntry[] = [
     id: 'stun',
     name: '眩晕',
     family: 'hard_cc',
-    blurb: '无法行动。需命中，约 40% 命中；连续控制会越来越难上。',
+    blurb: '无法行动。连续被控会越来越难再上。',
   },
   {
     id: 'silence',
     name: '沉默',
     family: 'hard_cc',
-    blurb: '无法放技能，仍可普攻。约 40% 命中。',
+    blurb: '无法放技能，仍可普攻。',
   },
   {
     id: 'havoc',
     name: '混乱',
     family: 'swing',
-    blurb: '乱打，可能打到友军。约 25% 命中；首领常免疫。',
+    blurb: '乱打，可能打到友军。首领常免疫。',
   },
   {
     id: 'sleep',
     name: '沉眠',
     family: 'swing',
-    blurb: '无法行动，受伤会醒。约 30% 命中。',
+    blurb: '无法行动，受伤会醒。',
+  },
+  {
+    id: 'charm',
+    name: '魅惑',
+    family: 'hard_cc',
+    blurb: '心神失守、无法行动。与眩晕分轨递减，连续被控越来越难上。',
   },
   {
     id: 'berserk',
     name: '狂乱',
     family: 'swing',
-    blurb: '只能普攻，出手伤害 ×130%，可能打自己。约 25% 命中。',
+    blurb: '只能普攻，出手伤害 ×130%，可能打自己。',
   },
   {
     id: 'crit',

@@ -137,6 +137,16 @@ register({
   rankGate: { elite: 'halve', boss: 'immune' },
 });
 register({
+  id: 'charm',
+  defaultLabel: '魅惑',
+  kind: 'cc',
+  blocksAct: true,
+  cleanseable: false,
+  ccDrBucket: 'charm',
+  landBase: 0.53,
+  rankGate: { elite: 'halve', boss: 'immune' },
+});
+register({
   id: 'silence',
   defaultLabel: '沉默',
   kind: 'cc',

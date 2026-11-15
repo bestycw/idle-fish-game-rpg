@@ -6,6 +6,7 @@
 import { isOwned } from '../character/growth.js';
 import { getTemplate } from '../character/templates.js';
 import { placeUnit } from '../formation/formation.js';
+import { grantFreeTicket } from '../reward/ticketGrants.js';
 import { createRng } from '../shared/rng.js';
 import type { GridSlot, PlayerState, Role } from '../shared/types.js';
 import { mainlineStoryPressure } from './bands.js';
@@ -123,7 +124,7 @@ export function ch1EliteDefeatDialogueBeats(): Ch1TeachDialogueBeat[] {
     },
     {
       speaker: '系统',
-      text: '行吧，新人福利到账：抽卡券 ×1。去召唤补一位良品（蓝），上阵再回来破这一阵。',
+      text: '行吧，新人福利到账：寻访帖 ×1。去召唤补一位良品（蓝），上阵再回来破这一阵。',
     },
     {
       speaker: '系统',
@@ -153,17 +154,15 @@ export function applyCh1EliteDefeatReward(state: PlayerState): Ch1EliteDefeatRes
       showDialogue: false,
       systemLine: hasOwnedRareCompanion(state)
         ? '蓝卡已在名册——布阵带上再打这一阵精锐。'
-        : '券还在。去召唤抽良品（蓝），再回来破阵。',
+        : '寻访帖还在。去召唤抽良品（蓝），再回来破阵。',
     };
   }
   if (hasOwnedRareCompanion(state)) {
     return { state, grantedTicket: false, showDialogue: false, systemLine: null };
   }
 
-  const tickets = (state.currencies?.ticket ?? 0) + 1;
   const next: PlayerState = {
-    ...state,
-    currencies: { ...state.currencies, ticket: tickets },
+    ...grantFreeTicket(state, 1, 'teach_ch1_elite'),
     tutorialFlags: {
       ...state.tutorialFlags,
       ch1EliteTicketGranted: true,

@@ -3,10 +3,10 @@ import {
   pickCh1TeachRareId,
   shouldForceCh1TeachRare,
 } from '../chapter/ch1TeachGate.js';
-import { isContentUnlocked } from '../chapter/progress.js';
 import { ensureRoster, getProgress, isOwned } from '../character/growth.js';
 import { getTemplate, UNIT_TEMPLATES } from '../character/templates.js';
 import { createRng } from '../shared/rng.js';
+import type { Rng } from '../shared/types.js';
 import { RARITY_LABELS, type PlayerState, type Rarity, type Role } from '../shared/types.js';
 
 /** 单抽消耗抽卡券 */
@@ -14,6 +14,20 @@ export const GACHA_TICKET_COST = 1;
 
 /** 连续未出新卡达到该次数则软保底（若仍有未拥有） */
 export const GACHA_SOFT_PITY = 8;
+
+/** 连续未出绝品达到该次数则下一抽必出绝品（池内仍有绝品时） */
+export const GACHA_LEGENDARY_PITY = 40;
+
+/** 单抽品级概率（万分比，合计 10000 = 100%） */
+export const GACHA_RARITY_BPS: ReadonlyArray<{ rarity: Rarity; bps: number }> = [
+  { rarity: 'legendary', bps: 100 },
+  { rarity: 'epic', bps: 1400 },
+  { rarity: 'rare', bps: 3000 },
+  { rarity: 'common', bps: 5500 },
+];
+
+/** 绝品基础概率 1%（不含 40 连保底） */
+export const GACHA_LEGENDARY_RATE_BPS = 100;
 
 export type GachaPullKind = 'new' | 'duplicate';
 
@@ -30,11 +44,9 @@ export type GachaPullResult =
   | { ok: true; state: PlayerState; items: GachaPullItem[]; message: string }
   | { ok: false; message: string };
 
-/** 常驻池：非主角且已解锁（章节表 START_UNLOCKS / unlocksOnClear） */
-export function gachaPoolIds(state?: PlayerState): string[] {
-  const all = UNIT_TEMPLATES.filter((t) => !t.isHero).map((t) => t.id);
-  if (!state) return all;
-  return all.filter((id) => isContentUnlocked(state, 'gacha_unit', id));
+/** 常驻池：全部非主角模板（与主线通关无关） */
+export function gachaPoolIds(_state?: PlayerState): string[] {
+  return UNIT_TEMPLATES.filter((t) => !t.isHero).map((t) => t.id);
 }
 
 function ownedRoles(state: PlayerState): Set<Role> {
@@ -47,6 +59,10 @@ function ownedRoles(state: PlayerState): Set<Role> {
 
 function unownedIds(state: PlayerState): string[] {
   return gachaPoolIds(state).filter((id) => !isOwned(state, id));
+}
+
+function legendaryPoolIds(state: PlayerState): string[] {
+  return gachaPoolIds(state).filter((id) => getTemplate(id)?.rarity === 'legendary');
 }
 
 const RARITY_WEIGHT: Record<Rarity, number> = {
@@ -68,7 +84,33 @@ export function weightForPull(state: PlayerState, templateId: string): number {
   return w;
 }
 
-function pickWeighted(state: PlayerState, ids: string[], rng: { next(): number; int(a: number, b: number): number }): string {
+/** 先定品级，再在候选 id 内按人头权重抽 */
+export function rollGachaRarityTier(rng: Rng): Rarity {
+  const roll = rng.int(1, 10_000);
+  let acc = 0;
+  for (const row of GACHA_RARITY_BPS) {
+    acc += row.bps;
+    if (roll <= acc) return row.rarity;
+  }
+  return 'common';
+}
+
+function filterIdsByRarity(ids: string[], rarity: Rarity): string[] {
+  return ids.filter((id) => getTemplate(id)?.rarity === rarity);
+}
+
+function pickFromTier(
+  state: PlayerState,
+  candidateIds: string[],
+  rng: Rng,
+): string {
+  const tier = rollGachaRarityTier(rng);
+  const tierIds = filterIdsByRarity(candidateIds, tier);
+  const pool = tierIds.length > 0 ? tierIds : candidateIds;
+  return pickWeighted(state, pool, rng);
+}
+
+function pickWeighted(state: PlayerState, ids: string[], rng: Rng): string {
   const weights = ids.map((id) => weightForPull(state, id));
   const total = weights.reduce((s, w) => s + w, 0);
   let roll = rng.int(1, Math.max(1, total));
@@ -112,10 +154,13 @@ export function pullGacha(state: PlayerState, times = 1): GachaPullResult {
   const cost = GACHA_TICKET_COST * n;
   const tickets = s.currencies.ticket ?? 0;
   if (tickets < cost) {
-    return { ok: false, message: `抽卡券不足（${tickets}/${cost}）。` };
+    return { ok: false, message: `寻访帖不足（${tickets}/${cost}）。` };
   }
 
-  const rng = createRng(s.seed + s.gachaPity * 17 + (s.currencies.ticket ?? 0) * 3 + n * 91);
+  const legPitySeed = s.gachaLegendaryPity ?? 0;
+  const rng = createRng(
+    s.seed + s.gachaPity * 17 + legPitySeed * 29 + (s.currencies.ticket ?? 0) * 3 + n * 91,
+  );
   s = {
     ...s,
     currencies: { ...s.currencies, ticket: tickets - cost },
@@ -124,23 +169,29 @@ export function pullGacha(state: PlayerState, times = 1): GachaPullResult {
 
   const items: GachaPullItem[] = [];
   let pity = s.gachaPity;
+  let legPity = Math.max(0, s.gachaLegendaryPity ?? 0);
 
   let teachAutoDeployed: string | null = null;
   for (let i = 0; i < n; i += 1) {
     const missing = unownedIds(s);
+    const legPool = legendaryPoolIds(s);
     let pickId: string;
     const forceTeach = i === 0 && shouldForceCh1TeachRare(s);
     // 第一章教学：战败发券后的抽卡，强制出池内良品（蓝）
     if (forceTeach) {
       pickId = pickCh1TeachRareId(s);
+    } else if (legPool.length > 0 && legPity + 1 >= GACHA_LEGENDARY_PITY) {
+      pickId = pickWeighted(s, legPool, rng);
     } else if (missing.length > 0 && pity + 1 >= GACHA_SOFT_PITY) {
-      pickId = pickWeighted(s, missing, rng);
+      pickId = pickFromTier(s, missing, rng);
     } else {
-      pickId = pickWeighted(s, gachaPoolIds(s), rng);
+      pickId = pickFromTier(s, gachaPoolIds(s), rng);
     }
     const applied = applyOnePull(s, pickId);
     s = applied.state;
     items.push(applied.item);
+    if (applied.item.rarity === 'legendary') legPity = 0;
+    else legPity += 1;
     if (applied.item.kind === 'new') pity = 0;
     else pity += 1;
     if (forceTeach && applied.item.kind === 'new') {
@@ -152,7 +203,7 @@ export function pullGacha(state: PlayerState, times = 1): GachaPullResult {
     }
   }
 
-  s = { ...s, gachaPity: pity };
+  s = { ...s, gachaPity: pity, gachaLegendaryPity: legPity };
   const summary = items
     .map((it) => {
       const tag = RARITY_LABELS[it.rarity];

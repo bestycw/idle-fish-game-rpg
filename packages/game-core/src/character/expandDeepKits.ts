@@ -49,48 +49,46 @@ export const EXPAND_DEEP_IDS = [
 export const EXPAND_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   skill_zhouyu: {
     name: '赤壁业火',
-    blurb: '东南风起：业火横扫前排、扰乱心神；本场首把火最烈。敌军已乱时火势乘乱加码。',
+    blurb: '业火横扫前排并灼裂护甲；身旁有人时火势更猛。已破甲处业火再燃（与妲己单点晕控分流）。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
-    multiplier: 1.08,
+    multiplier: 1.05,
     qiCost: 55,
-    applyStatus: [{ statusId: 'havoc', duration: 1 }],
-    effects: [{ kind: 'first_cast', multiplier: 1.25 }],
+    applyStatus: [
+      { statusId: 'shred', duration: 2, value: 0.8 },
+      { statusId: 'havoc', duration: 1 },
+    ],
+    effects: [{ kind: 'surround', multiplier: 1.22 }, { kind: 'first_cast', multiplier: 1.2 }],
     damageSchool: 'spirit',
     softModes: [
       {
-        when: { kind: 'target_has_status', statusId: 'havoc' },
+        when: { kind: 'target_has_status', statusId: 'shred' },
         then: {
           multiplierDelta: 0.1,
-          effectPatches: [{ kind: 'vs_cc', multiplier: 1.28 }],
+          effectPatches: [{ kind: 'surround', multiplier: 1.32 }],
         },
-        copy: '混乱目标：业火乘乱',
-      },
-      {
-        when: { kind: 'target_under_cc' },
-        then: {
-          multiplierDelta: 0.08,
-          effectPatches: [{ kind: 'vs_cc', multiplier: 1.25 }],
-        },
-        copy: '硬控目标：火势加码',
+        copy: '破甲：业火再燃',
       },
     ],
   },
   skill_xiangyu: {
     name: '破釜沉舟',
-    blurb: '绝后路力劈前排；自己残血时愈战愈凶，并再砍一刀。本场第一刀先声裂阵。',
+    blurb: '绝后路力劈前排；身旁有人时势更沉，满血敌更难扛。敌血将尽时再扫一排（与韩信背水分流）。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
-    multiplier: 1.22,
+    multiplier: 1.28,
     qiCost: 56,
     applyStatus: [],
-    effects: [{ kind: 'first_cast', multiplier: 1.4 }, { kind: 'self_low_hp', value: 0.4, multiplier: 1.3 }],
+    effects: [
+      { kind: 'surround', multiplier: 1.26 },
+      { kind: 'vs_high_hp', value: 0.6, multiplier: 1.24 },
+    ],
     damageSchool: 'phys',
     softModes: [
       {
-        when: { kind: 'self_hp_below', value: 0.4 },
-        then: { followUp: { chance: 0.4, multiplier: 0.5, targetPattern: 'row_front' } },
-        copy: '残血：破釜再砍',
+        when: { kind: 'target_hp_below', value: 0.38 },
+        then: { followUp: { chance: 0.38, multiplier: 0.48, targetPattern: 'row_front' } },
+        copy: '残血：破釜再扫',
       },
     ],
   },
@@ -117,13 +115,13 @@ export const EXPAND_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_yuefei: {
     name: '精忠枪',
-    blurb: '正面力斩；对精英与首领更疼，本场第一枪先声。敌方残血时精忠追击。',
+    blurb: '正面力斩；对精英与首领更疼。敌方残血时精忠追击（与吕布收命分流）。',
     targetPattern: 'single',
     tags: ['damage'],
-    multiplier: 1.72,
+    multiplier: 1.82,
     qiCost: 52,
     applyStatus: [],
-    effects: [{ kind: 'first_cast', multiplier: 1.3 }, { kind: 'vs_rank', multiplier: 1.22 }],
+    effects: [{ kind: 'vs_rank', multiplier: 1.28 }],
     damageSchool: 'phys',
     softModes: [
       {
@@ -135,22 +133,22 @@ export const EXPAND_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_jiangziya: {
     name: '封神榜',
-    blurb: '写入榜上：抽干能量并沉默。已被封招的人，榜上除名、斩杀加重。',
+    blurb: '写入封神榜：先封招。已封招者再上榜除名、闭气并加重斩势（与诸葛亮东风闭气分流）。',
     targetPattern: 'single',
     tags: ['damage'],
-    multiplier: 0.5,
+    multiplier: 0.52,
     qiCost: 50,
-    applyStatus: [
-      { statusId: 'qi_drought', duration: 2 },
-      { statusId: 'silence', duration: 1 },
-    ],
-    effects: [{ kind: 'first_cast', multiplier: 1.15 }],
+    applyStatus: [{ statusId: 'silence', duration: 1 }],
+    effects: [],
     damageSchool: 'spirit',
     softModes: [
       {
         when: { kind: 'target_has_status', statusId: 'silence' },
-        then: { effectPatches: [{ kind: 'execute', value: 0.3, multiplier: 1.4 }], multiplierDelta: 0.1 },
-        copy: '封招目标：榜上除名',
+        then: {
+          statusPatches: [{ statusId: 'qi_drought', duration: 2 }],
+          effectPatches: [{ kind: 'execute', value: 0.3, multiplier: 1.4 }],
+        },
+        copy: '封神除名',
       },
     ],
   },
