@@ -1,5 +1,5 @@
 import type { EncounterDef } from './encounters.js';
-import { ENCOUNTERS } from './encounters.js';
+import { ENCOUNTERS, poolEncounterIndex } from './encounters.js';
 import {
   GEAR_DUNGEON_DEFS,
   gearDungeonToDungeonDef,
@@ -19,14 +19,13 @@ export type DungeonRunMode = 'battle' | 'instant';
  */
 export interface DungeonDef {
   id: DungeonId;
-  /** 中性默认名；显示可随皮 */
-  name: string;
+  /** 显示名；猎装副本不填，界面按世界皮取本地化名称 */
+  name?: string;
   kind: DungeonKind;
   runMode: DungeonRunMode;
   /** 引用 EncounterDef.id；instant 可空 */
   encounterPool: string[];
   lootTableId: string;
-  blurb: string;
   /** 开战体力；缺省由 stamina 按 kind 回落 */
   staminaCost: number;
   /**
@@ -48,7 +47,6 @@ export const DUNGEONS: DungeonDef[] = [
     runMode: 'battle',
     encounterPool: ['wall', 'archers', 'raiders', 'oil_cask', 'shield_stack'],
     lootTableId: 'loot_gear_trial',
-    blurb: '综合轮换；请从猎装副本列表选主题本',
     staminaCost: 10,
     pressure: 1,
   },
@@ -59,7 +57,6 @@ export const DUNGEONS: DungeonDef[] = [
     runMode: 'battle',
     encounterPool: ['chaos_rite', 'spirit_wall', 'boss_warden'],
     lootTableId: 'loot_abyss_mirror',
-    blurb: '已并入「镇守试炼」地狱档',
     staminaCost: 12,
     pressure: 1.3,
   },
@@ -67,10 +64,9 @@ export const DUNGEONS: DungeonDef[] = [
     id: 'tower',
     name: '修炼塔',
     kind: 'material',
-    runMode: 'instant',
-    encounterPool: [],
+    runMode: 'battle',
+    encounterPool: ['gate_skirmish', 'wall', 'archers', 'raiders', 'boss_wall'],
     lootTableId: 'loot_tower',
-    blurb: '修为唯一产口：小节点与破境',
     staminaCost: 5,
   },
   {
@@ -80,7 +76,6 @@ export const DUNGEONS: DungeonDef[] = [
     runMode: 'instant',
     encounterPool: [],
     lootTableId: 'loot_stardust_realm',
-    blurb: '刷星尘兑碎片（慢补；★5+仍靠抽卡）',
     staminaCost: 8,
   },
 ];
@@ -113,10 +108,7 @@ export function pressureForDungeon(dungeonId: DungeonId): number {
 /** 按本种遭遇池 + 游标，解析到 ENCOUNTERS 下标 */
 export function pickEncounterIndex(dungeonId: DungeonId, cursor: number): number {
   const dungeon = getDungeon(dungeonId);
-  if (dungeon.encounterPool.length === 0) return 0;
-  const encId = dungeon.encounterPool[Math.abs(cursor) % dungeon.encounterPool.length]!;
-  const idx = ENCOUNTERS.findIndex((e) => e.id === encId);
-  return idx >= 0 ? idx : 0;
+  return poolEncounterIndex(dungeon.encounterPool, cursor, dungeon.kind === 'gear');
 }
 
 export function pickEncounter(dungeonId: DungeonId, cursor: number): EncounterDef {

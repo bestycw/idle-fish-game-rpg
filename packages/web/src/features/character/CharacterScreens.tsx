@@ -8,9 +8,10 @@ import {
   applyGrowthTrack,
   levelUpWithExpPills,
   previewPillLevelUp,
+  previewCultivationStep,
   expToNextLevel,
   autoEquipBest,
-  bagCellSignature,
+  createEquipmentFitReader,
   breakthroughLabel,
   chooseStarBranch,
   compareRosterTemplates,
@@ -33,6 +34,7 @@ import {
   MORPH_DEFS,
   previewStardustExchange,
   ratingToPct,
+  tenacityNote,
   respecStarBranch,
   roleLabel,
   skillDisplayFor,
@@ -44,6 +46,8 @@ import {
   isItemUnseen,
   itemPower,
   characterPower,
+  consolidateGearToCoreSixSlots,
+  CORE_EQUIP_SLOTS,
   characterIntro,
   bondsFor,
   getLegendTagDef,
@@ -53,6 +57,7 @@ import {
   markItemSeen,
   previewLoadout,
   resolveSetId,
+  resolveWorldPreset,
   type EquipSlot,
   type Equipment,
   type GrowthTrackId,
@@ -67,17 +72,26 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { rarityFrame, rarityFrameLocked, rarityNameTone } from '@/lib/tones';
 import { EquipTooltip } from '../inventory/EquipTooltip';
+import { EquipmentFitPanel } from '@/components/game/EquipmentFitPanel';
+import { MedicChoice } from '@/components/game/MedicChoice';
 import { EquipPopoverContent } from '../inventory/EquipPopoverContent';
 import { EquipBagCell } from '../inventory/EquipBagCell';
 import { RealmMeridian } from './RealmMeridian';
 import { SkillManual } from './SkillManual';
 import { TermLabel } from '../shared/TermGloss';
+import { EquipmentArt } from '@/components/game/EquipmentArt';
+import { ResourceArt } from '@/components/game/ItemArt';
+import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
+import { equipmentDisplayName, equipmentRarityLabel, equipmentRarityStyle } from '@/lib/equipmentRarity';
+import { RecruitGrowthPanel } from './RecruitGrowthPanel';
 
 type SheetTab = 'stats' | 'realm' | 'skill' | 'gear';
 
-/** 人物卡：上身甲、中属性、下武器戒饰，格子一样大 */
-const GEAR_BODY: EquipSlot[] = ['head', 'neck', 'chest', 'hands', 'legs', 'feet'];
-const GEAR_BOTTOM: EquipSlot[] = ['ring1', 'ring2', 'weapon', 'offhand', 'trinket1', 'trinket2'];
+/** 人物卡 3+3 六核心槽位（主兵/副器/战甲 + 道履/灵饰/法宝） */
+const GEAR_BODY: EquipSlot[] = ['weapon', 'offhand', 'chest'];
+const GEAR_LEFT: EquipSlot[] = ['weapon', 'offhand', 'chest'];
+const GEAR_RIGHT: EquipSlot[] = ['feet', 'trinket1', 'trinket2'];
+const LEGACY_EXTRA_SLOTS: EquipSlot[] = ['head', 'hands', 'legs', 'neck', 'ring1', 'ring2'];
 
 function slotPopupPlacement(slot: EquipSlot): {
   side: 'top' | 'bottom' | 'left' | 'right';
@@ -88,14 +102,6 @@ function slotPopupPlacement(slot: EquipSlot): {
     return { side: body < 3 ? 'right' : 'left', align: 'center' };
   }
   return { side: 'top', align: 'center' };
-}
-
-function slotEdge(rarity: Equipment['rarity']): string {
-  if (rarity === 'legendary') return 'border-amber-400/80 bg-amber-500/12';
-  if (rarity === 'epic') return 'border-fuchsia-400/70 bg-fuchsia-500/10';
-  if (rarity === 'rare') return 'border-sky-400/70 bg-sky-500/10';
-  if (rarity === 'uncommon') return 'border-emerald-400/65 bg-emerald-500/10';
-  return 'border-border bg-card/80';
 }
 
 function signedInt(n: number): string | null {
@@ -115,7 +121,7 @@ function DeltaMark({ text }: { text: string | null }) {
   if (!text) return null;
   const up = text.startsWith('+');
   return (
-    <span className={cn('font-mono text-[9px] tabular-nums', up ? 'text-emerald-400' : 'text-rose-400')}>
+    <span className={cn('font-mono text-[9px] tabular-nums', up ? 'text-emerald-700' : 'text-rose-700')}>
       {text}
     </span>
   );
@@ -127,13 +133,14 @@ function GearStatStrip({
   rares,
 }: {
   mains: { label: string; value: number; delta: number }[];
-  ratings: { label: string; pct: number; deltaPct: number }[];
+  ratings: { label: string; pct: number; deltaPct: number; note?: string }[];
   rares: { label: string; text: string; active: boolean; delta: string | null }[];
 }) {
   const rareShown = rares.filter((row) => row.active || row.delta);
   return (
-    <div className="flex flex-col justify-center gap-2.5 px-3 py-3">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+    <div className="stage-central-attributes">
+      <header><strong>当前总属性</strong><span>装备预览差值</span></header>
+      <div className="stage-main-attributes">
         {mains.map((row) => (
           <div key={row.label} className="flex items-baseline justify-between gap-2 leading-none">
             <span className="text-[11px] text-muted-foreground">{row.label}</span>
@@ -147,7 +154,7 @@ function GearStatStrip({
       <div className="grid grid-cols-3 gap-x-3 gap-y-1.5 border-t border-border/40 pt-2.5">
         {ratings.map((row) => (
           <div key={row.label} className="flex items-baseline justify-between gap-1 leading-none">
-            <TermLabel label={row.label} className="text-[10px] text-muted-foreground" />
+            <TermLabel label={row.label} localNote={row.note} className="text-[10px] text-muted-foreground" />
             <span className="flex items-baseline gap-0.5">
               <strong className="font-mono text-[12px] tabular-nums">
                 {Math.round(row.pct * 100)}%
@@ -159,11 +166,11 @@ function GearStatStrip({
       </div>
       {rareShown.length > 0 ? (
         <div className="border-t border-dashed border-amber-700/35 pt-2">
-          <p className="mb-1 text-[9px] tracking-wide text-amber-200/45">稀有</p>
+          <p className="mb-1 text-[9px] tracking-wide text-amber-800/45">稀有</p>
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {rareShown.map((row) => (
               <span key={row.label} className="inline-flex items-baseline gap-1 text-[10px]">
-                <TermLabel label={row.label} className="text-amber-200/70" />
+                <TermLabel label={row.label} className="text-amber-800/70" />
                 <strong className="font-mono tabular-nums">{row.text}</strong>
                 <DeltaMark text={row.delta} />
               </span>
@@ -197,6 +204,7 @@ function growthPct(value: number, max: number) {
 }
 
 type CharacterSheetProps = {
+  onFormation?: () => void;
   player: PlayerState;
   templateId: string;
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
@@ -241,7 +249,7 @@ function MorphStoneSection({
     <div className="mt-3 rounded-lg border border-purple-400/30 bg-card/40 px-2.5 py-2">
       <div className="flex items-center justify-between">
         <div className="text-[11px]">
-          <span className="text-purple-300/90">形态石</span>
+          <span className="text-purple-800/90">形态石</span>
           {currentMorph ? (
             <span className="ml-1.5 text-foreground/90">
               ◆ {currentMorph.name}（{currentMorph.description}）
@@ -254,7 +262,7 @@ function MorphStoneSection({
           <button
             type="button"
             onClick={() => setShowMorphPicker(!showMorphPicker)}
-            className="rounded border border-purple-400/40 bg-purple-400/10 px-1.5 py-0.5 text-[10px] text-purple-300"
+            className="rounded border border-purple-400/40 bg-purple-400/10 px-1.5 py-0.5 text-[10px] text-purple-800"
           >
             更换
           </button>
@@ -262,7 +270,7 @@ function MorphStoneSection({
       </div>
       {showMorphPicker && (
         <div className="mt-2 space-y-1 rounded border border-purple-400/20 bg-card/60 p-2">
-          <p className="text-[10px] text-purple-300/80">选择形态石绑定：</p>
+          <p className="text-[10px] text-purple-800/80">选择形态石绑定：</p>
           <div className="flex flex-wrap gap-1">
             {morphStones.map((morphId, idx) => {
               const def = MORPH_DEFS[morphId];
@@ -272,7 +280,7 @@ function MorphStoneSection({
                   key={`${morphId}-${idx}`}
                   type="button"
                   onClick={() => onSelectMorph(morphId)}
-                  className="rounded border border-purple-400/30 bg-purple-400/5 px-1.5 py-0.5 text-[10px] text-purple-200"
+                  className="rounded border border-purple-400/30 bg-purple-400/5 px-1.5 py-0.5 text-[10px] text-purple-800"
                 >
                   {def.name}（{def.description}）
                 </button>
@@ -293,12 +301,14 @@ export function CharacterSheet({
   onBack,
   onNotice,
   onGoGacha,
+  onFormation,
 }: CharacterSheetProps) {
+  const preset = resolveWorldPreset(player);
   const notice = onNotice ?? (() => undefined);
   const [pickingSlot, setPickingSlot] = useState<EquipSlot | null>(null);
   const [previewItemId, setPreviewItemId] = useState<string | null>(null);
   const [slotPopup, setSlotPopup] = useState(false);
-  const [tab, setTab] = useState<SheetTab>('stats');
+  const [tab, setTab] = useState<SheetTab>('gear');
   const [focusBranchStar, setFocusBranchStar] = useState<number | null>(null);
   const [showMorphPicker, setShowMorphPicker] = useState(false);
   const template = getTemplate(templateId);
@@ -345,6 +355,16 @@ export function CharacterSheet({
     () => (template ? skillDisplayFor(templateId, player) : null),
     [player, template, templateId],
   );
+  // 比较仅读取这些快照字段；标记已读、提示或货币变化无需重算全行囊。
+  const fitReader = useMemo(() => createEquipmentFitReader(player, templateId),
+    [player.inventory, player.characterEquip, player.roster, player.characterMorphs, templateId]);
+  const candidateEntries = useMemo(() => pickingSlot
+    ? itemsForSlot(player, pickingSlot, templateId).map(item => ({ item, fit: fitReader(item.id) }))
+      .sort((a, b) => Number(Boolean(a.fit?.blocked)) - Number(Boolean(b.fit?.blocked))
+        || (b.fit?.powerDelta ?? 0) - (a.fit?.powerDelta ?? 0))
+    : [], [player.inventory, player.characterEquip, pickingSlot, templateId, fitReader]);
+  const candidates = useMemo(() => candidateEntries.map(entry => entry.item), [candidateEntries]);
+  const candidateFits = useMemo(() => new Map(candidateEntries.map(entry => [entry.item.id, entry.fit])), [candidateEntries]);
 
   if (!template || !progress || !derived) {
     return (
@@ -441,7 +461,7 @@ export function CharacterSheet({
   ).map(([label, key]) => {
     const cur = ratingToPct(display[key], key);
     const live = ratingToPct(liveDisplay[key], key);
-    return { label, pct: live, deltaPct: live - cur };
+    return { label, pct: live, deltaPct: live - cur, note: key === 'tenacityRating' ? tenacityNote(liveDisplay[key]) : undefined };
   });
 
   const secondaryRows = [
@@ -528,15 +548,6 @@ export function CharacterSheet({
         )
       : basePower;
 
-  const candidates = pickingSlot
-    ? [...itemsForSlot(player, pickingSlot, templateId)].sort((a, b) => {
-        const blockedA = wearBlockedReason(a, progress.breakthroughTier) ? 1 : 0;
-        const blockedB = wearBlockedReason(b, progress.breakthroughTier) ? 1 : 0;
-        if (blockedA !== blockedB) return blockedA - blockedB;
-        return itemPower(b) - itemPower(a);
-      })
-    : [];
-
   const run = (trackId: GrowthTrackId) => {
     if (!owned) {
       notice('尚未获得，请先去召唤。');
@@ -605,8 +616,8 @@ export function CharacterSheet({
       const r = autoEquipBest(p, templateId);
       notice(
         r.changed > 0
-          ? `已换上 ${r.changed} 件更高战力`
-          : '当前可穿已是最优（不抢别人身上的）',
+          ? `已安全整理 ${r.changed} 件，保留原有器纹与生效套装；换打法可手动比较。`
+          : '没有安全提升参考分的替换；未抢装或拆套装，仍可手动换打法。',
       );
       return r.state;
     });
@@ -616,65 +627,48 @@ export function CharacterSheet({
   };
 
   const charEquipMap = player.characterEquip?.[templateId] ?? {};
-  const pickingSlotWorn =
-    pickingSlot ? itemById(player, charEquipMap[pickingSlot]) : undefined;
-
+  const takenByOthers = new Set(Object.entries(player.characterEquip ?? {}).filter(([id]) => id !== templateId)
+    .flatMap(([, slots]) => Object.values(slots ?? {})));
+  const spareItems = player.inventory.filter(item => !Object.values(charEquipMap).includes(item.id) && !takenByOthers.has(item.id));
   const renderSlot = (slot: EquipSlot) => {
     const item = itemById(player, charEquipMap[slot]);
-    const signature = item ? bagCellSignature(item) : '';
     const active = pickingSlot === slot;
     const placement = slotPopupPlacement(slot);
     const slotBtn = (
       <button
         type="button"
-        title={item ? item.name : SLOT_NAMES[slot]}
+        title={item ? `${equipmentRarityLabel(item.rarity)} · ${equipmentDisplayName(item)}` : SLOT_NAMES[slot]}
+        aria-label={item ? `${SLOT_NAMES[slot]} · ${equipmentRarityLabel(item.rarity)} · ${equipmentDisplayName(item)}` : `${SLOT_NAMES[slot]} · 空槽`}
+        aria-pressed={active}
+        data-rarity={item?.rarity}
+        style={item ? equipmentRarityStyle(item.rarity) : undefined}
         onClick={() => openSlot(slot)}
         className={cn(
-          'relative flex aspect-square w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-md border px-0.5',
-          item ? slotEdge(item.rarity) : 'border-dashed border-border/70 bg-background/50 text-muted-foreground',
-          active && 'border-primary/30',
+          'stage-character-slot relative flex w-full min-w-0 items-center overflow-hidden rounded-md border',
+          item ? 'equip-rarity-surface' : 'border-dashed border-border/70 bg-background/50 text-muted-foreground',
+          active && 'equip-selected',
         )}
       >
-        {active ? (
-          <svg
-            className="pointer-events-none absolute inset-0 z-[2] h-full w-full overflow-visible"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden
-          >
-            <rect
-              className="gear-slot-dash"
-              x="1.6"
-              y="1.6"
-              width="96.8"
-              height="96.8"
-              rx="6"
-              fill="none"
-              stroke="rgb(226 160 74)"
-              strokeWidth="2.2"
-              strokeDasharray="6 5"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        ) : null}
+        {item ? <EquipmentRarityBadge rarity={item.rarity} short /> : null}
         {item && isItemUnseen(player, item.id) ? (
-          <span className="absolute right-0 top-0 z-10 rounded-bl bg-rose-500 px-1 py-0.5 font-mono text-[9px] font-bold leading-none text-white">
+          <span className="equip-state-marker equip-state-marker--new">
             新
           </span>
-        ) : null}
-        <span className="font-mono text-[11px] leading-none text-muted-foreground">
+        ) : active ? <span className="equip-state-marker" aria-hidden="true">✓</span> : null}
+        <span className="equip-character-slot-position">
           {SLOT_SHORT_NAMES[slot] ?? slot}
         </span>
+        <EquipmentArt slot={slot} preset={item ? preset : undefined} itemName={item?.name} className="stage-character-slot-art" />
         {item ? (
-          <span className={cn('max-w-full truncate text-[12px] leading-tight', rarityNameTone(item.rarity))}>
+          <span className="equip-character-slot-name equip-rarity-name max-w-full truncate">
             {item.enhanceLevel > 0 ? `+${item.enhanceLevel} ` : ''}
-            {signature || item.name.replace(/^(普通|精良|稀有|史诗|传说)/, '')}
+            {equipmentDisplayName(item)}
           </span>
         ) : (
           <span className="font-display text-3xl leading-none text-muted-foreground/70">+</span>
         )}
         {item ? (
-          <span className="font-mono text-[11px] tabular-nums text-primary/90">{itemPower(item)}</span>
+          <span className="equip-character-slot-power">{itemPower(item)}</span>
         ) : null}
       </button>
     );
@@ -736,7 +730,7 @@ export function CharacterSheet({
   ];
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-lg flex-col overflow-hidden">
+    <div className="stage-character-sheet mx-auto flex h-full min-h-0 w-full flex-col overflow-hidden">
       <div
         className={cn(
           'flex shrink-0 items-start gap-2 rounded-xl border px-2.5 py-2',
@@ -773,16 +767,11 @@ export function CharacterSheet({
               <StarRow star={progress.star} max={starCap} />
             </p>
           )}
-          {intro ? (
-            <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-foreground/72">
-              {intro}
-            </p>
-          ) : null}
           {(() => {
             const meta = getZhongtuEntry(templateId);
             const bonds = bondsFor(templateId);
             const tagIds = legendTagsFor(templateId);
-            if (!meta?.circleId && bonds.length === 0 && tagIds.length === 0) return null;
+            if (!intro && !meta?.circleId && bonds.length === 0 && tagIds.length === 0) return null;
             const circle = meta?.circleId ? CIRCLE_LABELS[meta.circleId] : null;
             const bondText = bonds
               .slice(0, 4)
@@ -797,41 +786,61 @@ export function CharacterSheet({
               })
               .join(' · ');
             return (
-              <div className="mt-0.5 space-y-0.5 text-[10px] text-muted-foreground">
-                {circle || bondText ? (
-                  <p className="line-clamp-1">
-                    {circle ? `故事圈 · ${circle}` : null}
-                    {circle && bondText ? ' · ' : null}
-                    {bondText || null}
-                  </p>
-                ) : null}
-                {tagText ? <p className="line-clamp-2 text-amber-200/75">羁绊 {tagText}</p> : null}
-              </div>
+              <details className="mt-1 text-[10px] text-muted-foreground">
+                <summary className="cursor-pointer hover:text-foreground">
+                  {tagIds.length > 0
+                    ? `羁绊：${tagIds.map((id) => getLegendTagDef(id)?.label ?? id).join(' · ')} ⌄`
+                    : '生平与羁绊 ⌄'}
+                </summary>
+                <div className="mt-1 space-y-0.5 leading-relaxed">
+                  {intro ? <p className="text-foreground/80">{intro}</p> : null}
+                  {circle || bondText ? (
+                    <p>
+                      {circle ? `故事圈 · ${circle}` : null}
+                      {circle && bondText ? ' · ' : null}
+                      {bondText || null}
+                    </p>
+                  ) : null}
+                  {tagText ? <p className="text-amber-300/90">羁绊详情：{tagText}</p> : null}
+                </div>
+              </details>
             );
           })()}
         </div>
-        {tab === 'gear' ? (
+        <div className="flex shrink-0 items-center gap-1.5">
+          {tab === 'gear' ? (
+            <button
+              type="button"
+              disabled={!owned}
+              onClick={runAutoEquip}
+              className={cn(
+                'rounded-md border border-primary/50 bg-primary/15 px-2 py-1 font-mono text-[11px] text-primary',
+                !owned && 'opacity-40',
+              )}
+            >
+              一键装备
+            </button>
+          ) : null}
+          {onFormation ? (
+            <button
+              type="button"
+              onClick={onFormation}
+              className="rounded-md border border-border/70 bg-black/25 px-2 py-1 text-[11px] text-muted-foreground hover:border-amber-400/50 hover:text-foreground"
+            >
+              调阵
+            </button>
+          ) : null}
           <button
             type="button"
-            disabled={!owned}
-            onClick={runAutoEquip}
-            className={cn(
-              'shrink-0 rounded-md border border-primary/50 bg-primary/15 px-2 py-1 font-mono text-[11px] text-primary',
-              !owned && 'opacity-40',
-            )}
+            onClick={onBack}
+            className="rounded-md border border-border/70 bg-black/25 px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
           >
-            一键装备
+            返回
           </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={onBack}
-          className="shrink-0 rounded-full border border-border/70 bg-background/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-        >
-          返回
-        </button>
+        </div>
       </div>
 
+      <RecruitGrowthPanel player={player} templateId={templateId} setPlayer={setPlayer} onNotice={notice} onFormation={onFormation} />
       <div className="mt-1.5 grid shrink-0 grid-cols-4 gap-1 rounded-xl border border-border/70 bg-card/50 p-0.5">
         {tabs.map((t) => (
           <button
@@ -882,7 +891,8 @@ export function CharacterSheet({
                     key={row.label}
                     className="flex items-baseline justify-between rounded-lg border border-border/60 bg-card/40 px-2 py-1 text-[11px]"
                   >
-                    <TermLabel label={row.label} className="text-muted-foreground" />
+                    <TermLabel label={row.label} className="text-muted-foreground"
+                      localNote={row.label === '坚韧' ? tenacityNote(row.rating) : undefined} />
                     <strong className="tabular-nums">{Math.round(row.pct * 100)}%</strong>
                   </div>
                 ))}
@@ -951,8 +961,8 @@ export function CharacterSheet({
                                     : ' · 已达境限'}
                                 </span>
                               </div>
-                              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                战斗经验自动升级；此处用经验丹补级（优先低档）
+                              <p className="resource-with-label mt-0.5 text-[11px] text-muted-foreground">
+                                <ResourceArt itemId="exp_pill_2" preset={preset} />战斗经验自动升级；此处用经验丹补级（优先低档）
                               </p>
                               <Progress
                                 value={growthPct(progress.exp, expToNextLevel(progress.level))}
@@ -1060,6 +1070,7 @@ export function CharacterSheet({
               breakthroughReady={Boolean(owned && btPrev?.ready)}
               hint={realmHint}
               xiuwei={player.currencies?.xiuwei ?? 0}
+              preview={previewCultivationStep(player, templateId)}
               unlockedPerks={btRows.unlocked}
               nextPerk={btRows.next}
               owned={owned}
@@ -1103,13 +1114,18 @@ export function CharacterSheet({
         )}
 
         {tab === 'gear' && (
-          <div className="flex h-full min-h-0 flex-col overflow-hidden">
-            <div className="shrink-0 space-y-2">
-              <div className="grid grid-cols-6 gap-1.5">
-                {GEAR_BODY.map((s) => renderSlot(s))}
+          <div className="character-gear-workspace flex h-full min-h-0 flex-col overflow-y-auto">
+            <MedicChoice player={player} setPlayer={setPlayer} member={templateId} />
+            <div className="stage-loadout">
+              <div className="stage-loadout-slots">
+                {GEAR_LEFT.map((s) => renderSlot(s))}
               </div>
-              <div className="rounded-xl border border-border/70 bg-card/50">
+              <div className="stage-loadout-center rounded-xl border border-border/70 bg-card/50">
+                <div className="stage-character-name"><strong>{template.name}</strong><span>{realm} · 战力 {previewPower}</span></div>
                 <GearStatStrip mains={gearMains} ratings={gearRatings} rares={rareRows} />
+                <div className="stage-equipment-contributions"><span>装备贡献</span>{([
+                  ['攻击', bonus.atk], ['防御', bonus.def], ['抗性', bonus.res], ['生命', bonus.maxHp], ['身法', bonus.spd],
+                ] as const).map(([label, value]) => <small key={label}>{label} +{Math.round(value)}</small>)}</div>
                 {(() => {
                   const morphId = player.characterMorphs?.[templateId];
                   const morphDef = morphId ? MORPH_DEFS[morphId] : undefined;
@@ -1123,20 +1139,45 @@ export function CharacterSheet({
                         setPreviewItemId(null);
                         setSlotPopup(false);
                       }}
-                      className="w-full border-t border-border/40 py-1.5 text-center font-mono text-[10px] text-teal-300/90"
+                      className="w-full border-t border-border/40 py-1.5 text-center font-mono text-[10px] text-teal-800/90"
                     >
                       {morphDef ? `形态 · ${morphDef.name}` : '形态石'}
                     </button>
                   );
                 })()}
               </div>
-              <div className="grid grid-cols-6 gap-1.5">
-                {GEAR_BOTTOM.map((s) => renderSlot(s))}
+              <div className="stage-loadout-slots">
+                {GEAR_RIGHT.map((s) => renderSlot(s))}
               </div>
             </div>
+            {(() => {
+              const wornLegacy = LEGACY_EXTRA_SLOTS.filter((s) => Boolean(player.characterEquip?.[templateId]?.[s]));
+              if (!wornLegacy.length) return null;
+              return (
+                <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-xs">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-amber-800 dark:text-amber-200">
+                      检测到 {wornLegacy.length} 件旧版 12 槽遗留装备
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = consolidateGearToCoreSixSlots(player);
+                        if (res.ok) setPlayer(res.state);
+                        notice(res.message);
+                      }}
+                      className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium hover:bg-amber-500/25"
+                    >
+                      一键归并至 {CORE_EQUIP_SLOTS.length} 核槽
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">{wornLegacy.map((s) => renderSlot(s))}</div>
+                </div>
+              );
+            })()}
 
             {(pickingSlot || showMorphPicker) ? (
-              <div className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-primary/35 bg-background/95">
+              <div className="character-gear-picker mt-2 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-primary/35 bg-background/95">
                 {pickingSlot ? (
                   <>
                     <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-3 py-1.5">
@@ -1179,11 +1220,7 @@ export function CharacterSheet({
                             const setCounts = countEquippedSets(
                               previewEquipped.map((it) => it.setId),
                             );
-                            const powerDelta = pickingSlotWorn
-                              ? itemPower(item) - itemPower(pickingSlotWorn)
-                              : itemPower(item);
-                            const isUpgrade =
-                              !blocked && powerDelta > 0;
+                            const isUpgrade = !blocked && Boolean(candidateFits.get(item.id)?.safeReferenceUpgrade);
                             return (
                               <Popover.Root
                                 key={item.id}
@@ -1199,6 +1236,7 @@ export function CharacterSheet({
                                   <div className="min-w-0 w-full">
                                     <EquipBagCell
                                       item={item}
+                                      preset={preset}
                                       selected={previewing}
                                       worn={worn}
                                       blocked={Boolean(blocked)}
@@ -1224,7 +1262,7 @@ export function CharacterSheet({
                                   footer={
                                     <div className="border-t border-border/50 px-2.5 py-2">
                                       {blocked ? (
-                                        <p className="text-center font-mono text-[11px] text-rose-300/90">
+                                        <p className="text-center font-mono text-[11px] text-rose-800/90">
                                           {blocked}
                                         </p>
                                       ) : worn ? (
@@ -1254,6 +1292,7 @@ export function CharacterSheet({
                                     </div>
                                   }
                                 >
+                                  <EquipmentFitPanel player={player} item={item} target={templateId} />
                                   <EquipTooltip
                                     compact
                                     item={item}
@@ -1294,7 +1333,16 @@ export function CharacterSheet({
                   </>
                 )}
               </div>
-            ) : null}
+            ) : <section className="stage-character-candidates">
+              <header><strong>可替换装备</strong><span>点击选择槽位并比较</span></header>
+              <div>{spareItems.slice().reverse().map(item =>
+                <div key={item.id}><EquipBagCell item={item} preset={preset} onSelect={() => {
+                  openSlot(item.slot);
+                  setPreviewItemId(item.id);
+                  setSlotPopup(false);
+                }} /></div>)}</div>
+              {!spareItems.length ? <p>没有备用装备，去副本获得更多装备。</p> : null}
+            </section>}
           </div>
         )}
       </div>
@@ -1342,7 +1390,7 @@ export function CharacterList({
   onNotice,
 }: CharacterListProps) {
   const notice = onNotice ?? (() => undefined);
-  const [ownFilter, setOwnFilter] = useState<'all' | 'owned' | 'missing'>('all');
+  const [ownFilter, setOwnFilter] = useState<'all' | 'owned' | 'missing'>('owned');
   const [roleFilter, setRoleFilter] = useState<Role | 'all'>('all');
   const [rarityFilter, setRarityFilter] = useState<Rarity | 'all'>('all');
 
@@ -1383,7 +1431,7 @@ export function CharacterList({
   }, []);
 
   return (
-    <div className="space-y-2 pb-3">
+    <div className="console-roster space-y-2 pb-3">
       <header className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 className="font-display text-lg leading-none tracking-wide">名录</h2>
@@ -1395,10 +1443,10 @@ export function CharacterList({
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
-            onClick={() => notice('图鉴后置：将按职能与遭遇收录。')}
-            className="rounded-md border border-dashed border-border/70 px-2 py-1 font-mono text-[10px] text-muted-foreground"
+            onClick={() => notice('可在底栏【道藏】查看完整 20 共鸣、6 启迪与 72 名宿法相图鉴。')}
+            className="rounded-md border border-primary/35 bg-primary/10 px-2 py-1 font-mono text-[10px] text-primary"
           >
-            图鉴
+            道藏图鉴
           </button>
           <button
             type="button"
@@ -1462,7 +1510,7 @@ export function CharacterList({
         const renderGrid = (list: typeof roster, keyPrefix: string) => (
           <div
             key={keyPrefix}
-            className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 md:grid-cols-6"
+            className="console-roster-list"
           >
             {list.map((t) => {
               const owned = isOwned(player, t.id);
@@ -1480,7 +1528,7 @@ export function CharacterList({
                   title={title}
                   onClick={() => onOpen(t.id)}
                   className={cn(
-                    'relative flex min-h-[3.55rem] w-full flex-col items-stretch justify-center rounded-md border px-1 py-1 transition',
+                    'console-roster-row relative flex min-h-[3.55rem] w-full items-center justify-between border-b border-border px-3 py-2 transition',
                     rarityFrame(t.rarity),
                     !owned && rarityFrameLocked(t.rarity),
                     onField && 'ring-1 ring-primary/70',
@@ -1492,14 +1540,14 @@ export function CharacterList({
                   ) : null}
                   <span
                     className={cn(
-                      'w-full truncate text-center font-display text-[11px] leading-tight sm:text-[12px]',
+                      'min-w-0 truncate text-left font-display text-sm',
                       owned ? rarityNameTone(t.rarity) : 'text-muted-foreground',
                     )}
                   >
                     {t.isHero ? '★' : ''}
                     {t.name}
                   </span>
-                  <span className="mt-0.5 truncate text-center font-mono text-[8px] leading-snug text-muted-foreground sm:text-[9px]">
+                  <span className="ml-3 shrink-0 text-right font-mono text-[11px] leading-snug text-muted-foreground">
                     {owned ? (
                       <>
                         Lv{progress.level} · ★{progress.star}
@@ -1523,7 +1571,7 @@ export function CharacterList({
             <div className="space-y-3">
               {rosterOwned.length > 0 ? (
                 <section>
-                  <p className="mb-1.5 font-mono text-[9px] tracking-[0.12em] text-teal-200/75">
+                  <p className="mb-1.5 font-mono text-[9px] tracking-[0.12em] text-teal-800/75">
                     已有 · {rosterOwned.length}
                   </p>
                   {renderGrid(rosterOwned, 'owned')}

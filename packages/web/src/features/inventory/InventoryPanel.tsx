@@ -1,6 +1,8 @@
 import {
   isItemUnseen,
+  artOn, setArt,
   markItemSeen,
+  resolveWorldPreset,
   tryDisassemble,
   wornItemIds,
   type Equipment,
@@ -10,9 +12,12 @@ import { useMemo, useState } from 'react';
 import { Popover } from 'radix-ui';
 import { cn } from '@/lib/utils';
 import { EquipBagCell } from './EquipBagCell';
-import { EquipCraftPanel, SealStampBanner } from './EquipCraftPanel';
+import { EquipCraftPanel } from './EquipCraftPanel';
 import { EquipPopoverContent } from './EquipPopoverContent';
 import { EquipTooltip } from './EquipTooltip';
+import { BagCleanup } from './BagCleanup';
+import { InventoryItemActions, DisassembleConfirmation } from './InventoryItemActions';
+import { StackedItemLedger } from './StackedItemLedger';
 
 const BAG_COLS = 8;
 const BAG_MIN_ROWS = 5;
@@ -22,6 +27,9 @@ type InventoryPanelProps = {
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   onBack: () => void;
   pushNotice: (msg: string) => void;
+  onOpenGear?: () => void;
+  onOpenWorkshop?: () => void;
+  onOpenDojo?: () => void;
 };
 
 function allEquippedIds(player: PlayerState): Set<string> {
@@ -33,9 +41,15 @@ export function InventoryPanel({
   setPlayer,
   onBack: _onBack,
   pushNotice,
+  onOpenGear,
+  onOpenWorkshop,
+  onOpenDojo,
 }: InventoryPanelProps) {
   void _onBack;
+  const preset = resolveWorldPreset(player);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [disassembleId, setDisassembleId] = useState<string | null>(null);
+  const dismantling = player.inventory.find(item => item.id === disassembleId);
   const equippedIds = useMemo(() => allEquippedIds(player), [player]);
   const unequipped = useMemo(
     () => [...player.inventory.filter((e) => !equippedIds.has(e.id))].reverse(),
@@ -70,19 +84,20 @@ export function InventoryPanel({
             {unequipped.length}/{cellCount}
           </span>
         </div>
+        <BagCleanup player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
         <button
           type="button"
-          onClick={() => pushNotice('商会后置：兑换与补给将挂在背包经济侧。')}
+          onClick={onOpenGear}
           className="font-mono text-[11px] tracking-wide text-muted-foreground/80 transition hover:text-primary"
         >
-          商会
+          去刷装备 ›
         </button>
       </div>
-      {player.sealStamp ? <SealStampBanner player={player} className="mb-1.5 shrink-0" /> : null}
+      <StackedItemLedger player={player} onOpenWorkshop={onOpenWorkshop} onOpenDojo={onOpenDojo} />
       <div
         className={cn(
-          'min-h-0 flex-1 overflow-y-auto overflow-x-hidden rounded-lg border border-[#243040] p-2',
-          'bg-[#07090d] shadow-[inset_0_2px_12px_rgba(0,0,0,0.55)]',
+          'min-h-0 flex-1 overflow-y-auto overflow-x-hidden rounded-lg border border-border p-2',
+          'bg-card shadow-[inset_0_2px_12px_rgba(0,0,0,0.55)]',
         )}
       >
         {unequipped.length === 0 ? (
@@ -90,6 +105,7 @@ export function InventoryPanel({
             <span className="size-2 rotate-45 border border-amber-700/50 bg-amber-900/40" />
             <p className="font-display mt-3 text-lg tracking-wide text-foreground/50">空囊</p>
             <p className="mt-1 text-[12px] text-muted-foreground">猎装入袋后，点格子检视。</p>
+            {onOpenGear ? <button type="button" className="mt-3 text-sm text-primary" onClick={onOpenGear}>进入猎装秘境 ›</button> : null}
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,3rem)] gap-1">
@@ -112,6 +128,7 @@ export function InventoryPanel({
                     <div className="min-w-0 w-full">
                       <EquipBagCell
                         item={item}
+                        preset={preset}
                         selected={open}
                         unseen={isItemUnseen(player, item.id)}
                         onSelect={() => {
@@ -127,6 +144,8 @@ export function InventoryPanel({
                     align="center"
                     footer={
                       <div className="border-t border-white/5 px-2.5 py-2">
+                        <InventoryItemActions player={player} item={activeItem}
+                          setPlayer={setPlayer} pushNotice={pushNotice} onGone={() => setOpenId(null)} />
                         <EquipCraftPanel
                           player={player}
                           item={activeItem}
@@ -136,15 +155,19 @@ export function InventoryPanel({
                         />
                         <button
                           type="button"
-                          onClick={() => onDisassemble(item.id)}
-                          className="mt-2 font-mono text-[11px] text-red-300/80 transition hover:text-red-200"
+                          disabled={Boolean(item.favorite) && !artOn(player,item.id)}
+                          onClick={() => {
+                            if (artOn(player,item.id)) {setPlayer(current=>setArt(current,item.id));return;}
+                            setOpenId(null); setDisassembleId(item.id);
+                          }}
+                          className="mt-2 font-mono text-[11px] text-red-800/80 transition hover:text-red-800"
                         >
-                          分解此件
+                          {artOn(player,item.id) ? '解除特性' : item.favorite ? '已收藏，不能分解' : '分解此件'}
                         </button>
                       </div>
                     }
                   >
-                    <EquipTooltip item={activeItem} />
+                    <EquipTooltip item={activeItem} preset={preset} />
                   </EquipPopoverContent>
                 </Popover.Root>
               );
@@ -152,6 +175,11 @@ export function InventoryPanel({
           </div>
         )}
       </div>
+      {dismantling ? <DisassembleConfirmation name={dismantling.name} scavenged={dismantling.scavenged}
+        onCancel={() => setDisassembleId(null)} onConfirm={() => {
+          onDisassemble(dismantling.id);
+          setDisassembleId(null);
+        }} /> : null}
     </div>
   );
 }

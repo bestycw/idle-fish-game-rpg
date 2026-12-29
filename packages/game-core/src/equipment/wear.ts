@@ -1,5 +1,16 @@
-import type { Equipment } from '../shared/types.js';
+import type { Equipment, PlayerState } from '../shared/types.js';
 import { wearTierForItemLevel } from './catalog/rarity.js';
+
+/** 方案允许成员之间整套互换，但不能抢阵外装备或影铸源武器。 */
+export function unavailableEquipment(state: PlayerState, replacing: readonly string[]) {
+  const ids = new Set<string>();
+  if (state.weaponSpirit) ids.add(state.weaponSpirit.itemId);
+  for (const [owner,slots] of Object.entries(state.characterEquip ?? {})) {
+    if (replacing.includes(owner)) continue;
+    for (const id of Object.values(slots ?? {})) if (id) ids.add(id);
+  }
+  return ids;
+}
 
 export const WEAR_TIER_LABELS = ['炼气', '筑基', '金丹', '元婴', '化神'] as const;
 

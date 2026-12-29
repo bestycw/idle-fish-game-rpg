@@ -48,7 +48,7 @@ export function TermPop({
           collisionPadding={12}
           onOpenAutoFocus={(ev) => ev.preventDefault()}
           onClick={(ev) => ev.stopPropagation()}
-          className="z-[70] w-[min(17.5rem,calc(100vw-1.5rem))] rounded-lg border border-primary/35 bg-[#10141c] px-3 py-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.55)] outline-none"
+          className="term-gloss z-[70] rounded-lg border border-primary/35 bg-card px-3 py-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.55)] outline-none"
         >
           <p className="font-body text-[15px] font-medium tracking-wide text-primary">{focus.name}</p>
 
@@ -70,11 +70,11 @@ export function TermPop({
   );
 }
 
-export function TermLabel({ label, className }: { label: string; className?: string }) {
+export function TermLabel({ label, className, localNote }: { label: string; className?: string; localNote?: string }) {
   const id = termIdByName(label);
   if (!id) return <span className={className}>{label}</span>;
   return (
-    <TermPop id={id} className={className}>
+    <TermPop id={id} className={className} localNote={localNote}>
       {label}
     </TermPop>
   );

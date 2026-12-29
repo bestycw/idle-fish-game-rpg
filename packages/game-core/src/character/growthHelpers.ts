@@ -25,7 +25,7 @@ import type {
   UnitTemplate,
 } from '../shared/types.js';
 import {
-  CULTIVATION_NODE_MAIN_PCT,
+  cultivationNodeMainPct,
   deriveGrowthStats,
   formatMainPct,
   getProgress,
@@ -357,8 +357,8 @@ export function listBreakthroughPerkRows(
   return { unlocked, next };
 }
 
-export function cultivationGainLine(): string {
-  return formatMainPct(CULTIVATION_NODE_MAIN_PCT);
+export function cultivationGainLine(tier = 0): string {
+  return formatMainPct(cultivationNodeMainPct(tier));
 }
 
 export interface BreakthroughStepPreview {

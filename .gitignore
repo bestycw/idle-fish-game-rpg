@@ -8,6 +8,8 @@ dist
 coverage
 *.log
 .superpowers/
+.design-preview/
+.archive/
 .claude/
 .oneskill-cli/
 *.tsbuildinfo

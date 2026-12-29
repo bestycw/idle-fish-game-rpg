@@ -1,7 +1,8 @@
 import { deployedOrStarterIds } from '../formation/formation.js';
 import { createRng } from '../shared/rng.js';
 import type { Equipment, EquipSlot, PlayerState } from '../shared/types.js';
-import { SLOT_NAMES } from './catalog/slots.js';
+import { SLOT_NAMES, WHITE_BASE } from './catalog/slots.js';
+import { RARITY_MULTIPLIER, itemLevelScale } from './catalog/rarity.js';
 import { equipItem } from './equipment.js';
 import { generateEquipment } from './generate.js';
 
@@ -23,10 +24,12 @@ function starterKitItemId(templateId: string, slot: EquipSlot): string {
 const STARTER_GEAR_STAT_MULT = 0.36;
 
 export function softenStarterItem(item: Equipment): Equipment {
-  const baseStats = { ...item.baseStats };
-  for (const key of Object.keys(baseStats) as (keyof typeof baseStats)[]) {
-    const v = baseStats[key];
-    if (v != null) baseStats[key] = Math.max(1, Math.round(v * STARTER_GEAR_STAT_MULT));
+  const baseStats: Equipment['baseStats'] = {};
+  const multiplier = RARITY_MULTIPLIER[item.rarity] * itemLevelScale(item.itemLevel);
+  // 从确定基值计算一次，不能继续乘已经软化过的实例；强化/宝石仍由其他层消费。
+  for (const [key, raw] of Object.entries(WHITE_BASE[item.slot])) {
+    const generated = Math.max(1, Math.round(raw * multiplier));
+    baseStats[key as keyof typeof baseStats] = Math.max(1, Math.round(generated * STARTER_GEAR_STAT_MULT));
   }
   return { ...item, baseStats, affixes: [] };
 }

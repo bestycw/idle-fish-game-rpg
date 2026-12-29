@@ -11,7 +11,6 @@ import { createInitialPlayer } from '../save/player.js';
 import type { BattleEvent, CharacterProgress, PlayerState, UnitRuntime } from '../shared/types.js';
 
 const SEEDS = 30;
-const MAX_STEPS = 200;
 
 function withRoster(
   state: PlayerState,
@@ -95,7 +94,7 @@ function runSuite(
     for (let i = 0; i < SEEDS; i += 1) {
       const seed = seedBase + i * 17 + idx * 97;
       let battle = createBattle(partyWith(state, ids), seed, idx, { pressure });
-      battle = runAutoBattle(battle, seed, MAX_STEPS);
+      battle = runAutoBattle(battle, seed);
       fights += 1;
       byEnc[encId]!.n += 1;
       byEnc[encId]!.allyDown.push(battle.player.units.filter((u) => u.dead).length);

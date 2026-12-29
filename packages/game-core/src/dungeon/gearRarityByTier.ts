@@ -1,6 +1,7 @@
 import type { Rarity, WorldPreset } from '../shared/types.js';
 import { tRarityEquip } from '../equipment/equipLocale.js';
 import type { GearDungeonDef, GearDungeonTier } from './gearDungeons.js';
+import { HARD_EXCLUSIVE_CHANCE, hardExclusiveGear } from '../equipment/sourceExclusives.js';
 
 const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
@@ -61,7 +62,12 @@ export function gearLootRarityMix(
   def: GearDungeonDef,
   preset: WorldPreset,
 ): GearLootRarityMixEntry[] {
-  const weights = resolveGearRarityWeights(def);
+  const weights: Partial<Record<Rarity, number>> = { ...resolveGearRarityWeights(def) };
+  // 困难专属占用一部分装备位且固定良品，整体品级占比需要把它算进去。
+  if (def.tier === 'hard' && hardExclusiveGear(def.id)) {
+    for (const r of RARITY_ORDER) if (weights[r]) weights[r] = weights[r]! * (1 - HARD_EXCLUSIVE_CHANCE);
+    weights.rare = (weights.rare ?? 0) + HARD_EXCLUSIVE_CHANCE * 100;
+  }
   const rows = RARITY_ORDER.map((r) => ({ r, w: weights[r] ?? 0 })).filter((x) => x.w > 0);
   const total = rows.reduce((s, x) => s + x.w, 0);
   if (total <= 0) return [];

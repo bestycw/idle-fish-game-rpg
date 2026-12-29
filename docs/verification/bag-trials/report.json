@@ -1,0 +1,2450 @@
+{
+  "口径": "新档有限策略10/30/100场快照，只用实际获得装备和伙伴。主动试配最多30种已有应弦搭配，每次只换一件，不换人换位。五连在独立分支开始前模拟体力自然恢复，其后真实扣费、升级、随机掉落，首败停止，无干预自动配装。试配不回写自然主档；当前敌阵收益不等于未来五连胜率或真人留存。副本分母只含自然开放档。",
+  "汇总": [
+    {
+      "检查点": 10,
+      "副本": "gear_break_wall",
+      "自然开放档数": 100,
+      "有可试装备档数": 0,
+      "当前敌阵有收益档数": 0,
+      "低面板有收益档数": 0,
+      "当前敌阵可翻盘档数": 0,
+      "存在换装变差档数": 0,
+      "未全覆盖档数": 0,
+      "原装": {
+        "批次数": 100,
+        "五连完走": 100,
+        "总尝试": 500,
+        "胜场": 500,
+        "实扣体力": 5000,
+        "超时": 0,
+        "首败位置": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 657,
+        "实得灵石": 5051,
+        "实得寻访帖": 90,
+        "实得修为": 0,
+        "实得强化石": 55,
+        "实得灵草": 500,
+        "实得装备碎片": 500,
+        "实得稀有以上装备": 0,
+        "实得困难专属": 0,
+        "平均掉落装等": 1,
+        "每百体力稀有以上装备": 0,
+        "每百体力装备": 13.14,
+        "每百体力灵石": 101.02,
+        "胜局平均回合": 4.34
+      },
+      "确认单场有益方案": {
+        "批次数": 100,
+        "五连完走": 100,
+        "总尝试": 500,
+        "胜场": 500,
+        "实扣体力": 5000,
+        "超时": 0,
+        "首败位置": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 657,
+        "实得灵石": 5051,
+        "实得寻访帖": 90,
+        "实得修为": 0,
+        "实得强化石": 55,
+        "实得灵草": 500,
+        "实得装备碎片": 500,
+        "实得稀有以上装备": 0,
+        "实得困难专属": 0,
+        "平均掉落装等": 1,
+        "每百体力稀有以上装备": 0,
+        "每百体力装备": 13.14,
+        "每百体力灵石": 101.02,
+        "胜局平均回合": 4.34
+      },
+      "五连改善档数": 0,
+      "五连退步档数": 0
+    },
+    {
+      "检查点": 30,
+      "副本": "gear_break_wall",
+      "自然开放档数": 100,
+      "有可试装备档数": 23,
+      "当前敌阵有收益档数": 2,
+      "低面板有收益档数": 0,
+      "当前敌阵可翻盘档数": 0,
+      "存在换装变差档数": 0,
+      "未全覆盖档数": 0,
+      "原装": {
+        "批次数": 100,
+        "五连完走": 100,
+        "总尝试": 500,
+        "胜场": 500,
+        "实扣体力": 5000,
+        "超时": 0,
+        "首败位置": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 661,
+        "实得灵石": 5139,
+        "实得寻访帖": 18,
+        "实得修为": 0,
+        "实得强化石": 140,
+        "实得灵草": 500,
+        "实得装备碎片": 500,
+        "实得稀有以上装备": 0,
+        "实得困难专属": 0,
+        "平均掉落装等": 1,
+        "每百体力稀有以上装备": 0,
+        "每百体力装备": 13.22,
+        "每百体力灵石": 102.78,
+        "胜局平均回合": 2.29
+      },
+      "确认单场有益方案": {
+        "批次数": 100,
+        "五连完走": 100,
+        "总尝试": 500,
+        "胜场": 500,
+        "实扣体力": 5000,
+        "超时": 0,
+        "首败位置": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 661,
+        "实得灵石": 5139,
+        "实得寻访帖": 18,
+        "实得修为": 0,
+        "实得强化石": 140,
+        "实得灵草": 500,
+        "实得装备碎片": 500,
+        "实得稀有以上装备": 0,
+        "实得困难专属": 0,
+        "平均掉落装等": 1,
+        "每百体力稀有以上装备": 0,
+        "每百体力装备": 13.22,
+        "每百体力灵石": 102.78,
+        "胜局平均回合": 2.28
+      },
+      "五连改善档数": 0,
+      "五连退步档数": 0
+    },
+    {
+      "检查点": 30,
+      "副本": "gear_wall_hard",
+      "自然开放档数": 100,
+      "有可试装备档数": 23,
+      "当前敌阵有收益档数": 21,
+      "低面板有收益档数": 8,
+      "当前敌阵可翻盘档数": 1,
+      "存在换装变差档数": 4,
+      "未全覆盖档数": 0,
+      "原装": {
+        "批次数": 100,
+        "五连完走": 24,
+        "总尝试": 276,
+        "胜场": 200,
+        "实扣体力": 3036,
+        "超时": 73,
+        "首败位置": [
+          11,
+          57,
+          1,
+          7,
+          0
+        ],
+        "实得装备": 311,
+        "实得灵石": 2256,
+        "实得寻访帖": 5,
+        "实得修为": 0,
+        "实得强化石": 61,
+        "实得灵草": 200,
+        "实得装备碎片": 200,
+        "实得稀有以上装备": 202,
+        "实得困难专属": 30,
+        "平均掉落装等": 19,
+        "每百体力稀有以上装备": 6.65,
+        "每百体力装备": 10.24,
+        "每百体力灵石": 74.31,
+        "胜局平均回合": 15.54
+      },
+      "确认单场有益方案": {
+        "批次数": 100,
+        "五连完走": 27,
+        "总尝试": 284,
+        "胜场": 211,
+        "实扣体力": 3124,
+        "超时": 70,
+        "首败位置": [
+          10,
+          56,
+          1,
+          6,
+          0
+        ],
+        "实得装备": 327,
+        "实得灵石": 2384,
+        "实得寻访帖": 5,
+        "实得修为": 0,
+        "实得强化石": 65,
+        "实得灵草": 211,
+        "实得装备碎片": 211,
+        "实得稀有以上装备": 213,
+        "实得困难专属": 31,
+        "平均掉落装等": 19,
+        "每百体力稀有以上装备": 6.82,
+        "每百体力装备": 10.47,
+        "每百体力灵石": 76.31,
+        "胜局平均回合": 15.33
+      },
+      "五连改善档数": 3,
+      "五连退步档数": 0
+    },
+    {
+      "检查点": 30,
+      "副本": "gear_arrow_hard",
+      "自然开放档数": 100,
+      "有可试装备档数": 23,
+      "当前敌阵有收益档数": 13,
+      "低面板有收益档数": 5,
+      "当前敌阵可翻盘档数": 1,
+      "存在换装变差档数": 4,
+      "未全覆盖档数": 0,
+      "原装": {
+        "批次数": 100,
+        "五连完走": 57,
+        "总尝试": 346,
+        "胜场": 303,
+        "实扣体力": 3806,
+        "超时": 0,
+        "首败位置": [
+          35,
+          4,
+          1,
+          0,
+          3
+        ],
+        "实得装备": 485,
+        "实得灵石": 3574,
+        "实得寻访帖": 14,
+        "实得修为": 0,
+        "实得强化石": 77,
+        "实得灵草": 303,
+        "实得装备碎片": 303,
+        "实得稀有以上装备": 306,
+        "实得困难专属": 46,
+        "平均掉落装等": 19,
+        "每百体力稀有以上装备": 8.04,
+        "每百体力装备": 12.74,
+        "每百体力灵石": 93.9,
+        "胜局平均回合": 8.13
+      },
+      "确认单场有益方案": {
+        "批次数": 100,
+        "五连完走": 59,
+        "总尝试": 353,
+        "胜场": 312,
+        "实扣体力": 3883,
+        "超时": 0,
+        "首败位置": [
+          34,
+          3,
+          1,
+          0,
+          3
+        ],
+        "实得装备": 503,
+        "实得灵石": 3679,
+        "实得寻访帖": 14,
+        "实得修为": 0,
+        "实得强化石": 77,
+        "实得灵草": 312,
+        "实得装备碎片": 312,
+        "实得稀有以上装备": 319,
+        "实得困难专属": 48,
+        "平均掉落装等": 19,
+        "每百体力稀有以上装备": 8.22,
+        "每百体力装备": 12.95,
+        "每百体力灵石": 94.75,
+        "胜局平均回合": 7.98
+      },
+      "五连改善档数": 2,
+      "五连退步档数": 0
+    },
+    {
+      "检查点": 30,
+      "副本": "gear_oil_furnace",
+      "自然开放档数": 4,
+      "有可试装备档数": 0,
+      "当前敌阵有收益档数": 0,
+      "低面板有收益档数": 0,
+      "当前敌阵可翻盘档数": 0,
+      "存在换装变差档数": 0,
+      "未全覆盖档数": 0,
+      "原装": {
+        "批次数": 4,
+        "五连完走": 2,
+        "总尝试": 13,
+        "胜场": 11,
+        "实扣体力": 143,
+        "超时": 0,
+        "首败位置": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 19,
+        "实得灵石": 147,
+        "实得寻访帖": 0,
+        "实得修为": 0,
+        "实得强化石": 11,
+        "实得灵草": 11,
+        "实得装备碎片": 11,
+        "实得稀有以上装备": 12,
+        "实得困难专属": 0,
+        "平均掉落装等": 27,
+        "每百体力稀有以上装备": 8.39,
+        "每百体力装备": 13.29,
+        "每百体力灵石": 102.8,
+        "胜局平均回合": 13
+      },
+      "确认单场有益方案": {
+        "批次数": 4,
+        "五连完走": 2,
+        "总尝试": 13,
+        "胜场": 11,
+        "实扣体力": 143,
+        "超时": 0,
+        "首败位置": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 19,
+        "实得灵石": 147,
+        "实得寻访帖": 0,
+        "实得修为": 0,
+        "实得强化石": 11,
+        "实得灵草": 11,
+        "实得装备碎片": 11,
+        "实得稀有以上装备": 12,
+        "实得困难专属": 0,
+        "平均掉落装等": 27,
+        "每百体力稀有以上装备": 8.39,
+        "每百体力装备": 13.29,
+        "每百体力灵石": 102.8,
+        "胜局平均回合": 13
+      },
+      "五连改善档数": 0,
+      "五连退步档数": 0
+    },
+    {
+      "检查点": 100,
+      "副本": "gear_break_wall",
+      "自然开放档数": 100,
+      "有可试装备档数": 87,
+      "当前敌阵有收益档数": 9,
+      "低面板有收益档数": 3,
+      "当前敌阵可翻盘档数": 0,
+      "存在换装变差档数": 1,
+      "未全覆盖档数": 0,
+      "原装": {
+        "批次数": 100,
+        "五连完走": 100,
+        "总尝试": 500,
+        "胜场": 500,
+        "实扣体力": 5000,
+        "超时": 0,
+        "首败位置": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 640,
+        "实得灵石": 5239,
+        "实得寻访帖": 90,
+        "实得修为": 0,
+        "实得强化石": 370,
+        "实得灵草": 500,
+        "实得装备碎片": 500,
+        "实得稀有以上装备": 0,
+        "实得困难专属": 0,
+        "平均掉落装等": 1,
+        "每百体力稀有以上装备": 0,
+        "每百体力装备": 12.8,
+        "每百体力灵石": 104.78,
+        "胜局平均回合": 1.75
+      },
+      "确认单场有益方案": {
+        "批次数": 100,
+        "五连完走": 100,
+        "总尝试": 500,
+        "胜场": 500,
+        "实扣体力": 5000,
+        "超时": 0,
+        "首败位置": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 640,
+        "实得灵石": 5239,
+        "实得寻访帖": 90,
+        "实得修为": 0,
+        "实得强化石": 370,
+        "实得灵草": 500,
+        "实得装备碎片": 500,
+        "实得稀有以上装备": 0,
+        "实得困难专属": 0,
+        "平均掉落装等": 1,
+        "每百体力稀有以上装备": 0,
+        "每百体力装备": 12.8,
+        "每百体力灵石": 104.78,
+        "胜局平均回合": 1.72
+      },
+      "五连改善档数": 0,
+      "五连退步档数": 0
+    },
+    {
+      "检查点": 100,
+      "副本": "gear_wall_hard",
+      "自然开放档数": 100,
+      "有可试装备档数": 87,
+      "当前敌阵有收益档数": 50,
+      "低面板有收益档数": 19,
+      "当前敌阵可翻盘档数": 0,
+      "存在换装变差档数": 15,
+      "未全覆盖档数": 0,
+      "原装": {
+        "批次数": 100,
+        "五连完走": 90,
+        "总尝试": 484,
+        "胜场": 474,
+        "实扣体力": 5324,
+        "超时": 10,
+        "首败位置": [
+          0,
+          2,
+          2,
+          6,
+          0
+        ],
+        "实得装备": 734,
+        "实得灵石": 5663,
+        "实得寻访帖": 90,
+        "实得修为": 0,
+        "实得强化石": 352,
+        "实得灵草": 474,
+        "实得装备碎片": 474,
+        "实得稀有以上装备": 464,
+        "实得困难专属": 76,
+        "平均掉落装等": 19,
+        "每百体力稀有以上装备": 8.72,
+        "每百体力装备": 13.79,
+        "每百体力灵石": 106.37,
+        "胜局平均回合": 9.14
+      },
+      "确认单场有益方案": {
+        "批次数": 100,
+        "五连完走": 89,
+        "总尝试": 483,
+        "胜场": 472,
+        "实扣体力": 5313,
+        "超时": 11,
+        "首败位置": [
+          0,
+          2,
+          2,
+          7,
+          0
+        ],
+        "实得装备": 731,
+        "实得灵石": 5643,
+        "实得寻访帖": 90,
+        "实得修为": 0,
+        "实得强化石": 350,
+        "实得灵草": 472,
+        "实得装备碎片": 472,
+        "实得稀有以上装备": 462,
+        "实得困难专属": 76,
+        "平均掉落装等": 19,
+        "每百体力稀有以上装备": 8.7,
+        "每百体力装备": 13.76,
+        "每百体力灵石": 106.21,
+        "胜局平均回合": 8.82
+      },
+      "五连改善档数": 0,
+      "五连退步档数": 1
+    },
+    {
+      "检查点": 100,
+      "副本": "gear_arrow_hard",
+      "自然开放档数": 100,
+      "有可试装备档数": 87,
+      "当前敌阵有收益档数": 34,
+      "低面板有收益档数": 10,
+      "当前敌阵可翻盘档数": 0,
+      "存在换装变差档数": 10,
+      "未全覆盖档数": 0,
+      "原装": {
+        "批次数": 100,
+        "五连完走": 100,
+        "总尝试": 500,
+        "胜场": 500,
+        "实扣体力": 5500,
+        "超时": 0,
+        "首败位置": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 778,
+        "实得灵石": 5972,
+        "实得寻访帖": 90,
+        "实得修为": 0,
+        "实得强化石": 370,
+        "实得灵草": 500,
+        "实得装备碎片": 500,
+        "实得稀有以上装备": 493,
+        "实得困难专属": 93,
+        "平均掉落装等": 19,
+        "每百体力稀有以上装备": 8.96,
+        "每百体力装备": 14.15,
+        "每百体力灵石": 108.58,
+        "胜局平均回合": 4.85
+      },
+      "确认单场有益方案": {
+        "批次数": 100,
+        "五连完走": 100,
+        "总尝试": 500,
+        "胜场": 500,
+        "实扣体力": 5500,
+        "超时": 0,
+        "首败位置": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "实得装备": 778,
+        "实得灵石": 5972,
+        "实得寻访帖": 90,
+        "实得修为": 0,
+        "实得强化石": 370,
+        "实得灵草": 500,
+        "实得装备碎片": 500,
+        "实得稀有以上装备": 493,
+        "实得困难专属": 93,
+        "平均掉落装等": 19,
+        "每百体力稀有以上装备": 8.96,
+        "每百体力装备": 14.15,
+        "每百体力灵石": 108.58,
+        "胜局平均回合": 4.73
+      },
+      "五连改善档数": 0,
+      "五连退步档数": 0
+    },
+    {
+      "检查点": 100,
+      "副本": "gear_oil_furnace",
+      "自然开放档数": 75,
+      "有可试装备档数": 66,
+      "当前敌阵有收益档数": 49,
+      "低面板有收益档数": 19,
+      "当前敌阵可翻盘档数": 1,
+      "存在换装变差档数": 36,
+      "未全覆盖档数": 0,
+      "原装": {
+        "批次数": 75,
+        "五连完走": 49,
+        "总尝试": 310,
+        "胜场": 284,
+        "实扣体力": 3410,
+        "超时": 26,
+        "首败位置": [
+          3,
+          11,
+          8,
+          4,
+          0
+        ],
+        "实得装备": 430,
+        "实得灵石": 3513,
+        "实得寻访帖": 56,
+        "实得修为": 0,
+        "实得强化石": 207,
+        "实得灵草": 284,
+        "实得装备碎片": 284,
+        "实得稀有以上装备": 274,
+        "实得困难专属": 57,
+        "平均掉落装等": 27,
+        "每百体力稀有以上装备": 8.04,
+        "每百体力装备": 12.61,
+        "每百体力灵石": 103.02,
+        "胜局平均回合": 9.15
+      },
+      "确认单场有益方案": {
+        "批次数": 75,
+        "五连完走": 48,
+        "总尝试": 309,
+        "胜场": 282,
+        "实扣体力": 3399,
+        "超时": 27,
+        "首败位置": [
+          2,
+          12,
+          9,
+          4,
+          0
+        ],
+        "实得装备": 430,
+        "实得灵石": 3482,
+        "实得寻访帖": 56,
+        "实得修为": 0,
+        "实得强化石": 209,
+        "实得灵草": 282,
+        "实得装备碎片": 282,
+        "实得稀有以上装备": 273,
+        "实得困难专属": 58,
+        "平均掉落装等": 27,
+        "每百体力稀有以上装备": 8.03,
+        "每百体力装备": 12.65,
+        "每百体力灵石": 102.44,
+        "胜局平均回合": 8.65
+      },
+      "五连改善档数": 0,
+      "五连退步档数": 1
+    }
+  ],
+  "样例": [
+    {
+      "seed": 7,
+      "检查点": 30,
+      "副本": "gear_wall_hard",
+      "装备": "eq_1794_53",
+      "装备名称": "落鸦·震荡",
+      "持有者": "zhaogongming",
+      "面板变化": 54,
+      "单场原装": {
+        "won": true,
+        "turns": 25,
+        "arrows": 1,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 24,
+        "arrows": 1,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": false,
+        "wins": 1,
+        "spent": 22,
+        "attempts": 2,
+        "failedAt": 2,
+        "timeouts": 1,
+        "turns": 50,
+        "items": 1,
+        "herbs": 1,
+        "fragments": 1,
+        "gold": 10,
+        "ticket": 0,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 0,
+        "exclusiveItems": 0,
+        "itemLevels": 19,
+        "arrows": 2,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 25,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": false,
+        "wins": 1,
+        "spent": 22,
+        "attempts": 2,
+        "failedAt": 2,
+        "timeouts": 1,
+        "turns": 49,
+        "items": 1,
+        "herbs": 1,
+        "fragments": 1,
+        "gold": 10,
+        "ticket": 0,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 0,
+        "exclusiveItems": 0,
+        "itemLevels": 19,
+        "arrows": 2,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 24,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 7,
+      "检查点": 30,
+      "副本": "gear_arrow_hard",
+      "装备": "eq_1794_53",
+      "装备名称": "落鸦·震荡",
+      "持有者": "zhaogongming",
+      "面板变化": 54,
+      "单场原装": {
+        "won": true,
+        "turns": 13,
+        "arrows": 1,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 12,
+        "arrows": 1,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 55,
+        "items": 8,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 56,
+        "ticket": 0,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 4,
+        "exclusiveItems": 1,
+        "itemLevels": 152,
+        "arrows": 4,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 13,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 13,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 52,
+        "items": 8,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 56,
+        "ticket": 0,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 4,
+        "exclusiveItems": 1,
+        "itemLevels": 152,
+        "arrows": 5,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 12,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 2,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 12,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 7,
+      "检查点": 100,
+      "副本": "gear_wall_hard",
+      "装备": "eq_1794_53",
+      "装备名称": "落鸦·震荡",
+      "持有者": "hero",
+      "面板变化": 11,
+      "单场原装": {
+        "won": true,
+        "turns": 12,
+        "arrows": 1,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 11,
+        "arrows": 2,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": false,
+        "wins": 3,
+        "spent": 44,
+        "attempts": 4,
+        "failedAt": 4,
+        "timeouts": 1,
+        "turns": 63,
+        "items": 5,
+        "herbs": 3,
+        "fragments": 3,
+        "gold": 34,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 4,
+        "exclusiveItems": 0,
+        "itemLevels": 95,
+        "arrows": 2,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 12,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 12,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 14,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": false,
+        "wins": 3,
+        "spent": 44,
+        "attempts": 4,
+        "failedAt": 4,
+        "timeouts": 1,
+        "turns": 61,
+        "items": 5,
+        "herbs": 3,
+        "fragments": 3,
+        "gold": 34,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 4,
+        "exclusiveItems": 0,
+        "itemLevels": 95,
+        "arrows": 6,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 11,
+            "arrows": 2,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 11,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 14,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 2,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 7,
+      "检查点": 100,
+      "副本": "gear_arrow_hard",
+      "装备": "eq_1794_53",
+      "装备名称": "落鸦·震荡",
+      "持有者": "zhaogongming",
+      "面板变化": 26,
+      "单场原装": {
+        "won": true,
+        "turns": 8,
+        "arrows": 1,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 7,
+        "arrows": 1,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 33,
+        "items": 9,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 65,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 5,
+        "exclusiveItems": 1,
+        "itemLevels": 171,
+        "arrows": 5,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 5,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 6,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 6,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 31,
+        "items": 9,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 65,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 5,
+        "exclusiveItems": 1,
+        "itemLevels": 171,
+        "arrows": 5,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 7,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 5,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 6,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 5,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1004,
+      "检查点": 30,
+      "副本": "gear_wall_hard",
+      "装备": "eq_1005_255",
+      "装备名称": "凡品法器",
+      "持有者": "libai",
+      "面板变化": -2,
+      "单场原装": {
+        "won": true,
+        "turns": 19,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 18,
+        "arrows": 1,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": false,
+        "wins": 1,
+        "spent": 22,
+        "attempts": 2,
+        "failedAt": 2,
+        "timeouts": 1,
+        "turns": 44,
+        "items": 1,
+        "herbs": 1,
+        "fragments": 1,
+        "gold": 8,
+        "ticket": 0,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 1,
+        "exclusiveItems": 0,
+        "itemLevels": 19,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 19,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": false,
+        "wins": 1,
+        "spent": 22,
+        "attempts": 2,
+        "failedAt": 2,
+        "timeouts": 1,
+        "turns": 43,
+        "items": 1,
+        "herbs": 1,
+        "fragments": 1,
+        "gold": 8,
+        "ticket": 0,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 1,
+        "exclusiveItems": 0,
+        "itemLevels": 19,
+        "arrows": 2,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 18,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1004,
+      "检查点": 30,
+      "副本": "gear_arrow_hard",
+      "装备": "eq_1005_255",
+      "装备名称": "凡品法器",
+      "持有者": "hero",
+      "面板变化": -6,
+      "单场原装": {
+        "won": true,
+        "turns": 13,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 11,
+        "arrows": 1,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 48,
+        "items": 9,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 47,
+        "ticket": 0,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 8,
+        "exclusiveItems": 0,
+        "itemLevels": 171,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 13,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 7,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 11,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 46,
+        "items": 9,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 47,
+        "ticket": 0,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 8,
+        "exclusiveItems": 0,
+        "itemLevels": 171,
+        "arrows": 3,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 11,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1004,
+      "检查点": 100,
+      "副本": "gear_break_wall",
+      "装备": "eq_4460_339",
+      "装备名称": "落鸦·震荡",
+      "持有者": "libai",
+      "面板变化": 13,
+      "单场原装": {
+        "won": true,
+        "turns": 2,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 1,
+        "arrows": 0,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 50,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 10,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 56,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 5,
+        "rareItems": 0,
+        "exclusiveItems": 0,
+        "itemLevels": 6,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 50,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 8,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 56,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 5,
+        "rareItems": 0,
+        "exclusiveItems": 0,
+        "itemLevels": 6,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 1,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 1,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1004,
+      "检查点": 100,
+      "副本": "gear_oil_furnace",
+      "装备": "eq_4460_339",
+      "装备名称": "落鸦·震荡",
+      "持有者": "bajie",
+      "面板变化": 12,
+      "单场原装": {
+        "won": true,
+        "turns": 9,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 8,
+        "arrows": 1,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": false,
+        "wins": 3,
+        "spent": 44,
+        "attempts": 4,
+        "failedAt": 4,
+        "timeouts": 1,
+        "turns": 57,
+        "items": 5,
+        "herbs": 3,
+        "fragments": 3,
+        "gold": 29,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 3,
+        "rareItems": 3,
+        "exclusiveItems": 2,
+        "itemLevels": 135,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 14,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": false,
+        "wins": 3,
+        "spent": 44,
+        "attempts": 4,
+        "failedAt": 4,
+        "timeouts": 1,
+        "turns": 57,
+        "items": 5,
+        "herbs": 3,
+        "fragments": 3,
+        "gold": 29,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 3,
+        "rareItems": 3,
+        "exclusiveItems": 2,
+        "itemLevels": 135,
+        "arrows": 3,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 15,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 2998,
+      "检查点": 100,
+      "副本": "gear_oil_furnace",
+      "装备": "eq_9235_728",
+      "装备名称": "精良法器",
+      "持有者": "mozi",
+      "面板变化": -14,
+      "单场原装": {
+        "won": true,
+        "turns": 12,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 10,
+        "arrows": 1,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 67,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 72,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 5,
+        "rareItems": 3,
+        "exclusiveItems": 1,
+        "itemLevels": 162,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 12,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 16,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 21,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 64,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 72,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 5,
+        "rareItems": 3,
+        "exclusiveItems": 1,
+        "itemLevels": 162,
+        "arrows": 1,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 17,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 19,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 4992,
+      "检查点": 100,
+      "副本": "gear_oil_furnace",
+      "装备": "eq_6481_1124",
+      "装备名称": "精良法器",
+      "持有者": "hero",
+      "面板变化": 11,
+      "单场原装": {
+        "won": true,
+        "turns": 7,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 6,
+        "arrows": 1,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 35,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 64,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 5,
+        "rareItems": 3,
+        "exclusiveItems": 0,
+        "itemLevels": 162,
+        "arrows": 5,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 7,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 2,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 6,
+            "arrows": 2,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 5,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 32,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 64,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 5,
+        "rareItems": 3,
+        "exclusiveItems": 0,
+        "itemLevels": 162,
+        "arrows": 8,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 6,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 6,
+            "arrows": 3,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 6,
+            "arrows": 3,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 5,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 15959,
+      "检查点": 100,
+      "副本": "gear_break_wall",
+      "装备": "eq_6351_3305",
+      "装备名称": "落鸦·噬血锋",
+      "持有者": "wuyong",
+      "面板变化": 13,
+      "单场原装": {
+        "won": true,
+        "turns": 2,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 1,
+        "arrows": 0,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 50,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 10,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 70,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 0,
+        "exclusiveItems": 0,
+        "itemLevels": 6,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 50,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 9,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 70,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 0,
+        "exclusiveItems": 0,
+        "itemLevels": 6,
+        "arrows": 2,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 1,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 31911,
+      "检查点": 100,
+      "副本": "gear_break_wall",
+      "装备": "eq_8527_6375",
+      "装备名称": "落鸦·噬血锋",
+      "持有者": "zhuanzhu",
+      "面板变化": 13,
+      "单场原装": {
+        "won": true,
+        "turns": 2,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 1,
+        "arrows": 0,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 50,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 10,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 48,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 5,
+        "rareItems": 0,
+        "exclusiveItems": 0,
+        "itemLevels": 6,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 50,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 9,
+        "items": 6,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 48,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 5,
+        "rareItems": 0,
+        "exclusiveItems": 0,
+        "itemLevels": 6,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 1,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 2,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      }
+    }
+  ],
+  "五连反例": [
+    {
+      "seed": 70794,
+      "检查点": 100,
+      "副本": "gear_wall_hard",
+      "装备": "eq_3059_14178",
+      "持有者": "xushu",
+      "单场原装": {
+        "won": true,
+        "turns": 10,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 9,
+        "arrows": 1,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 54,
+        "items": 7,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 56,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 5,
+        "rareItems": 6,
+        "exclusiveItems": 1,
+        "itemLevels": 133,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 17,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 8,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": false,
+        "wins": 3,
+        "spent": 44,
+        "attempts": 4,
+        "failedAt": 4,
+        "timeouts": 1,
+        "turns": 53,
+        "items": 4,
+        "herbs": 3,
+        "fragments": 3,
+        "gold": 36,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 3,
+        "rareItems": 4,
+        "exclusiveItems": 1,
+        "itemLevels": 76,
+        "arrows": 1,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 9,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 97713,
+      "检查点": 100,
+      "副本": "gear_oil_furnace",
+      "装备": "eq_5803_19688",
+      "持有者": "huangzhong",
+      "单场原装": {
+        "won": true,
+        "turns": 16,
+        "arrows": 0,
+        "flows": 0
+      },
+      "单场试配": {
+        "won": true,
+        "turns": 12,
+        "arrows": 2,
+        "flows": 0
+      },
+      "原装五连": {
+        "complete": true,
+        "wins": 5,
+        "spent": 55,
+        "attempts": 5,
+        "failedAt": null,
+        "timeouts": 0,
+        "turns": 63,
+        "items": 5,
+        "herbs": 5,
+        "fragments": 5,
+        "gold": 64,
+        "ticket": 1,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 4,
+        "exclusiveItems": 0,
+        "itemLevels": 135,
+        "arrows": 0,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 16,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 12,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 10,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 19,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": true,
+            "turns": 6,
+            "arrows": 0,
+            "flows": 0,
+            "timeout": false
+          }
+        ]
+      },
+      "试配五连": {
+        "complete": false,
+        "wins": 1,
+        "spent": 22,
+        "attempts": 2,
+        "failedAt": 2,
+        "timeouts": 1,
+        "turns": 37,
+        "items": 1,
+        "herbs": 1,
+        "fragments": 1,
+        "gold": 8,
+        "ticket": 0,
+        "stardust": 0,
+        "xiuwei": 0,
+        "enhanceStones": 0,
+        "rareItems": 1,
+        "exclusiveItems": 0,
+        "itemLevels": 27,
+        "arrows": 3,
+        "flows": 0,
+        "outcomes": [
+          {
+            "won": true,
+            "turns": 12,
+            "arrows": 2,
+            "flows": 0,
+            "timeout": false
+          },
+          {
+            "won": false,
+            "turns": 25,
+            "arrows": 1,
+            "flows": 0,
+            "timeout": true
+          }
+        ]
+      }
+    }
+  ]
+}

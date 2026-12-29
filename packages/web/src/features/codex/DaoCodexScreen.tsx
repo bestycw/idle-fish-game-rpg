@@ -1,0 +1,729 @@
+import {
+  ARTS,
+  DAO_RESONANCES,
+  ENLIGHTENMENT_TRIALS,
+  MECHANISM_TAG_MAP,
+  MECHANISM_TAGS,
+  SOUL_ASPECT_RANK_LABELS,
+  SOUL_ASPECT_REGISTRY,
+  buildCausalGraph,
+  decodeBuildShareCode,
+  encodeBuildShareCode,
+  getDaoSealBalance,
+  getLegendTagDef,
+  getProgressiveDisclosure,
+  getSignatureAspectOverdrive,
+  hasTrait,
+  isAspectAlignedWithMechanisms,
+  listBuildingBlocks,
+  normalizeCustomLaws,
+  normalizeDaoCodex,
+  normalizeSoulAspects,
+  normalizeWishlistMechanisms,
+  revealDaoClue,
+  toggleWishlistMechanism,
+  unlockedLawSlotCount,
+  type Art,
+  type BattleState,
+  type BlockRole,
+  type LegendTagId,
+  type MechanismTagId,
+  type PlayerState,
+  type TraitFamily,
+} from '@moyu/game-core';
+import { Fragment, useMemo, useState } from 'react';
+import { TwinPanel } from '@/components/game/TwinPanel';
+import { InfoTip } from '@/components/game/InfoTip';
+import { rarityNameTone } from '@/lib/tones';
+import { useUiPlugins } from '@/plugins/uiPlugins';
+import { ExpeditionMiniBattleModal } from '../expedition/ExpeditionMiniBattleModal';
+import { QuickFormationDrawer } from '../expedition/QuickFormationDrawer';
+import { CausalCircuitBoard } from './CausalCircuitBoard';
+import { DaoConstellationMap } from './DaoConstellationMap';
+
+const EXTRA_TRAIT_LABELS: Record<string, string> = {
+  twin: '双生',
+  mend: '胸甲·再生',
+  relay: '胸甲·连锁',
+};
+
+const FAMILY_BADGE: Record<TraitFamily, { label: string; cls: string }> = {
+  twin: { label: '影系', cls: 'border-sky-400/40 bg-sky-500/15 text-sky-200' },
+  regen: { label: '生系', cls: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' },
+  chain: { label: '雷系', cls: 'border-amber-400/45 bg-amber-500/15 text-amber-200' },
+};
+
+const ROLE_BADGE: Record<BlockRole, { label: string; cls: string }> = {
+  engine: { label: '造因', cls: 'border-sky-400/40 bg-sky-500/15 text-sky-200' },
+  converter: { label: '转化', cls: 'border-amber-400/50 bg-amber-500/20 text-amber-200' },
+  payoff: { label: '引爆', cls: 'border-rose-400/45 bg-rose-500/18 text-rose-200' },
+};
+
+const KIND_LABEL: Record<'law' | 'set' | 't3' | 'art' | 'aspect', string> = {
+  law: '范式参考',
+  set: '装备套装',
+  t3: '核心器纹',
+  art: '万物赋予',
+  aspect: '名宿法相',
+};
+
+function traitLabel(key: string): string {
+  if (EXTRA_TRAIT_LABELS[key]) return EXTRA_TRAIT_LABELS[key];
+  const def = ARTS[key as Art['key']];
+  return def ? def.name : key;
+}
+
+function renderClueText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={idx} className="font-semibold text-amber-200">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <Fragment key={idx}>{part}</Fragment>
+    ),
+  );
+}
+
+export function DaoCodexScreen({
+  player,
+  setPlayer,
+  pushNotice,
+  onGoExpedition,
+  onGoGacha,
+}: {
+  player: PlayerState;
+  setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
+  pushNotice: (msg: string) => void;
+  onGoExpedition: () => void;
+  onGoGacha: () => void;
+}) {
+  const [tab, setTab] = useState<'forge' | 'blocks' | 'archive'>('forge');
+  const [replay, setReplay] = useState<{ battle: BattleState; title: string } | null>(null);
+  const [formationOpen, setFormationOpen] = useState(false);
+
+  const [blocksView, setBlocksView] = useState<'catalog' | 'resonances' | 'aspects'>('catalog');
+  const [mechFilter, setMechFilter] = useState<'all' | MechanismTagId>('all');
+  const [selectedResId, setSelectedResId] = useState<string | null>(null);
+  const [aspectFilter, setAspectFilter] = useState<'all' | 'wishlist' | 'signature' | 'owned' | 'morph'>('all');
+  const [aspectSearch, setAspectSearch] = useState('');
+  const [importCode, setImportCode] = useState('');
+  const [parsedPreview, setParsedPreview] = useState<string | null>(null);
+  const uiPlugins = useUiPlugins();
+
+  const codex = useMemo(() => normalizeDaoCodex(player.daoCodex), [player.daoCodex]);
+  const daoSeals = useMemo(() => getDaoSealBalance(player), [player]);
+  const aspects = useMemo(() => normalizeSoulAspects(player), [player]);
+  const disclosure = useMemo(() => getProgressiveDisclosure(player), [player]);
+  const shareCode = useMemo(() => encodeBuildShareCode(player), [player]);
+  const customLaws = useMemo(() => normalizeCustomLaws(player.customLaws), [player.customLaws]);
+  const slotCap = useMemo(() => unlockedLawSlotCount(player), [player]);
+  const causalGraph = useMemo(() => buildCausalGraph(player), [player]);
+  const wishlist = useMemo(() => normalizeWishlistMechanisms(player.wishlistMechanisms), [player.wishlistMechanisms]);
+  const canAssignArts = useMemo(() => hasTrait(player), [player]);
+
+  const discoveredSet = useMemo(() => new Set(codex.discoveredResonances), [codex.discoveredResonances]);
+  const revealedSet = useMemo(() => new Set(codex.revealedClues), [codex.revealedClues]);
+  const ownedAspectCount = Object.keys(aspects.owned).length;
+  const signatureTotal = useMemo(
+    () => SOUL_ASPECT_REGISTRY.filter((d) => Boolean(getSignatureAspectOverdrive(d.id))).length,
+    [],
+  );
+
+  // 百科仅展示装备套装 / 核心器纹 / 万物赋予 / 名宿法相（移除枚举范式）
+  const blocks = useMemo(
+    () => listBuildingBlocks(mechFilter === 'all' ? undefined : mechFilter).filter((b) => b.kind !== 'law'),
+    [mechFilter],
+  );
+
+  const focusedResonance = useMemo(() => {
+    if (selectedResId) {
+      return DAO_RESONANCES.find((r) => r.id === selectedResId) ?? DAO_RESONANCES[0];
+    }
+    const firstKnown = DAO_RESONANCES.find((r) => discoveredSet.has(r.id));
+    return firstKnown ?? DAO_RESONANCES[2] ?? DAO_RESONANCES[0];
+  }, [selectedResId, discoveredSet]);
+
+  const filteredAspects = useMemo(() => {
+    const q = aspectSearch.trim();
+    return SOUL_ASPECT_REGISTRY.filter((def) => {
+      if (aspectFilter === 'wishlist' && !isAspectAlignedWithMechanisms(def.id, wishlist)) return false;
+      if (aspectFilter === 'signature' && !getSignatureAspectOverdrive(def.id)) return false;
+      if (aspectFilter === 'owned' && !aspects.owned[def.id]) return false;
+      if (aspectFilter === 'morph' && !def.morphId) return false;
+      if (!q) return true;
+      return (
+        def.name.includes(q) ||
+        def.archetypeLabel.includes(q) ||
+        def.legendTags.some((t) => (getLegendTagDef(t as LegendTagId)?.label ?? '').includes(q))
+      );
+    });
+  }, [aspectFilter, aspectSearch, aspects.owned, wishlist]);
+
+  const handleToggleWishlist = (id: MechanismTagId) => {
+    const res = toggleWishlistMechanism(player, id);
+    setPlayer(res.state);
+    pushNotice(res.message);
+  };
+
+  const handleRevealClue = (id: string) => {
+    const res = revealDaoClue(player, id);
+    if (res.ok) setPlayer(res.state);
+    pushNotice(res.message);
+  };
+
+  const handleCopyBuild = async () => {
+    try {
+      await navigator.clipboard.writeText(shareCode);
+      pushNotice('构筑分享码已复制到剪贴板！');
+    } catch {
+      pushNotice('请手动选中下方构筑分享码复制。');
+    }
+  };
+
+  const handleDecode = () => {
+    const res = decodeBuildShareCode(importCode);
+    setParsedPreview(res.ok ? res.summary ?? res.message : null);
+    pushNotice(res.message);
+  };
+
+  const focusedKnown = focusedResonance ? discoveredSet.has(focusedResonance.id) : false;
+  const focusedRevealed = focusedResonance ? focusedKnown || revealedSet.has(focusedResonance.id) : false;
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-4 p-1 sm:p-2">
+      {/* 极简 3 页首：因果法阵台 / 积木百科 / 证道与构筑码 */}
+      <header className="space-y-3 border-b border-white/10 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <h2 className="font-display text-xl font-bold tracking-wide text-amber-100">
+              《道藏》因果法阵
+            </h2>
+            <InfoTip
+              iconOnly
+              title="《道藏》自编因果法阵"
+              body="自由拼装【因 × 果 × 律】符文管道，让一个动作产出的信号自动引爆下一条管道，拼出永动连携并在下方木桩 0 体力瞬测。"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
+            <span>法阵 <b className="text-amber-200">{customLaws.length}/{slotCap}</b></span>
+            <span>连锁边 <b className="text-emerald-300">{causalGraph.edges.length}</b></span>
+            <span>共鸣 <b className="text-sky-300">{codex.discoveredResonances.length}/{DAO_RESONANCES.length}</b></span>
+          </div>
+        </div>
+
+        <nav className="flex flex-wrap items-center gap-1 border-t border-white/6 pt-1" aria-label="道藏分类">
+          {(
+            [
+              ['forge', '自编因果法阵'],
+              ['blocks', `积木百科 (${blocks.length})`],
+              ['archive', '证道与构筑码'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`px-3 py-2 text-xs font-medium transition ${
+                tab === key
+                  ? 'border-b-2 border-amber-400 text-amber-100'
+                  : 'border-b-2 border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={onGoExpedition}
+            className="ml-auto text-xs text-amber-300/90 hover:text-amber-200 hover:underline"
+          >
+            去秘境验阵 →
+          </button>
+        </nav>
+      </header>
+
+      {disclosure.nextUnlockHint ? (
+        <div className="rounded-lg border border-teal-400/35 bg-teal-500/12 px-3 py-2 text-xs text-teal-200">
+          下一阶解锁指引：{disclosure.nextUnlockHint}
+        </div>
+      ) : null}
+
+      {/* ═══════════════════════════════════════════════════════════════════════════
+       * 页 1：可视化发光符文电路【因 × 果 × 律】+ 带血条演武木桩 + 万物赋予台
+       * ═══════════════════════════════════════════════════════════════════════════ */}
+      {tab === 'forge' ? (
+        <div className="space-y-5">
+          <CausalCircuitBoard
+            player={player}
+            setPlayer={setPlayer}
+            pushNotice={pushNotice}
+            onOpenReplay={(battle, title) => setReplay({ battle, title })}
+            onOpenFormation={() => setFormationOpen(true)}
+          />
+
+          {/* D. 万物赋予台（直接参与上方同一张因果回路！） */}
+          <section className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+              <div className="flex items-center gap-2">
+                <h3 className="font-display text-base font-bold text-amber-100">万物赋予台</h3>
+                <InfoTip
+                  iconOnly
+                  title="万物赋予台"
+                  body="给人物、武器、胸甲三槽贴附法则道韵，直接接入上方同一张因果回路，触发隐藏三才共鸣。"
+                />
+              </div>
+            </div>
+            {canAssignArts ? (
+              <TwinPanel player={player} setPlayer={setPlayer} defaultOpen hideEmbeddedCodex />
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] py-3 text-xs">
+                <span className="text-stone-300">通关 1 局秘境后开放人物·武器·胸甲三槽赋予</span>
+                <button
+                  type="button"
+                  onClick={onGoExpedition}
+                  className="btn-jade btn-jade--gold px-3 py-1 text-xs"
+                >
+                  去秘境悟道 →
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : null}
+
+      {/* ═══════════════════════════════════════════════════════════════════════════
+       * 页 2：积木百科 —— 按 6 大机制筛选装备套装 / 器纹 / 赋予 / 法相 + 星盘
+       * ═══════════════════════════════════════════════════════════════════════════ */}
+      {tab === 'blocks' ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5 text-xs">
+              {(
+                [
+                  ['catalog', '按机制查积木'],
+                  ['resonances', `三才隐藏共鸣 (${codex.discoveredResonances.length}/${DAO_RESONANCES.length})`],
+                  ['aspects', `名宿法相全录 (${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length})`],
+                ] as const
+              ).map(([vk, vl]) => (
+                <button
+                  key={vk}
+                  type="button"
+                  onClick={() => setBlocksView(vk)}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    blocksView === vk
+                      ? 'border-amber-400/75 bg-amber-500/22 text-amber-100'
+                      : 'border-white/12 bg-black/25 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {vl}
+                </button>
+              ))}
+            </div>
+            {blocksView === 'aspects' ? (
+              <button
+                type="button"
+                onClick={onGoGacha}
+                className="rounded-md border border-rose-400/45 bg-rose-500/15 px-2.5 py-1 text-xs font-medium text-rose-200 hover:bg-rose-500/25"
+              >
+                前往唤醒法相 →
+              </button>
+            ) : null}
+          </div>
+
+          {blocksView === 'catalog' ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 p-3">
+                <div className="flex flex-wrap gap-1.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setMechFilter('all')}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                      mechFilter === 'all'
+                        ? 'border-amber-400/75 bg-amber-500/25 text-amber-100'
+                        : 'border-white/10 text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    全部积木
+                  </button>
+                  {MECHANISM_TAGS.map((tag) => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => setMechFilter(tag.id)}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                        mechFilter === tag.id
+                          ? 'border-amber-400/75 bg-amber-500/25 text-amber-100'
+                          : 'border-white/10 text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {tag.name}
+                    </button>
+                  ))}
+                </div>
+                {mechFilter !== 'all' ? (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleWishlist(mechFilter)}
+                    className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${
+                      wishlist.includes(mechFilter)
+                        ? 'border-amber-400 bg-amber-500/25 text-amber-100'
+                        : 'border-amber-400/40 text-amber-200 hover:bg-amber-500/15'
+                    }`}
+                  >
+                    {wishlist.includes(mechFilter) ? '★ 已设为心愿方向' : '☆ 设为秘境/坊市心愿'}
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="divide-y divide-white/[0.06] border-t border-white/[0.08]">
+                {blocks.map((item) => {
+                  const roleMeta = ROLE_BADGE[item.role];
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 text-xs"
+                    >
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <InfoTip
+                          label={<strong className="font-display text-sm text-amber-100">{item.name}</strong>}
+                          title={`${item.name} · ${KIND_LABEL[item.kind]}`}
+                          body={item.blurb}
+                          meta={[item.sub, item.sourceNote].filter(Boolean).join(' · ') || undefined}
+                        />
+                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${roleMeta.cls}`}>
+                          {roleMeta.label}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {KIND_LABEL[item.kind]} · {item.sub}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                        {item.tags.map((t) => (
+                          <span key={t} className="rounded bg-white/8 px-1.5 py-0.5 text-stone-300">
+                            {MECHANISM_TAG_MAP.get(t)?.short ?? t}
+                          </span>
+                        ))}
+                        {item.sourceNote ? (
+                          <span className="text-amber-300/80">{item.sourceNote}</span>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : blocksView === 'resonances' ? (
+            <div className="space-y-4">
+              <section className="gilded-altar rounded-xl p-4 sm:p-5">
+                <div className="grid items-center gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+                  <DaoConstellationMap
+                    resonances={DAO_RESONANCES}
+                    discoveredSet={discoveredSet}
+                    selectedId={focusedResonance?.id ?? null}
+                    onSelect={(id) => setSelectedResId(id)}
+                  />
+                  {focusedResonance ? (
+                    <div className="space-y-3 border-t border-white/10 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="text-[11px] text-amber-300/80">
+                            {focusedResonance.needs.map(traitLabel).join(' + ')}
+                          </span>
+                          <h3 className="mt-1 font-display text-xl font-bold text-amber-100">
+                            {focusedKnown ? `✦ ${focusedResonance.name}` : '？？？（待实证）'}
+                          </h3>
+                        </div>
+                        <span className="rounded bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] text-amber-200 ring-1 ring-amber-400/35">
+                          悟道印 {daoSeals}
+                        </span>
+                      </div>
+                      <p className="text-sm leading-relaxed text-stone-300">
+                        {renderClueText(focusedResonance.clue)}
+                      </p>
+                      {focusedKnown ? (
+                        <div className="border-l-2 border-emerald-400/70 pl-3 text-xs text-emerald-100">
+                          {focusedResonance.blurb}
+                        </div>
+                      ) : null}
+                      {focusedRevealed ? (
+                        <div className="border-l-2 border-amber-400/70 pl-3 text-xs text-amber-100">
+                          配方：{focusedResonance.plainHint}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={daoSeals < 2}
+                          onClick={() => handleRevealClue(focusedResonance.id)}
+                          className="btn-jade btn-jade--gold px-3.5 py-1.5 text-xs"
+                        >
+                          耗 2 悟道印推演配方
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                {DAO_RESONANCES.map((res) => {
+                  const known = discoveredSet.has(res.id);
+                  const selected = focusedResonance?.id === res.id;
+                  return (
+                    <button
+                      key={res.id}
+                      type="button"
+                      onClick={() => setSelectedResId(res.id)}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${
+                        selected
+                          ? 'border-amber-400/70 bg-amber-500/12'
+                          : known
+                            ? 'border-emerald-400/35 bg-emerald-950/25 hover:border-emerald-400/60'
+                            : 'border-white/[0.08] bg-white/[0.02] hover:border-amber-400/40'
+                      }`}
+                    >
+                      <strong className="truncate font-display text-sm text-amber-100">
+                        {known ? `✦ ${res.name}` : `？？？ · ${res.needs.map(traitLabel).join(' + ')}`}
+                      </strong>
+                      <div className="flex shrink-0 gap-1">
+                        {[...new Set(res.families)].map((fam) => (
+                          <span key={fam} className={`rounded border px-1.5 py-0.5 text-[10px] ${FAMILY_BADGE[fam].cls}`}>
+                            {FAMILY_BADGE[fam].label}
+                          </span>
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 p-3">
+                <div className="flex flex-wrap gap-1.5 text-xs">
+                  {(
+                    [
+                      ['all', `全部 (${SOUL_ASPECT_REGISTRY.length})`],
+                      ...(wishlist.length > 0 ? [['wishlist', '★ 契合心愿'] as const] : []),
+                      ['signature', `本命绝学 (${signatureTotal})`],
+                      ['owned', `已唤醒 (${ownedAspectCount})`],
+                      ['morph', '古器形胚 (8)'],
+                    ] as const
+                  ).map(([ak, al]) => (
+                    <button
+                      key={ak}
+                      type="button"
+                      onClick={() => setAspectFilter(ak)}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                        aspectFilter === ak
+                          ? 'border-amber-400/75 bg-amber-500/25 text-amber-100'
+                          : 'border-white/10 text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {al}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  value={aspectSearch}
+                  onChange={(e) => setAspectSearch(e.target.value)}
+                  placeholder="搜名宿 / 羁绊 / 派系…"
+                  className="w-44 rounded-md border border-border bg-black/30 px-2.5 py-1 text-xs text-foreground"
+                />
+              </div>
+
+              <div className="divide-y divide-white/[0.06] border-t border-white/[0.08]">
+                {filteredAspects.map((def) => {
+                  const entry = aspects.owned[def.id];
+                  const sig = getSignatureAspectOverdrive(def.id);
+                  const wishMatch = isAspectAlignedWithMechanisms(def.id, wishlist);
+                  return (
+                    <div
+                      key={def.id}
+                      className={`flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs ${
+                        entry ? '' : 'opacity-75'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="surname-seal h-7 w-7 shrink-0 text-xs" aria-hidden="true">
+                          {def.name.slice(0, 1)}
+                        </span>
+                        <InfoTip
+                          label={
+                            <strong className={`font-display text-sm ${rarityNameTone(def.rarity)}`}>
+                              {def.name}
+                            </strong>
+                          }
+                          title={`${def.name} · ${def.archetypeLabel}`}
+                          body={
+                            <div className="space-y-1.5">
+                              <p>{def.rankCopy[(entry?.rank ?? 1) - 1]}</p>
+                              {sig ? (
+                                <p className="text-amber-200">★ 本命绝学 · {sig.title}：{sig.blurb}</p>
+                              ) : null}
+                            </div>
+                          }
+                          meta={entry ? `当前阶位：${SOUL_ASPECT_RANK_LABELS[entry.rank]}` : '尚未唤醒 · 寻访名宿法相池可获'}
+                        />
+                        <span className="text-[11px] text-muted-foreground">{def.archetypeLabel}</span>
+                        {sig ? (
+                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-200">
+                            ★ {sig.title}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {wishMatch ? (
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                            ★ 心愿
+                          </span>
+                        ) : null}
+                        {def.legendTags.map((tag) => (
+                          <span key={tag} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-amber-200/85">
+                            {getLegendTagDef(tag as LegendTagId)?.label ?? tag}
+                          </span>
+                        ))}
+                        <span className="font-mono text-[10px] text-stone-300">
+                          {entry ? SOUL_ASPECT_RANK_LABELS[entry.rank] : '未醒'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* ═══════════════════════════════════════════════════════════════════════════
+       * 页 3：证道与构筑码
+       * ═══════════════════════════════════════════════════════════════════════════ */}
+      {tab === 'archive' ? (
+        <div className="space-y-5">
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h3 className="font-display text-base font-bold text-amber-100">六大实战启迪</h3>
+                <InfoTip
+                  iconOnly
+                  title="战场证道 · 实战启迪"
+                  body="在实战中打出对应打法即可当场悟得新赋予法则；也可消耗 2 悟道印直接点破明示条件。"
+                />
+              </div>
+              <span className="font-mono text-xs text-amber-200/85">悟道印 {daoSeals}</span>
+            </div>
+            <div className="divide-y divide-white/[0.06] border-t border-white/[0.08]">
+              {ENLIGHTENMENT_TRIALS.map((trial) => {
+                const isRevealed = revealedSet.has(trial.id);
+                return (
+                  <div
+                    key={trial.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                  >
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <InfoTip
+                        label={<strong className="font-display text-sm text-amber-100">{trial.title}</strong>}
+                        title={`${trial.title} · 悟 ${traitLabel(trial.targetKey)}`}
+                        body={
+                          <div className="space-y-1.5">
+                            <p>{renderClueText(trial.poeticClue)}</p>
+                            {isRevealed ? (
+                              <p className="text-amber-200">明示条件：{trial.plainHint}</p>
+                            ) : null}
+                          </div>
+                        }
+                      />
+                      <span className="vermilion-seal rounded px-1.5 py-0.5 text-[10px]">
+                        悟·{traitLabel(trial.targetKey)}
+                      </span>
+                      {isRevealed ? (
+                        <span className="text-[11px] text-amber-200/90">{trial.plainHint}</span>
+                      ) : null}
+                    </div>
+                    {!isRevealed ? (
+                      <button
+                        type="button"
+                        disabled={daoSeals < 2}
+                        onClick={() => handleRevealClue(trial.id)}
+                        className="btn-jade btn-jade--gold shrink-0 px-2.5 py-1 text-[11px]"
+                      >
+                        2 印点破
+                      </button>
+                    ) : (
+                      <span className="text-[10px] text-emerald-300">已点破</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="grid gap-4 sm:grid-cols-2">
+            <div className="xuan-scroll-panel rounded-xl p-4 space-y-2.5">
+              <h3 className="font-display text-base font-bold text-amber-100">导出自创构筑码</h3>
+              <textarea
+                readOnly
+                value={shareCode}
+                rows={3}
+                className="w-full rounded-md border border-border bg-black/30 p-2 font-mono text-[11px] text-amber-100"
+              />
+              <button type="button" onClick={handleCopyBuild} className="stage-primary text-xs">
+                一键复制构筑码
+              </button>
+            </div>
+            <div className="xuan-scroll-panel rounded-xl p-4 space-y-2.5">
+              <h3 className="font-display text-base font-bold text-amber-100">解析他人构筑码</h3>
+              <textarea
+                value={importCode}
+                onChange={(e) => setImportCode(e.target.value)}
+                placeholder="粘贴 MOYU-BUILD-..."
+                rows={3}
+                className="w-full rounded-md border border-border bg-black/30 p-2 font-mono text-[11px] text-foreground"
+              />
+              <button
+                type="button"
+                disabled={!importCode.trim()}
+                onClick={handleDecode}
+                className="rounded-md border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-100 disabled:opacity-40"
+              >
+                解析构筑
+              </button>
+              {parsedPreview ? (
+                <div className="rounded-md border border-emerald-400/40 bg-emerald-500/15 p-2 text-xs text-emerald-200">
+                  {parsedPreview}
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          {uiPlugins.codexTabs.map((extraTab) => (
+            <section key={extraTab.id} className="space-y-2">
+              <h3 className="font-display text-base font-bold text-amber-100">{extraTab.label}</h3>
+              {extraTab.render({ player, pushNotice })}
+            </section>
+          ))}
+        </div>
+      ) : null}
+
+      {replay ? (
+        <ExpeditionMiniBattleModal
+          battle={replay.battle}
+          title={replay.title}
+          onClose={() => setReplay(null)}
+        />
+      ) : null}
+
+      {formationOpen ? (
+        <QuickFormationDrawer
+          player={player}
+          setPlayer={setPlayer}
+          pushNotice={pushNotice}
+          onClose={() => setFormationOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}

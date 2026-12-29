@@ -1,0 +1,355 @@
+{
+  "说明": "同属性、同种子、固定条件的实际战斗窗口，不是自然开荒、掉率承诺或玩家胜率；低收益与不触发场景保留。普通配装只移除新增器纹，其他输入完全相同。",
+  "对照": [
+    {
+      "场景": "流血目标与四个近邻",
+      "窗口回合": 6,
+      "ordinary": {
+        "status": "ongoing",
+        "enemyHp": 2472,
+        "partyHp": 1970,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 6,
+            "qi": 100,
+            "shield": 0
+          }
+        ],
+        "procs": []
+      },
+      "advanced": {
+        "status": "ongoing",
+        "enemyHp": 2355,
+        "partyHp": 1970,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 6,
+            "qi": 100,
+            "shield": 0
+          }
+        ],
+        "procs": [
+          {
+            "name": "血潮",
+            "actor": "主角",
+            "amount": 225
+          }
+        ]
+      }
+    },
+    {
+      "场景": "孤立流血目标",
+      "窗口回合": 6,
+      "ordinary": {
+        "status": "ongoing",
+        "enemyHp": 72,
+        "partyHp": 1994,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 6,
+            "qi": 100,
+            "shield": 0
+          }
+        ],
+        "procs": []
+      },
+      "advanced": {
+        "status": "ongoing",
+        "enemyHp": 135,
+        "partyHp": 1994,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 6,
+            "qi": 100,
+            "shield": 0
+          }
+        ],
+        "procs": [
+          {
+            "name": "血潮",
+            "actor": "主角",
+            "amount": 45
+          }
+        ]
+      }
+    },
+    {
+      "场景": "同列攻击击破原始护盾",
+      "窗口回合": 6,
+      "ordinary": {
+        "status": "ongoing",
+        "enemyHp": 19808,
+        "partyHp": 5420,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          }
+        ],
+        "procs": []
+      },
+      "advanced": {
+        "status": "ongoing",
+        "enemyHp": 19808,
+        "partyHp": 5486,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          }
+        ],
+        "procs": [
+          {
+            "name": "转护",
+            "actor": "主角",
+            "amount": 80
+          }
+        ]
+      }
+    },
+    {
+      "场景": "没有原始护盾的同列攻击",
+      "窗口回合": 6,
+      "ordinary": {
+        "status": "ongoing",
+        "enemyHp": 19808,
+        "partyHp": 5400,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          }
+        ],
+        "procs": []
+      },
+      "advanced": {
+        "status": "ongoing",
+        "enemyHp": 19808,
+        "partyHp": 5400,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 0,
+            "qi": 100,
+            "shield": 0
+          }
+        ],
+        "procs": []
+      }
+    },
+    {
+      "场景": "治疗先净化，输出接近技能气门槛",
+      "窗口回合": 1,
+      "ordinary": {
+        "status": "ongoing",
+        "enemyHp": 19934,
+        "partyHp": 3006,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 0,
+            "qi": 77,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 1,
+            "qi": 25,
+            "shield": 0
+          }
+        ],
+        "procs": []
+      },
+      "advanced": {
+        "status": "ongoing",
+        "enemyHp": 19867,
+        "partyHp": 3006,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 1,
+            "qi": 1,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 1,
+            "qi": 25,
+            "shield": 0
+          }
+        ],
+        "procs": [
+          {
+            "name": "清流",
+            "actor": "华佗",
+            "amount": 4
+          }
+        ]
+      }
+    },
+    {
+      "场景": "同样治疗但没有负面",
+      "窗口回合": 1,
+      "ordinary": {
+        "status": "ongoing",
+        "enemyHp": 19934,
+        "partyHp": 3006,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 0,
+            "qi": 77,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 1,
+            "qi": 25,
+            "shield": 0
+          }
+        ],
+        "procs": []
+      },
+      "advanced": {
+        "status": "ongoing",
+        "enemyHp": 19934,
+        "partyHp": 3006,
+        "skills": [
+          {
+            "name": "主角",
+            "casts": 0,
+            "qi": 77,
+            "shield": 0
+          },
+          {
+            "name": "华佗",
+            "casts": 1,
+            "qi": 25,
+            "shield": 0
+          }
+        ],
+        "procs": []
+      }
+    }
+  ],
+  "掉落采样": [
+    {
+      "来源": "gear_wall_hell",
+      "件数": 5000,
+      "装备": [
+        {
+          "名称": "盾鸣·破盾息",
+          "理论每件概率": 0.04,
+          "实际件数": 198,
+          "实际比例": 0.0396
+        },
+        {
+          "名称": "盾鸣·先手结界",
+          "理论每件概率": 0.04,
+          "实际件数": 222,
+          "实际比例": 0.0444
+        },
+        {
+          "名称": "盾鸣·转护甲",
+          "理论每件概率": 0.08,
+          "实际件数": 359,
+          "实际比例": 0.0718
+        }
+      ]
+    },
+    {
+      "来源": "gear_chaos_hell",
+      "件数": 5000,
+      "装备": [
+        {
+          "名称": "乱心·清流符",
+          "理论每件概率": 0.08,
+          "实际件数": 372,
+          "实际比例": 0.0744
+        }
+      ]
+    },
+    {
+      "来源": "gear_warden_rift",
+      "件数": 5000,
+      "装备": [
+        {
+          "名称": "镜渊·血潮刃",
+          "理论每件概率": 0.04,
+          "实际件数": 196,
+          "实际比例": 0.0392
+        },
+        {
+          "名称": "盾鸣·转护甲",
+          "理论每件概率": 0.04,
+          "实际件数": 195,
+          "实际比例": 0.039
+        },
+        {
+          "名称": "乱心·清流符",
+          "理论每件概率": 0.04,
+          "实际件数": 179,
+          "实际比例": 0.0358
+        }
+      ]
+    }
+  ]
+}

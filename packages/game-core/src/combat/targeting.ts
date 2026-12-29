@@ -5,6 +5,7 @@ import type {
   FocusPolicyId,
   GridSlot,
   Rng,
+  SkillDef,
   TargetPattern,
   UnitRuntime,
 } from '../shared/types.js';
@@ -124,6 +125,7 @@ const focusPolicies = new Map<FocusPolicyId, FocusPolicyFn>();
 
 focusPolicies.set('lane', (ctx) => pickByLane(ctx.foes, ctx.actor.slot, ctx.pierce));
 focusPolicies.set('lowest_hp', (ctx) => pickLowestHp(ctx.foes));
+focusPolicies.set('lowest_body_hp', ({foes}) => pickLowestHp(foes.filter(u=>!u.shadeOf)) ?? pickLowestHp(foes));
 focusPolicies.set('front_row', (ctx) => pickFrontRow(ctx.foes));
 focusPolicies.set('backline', (ctx) => pickBackline(ctx.foes, ctx.pierce));
 focusPolicies.set('random', (ctx) => {
@@ -261,4 +263,11 @@ export function resolveTargets(
   if (living.length === 0) return [];
   const fn = targetPatterns.get(pattern) ?? targetPatterns.get('single')!;
   return fn({ sideUnits, focus, rng });
+}
+
+/** 正常对敌出招的焦点和范围；扰乱、治疗在战斗层单独处理。 */
+export function hostileSkillTargets(actor:UnitRuntime, skill:SkillDef, foes:UnitRuntime[], rng:Rng) {
+  const policy=resolveFocusPolicy(skill.focusPolicy,actor.focusPolicy);
+  const focus=pickEnemyFocus(foes,actor,{pierce:skill.tags.includes('pierce'),policy,rng});
+  return {focus,targets:resolveTargets(skill.targetPattern,foes,focus,rng)};
 }

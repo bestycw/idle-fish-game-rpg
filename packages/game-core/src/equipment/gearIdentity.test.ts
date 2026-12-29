@@ -92,10 +92,20 @@ function winRate(state: PlayerState, encId: string, seeds: number, pressure: num
   let w = 0;
   for (let i = 0; i < seeds; i += 1) {
     let battle = createBattle(buildPlayerParty(state), 2100 + i * 23 + idx * 37, idx, { pressure });
-    battle = runAutoBattle(battle, 2100 + i * 23, 200);
+    battle = runAutoBattle(battle, 2100 + i * 23);
     if (battle.status === 'won') w += 1;
   }
   return w / seeds;
+}
+
+function remainingEnemyHp(state: PlayerState, encId: string, seeds: number): number {
+  const idx = encIndex(encId);
+  let hp = 0;
+  for (let i = 0; i < seeds; i++) {
+    const battle = runAutoBattle(createBattle(buildPlayerParty(state), 2100 + i * 23 + idx * 37, idx, { pressure: 1 }), 2100 + i * 23);
+    hp += battle.enemy.units.reduce((sum, unit) => sum + Math.max(0, unit.hp), 0);
+  }
+  return hp / seeds;
 }
 
 describe('gear identity', () => {
@@ -112,11 +122,6 @@ describe('gear identity', () => {
     const base = midRoster(PARTY);
     const rows: [string, number, number][] = [
       [
-        'shield purge T3',
-        winRate(dressWeapons(base, PARTY, { effectAffixId: 'fx_start_shield' }), 'shield_stack', seeds, 1),
-        winRate(dressWeapons(base, PARTY, { effectAffixId: 'fx_purge_hit' }), 'shield_stack', seeds, 1),
-      ],
-      [
         'shield purge T3 (boss)',
         winRate(dressWeapons(base, PARTY, { effectAffixId: 'fx_start_shield' }), 'boss_shield_stack', seeds, 1),
         winRate(dressWeapons(base, PARTY, { effectAffixId: 'fx_purge_hit' }), 'boss_shield_stack', seeds, 1),
@@ -132,5 +137,13 @@ describe('gear identity', () => {
         ' || ' +
         rows.map(([n, w, r]) => `${n} ${w.toFixed(2)}→${r.toFixed(2)}`).join('; '),
     );
+  });
+  it('matching purge helps resistant shields without guaranteeing victory below the damage threshold', () => {
+    const base = midRoster(PARTY);
+    const protectedState = dressWeapons(base, PARTY, { effectAffixId: 'fx_start_shield' });
+    const purgeState = dressWeapons(base, PARTY, { effectAffixId: 'fx_purge_hit' });
+    const protectedHp = remainingEnemyHp(protectedState, 'shield_stack', 32);
+    const purgedHp = remainingEnemyHp(purgeState, 'shield_stack', 32);
+    assert.ok(purgedHp < protectedHp * .9, `${protectedHp}→${purgedHp}`);
   });
 });

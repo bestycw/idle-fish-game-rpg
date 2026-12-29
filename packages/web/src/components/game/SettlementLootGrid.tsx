@@ -64,6 +64,7 @@ export function SettlementLootGrid({
                 <div className={CELL}>
                   <EquipBagCell
                     item={item}
+                    preset={preset}
                     selected={open}
                     showUpgradeArrow={powerDelta > 0}
                     onSelect={() => toggle(item.id)}

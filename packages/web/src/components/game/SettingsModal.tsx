@@ -1,0 +1,263 @@
+import {
+  encodeBuildShareCode,
+  type PlayerState,
+} from '@moyu/game-core';
+import { useState } from 'react';
+import { exportRawSaveText, restoreBackupSaveToLocal } from '@/adapters/localSave';
+import { webPlatformAdapter } from '@/adapters/platform';
+import { isSfxEnabled, playSfx, setSfxEnabled } from '@/lib/sfx';
+import { useUiPlugins } from '@/plugins/uiPlugins';
+import type { BattleSpeed } from '@/features/battle/BattleSpeedControls';
+
+export function SettingsModal({
+  open,
+  player,
+  battleSpeed,
+  onChangeSpeed,
+  onRenameHero,
+  onClose,
+  onToggleBossKey,
+  onImportSave,
+  onResetSave,
+  pushNotice,
+}: {
+  open: boolean;
+  player: PlayerState;
+  battleSpeed: BattleSpeed;
+  onChangeSpeed: (speed: BattleSpeed) => void;
+  onRenameHero?: (name: string) => void;
+  onClose: () => void;
+  onToggleBossKey: () => void;
+  onImportSave: (rawJson: string) => void;
+  onResetSave: () => void;
+  pushNotice: (msg: string) => void;
+}) {
+  const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
+  const [heroNameDraft, setHeroNameDraft] = useState(() => player.narrative?.heroName ?? '');
+  const [importText, setImportText] = useState('');
+  const [showImport, setShowImport] = useState(false);
+  const [, setTick] = useState(0);
+  const uiPlugins = useUiPlugins();
+
+  if (!open) return null;
+
+  const toggleSfx = () => {
+    const next = !sfxOn;
+    setSfxOn(next);
+    setSfxEnabled(next);
+    if (next) playSfx('coin');
+    pushNotice(next ? '已开启轻量音效' : '已静音');
+  };
+
+  const handleCopySave = async () => {
+    const raw = exportRawSaveText();
+    if (!raw) {
+      pushNotice('当前尚无本地存档可导出。');
+      return;
+    }
+    const ok = await webPlatformAdapter.copyText(raw);
+    pushNotice(ok ? '完整存档 JSON 已复制到剪贴板，可安全异地备份！' : '复制失败，请检查浏览器剪贴板权限。');
+  };
+
+  const handleCopyBuild = async () => {
+    const code = encodeBuildShareCode(player);
+    const ok = await webPlatformAdapter.copyText(code);
+    pushNotice(ok ? '构筑分享码（MOYU-BUILD-...）已复制！' : '复制失败，请前往《道藏》页手动复制。');
+  };
+
+  const handleRestoreIdb = async () => {
+    const ok = await restoreBackupSaveToLocal();
+    if (ok) {
+      pushNotice('已从 IndexedDB 镜像槽恢复备份，即将刷新生效…');
+      window.location.reload();
+    } else {
+      pushNotice('IndexedDB 镜像槽暂无可用备份。');
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="系统设置"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <section className="gilded-altar max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl p-5 text-foreground shadow-2xl space-y-4">
+        <header className="flex items-center justify-between border-b border-white/10 pb-3">
+          <h2 className="font-display text-base font-bold text-amber-100">系统设置</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-subtle px-2.5 py-1 text-xs"
+          >
+            关闭
+          </button>
+        </header>
+
+        <div className="space-y-2.5 text-xs">
+          {onRenameHero ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
+              <strong>修士道号</strong>
+              <form
+                className="flex items-center gap-1.5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  onRenameHero(heroNameDraft);
+                  pushNotice(`道号已更新为【${heroNameDraft.trim() || '散修'}】`);
+                }}
+              >
+                <input
+                  type="text"
+                  maxLength={8}
+                  value={heroNameDraft}
+                  onChange={(e) => setHeroNameDraft(e.target.value)}
+                  placeholder="道号（≤8字）"
+                  className="w-32 rounded border border-border bg-black/35 px-2 py-1 text-xs text-amber-100"
+                />
+                <button
+                  type="submit"
+                  className="btn-jade btn-jade--gold px-2.5 py-1 text-xs"
+                >
+                  保存
+                </button>
+              </form>
+            </div>
+          ) : null}
+
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+            <strong>水墨音效</strong>
+            <button
+              type="button"
+              onClick={toggleSfx}
+              className={`rounded border px-3 py-1 font-medium ${
+                sfxOn ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground'
+              }`}
+            >
+              {sfxOn ? '已开启' : '已静音'}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+            <strong>默认战斗倍速</strong>
+            <div className="flex gap-1">
+              {([1, 2, 3] as BattleSpeed[]).map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  onClick={() => onChangeSpeed(spd)}
+                  className={`rounded border px-2 py-0.5 font-mono ${
+                    battleSpeed === spd ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground'
+                  }`}
+                >
+                  {spd}x
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+            <div className="flex items-center gap-2">
+              <strong>摸鱼老板键</strong>
+              <kbd className="rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-amber-200">Alt+B</kbd>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onToggleBossKey();
+              }}
+              className="btn-jade btn-jade--gold px-3 py-1 text-xs"
+            >
+              立即伪装
+            </button>
+          </div>
+
+          <div className="space-y-2 border-b border-white/[0.06] pb-2.5">
+            <strong>存档与构筑</strong>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleCopySave}
+                className="rounded border border-primary/40 bg-primary/10 px-2.5 py-1 text-primary hover:bg-primary/20"
+              >
+                复制完整存档
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowImport((v) => !v)}
+                className="rounded border border-border px-2.5 py-1 hover:bg-muted"
+              >
+                导入存档 JSON
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyBuild}
+                className="rounded border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1 text-emerald-200 hover:bg-emerald-500/25"
+              >
+                复制构筑码
+              </button>
+              <button
+                type="button"
+                onClick={handleRestoreIdb}
+                className="rounded border border-border px-2.5 py-1 text-muted-foreground hover:text-foreground"
+              >
+                恢复镜像备份
+              </button>
+            </div>
+            {showImport ? (
+              <div className="space-y-1.5 pt-1">
+                <textarea
+                  value={importText}
+                  onChange={(e) => setImportText(e.target.value)}
+                  rows={3}
+                  placeholder="粘贴之前导出的存档 JSON..."
+                  className="w-full rounded border border-border bg-background p-2 font-mono text-[11px]"
+                />
+                <button
+                  type="button"
+                  disabled={!importText.trim()}
+                  onClick={() => {
+                    onImportSave(importText);
+                    setImportText('');
+                    setShowImport(false);
+                    onClose();
+                  }}
+                  className="rounded border border-primary bg-primary/15 px-3 py-1 font-medium text-primary disabled:opacity-40"
+                >
+                  确认导入并载入
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          {uiPlugins.settingsSections.map((sec) => (
+            <div key={sec.id}>
+              {sec.render({
+                player,
+                pushNotice,
+                refreshUi: () => setTick((n) => n + 1),
+              })}
+            </div>
+          ))}
+
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[10px] text-muted-foreground">高危操作区</span>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onResetSave();
+              }}
+              className="rounded border border-destructive/40 px-2.5 py-1 text-destructive hover:bg-destructive/10"
+            >
+              清空当前存档重开
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

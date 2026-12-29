@@ -29,6 +29,12 @@ export type EquipmentBonuses = {
   finalDmgBonus: number;
 };
 
+/** 装备与角色底子合并后的运行态上限；比较与参考分也使用同一份。 */
+export const EQUIPMENT_FINAL_CAPS = {
+  dodge: .25, lifesteal: .12, critResist: .25, block: .3, counter: .2,
+  resilience: .15, echo: .18, thorns: .15, steal: .12, qiSiphon: 6, qiRefund: 6,
+} as const satisfies Partial<Record<keyof EquipmentBonuses, number>>;
+
 export function emptyBonuses(): EquipmentBonuses {
   return {
     atk: 0, def: 0, res: 0, maxHp: 0, spd: 0,
@@ -104,17 +110,17 @@ export function applyBonusesToUnit(unit: UnitRuntime, bonus: EquipmentBonuses): 
     masteryRating: unit.masteryRating + bonus.masteryRating,
     tenacityRating: unit.tenacityRating + bonus.tenacityRating,
     fortuneRating: unit.fortuneRating + bonus.fortuneRating,
-    dodge: Math.min(0.25, unit.dodge + bonus.dodge),
-    lifesteal: Math.min(0.12, unit.lifesteal + bonus.lifesteal),
-    critResist: Math.min(0.25, unit.critResist + bonus.critResist),
-    block: Math.min(0.3, unit.block + bonus.block),
-    counter: Math.min(0.2, unit.counter + bonus.counter),
-    resilience: Math.min(0.15, unit.resilience + bonus.resilience),
-    echo: Math.min(0.18, unit.echo + bonus.echo),
-    thorns: Math.min(0.15, unit.thorns + bonus.thorns),
-    steal: Math.min(0.12, unit.steal + bonus.steal),
-    qiSiphon: Math.min(6, (unit.qiSiphon ?? 0) + bonus.qiSiphon),
-    qiRefund: Math.min(6, (unit.qiRefund ?? 0) + bonus.qiRefund),
+    dodge: Math.min(EQUIPMENT_FINAL_CAPS.dodge, unit.dodge + bonus.dodge),
+    lifesteal: Math.min(EQUIPMENT_FINAL_CAPS.lifesteal, unit.lifesteal + bonus.lifesteal),
+    critResist: Math.min(EQUIPMENT_FINAL_CAPS.critResist, unit.critResist + bonus.critResist),
+    block: Math.min(EQUIPMENT_FINAL_CAPS.block, unit.block + bonus.block),
+    counter: Math.min(EQUIPMENT_FINAL_CAPS.counter, unit.counter + bonus.counter),
+    resilience: Math.min(EQUIPMENT_FINAL_CAPS.resilience, unit.resilience + bonus.resilience),
+    echo: Math.min(EQUIPMENT_FINAL_CAPS.echo, unit.echo + bonus.echo),
+    thorns: Math.min(EQUIPMENT_FINAL_CAPS.thorns, unit.thorns + bonus.thorns),
+    steal: Math.min(EQUIPMENT_FINAL_CAPS.steal, unit.steal + bonus.steal),
+    qiSiphon: Math.min(EQUIPMENT_FINAL_CAPS.qiSiphon, (unit.qiSiphon ?? 0) + bonus.qiSiphon),
+    qiRefund: Math.min(EQUIPMENT_FINAL_CAPS.qiRefund, (unit.qiRefund ?? 0) + bonus.qiRefund),
     finalDmgBonus: unit.finalDmgBonus + bonus.finalDmgBonus,
     maxHp,
     hp: Math.max(1, Math.round(maxHp * hpRatio)),

@@ -1,5 +1,6 @@
 import { gearDungeonCombatReadout } from '../chapter/powerSpine.js';
 import { isContentUnlocked } from '../chapter/progress.js';
+import { worldView } from '../chapter/world.js';
 import type { PlayerState, WorldPreset } from '../shared/types.js';
 import { isBossEncounterId } from './encounters.js';
 import { gearDungeonEncounterChipLabel } from './gearDungeonEnemySkin.js';
@@ -70,6 +71,20 @@ export function buildGearLineCatalog(state: PlayerState, preset: WorldPreset): G
       tiers,
     };
   });
+}
+
+/** 首通后新增的真实来源；按已完成地区查询，兼容旧结算记录，不发放任何奖励。 */
+export function gearUnlocksForRegionClear(
+  state: PlayerState, order: number, preset: WorldPreset,
+): GearLineTierSlot[] {
+  if (!Number.isInteger(order) || order < 1 || order > state.chapterCleared) return [];
+  const world = worldView(state);
+  const before = { ...state, chapterCleared: order - 1,
+    worldProgress: state.worldProgress ? { ...world, clearedRegions: world.clearedRegions.filter(region => region < order) } : undefined };
+  const after = { ...state, chapterCleared: order,
+    worldProgress: state.worldProgress ? { ...world, clearedRegions: world.clearedRegions.filter(region => region <= order) } : undefined };
+  return buildGearLineCatalog(after, preset).flatMap(line =>
+    line.tiers.filter(slot => slot.unlocked && !isContentUnlocked(before, 'dungeon', slot.dungeonId)));
 }
 
 export function buildGearDungeonView(

@@ -6,6 +6,8 @@ import {
   benchUnit,
   characterPower,
   formationHints,
+  formationGearLink,
+  previewPartyForTraits, classicBindings, twinHolder, twinNeighbor, twinAssist, shadowFormation,
   getProgress,
   getSkill,
   isOwned,
@@ -30,6 +32,8 @@ export type FormationEditorProps = {
   compact?: boolean;
   /** 战前：九宫固定，仅席下区域使用 formation-scroll 滚动 */
   parentScroll?: boolean;
+  showTwin?: boolean;
+  pressureSlots?: readonly GridSlot[];
   /** 独立布阵页：选中后可在操作条打开养卡详情 */
   onOpenCharacter?: (templateId: string) => void;
 };
@@ -145,7 +149,7 @@ function PartnerChip({
           <span
             className={cn(
               'mt-0.5 inline-block rounded px-1 py-px font-mono text-[8px] leading-none',
-              onField ? 'bg-teal-500/25 text-teal-100/90' : 'bg-muted text-muted-foreground',
+              onField ? 'bg-teal-500/25 text-teal-800/90' : 'bg-muted text-muted-foreground',
             )}
           >
             {onField ? '阵' : '席'}
@@ -163,6 +167,8 @@ export function FormationEditor({
   pushNotice,
   compact,
   parentScroll,
+  showTwin = false,
+  pressureSlots,
   onOpenCharacter,
 }: FormationEditorProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -174,6 +180,25 @@ export function FormationEditor({
   const owned = UNIT_TEMPLATES.filter((t) => isOwned(player, t.id));
   const formationCount = Object.keys(player.formation).length;
   const hints = useMemo(() => formationHints(player), [player]);
+  const link = useMemo(() => formationGearLink(player, selectedId, showTwin), [player, selectedId, showTwin]);
+  const { protectedSlots, assistSlots } = useMemo(() => {
+    const links = {protectedSlots:new Set<number>(),assistSlots:new Set<number>()};
+    if (!showTwin) return links;
+    const party = previewPartyForTraits(player);
+    const folded = player.twin?.foldStone === 'active';
+    for (const binding of classicBindings(player)) {
+      if (binding.trait) continue;
+      const id = twinHolder(player, binding);
+      const owner = party.find(u => u.templateId === id);
+      if (!owner) continue;
+      const guard = binding.kind === 'chest';
+      const mate = (guard ? twinNeighbor : twinAssist)(party, owner, folded);
+      if (mate) (guard ? links.protectedSlots : links.assistSlots).add(mate.slot);
+    }
+    return links;
+  }, [player, showTwin]);
+  const shadows = useMemo(() => showTwin && (player.weaponSpirit || player.twin?.arts?.some(a => a.key === 'borrow' || a.key === 'lastShot'))
+    ? shadowFormation(player, previewPartyForTraits(player)) : undefined, [player, showTwin]);
 
   const { onFieldPartners, benchPartners } = useMemo(() => {
     const onField: UnitTemplate[] = [];
@@ -290,7 +315,7 @@ export function FormationEditor({
 
   const benchSection =
     benchPartners.length > 0 ? (
-      <div className={cn(!parentScroll && 'space-y-2')}>
+      <div className={cn('formation-bench', !parentScroll && 'space-y-2')}>
         {!compact ? (
           <div>
             <p className="mb-1 font-mono text-[9px] tracking-[0.14em] text-muted-foreground">
@@ -479,13 +504,22 @@ export function FormationEditor({
           出战 {formationCount}/{MAX_PARTY_SIZE} · 点格子或席下伙伴调整
         </p>
       ) : null}
-      {hints.missingRoleLine ? (
-        <p className="font-mono text-[10px] text-amber-200/85">{hints.missingRoleLine}</p>
+      {shadows?.cells.length ? <div className="shade-strip" aria-live="polite" data-ranked={!!shadows.ranked}>
+        <b>{shadows.ranked ? '夺盾阵' : `借影 ×${shadows.cells.length}`}</b>
+        <span>{shadows.ranked ? `${shadows.rankedRows.map(r => rowLabel(r.row)).join('、')}成阵 · ${shadows.ranked.name}直击碎盾，反噬持盾者`
+          : shadows.owners.length > 1 ? '分身归属不同，留一人召影可集中布阵'
+          : shadows.singleRow ? '同一人的影占满一横排，可夺盾反击'
+          : '同一人的影占满两横排，可夺盾反击'}</span>
+      </div> : null}
+      {link ? <p className="gear-link-line" data-ready={link.ready} aria-live="polite">
+        <b>{link.title}</b>{link.text}
+      </p> : !shadows?.cells.length && hints.missingRoleLine ? (
+        <p className="font-mono text-[10px] text-amber-800/85">{hints.missingRoleLine}</p>
       ) : null}
       {!compact && (hints.resonanceLine || hints.legendTagLine || hints.legendTagHint) ? (
         <div className="space-y-0.5 font-mono text-[10px]">
-          {hints.resonanceLine ? <p className="text-teal-200/85">{hints.resonanceLine}</p> : null}
-          {hints.legendTagLine ? <p className="text-amber-200/90">羁绊 {hints.legendTagLine}</p> : null}
+          {hints.resonanceLine ? <p className="text-teal-800/85">{hints.resonanceLine}</p> : null}
+          {hints.legendTagLine ? <p className="text-amber-800/90">羁绊 {hints.legendTagLine}</p> : null}
           {hints.legendTagHint ? <p className="text-muted-foreground">{hints.legendTagHint}</p> : null}
         </div>
       ) : null}
@@ -534,7 +568,7 @@ export function FormationEditor({
 
       <div
         className={cn(
-          'space-y-2 rounded-xl border border-teal-500/20 bg-card/40',
+          'formation-board space-y-2 rounded-xl border border-teal-500/20 bg-card/40',
           compact ? 'p-2' : 'space-y-2.5 p-3',
         )}
       >
@@ -548,6 +582,9 @@ export function FormationEditor({
                 const id = Object.entries(player.formation).find(([, s]) => s === slot)?.[0];
                 const t = id ? UNIT_TEMPLATES.find((u) => u.id === id) : undefined;
                 const prog = id ? getProgress(player, id) : null;
+                const shade = !id && shadows?.cells.find(c => c.slot === slot)?.owner;
+                const ranked = shade && shadows?.rankedRows.some(r => r.slots.includes(slot));
+                const spirit = !id && shadows?.spirit?.slot === slot;
                 const recommendEmpty =
                   !id &&
                   (selectedPreferred === slot ||
@@ -555,10 +592,19 @@ export function FormationEditor({
                 const isSelected = selectedId === id;
                 const isMoveTarget = Boolean(selectedId && !id);
                 const isSwapTarget = Boolean(selectedId && id && selectedId !== id);
+                const inReach = link?.slots.includes(slot) && (!selectedId || selectedId !== link.owner);
                 return (
                   <button
                     key={slot}
                     type="button"
+                    data-formation-slot={slot}
+                    data-pressure={pressureSlots?.includes(slot) || undefined}
+                    aria-description={pressureSlots?.includes(slot) ? '当前阵位受压' : undefined}
+                    data-shade={shade ? (ranked ? 'ranked' : 'active') : undefined}
+                    data-twin-shield={protectedSlots.has(slot) || undefined}
+                    data-twin-assist={assistSlots.has(slot) || undefined}
+                    data-in-reach={inReach || undefined}
+                    aria-label={`${slot}号位 ${t?.name ?? (shade ? `${shade.name}的影${ranked ? '，夺盾阵' : ''}，可上阵` : spirit ? '剑灵，可上阵' : '空位')}`}
                     onPointerDown={() => {
                       if (!id) return;
                       gridLongFired.current = false;
@@ -603,7 +649,8 @@ export function FormationEditor({
                             isSelected && 'text-primary',
                           )}
                         >
-                          {t.name}
+                          {t.name}{protectedSlots.has(slot) && <span className="twin-mark">护</span>}
+                          {assistSlots.has(slot) && <span className="twin-mark">合</span>}
                         </div>
                         {!compact ? (
                           <div className="font-mono text-[10px] text-muted-foreground">
@@ -615,6 +662,10 @@ export function FormationEditor({
                           </div>
                         )}
                       </>
+                    ) : spirit && !isMoveTarget && !inReach ? (
+                      <span className="shade-cell">剑灵</span>
+                    ) : shade && !isMoveTarget && !inReach ? (
+                      <span className="shade-cell">影 <small>{shade.name}</small></span>
                     ) : (
                       <span
                         className={cn(
@@ -624,7 +675,7 @@ export function FormationEditor({
                             : 'text-muted-foreground',
                         )}
                       >
-                        {isMoveTarget ? '换位' : recommendEmpty ? '荐' : slot}
+                        {inReach ? `${slot} · ${link?.title}` : isMoveTarget ? `${slot} 换位` : recommendEmpty ? `${slot} 荐` : slot}
                       </span>
                     )}
                   </button>

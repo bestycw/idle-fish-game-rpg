@@ -48,6 +48,8 @@ export function grantItem(
       return { ok: true, state: { ...state, gold: state.gold + count } };
     case 'currency':
       return { ok: true, state: grantCurrency(state, storage.key, count) };
+    case 'equipment_fragments':
+      return { ok: true, state: { ...state, equipmentFragments: (state.equipmentFragments ?? 0) + count } };
     case 'enhance_stones':
       return {
         ok: true,

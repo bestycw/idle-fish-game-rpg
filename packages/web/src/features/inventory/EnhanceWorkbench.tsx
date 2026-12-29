@@ -1,0 +1,86 @@
+import {
+  ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
+  tItem, resolveWorldPreset, type PlayerState,
+} from '@moyu/game-core';
+import { useState } from 'react';
+import { EquipmentArt } from '@/components/game/EquipmentArt';
+import { ResourceArt } from '@/components/game/ItemArt';
+import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
+import { equipmentDisplayName, equipmentRarityStyle } from '@/lib/equipmentRarity';
+
+export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
+  player: PlayerState; setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>; pushNotice: (message: string) => void;
+}) {
+  const preset = resolveWorldPreset(player);
+  const goldName = tItem('gold', preset), stoneName = tItem('enhance_stone', preset);
+  const [selectedId, setSelectedId] = useState('');
+  const [mode, setMode] = useState<'enhance' | 'inherit'>('enhance');
+  const [targetId, setTargetId] = useState('');
+  const items = [...player.inventory].sort((a, b) => Number(isItemWorn(player, b.id)) - Number(isItemWorn(player, a.id)));
+  const selected = items.find(item => item.id === selectedId) ?? items[0];
+  if (!selected) return <p className="stage-empty">暂无装备。先去副本收获第一件器物。</p>;
+  const targets = items.filter(item => item.slot === selected.slot && item.id !== selected.id && item.enhanceLevel < selected.enhanceLevel);
+  const target = targets.find(item => item.id === targetId) ?? targets[0];
+  const milestone = Math.min(ENHANCE_MAX, (Math.floor(selected.enhanceLevel / 5) + 1) * 5);
+  const once = previewEnhanceTo(player, selected.id, selected.enhanceLevel + 1);
+  const batch = previewEnhanceTo(player, selected.id, milestone);
+  const beforeItem = mode === 'inherit' ? target : selected;
+  const afterItem = beforeItem ? { ...beforeItem, enhanceLevel: mode === 'inherit' ? selected.enhanceLevel : milestone } : undefined;
+  const before = beforeItem ? itemBonuses(beforeItem) : null;
+  const after = afterItem ? itemBonuses(afterItem) : null;
+  const rows = (['atk', 'def', 'res', 'maxHp', 'spd'] as const).filter(key => before && after && (before[key] || after[key]));
+  const labels = { atk: '攻击', def: '防御', res: '灵防', maxHp: '生命', spd: '速度' };
+  const upgrade = (level: number) => setPlayer(state => {
+    const result = tryEnhanceTo(state, selected.id, level);
+    pushNotice(result.message);
+    return result.state;
+  });
+  const inheritReason = selected.enhanceLevel <= 0 ? '来源尚未强化。' : !target ? '没有强化更低的同槽位目标。' : player.gold < ENHANCE_INHERIT_GOLD ? `还缺继承费用：${goldName}${ENHANCE_INHERIT_GOLD}。` : '';
+  return <section className="enhance-workbench" aria-label="装备强化工作台">
+    <aside className="enhance-directory">
+      <header><strong>器物目录</strong><span>{items.length} 件</span></header>
+      <div>{items.map(item => <button type="button" key={item.id} aria-pressed={item.id === selected.id}
+        data-equip-id={item.id}
+        aria-label={`加工${equipmentDisplayName(item)}`} style={equipmentRarityStyle(item.rarity)}
+        onClick={() => { setSelectedId(item.id); setTargetId(''); }}>
+        <EquipmentArt slot={item.slot} preset={preset} itemName={item.name} /><span><b>{equipmentDisplayName(item)}</b><small>{SLOT_NAMES[item.slot]} · {isItemWorn(player, item.id) ? '已穿戴' : '行囊'}</small></span>
+        <i>+{item.enhanceLevel}</i>
+      </button>)}</div>
+    </aside>
+    <div className="enhance-anvil">
+      <nav className="stage-subnav" aria-label="加工方式">
+        <button type="button" aria-pressed={mode === 'enhance'} onClick={() => setMode('enhance')}>强化</button>
+        <button type="button" aria-pressed={mode === 'inherit'} onClick={() => setMode('inherit')}>继承</button>
+      </nav>
+      <div className="enhance-art equip-rarity-surface" style={equipmentRarityStyle(selected.rarity)}>
+        <EquipmentArt slot={selected.slot} preset={preset} itemName={selected.name} size="detail" /><div><EquipmentRarityBadge rarity={selected.rarity} />
+          <h3>{equipmentDisplayName(selected)}</h3><p>{SLOT_NAMES[selected.slot]} · 当前强化 <b>+{selected.enhanceLevel}</b></p></div>
+      </div>
+      <div className="enhance-milestones" aria-label="强化进度">{[0, 5, 10, 15].map(level =>
+        <span key={level} className={selected.enhanceLevel >= level ? 'complete' : ''}>+{level}</span>)}</div>
+      {mode === 'inherit' ? <div className="enhance-targets"><strong>选择继承目标 · 同槽位</strong>
+        {targets.length ? <div>{targets.map(item => <button type="button" key={item.id} aria-pressed={item.id === target?.id}
+          data-equip-id={item.id}
+          onClick={() => setTargetId(item.id)}>{equipmentDisplayName(item)} <b>+{item.enhanceLevel}</b></button>)}</div>
+          : <p className="stage-help">{inheritReason}</p>}</div> : null}
+      {before && after ? <section className="enhance-preview" aria-label="加工属性预览">
+        <header><strong>{mode === 'inherit' ? '目标继承后' : `强化至 +${milestone} 后`}</strong><span>阶段目标 · 词缀不重掷</span></header>
+        <div>{rows.map(key => <p key={key} data-upgrade-stat={key}><span>{labels[key]}</span><b>{before[key]}</b><i>→</i>
+          <b>{after[key]}</b><small>{after[key] > before[key] ? `+${after[key] - before[key]}` : '取整后不变'}</small></p>)}</div>
+      </section> : null}
+      {mode === 'enhance' ? <div className="enhance-actions">
+        <button type="button" className={batch.ready ? 'stage-primary' : 'stage-ghost'} disabled={!batch.ready} onClick={() => upgrade(milestone)}>
+          强化至 +{milestone} <small className="resource-with-label">{batch.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{batch.stones}{stoneName}</small></button>
+        <button type="button" className={batch.ready ? 'stage-ghost' : 'stage-primary'} disabled={!once.ready} onClick={() => upgrade(selected.enhanceLevel + 1)}>
+          强化一次 <small className="resource-with-label">{once.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{once.stones}{stoneName}</small></button>
+        {!once.ready ? <p role="status">{once.reason}</p> : <p>100%成功 · 每级仅基础属性+5% · 词缀保持不变</p>}
+      </div> : <div className="enhance-actions">
+        <button type="button" className="stage-primary" disabled={Boolean(inheritReason)} onClick={() => target && setPlayer(state => {
+          const result = inheritEnhance(state, selected.id, target.id);
+          pushNotice(result.message); return result.state;
+        })}>继承强化 <small>{goldName}{ENHANCE_INHERIT_GOLD} · 不销毁装备</small></button>
+        <p role="status">{inheritReason || `来源回到+0，目标变为+${selected.enhanceLevel}。不覆盖更高强化，宝石和词缀不转移。`}</p>
+      </div>}
+    </div>
+  </section>;
+}

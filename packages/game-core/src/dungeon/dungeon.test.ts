@@ -20,11 +20,11 @@ import { ABYSS_SOLUTION_T3_WEIGHTS, getLootTable, grantDungeonReward } from './l
 import { climbTower } from './tower.js';
 
 describe('dungeon defs', () => {
-  it('ships gear instances (battle) and tower (instant)', () => {
+  it('ships gear instances and tower as battle content', () => {
     assert.equal(getDungeon('gear_break_wall').runMode, 'battle');
-    assert.equal(getDungeon('tower').runMode, 'instant');
+    assert.equal(getDungeon('tower').runMode, 'battle');
     assert.ok(listBattleDungeons().length >= 14);
-    assert.ok(getDungeon('gear_break_wall').encounterPool.includes('wall'));
+    assert.ok(getDungeon('gear_break_wall').encounterPool.includes('hunt_wall_patrol'));
     assert.equal(getDungeon('gear_break_wall').encounterPool.includes('boss_wall'), false);
     assert.ok(getDungeon('gear_warden_trial').encounterPool.includes('boss_warden'));
   });
@@ -34,8 +34,10 @@ describe('dungeon defs', () => {
     assert.ok(poolLen >= 2);
     const a = pickEncounterIndex('gear_raider_trail', 0);
     const b = pickEncounterIndex('gear_raider_trail', 1);
-    const wrap = pickEncounterIndex('gear_raider_trail', poolLen);
+    const nextRank = pickEncounterIndex('gear_raider_trail', poolLen);
+    const wrap = pickEncounterIndex('gear_raider_trail', poolLen * 3);
     assert.notEqual(a, b);
+    assert.notEqual(a, nextRank);
     assert.equal(a, wrap);
   });
 });
@@ -138,9 +140,9 @@ describe('dungeon loot', () => {
     assert.ok(sawBonus, 'expected some 2nd-piece drops at ~22%');
   });
 
-  it('gear loot setId chance is accent not core', () => {
+  it('gear loot set chance is reachable without guaranteeing a full set', () => {
     const table = getLootTable('loot_gear_normal');
-    assert.ok(table.setIdChance <= 0.12);
+    assert.ok(table.setIdChance >= 0.25 && table.setIdChance <= 0.35);
 
     let withSet = 0;
     for (let i = 0; i < 200; i += 1) {
@@ -150,7 +152,7 @@ describe('dungeon loot', () => {
       });
       if (item.setId) withSet += 1;
     }
-    assert.ok(withSet < 50, `expected few set drops, got ${withSet}/200`);
+    assert.ok(withSet >= 45 && withSet <= 75, `expected about three in ten set drops, got ${withSet}/200`);
   });
 
   it('rejects instant dungeon on battle reward API', () => {

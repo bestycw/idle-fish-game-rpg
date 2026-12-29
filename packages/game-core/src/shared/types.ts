@@ -1,3 +1,5 @@
+import type { BattleSettlement } from '../reward/battleSettlement.js';
+
 export type Row = 'front' | 'mid' | 'back';
 
 export type Role =
@@ -119,6 +121,7 @@ export type SoftModeWhen =
   | { kind: 'target_hp_below'; value: number }
   | { kind: 'first_cast' }
   | { kind: 'target_has_shield' }
+  | { kind: 'target_isolated' }
   | { kind: 'ally_downed' };
 
 export interface SoftModeThen {
@@ -198,6 +201,9 @@ export interface AffixInstance {
   name: string;
   stat: StatKey;
   value: number;
+  /** 生成时的有效范围，与value使用相同单位；旧装备可缺省。 */
+  min?: number;
+  max?: number;
 }
 
 export type ConditionId =
@@ -210,7 +216,9 @@ export type ConditionId =
   | 'vs_status'
   | 'while_shielded'
   | 'dmg_taken_reduce'
-  | 'dmg_taken_from_back';
+  | 'dmg_taken_from_back'
+  | 'momentum'
+  | 'dull';
 
 export interface ConditionAffix {
   defId: ConditionId;
@@ -223,6 +231,16 @@ export interface ConditionAffix {
 }
 
 export interface Equipment {
+  inheritance?: import('../traits/shadows.js').Legacy;
+  /** 由敌方能力掉落的可携带规则（如应弦）。 */
+  ruleId?: 'return_arrow';
+  ruleSource?: string;
+  /** 应弦变异；缺省即基础应弦，旧存档自动兼容。 */
+  arrowVariant?: import('../dungeon/mixedHunt.js').ArrowVariant;
+  /** 拾遗装备可正常使用，分解不产基础资源。 */
+  scavenged?: true;
+  /** 玩家收藏保护；不允许分解或作为封存源销毁。 */
+  favorite?: boolean;
   id: string;
   name: string;
   slot: EquipSlot;
@@ -239,6 +257,10 @@ export interface Equipment {
   rareAffixes?: AffixInstance[];
   /** T3，最多 1 */
   effectAffixId?: string;
+  /** 部分命名器纹的实掷值；旧装备沿用基础值。 */
+  effectRoll?: number;
+  /** 本档首次掉落此命名装备。 */
+  firstNamedDrop?: true;
   setId?: string;
   socketCount: 0 | 1;
   gemId?: string;
@@ -288,6 +310,19 @@ export interface UnitTemplate {
 }
 
 export interface UnitRuntime {
+  /** 只保存招式标识，不保存钩子函数。 */
+  traitArts?: import('../traits/shadows.js').Art['key'][];
+  /** 挂载的名宿法相 / 古器残魂运行时快照（参与 CombatRuleBus 与绝品羁绊）。 */
+  soulAspect?: import('../character/soulAspects.js').UnitSoulAspectRuntime;
+  /** 炼器化形的武器剑灵，绑定触发者但不参与普通行动。 */
+  weaponSpiritOf?: string;
+  ruleId?: Equipment['ruleId'];
+  arrowVariant?: Equipment['arrowVariant'];
+  shadeOf?: string;
+  shadowGuard?: boolean;
+  shadowRaise?: boolean;
+  reflection?: boolean;
+  inheritance?: import('../traits/shadows.js').Legacy;
   uid: string;
   templateId: string;
   name: string;
@@ -335,6 +370,7 @@ export interface UnitRuntime {
   focusPolicy?: FocusPolicyId;
   /** T3 效果词缀 ID 列表（来自装备） */
   effectAffixIds?: string[];
+  effectRolls?: Partial<Record<string, number>>;
   /** 进战条件词（乘区） */
   conditionAffixes?: ConditionAffix[];
   /** 锁息：行动削气，全身帽 6 */
@@ -374,10 +410,12 @@ export type BattleEventCode =
   | 'block'
   | 'dodge'
   | 'heal'
+  | 'heal_denied'
   | 'shield_gain'
   | 'qi_gain'
   | 'follow_up'
   | 'effect_miss'
+  | 'equipment_proc'
   | 'battle_end';
 
 export interface BattleEvent {
@@ -387,6 +425,20 @@ export interface BattleEvent {
 }
 
 export interface BattleState {
+  /** 缺失表示更新前的战中快照，沿用原受疗、控时和穿透规则。 */
+  attributeSeed?: number;
+  field?: import('../traits/fields.js').HuntField;
+  mixed?: import('../dungeon/mixedHunt.js').MixedHunt;
+  /** 正式猎装的 5 人敌阵参数；旧快照缺失时保持原敌阵。 */
+  enemySquad?: { tier: import('../dungeon/gearDungeons.js').GearDungeonTier; budget?: number };
+  /** 1 无夺盾，2 双排夺盾，3 另支持四、五人单排夺盾。 */
+  shadowRules?: 1 | 2 | 3;
+  wild?: { id: import('../traits/discovery.js').WildId; enemyUid: string; seed: number };
+  twin?: import('../traits/twin.js').TwinBattle;
+  /** 多个触发位时替代 twin，二者互斥。 */
+  twins?: import('../traits/twin.js').ActiveTwin[];
+  mirrorUid?: string;
+  variant?: { id: import('../traits/twin.js').Variant; enemyUid: string };
   turn: number;
   player: BattleSide;
   enemy: BattleSide;
@@ -404,6 +456,18 @@ export interface BattleState {
   encounterModifierIds?: string[];
   /** E2 阵位共鸣 id（开战布阵判定） */
   formationResonanceIds?: string[];
+  /** 塔战斗快照所属层，与会话结算层一致。 */
+  towerFloor?: number;
+  /** 本场秘境行生效的临时法则祝福 ID 列表 */
+  expeditionBlessings?: string[];
+  /** 本场秘境祝福升重层数（1~3 重） */
+  expeditionBlessingStacks?: Record<string, number>;
+  /** 本场秘境激活的同系羁绊 ID 列表 */
+  expeditionSynergies?: string[];
+  /** 本场秘境专属场地天道法则（对应 ExpeditionRealmId） */
+  expeditionRealmLawId?: string;
+  /** 本场己方出战的本命法宝运行时快照 */
+  natalArtifact?: import('../equipment/natalArtifact.js').BattleNatalArtifact;
 }
 
 export interface CharacterProgress {
@@ -418,6 +482,13 @@ export interface CharacterProgress {
   starBranch?: Record<number, string>;
 }
 
+export type HuntRetry = {
+  encounterId: string;
+  modifiers: string[];
+  wild: Pick<NonNullable<BattleState['wild']>, 'id' | 'seed'> | null;
+  generated?: import('../dungeon/mixedHunt.js').GeneratedHunt;
+};
+
 /** 账号级货币 */
 export interface PlayerCurrencies {
   xiuwei: number;
@@ -427,8 +498,81 @@ export interface PlayerCurrencies {
 }
 
 export interface PlayerState {
+  /** 已化形武器配置。物品仍保留在背包，装备与化形互斥。 */
+  weaponSpirit?: { itemId: string; ownerId: string };
+  /** 炼丹制成的一次性镜饵，下一场普通猎装可让敌方带同规则剑灵。 */
+  mirrorBait?: { itemId: string };
+  huntSeeds?: Record<string, number>;
+  /** 旧档只有异种记录；新档同时锁定本图敌阵与遭遇词缀。 */
+  huntRetries?: Record<string, HuntRetry | BattleState['wild'] | null>;
+  /** 仅计普通耗体猎装。场次用于冻结独立随机序列；首次保护不跨档。 */
+  discovery?: { attempts: number; wins: number; met?: true };
+  /** 《道藏》：已触发收录的隐藏共鸣、已展开二级线索与心境值。 */
+  daoCodex?: import('../traits/enlightenment.js').DaoCodexState;
+  /** 进行中或刚结束的短局秘境行快照。 */
+  expeditionRun?: import('../expedition/expedition.js').ExpeditionRun;
+  /** 秘境行 2.0 局外永久成长：秘境灵印、各卷最高煞阶征服记录、秘境灵枢天赋。 */
+  expeditionMeta?: import('../expedition/realms.js').ExpeditionMetaState;
+  /** 名宿法相库（零养成成本附体、1–3阶、与本体共鸣羁绊）。 */
+  soulAspects?: import('../character/soulAspects.js').SoulAspectState;
+  /** 洞府坊市当日刷新与限购记录。 */
+  caveMarket?: import('../economy/caveMarket.js').CaveMarketState;
+  /** 仙途三步冷启动礼引已领取记录。 */
+  onboardingClaims?: string[];
+  /** 玩家选定的构筑方向（旧字段兼容保留）。 */
+  activeDaoSchool?: import('../traits/daoSchools.js').DaoSchoolId;
+  /** 玩家自由装载的逆天法则改写器（旧版兼容）。 */
+  activeLaws?: import('../traits/buildSandbox.js').LawConverterId[];
+  /** 零枚举自编因果法阵（玩家自由拼装【因 × 果 × 律】，最多 3 条）。 */
+  customLaws?: import('../traits/causalForge.js').CustomLawRule[];
+  /** 玩家在秘境/坊市/图谱自选高亮的心愿机制标签（最多 2 个，纯辅助指引）。 */
+  wishlistMechanisms?: import('../traits/buildSandbox.js').MechanismTagId[];
+  /** 每日同种天劫试炼最佳纪录。 */
+  dailyTrialBest?: import('../traits/endgameTrials.js').DailyTrialBestRecord;
+  twin?: {
+    arts?: import('../traits/shadows.js').Art[];
+    twists?: import('../traits/shadows.js').Twist[];
+    disciple?: import('../traits/shadows.js').Disciple;
+    /** 旧档有 twin 对象即已领悟双生；新档可只持有其他特性或奇物。 */
+    hasTwin?: boolean;
+    /** 仅兼容旧档，读取后迁入 arts。 */
+    binding?: import('../traits/twin.js').TwinBinding;
+    learned?: import('../traits/twin.js').Variant[];
+    foldStone?: 'stored' | 'active';
+    mirrorLosses?: number;
+    mirrorPreferred?: true;
+    fields?: import('../traits/twin.js').Variant[];
+    medicSeen?: true;
+  };
+  worldProgress?: import('../chapter/world.js').WorldProgress;
+  teamPresets?: TeamPreset[];
+  /** 单场运行记录与奖励同档保存；不会按离线时长补发战利品。 */
+  battleSession?: BattleSession;
+  /** 最近一次胜利的普通猎装来源；仅用于快捷入口。 */
+  lastHuntId?: string;
+  /** 仙侠猎装的回响记录。盾鸣廊由 twin 单独判定。 */
+  seenHuntStories?: string[];
+  /** 普通猎装共用的拾遗未出货胜场；常规挑战不消耗。 */
+  scavengeMisses?: number;
+  equipmentFragments?: number;
+  /** @deprecated 仅用于识别旧档；加载时丢弃，掉落生成不读取。 */
+  lootPursuit?: { dungeonId: string; slot?: EquipSlot; signatureId?: string; setId?: string };
+  realityGrowth?: {
+    milestones: string[];
+    progress: number;
+    facilities: ('desk' | 'shelf')[];
+    timeChances: number;
+    victoryRemainder: number;
+    victoryCount: number;
+    lastVictoryKey?: string;
+    preparation?: { kind: 'study'; targetId: string } | { kind: 'organize'; slot: EquipSlot };
+    comparison?: { slot: EquipSlot; itemIds: string[] };
+    recentLinks: string[];
+  };
   version: number;
   gold: number;
+  /** 开荒器纹二选一，领用后即使卸下或分解也不会再次发放。 */
+  openingTechnique?: 'purge' | 'antiheal';
   inventory: Equipment[];
   /** 旧共享衣柜字段。读档后恒空；穿戴只认 characterEquip。 */
   equipped: Partial<Record<EquipSlot, string>>;
@@ -441,6 +585,8 @@ export interface PlayerState {
   roster: Record<string, CharacterProgress>;
   towerFloor: number;
   gachaPity: number;
+  /** 付体力战斗胜利积累的招募进展，满60点换券，保留余数。 */
+  recruitChallengeProgress?: number;
   /** 连续未出绝品计数（达 GACHA_LEGENDARY_PITY 必出绝） */
   gachaLegendaryPity?: number;
   stamina: number;
@@ -451,6 +597,8 @@ export interface PlayerState {
   chapterFirstClearClaimed?: number[];
   /** 当前 battle 节点内波次（0-based）；败场或换节点时归零 */
   chapterBattleWaveIndex?: number;
+  /** 区域自由挑战；原章节/波次字段保留以兼容已有存档。 */
+  regionChallenge?: { regionOrder: number; nodeId: string; waveIndex: number; finale: boolean; dangerLevel?: number; encounterId?: string };
   lastDailyClaimDay?: string;
   stardustExchangeDay?: string;
   stardustExchangesToday?: number;
@@ -464,12 +612,23 @@ export interface PlayerState {
   morphStones?: string[];
   /** 强化石数量 */
   enhanceStones?: number;
+  gathering?: import('../reward/gathering.js').Gathering;
+  idleDojo?: import('../economy/idleDojo.js').IdleDojoState;
+  /** 全队唯一成长载具：本命法宝（吞噬闲置装进阶，永久解锁奇珍神通随时切换） */
+  natalArtifact?: import('../equipment/natalArtifact.js').NatalArtifactState;
+  /** 8 种天材地宝奇珍背包（一物三用：祭炼法宝 / 吞服证道 / 坊市寄拍） */
+  treasures?: Partial<Record<import('../equipment/natalArtifact.js').TreasureId, number>>;
+  /** 天机劫气（0~100 跨局因果气压表）与心魔劫永久道心重数 */
+  karma?: import('../expedition/karmaTribulation.js').KarmaTribulationState;
+  pendingReroll?: import('../equipment/reroll.js').PendingReroll;
   /** 宝石背包 */
   gems?: { gemId: string; count: number }[];
   /** 今日已挖矿次数 */
   mineCountToday?: number;
   /** 挖矿计数日 */
   mineDay?: string;
+  /** 灵矿与秘矿共用一次首采保底，不随日期或库存重置。 */
+  spiritOreDiscoveryClaimed?: boolean;
   /** VIP 额外挖矿上限 */
   mineExtraLimit?: number;
   /** 洗练尘 */
@@ -478,6 +637,8 @@ export interface PlayerState {
   materials?: Record<string, number>;
   /** 点开检视过的装备 id；不在此列的格子打「新」 */
   seenItemIds?: string[];
+  /** 已拥有过的命名装备 ID，用于标记首次入袋。 */
+  discoveredNamedGearIds?: string[];
   /** 封存印（一条条件） */
   sealStamp?: {
     condition: ConditionAffix;
@@ -503,6 +664,43 @@ export interface PlayerState {
   };
   /** 结算/Hub 一次性系统台词（读后清除） */
   pendingTutorialLine?: string;
+}
+
+export interface BattleSession {
+  ruleTrials?: import('../session/ruleTrial.js').RuleTrial[];
+  challenge?: true;
+  master?: import('../traits/shadows.js').Disciple;
+  schema: 1;
+  id: string;
+  phase: 'running' | 'settled';
+  source: 'chapter' | 'dungeon';
+  dungeonId: string;
+  returnTo: 'hub' | 'trials' | 'gear_dungeons';
+  seed: number;
+  lootSeed?: number;
+  /** 本次正式开战实际扣除的体力；旧会话未记录时不补发招募进展。 */
+  staminaSpent?: number;
+  /** 仅显式选择拾遗时记录。旧会话无标记，仍按原规则结算。 */
+  scavenge?: true;
+  mirror?: true;
+  mirrorBait?: true;
+  huntMutation?: import('../dungeon/huntMutation.js').HuntMutationId;
+  mirrorOffers?: import('../traits/mirror.js').MirrorOffer[];
+  mirrorSwaps?: number;
+  regionChallenge?: PlayerState['regionChallenge'];
+  battle: BattleState;
+  settlement?: BattleSettlement;
+  /** 本场结束后尚待挑战的场数；刷新后不擅自继续。 */
+  repeatRemaining?: number;
+  huntBatch?: import('../session/huntReceipt.js').HuntBatch;
+  towerFloor?: number;
+}
+
+export interface TeamPreset {
+  id: 1 | 2 | 3;
+  name: string;
+  formation: PlayerState['formation'];
+  characterEquip: NonNullable<PlayerState['characterEquip']>;
 }
 
 export type WorldPreset = 'wuxia' | 'xianxia' | 'cyberpunk';

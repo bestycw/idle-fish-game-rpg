@@ -1,0 +1,39 @@
+/* 配装是构筑选择；面板、器纹与触发条件分层，不把分数当成必胜提示。 */
+.equipment-fit-panel { border: 1px solid var(--jade-300); background: var(--jade-50); border-radius: 3px; padding: 8px; margin: 6px 0; min-width: 0; color: var(--foreground); }
+.equipment-fit-panel > header { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+.equipment-fit-panel > header strong { font-size: 12px; }
+.equipment-fit-panel > header small { font-size: 10px; font-weight: 400; color: var(--muted-foreground); padding-left: 3px; }
+.equipment-fit-panel > header > span { flex-shrink: 0; font-size: 10px; color: var(--muted-foreground); }
+.equipment-fit-stat { display: grid; grid-template-columns: minmax(65px, 1fr) auto auto; align-items: center; gap: 7px; padding: 4px 0; font-size: 11px; }
+.equipment-fit-stat > span:first-child small { display: block; font-size: 9px; color: var(--primary); }
+.equipment-fit-stat i { color: var(--muted-foreground); padding: 0 5px; font-style: normal; }
+.equipment-fit-stat b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.equipment-fit-stat em { min-width: 46px; font-style: normal; text-align: right; font-size: 10px; font-variant-numeric: tabular-nums; }
+.equipment-fit-stat em[data-direction="up"], .equipment-fit-build .is-gained { color: var(--jade-800); }
+.equipment-fit-stat em[data-direction="down"], .equipment-fit-build .is-lost { color: var(--primary); }
+.equipment-fit-stat em[data-direction="flat"] { color: var(--muted-foreground); }
+.equipment-fit-build { border-top: 1px solid var(--jade-200); padding-top: 4px; margin-top: 4px; }
+.equipment-fit-build p, .equipment-fit-panel > p, .equipment-fit-panel details > p { font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; }
+.equipment-fit-panel > details { border-top: 1px solid var(--jade-200); margin-top: 5px; }
+.equipment-fit-panel summary { min-height: 44px; cursor: pointer; display: flex; align-items: center; font-size: 11px; color: var(--jade-800); }
+.equipment-fit-panel summary::before { content: "＋"; margin-right: 5px; }
+.equipment-fit-panel details[open] summary::before { content: "－"; }
+.equipment-fit-panel summary:focus-visible { outline: 2px solid var(--jade-600); outline-offset: 2px; }
+.equipment-fit-panel details > p { padding: 3px 0; color: var(--muted-foreground); }
+.equipment-advanced-tag { display: inline-block; color: var(--jade-800); border: 1px solid var(--jade-400); border-radius: 2px; padding: 1px 4px; font-size: 10px; line-height: 1.5; background: var(--jade-50); }
+.stage-signature-tile:has(> .equipment-advanced-tag) { height: 82px; }
+.character-gear-workspace > .stage-loadout { flex-shrink: 0; }
+.character-gear-workspace > .character-gear-picker { flex: 0 0 auto; min-height: 180px; max-height: 300px; }
+.character-gear-workspace > .stage-character-candidates { flex-shrink: 0; max-height: 280px; }
+.equip-popover-surface :is(button, select) { min-height: 44px; min-width: 44px; }
+.equip-popover-surface {
+  width: min(22rem, var(--radix-popover-content-available-width, 100dvw), calc(100dvw - 48px));
+  max-width: calc(100dvw - 48px);
+  min-width: 0;
+}
+.equip-popover-scroll {
+  max-height: min(22rem, 65dvh, max(0px, calc(var(--radix-popover-content-available-height, 100dvh) - 2px)));
+}
+@media (max-width: 700px), (max-height: 500px) {
+  .equip-popover-surface select { font-size: 16px; }
+}

@@ -4,6 +4,7 @@
  */
 import type { ConditionAffix, Equipment, PlayerState } from '../shared/types.js';
 import { equippedItems } from './bonuses.js';
+import { activeSetEffectIds } from './sets.js';
 
 export function wornItemIds(state: PlayerState): Set<string> {
   const ids = new Set<string>();
@@ -24,9 +25,14 @@ export function characterLoadout(state: PlayerState, templateId: string): Equipm
 }
 
 export function loadoutT3Ids(state: PlayerState, templateId: string): string[] {
-  return characterLoadout(state, templateId)
+  const items = characterLoadout(state, templateId);
+  const ids = items
     .map((item) => item.effectAffixId)
     .filter((id): id is string => Boolean(id));
+  for (const id of activeSetEffectIds(items.map(item => item.setId))) {
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return ids;
 }
 
 export function loadoutConditions(state: PlayerState, templateId: string): ConditionAffix[] {

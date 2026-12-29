@@ -1,25 +1,25 @@
 import { cn } from '@/lib/utils';
 
-/** 技能特长 / 状态小标签（夜间墨底可读） */
+/** 技能特长 / 状态小标签（玄墨鎏金暗底高对比） */
 export function specTone(kind: string): string {
   const map: Record<string, string> = {
-    pierce: 'border-amber-500/35 bg-amber-500/10 text-amber-200',
-    aoe: 'border-teal-500/35 bg-teal-500/10 text-teal-200',
-    heal: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200',
-    shield: 'border-sky-500/35 bg-sky-500/10 text-sky-200',
-    silence: 'border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-200',
-    stun: 'border-yellow-500/35 bg-yellow-500/10 text-yellow-100',
-    charm: 'border-rose-400/40 bg-rose-500/12 text-rose-100',
-    bleed: 'border-red-500/35 bg-red-500/10 text-red-200',
-    'heal-block': 'border-rose-500/35 bg-rose-500/10 text-rose-200',
-    havoc: 'border-pink-500/35 bg-pink-500/10 text-pink-200',
-    slow: 'border-slate-400/35 bg-slate-500/10 text-slate-200',
-    shred: 'border-orange-500/35 bg-orange-500/10 text-orange-200',
-    sleep: 'border-indigo-400/35 bg-indigo-500/10 text-indigo-200',
-    berserk: 'border-orange-400/40 bg-orange-500/15 text-orange-100',
-    purge: 'border-cyan-500/35 bg-cyan-500/10 text-cyan-200',
-    cleanse: 'border-green-500/35 bg-green-500/10 text-green-200',
-    special: 'border-primary/35 bg-primary/10 text-primary',
+    pierce: 'border-amber-400/40 bg-amber-500/15 text-amber-200',
+    aoe: 'border-teal-400/40 bg-teal-500/15 text-teal-200',
+    heal: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200',
+    shield: 'border-sky-400/40 bg-sky-500/15 text-sky-200',
+    silence: 'border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-200',
+    stun: 'border-yellow-400/40 bg-yellow-500/15 text-yellow-200',
+    charm: 'border-rose-400/45 bg-rose-500/15 text-rose-200',
+    bleed: 'border-red-400/40 bg-red-500/15 text-red-200',
+    'heal-block': 'border-rose-400/40 bg-rose-500/15 text-rose-200',
+    havoc: 'border-pink-400/40 bg-pink-500/15 text-pink-200',
+    slow: 'border-slate-400/40 bg-slate-500/15 text-slate-200',
+    shred: 'border-orange-400/40 bg-orange-500/15 text-orange-200',
+    sleep: 'border-indigo-400/40 bg-indigo-500/15 text-indigo-200',
+    berserk: 'border-orange-400/45 bg-orange-500/20 text-orange-200',
+    purge: 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200',
+    cleanse: 'border-green-400/40 bg-green-500/15 text-green-200',
+    special: 'border-primary/40 bg-primary/15 text-primary',
   };
   return cn(
     'inline-flex rounded border px-1.5 py-0.5 text-[10px] font-medium leading-none',
@@ -34,7 +34,7 @@ export function rarityTone(rarity: string): string {
   return 'border-l-border';
 }
 
-/** 寻访卷宗正面（羊皮纸底）将名着色 */
+/** 寻访卷宗正面将名着色 */
 export function scrollRarityNameClass(rarity: string): string {
   if (rarity === 'legendary') return 'gx-scroll-name-leg';
   if (rarity === 'epic') return 'gx-scroll-name-epic';
@@ -84,27 +84,27 @@ export function gachaRevealNameClass(rarity: string): string {
   return 'gacha-reveal-name-common';
 }
 
-/** 装备名着色（暗黑式 tooltip 标题） */
+/** 伙伴/法相/装备名着色（玄墨底高亮可读） */
 export function rarityNameTone(rarity: string): string {
   if (rarity === 'legendary') return 'text-amber-300';
   if (rarity === 'epic') return 'text-fuchsia-300';
   if (rarity === 'rare') return 'text-sky-300';
-  if (rarity === 'uncommon') return 'text-emerald-300/90';
-  return 'text-foreground/85';
+  if (rarity === 'uncommon') return 'text-emerald-300';
+  return 'text-foreground/90';
 }
 
 /** 伙伴卡框：整圈描边 + 轻底（列表/详情头图） */
 export function rarityFrame(rarity: string): string {
   if (rarity === 'legendary') {
-    return 'border-amber-400/55 bg-gradient-to-b from-amber-500/15 via-card to-[#0e141c] shadow-[inset_0_0_0_1px_rgba(251,191,36,0.12)]';
+    return 'border-amber-400/55 bg-gradient-to-b from-amber-500/15 via-card to-card shadow-[inset_0_0_0_1px_rgba(251,191,36,0.14)]';
   }
   if (rarity === 'epic') {
-    return 'border-fuchsia-400/50 bg-gradient-to-b from-fuchsia-500/12 via-card to-[#0e141c]';
+    return 'border-fuchsia-400/50 bg-gradient-to-b from-fuchsia-500/12 via-card to-card';
   }
   if (rarity === 'rare') {
-    return 'border-sky-400/45 bg-gradient-to-b from-sky-500/12 via-card to-[#0e141c]';
+    return 'border-sky-400/45 bg-gradient-to-b from-sky-500/12 via-card to-card';
   }
-  return 'border-border/70 bg-gradient-to-b from-card to-[#0e141c]';
+  return 'border-border/75 bg-gradient-to-b from-card to-card';
 }
 
 /** 未获得：虚线弱化，仍保留稀有度色相暗示 */
@@ -118,14 +118,14 @@ export function rarityFrameLocked(rarity: string): string {
 export function logTone(tone: string): string {
   const map: Record<string, string> = {
     'log-crit': 'text-primary font-medium',
-    'log-special': 'text-amber-200/90',
-    'log-status': 'text-teal-200/85',
+    'log-special': 'text-amber-300',
+    'log-status': 'text-teal-300',
     'log-resist': 'text-muted-foreground',
-    'log-heal': 'text-emerald-300/90',
-    'log-shield': 'text-sky-300/90',
-    'log-mitigation': 'text-slate-300/80',
-    'log-down': 'text-destructive font-medium',
-    'log-hit': 'text-foreground/80',
+    'log-heal': 'text-emerald-300',
+    'log-shield': 'text-sky-300',
+    'log-mitigation': 'text-slate-300',
+    'log-down': 'text-rose-400 font-medium',
+    'log-hit': 'text-foreground/85',
   };
-  return map[tone] ?? 'text-foreground/75';
+  return map[tone] ?? 'text-foreground/80';
 }

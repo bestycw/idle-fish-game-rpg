@@ -61,7 +61,7 @@ export function SkillManual({
   }, [focusStar, pending]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-[#0a0d12]">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-card">
       <section className="relative shrink-0 border-b border-primary/15 px-3 pb-2.5 pt-2.5">
         <div
           className="pointer-events-none absolute inset-0"
@@ -306,7 +306,7 @@ export function SkillManual({
                     <LinkedCopy text={starEffectLine} />
                   </span>
                 ) : null}
-                <span className="mt-1.5 h-0.5 overflow-hidden rounded-full bg-black/25">
+                <span className="mt-1.5 h-0.5 overflow-hidden rounded-full bg-secondary/50">
                   <span
                     className="block h-full bg-current opacity-70"
                     style={{ width: `${starPct}%` }}

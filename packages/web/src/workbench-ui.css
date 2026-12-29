@@ -1,0 +1,199 @@
+/* PlayCraft 参考后的目录、属性行和工艺预览。沿用项目已有图标与品级语义。 */
+.workshop-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.workshop-heading > div,.workshop-section-heading > div { display:flex; align-items:baseline; gap:10px; }
+.workshop-heading h2 { margin:0; color:#efd9a7; font:20px var(--font-display); }
+.workshop-heading > div > span,.workshop-section-heading span { font-size:11px; color:#aebdb1; }
+.workshop-wallet { display:flex; flex-wrap:wrap; gap:5px 16px; margin:0; font-size:12px; font-variant-numeric:tabular-nums; }
+.workshop-wallet > div,.workshop-wallet dt { display:flex; align-items:center; gap:5px; }
+.workshop-wallet dt { color:#b6c7b9; }
+.workshop-wallet dd { color:#f0dbac; margin:0; }
+.workshop-wallet .resource-art { height:20px; width:20px; object-fit:contain; }
+.workshop-section-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.workshop-section-heading h3 { margin:0; font:17px var(--font-display); color:#e8d2a5; }
+.stage-workshop > .stage-subnav { max-width:none; margin-bottom:9px; gap:0; border:1px solid #586c60; }
+.stage-workshop > .stage-subnav button { border:0; border-right:1px solid #415b54; border-radius:0; }
+.stage-workshop > .stage-subnav button:last-child { border-right:0; }
+.stage-workshop > .stage-subnav button[aria-pressed=true] { background:linear-gradient(0deg,#b38e412a,transparent),#203638; box-shadow:inset 0 -2px #dfbd7b; }
+.stage-workshop-grid,.stage-workshop-grid:has(.alchemy-bench) { grid-template-columns:minmax(0,1fr); gap:0; }
+.stage-workshop .gather-strip { padding:7px 10px 0; margin-bottom:8px; row-gap:2px; }
+.stage-workshop .gather-line strong { font-size:14px; }
+.stage-workshop .gather-options summary { min-height:36px; padding-block:8px; }
+.stage-workshop .equipment-forge-panel { padding:0; border:0; background:transparent; }
+.stage-workshop .equipment-forge-panel > header { padding:0 0 8px; border-bottom:1px solid #415b54; color:#bac9ba; }
+.forge-workspace { display:grid; grid-template-columns:minmax(190px,.8fr) minmax(0,1.4fr); gap:16px; margin-top:10px; }
+.forge-catalog,.forge-outcome { min-width:0; }
+.forge-catalog-heading { display:flex; align-items:baseline; gap:8px; color:#d3dccb; font-size:12px; }
+.forge-catalog-heading span { color:#a5b8ab; font-size:10px; }
+.stage-workshop .forge-source-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:7px 0; gap:4px; }
+.stage-workshop .forge-source-tabs button { flex:1 1 auto; padding:5px 7px; min-height:36px; background:#10262c; }
+.stage-workshop .forge-recipe-grid { grid-template-columns:minmax(0,1fr); gap:4px; }
+.stage-workshop .forge-recipe-grid button { position:relative; display:grid; grid-template-columns:30px minmax(0,1fr); text-align:left; align-items:center; gap:2px 7px; min-height:52px; padding:5px 8px; background:#132a2f; border:1px solid #405c53; }
+.stage-workshop .forge-recipe-grid button[aria-pressed=true] { padding:5px 8px; border:1px solid #b99a60; box-shadow:inset 2px 0 #dfc083; background:#293f37; }
+.stage-workshop .forge-recipe-grid button[aria-pressed=true]::after { content:"✓"; position:absolute; right:5px; top:3px; color:#f2d99b; font-size:10px; }
+.stage-workshop .forge-recipe-grid .equipment-art { grid-row:span 2; height:36px; width:28px; }
+.stage-workshop .forge-recipe-grid strong { font-size:12px; padding-right:8px; }
+.stage-workshop .forge-recipe-grid small { font-size:10px; line-height:1.4; }
+.forge-outcome { border-left:1px solid #425c53; padding-left:16px; }
+.stage-workshop .forge-outcome-heading { display:flex; justify-content:flex-start; align-items:center; gap:12px; min-height:74px; border-bottom:1px solid #425c53; padding-bottom:10px; }
+.forge-outcome-heading > div:last-child { min-width:0; }
+.forge-outcome-heading h3 { font:19px var(--font-display); color:#f1dfb8; margin:3px 0; }
+.forge-outcome-heading > div > span { color:#afc3b3; font-size:11px; }
+.forge-outcome-heading p { display:flex; align-items:center; gap:7px; color:#bcccb9; font-size:11px; }
+.forge-outcome-icon { height:64px; width:64px; flex-shrink:0; display:grid; place-items:center; background:radial-gradient(ellipse,#4d63503b,transparent 70%),#10262b; border:1px solid #647b61; box-shadow:inset 0 0 0 3px #12292d; }
+.forge-outcome-icon .equipment-art { height:55px; width:46px; }
+.stage-workshop .forge-recipient { margin:8px 0; }
+.stage-workshop .forge-recipient select { max-width:none; min-height:40px; background:#10262b; }
+.forge-slot-legend { display:flex; justify-content:space-between; font-size:11px; color:#d4ddcf; }
+.forge-slot-legend > span { color:#aebdb1; }
+.stage-workshop .forge-slot-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin:6px 0; }
+.stage-workshop .forge-slot-grid button { min-height:36px; padding:4px 2px; background:#10262b; }
+.stage-workshop .forge-slot-grid button:only-child { grid-column:span 2; }
+.forge-outcome-effect { padding:8px 0; color:#c4dac3; font-size:12px; }
+.forge-cost-line { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px; border-top:1px solid #425c53; padding:10px 0 7px; font-size:12px; }
+.forge-cost-line > span,.forge-cost-line small { color:#afc0b0; }
+.forge-cost-line b { color:#edd29a; }
+.forge-cost-line small { margin-left:auto; }
+.stage-workshop .equipment-forge-actions button { min-height:44px; color:#29271b; background:linear-gradient(#e7ce98,#c7a565); border:1px solid #e8cd91; font-weight:600; }
+.stage-workshop .equipment-forge-actions button:disabled { color:#b4c1b0; background:#243935; border-color:#5a6d59; opacity:1; }
+.stage-workshop .weapon-spirit-bench { margin-top:14px; gap:8px; border-left:1px solid #927c50; padding:10px; background:#12282d; }
+.weapon-spirit-display { display:flex; align-items:center; gap:10px; }
+.weapon-spirit-display > div:last-child { min-width:0; }
+.weapon-spirit-display strong { color:#e6d2a3; font-size:13px; }
+.weapon-spirit-display strong > span { color:#b5c8b6; font-weight:400; }
+.weapon-spirit-seal { flex-shrink:0; width:62px; height:66px; display:grid; place-items:center; border:1px solid #827c51; background:radial-gradient(ellipse,#cbbc6e1f,transparent 72%); }
+.weapon-spirit-seal .equipment-art { height:56px; width:43px; filter:drop-shadow(3px 0 2px #8ec9ac55); }
+.weapon-spirit-tags { display:flex; flex-wrap:wrap; gap:4px; margin:5px 0; }
+.weapon-spirit-tags span { font-size:10px; border:1px solid #496358; padding:1px 5px; color:#bfd9c4; background:#1e3634; }
+.weapon-spirit-form > *, .weapon-spirit-active > * { min-width:0; }
+.weapon-spirit-form button:disabled { background:#253b36; color:#9eafa0; border-color:#5b6d58; }
+.alchemy-workspace { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; align-items:start; }
+.alchemy-growth { min-width:0; }
+.stage-workshop .alchemy-bench .stage-workbench-title { margin-bottom:8px; padding:8px; background:#1c3634; border-left:2px solid #8ca983; }
+.alchemy-bench .stage-workbench-title h3 { margin:2px 0; }
+.alchemy-formula { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:9px; align-items:center; margin:0; border-bottom:1px solid #435d53; padding:7px 0; }
+.alchemy-formula dt { font-size:10px; color:#a9bfae; }
+.alchemy-formula dd { display:flex; align-items:center; gap:5px; margin:3px 0; color:#d4dfcc; font-size:12px; flex-wrap:wrap; }
+.alchemy-formula b { color:#e8d4a6; font-weight:500; }
+.stage-workshop .alchemy-formula .resource-art { width:22px; height:22px; }
+.alchemy-formula > span { color:#9eac80; }
+.stage-workshop .alchemy-bench label { margin:6px 0; padding-top:7px; font:13px var(--font-body); }
+.stage-workshop .alchemy-bench select { min-height:40px; }
+.stage-workshop .brew-stock { font-size:11px; padding-top:4px; }
+.stage-workshop .brew-stock .stage-text-link { min-height:36px; }
+.stage-workshop .mirror-bait-recipe { margin:0; background:#132a2e; padding:10px; border:1px solid #7c714c; }
+.mirror-bait-outcome { display:flex; align-items:center; gap:7px; border-top:1px solid #4b6254; border-bottom:1px solid #4b6254; padding:9px 0; }
+.stage-workshop .mirror-bait-outcome > .resource-art { width:30px; height:36px; }
+.mirror-bait-outcome > span { color:#d3ddc9; font-size:12px; }
+.mirror-bait-outcome small { display:block; font-size:10px; color:#adc3b0; }
+.mirror-bait-outcome i { font-style:normal; color:#a5b98c; margin:auto; }
+.mirror-bait-outcome strong { color:#efcf8e; font:24px var(--font-mono); }
+.stage-workshop .mirror-bait-recipe button { margin-top:2px; min-height:44px; }
+.stage-workshop .mirror-bait-recipe button:disabled { background:#263b37; color:#b3c1ae; border-color:#5b715f; opacity:1; }
+.stage-workshop .brew-reserve { margin-top:6px; }
+
+.equip-tooltip-body { font-variant-numeric:tabular-nums; }
+.equip-inspect-heading { display:flex; align-items:center; gap:9px; padding-bottom:7px; }
+.equip-inspect-icon { flex-shrink:0; width:42px; height:49px; display:grid; place-items:center; border:1px solid var(--equip-edge); background:color-mix(in srgb,var(--equip-edge) 10%,transparent); }
+.equip-inspect-icon .equipment-art { width:32px; height:41px; object-fit:contain; }
+.equip-inspect-identity { flex:1; min-width:0; }
+.equip-inspect-identity > strong { display:block; line-height:1.4; font-size:14px; }
+.equip-inspect-identity .equip-tooltip-tier { gap:5px; font-size:10px; margin-top:4px; }
+.equip-inspect-identity .equip-rarity-badge { font-size:10px; min-height:16px; padding:0 3px; }
+.equip-inspect-power { display:grid; text-align:right; color:var(--foreground); flex-shrink:0; }
+.equip-inspect-power b { font:18px var(--font-mono); }
+.equip-inspect-power > span { font-size:9px; color:var(--muted-foreground); }
+.equip-inspect-marks { display:flex; flex-wrap:wrap; gap:4px; }
+.equip-inspect-marks:empty { display:none; }
+.equip-inspect-section { border-top:1px solid var(--border); padding:7px 0; }
+.equip-inspect-section h4 { font:10px var(--font-body); letter-spacing:.08em; color:var(--muted-foreground); margin:0 0 4px; }
+.equip-inspect-stats { display:grid; gap:3px; margin:0; }
+.equip-inspect-stats > div { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:12px; }
+.equip-inspect-stats dt { color:var(--muted-foreground); }
+.equip-inspect-stats dd { margin:0; color:var(--foreground); font:14px var(--font-mono); }
+.equip-inspect-stats small { color:#92c5a4; font-size:10px; margin-left:5px; }
+.equip-inspect-feature strong { font-size:12px; color:var(--primary); }
+.equip-inspect-feature p { font-size:12px; line-height:1.6; margin:2px 0; }
+.equip-tooltip-compact .equip-inspect-section { padding:5px 0; }
+.equip-tooltip-compact .equip-inspect-icon { width:32px; height:38px; }
+.equip-tooltip-compact .equip-inspect-icon .equipment-art { width:26px; height:33px; }
+.equip-tooltip-compact .equip-inspect-identity > strong { font-size:12px; }
+.equip-popover-surface.equip-rarity-surface {
+  --foreground:#e5e9dd; --muted-foreground:#b1c2b6; --primary:#e7c88d; --border:#486258;
+  --jade-50:#142c30; --jade-200:#3b574f; --jade-300:#4c685c; --jade-600:#b8d5bb; --jade-800:#a9d5b1;
+  --popover:#10262b; --card:#172f32; --background:#10262b;
+  background:#10262b; color:#e5e9dd; border-radius:3px; box-shadow:0 12px 45px #0009 !important;
+}
+/* Radix 弹层也带 dialog 角色，独立设置尺寸以免继承通用大弹窗宽度。 */
+.equip-popover-surface.equip-rarity-surface[role="dialog"] {
+  width:min(22rem,var(--radix-popover-content-available-width,100dvw),calc(100dvw - 48px));
+  max-width:calc(100dvw - 48px); overflow:hidden;
+}
+.equip-popover-heading { display:flex; align-items:center; justify-content:space-between; min-height:35px; padding-left:11px; background:#1a3133; border-bottom:1px solid #486258; color:#b8c9ba; font-size:10px; letter-spacing:.12em; }
+.equip-popover-heading button { display:grid; place-items:center; min-height:36px; min-width:40px; color:#dfc895; font-size:22px; line-height:1; background:transparent; border:0; }
+.equip-popover-heading button:hover { background:#30443c; }
+.equip-popover-surface .equip-popover-scroll { padding:9px 11px; }
+.equip-popover-scroll { max-height:min(22rem,65dvh,max(0px,calc(var(--radix-popover-content-available-height,100dvh) - 48px))); }
+.equip-popover-surface .equip-rarity-name,.stage-workshop .equip-rarity-name { color:color-mix(in srgb,var(--equip-edge) 62%,white); }
+.equip-popover-surface .equip-tooltip-tier { color:#b1c2b6; }
+.equip-popover-surface .equip-inspect-section h4 { color:#a9baac; }
+.equip-popover-surface .equip-condition-row { color:#d1c3de; }
+.equip-popover-surface .equip-condition-label { color:#bfafcc; }
+.equip-popover-surface .equip-effect-description { color:#b2d8bd; }
+.equip-popover-surface :is([class*="text-amber-800"],[class*="text-sky-800"]) { color:#e5c88d; }
+.equip-popover-surface [class*="text-red-800"] { color:#f0b3a2; }
+.equip-popover-surface [class*="text-emerald-800"] { color:#afd5ac; }
+.equip-popover-surface .equipment-fit-panel { background:#172f32; border-color:#486258; }
+.equip-popover-surface .inventory-item-actions { border-top:1px solid #486258; padding-top:6px; }
+.equip-popover-surface .inventory-item-actions label { color:#c2cebd; }
+.equip-popover-surface .inventory-item-actions select { background:#10262b; color:#e4e7d7; border:1px solid #64765f; }
+.equip-popover-surface .inventory-item-actions > button:last-child { width:100%; background:linear-gradient(#e6cd99,#c9a86b); color:#29261b; border:1px solid #e7cc91; }
+.equip-popover-surface .inventory-item-actions > button:last-child:disabled { background:#263b36; color:#b1c1ac; border-color:#5b725d; opacity:1; }
+.inventory-item-differences { font-size:11px; margin-bottom:6px; }
+.inventory-item-differences summary { cursor:pointer; min-height:36px; display:flex; align-items:center; color:var(--muted-foreground); }
+.inventory-item-differences summary::before { content:"＋"; margin-right:4px; }
+.inventory-item-differences[open] summary::before { content:"－"; }
+.equip-popover-surface :is(button,select,summary):focus-visible { outline:2px solid #edce8f; outline-offset:2px; }
+
+@media(max-width:740px) {
+  .workshop-heading { flex-wrap:wrap; gap:5px; }
+  .workshop-heading > div { gap:7px; }
+  .workshop-wallet { gap:5px 12px; font-size:11px; }
+  .workshop-wallet .resource-art { width:17px; height:17px; }
+  .stage-workshop .stage-workbench { padding:8px; }
+  .workshop-section-heading > div { gap:6px; }
+  .workshop-section-heading h3 { font-size:16px; }
+  .workshop-section-heading span { display:none; }
+  .forge-workspace { grid-template-columns:minmax(0,1fr); gap:10px; margin-top:7px; }
+  .forge-catalog-heading { display:none; }
+  .stage-workshop .forge-recipe-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .forge-outcome { border-left:0; border-top:1px solid #425c53; padding:9px 0 0; }
+  .stage-workshop .forge-outcome-heading { min-height:58px; padding-bottom:6px; gap:9px; }
+  .forge-outcome-heading h3 { font-size:18px; }
+  .forge-outcome-icon { height:52px; width:52px; }
+  .forge-outcome-icon .equipment-art { height:45px; width:36px; }
+  .stage-workshop .equipment-forge-panel p { line-height:1.55; margin:4px 0; }
+  .forge-outcome-effect { padding:5px 0; }
+  .stage-workshop .forge-set-plan { padding:6px 8px; margin:6px 0; }
+  .stage-workshop .weapon-spirit-bench > header { align-items:baseline; }
+  .stage-workshop .weapon-spirit-bench > header > span { display:none; }
+  .alchemy-workspace { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .stage-workshop .alchemy-bench label { font-size:12px; }
+}
+@media(max-width:360px) {
+  .workshop-heading > div > span { display:none; }
+  .workshop-wallet { gap:6px; }
+  .workshop-wallet dt { gap:2px; }
+  .workshop-heading h2 { font-size:18px; }
+  .workshop-wallet .resource-art { width:15px; height:15px; }
+  .equip-inspect-heading { gap:6px; }
+  .equip-inspect-icon { width:34px; height:42px; }
+  .equip-inspect-identity > strong { font-size:13px; }
+}
+/* 低矮视口将检视浮层居中，避免格子上方只剩几行可滚动内容。 */
+@media(max-height:500px) {
+  [data-radix-popper-content-wrapper]:has(> .equip-popover-surface) {
+    position:fixed !important; top:12px !important; left:50% !important;
+    transform:translateX(-50%) !important; min-width:0 !important;
+  }
+  .equip-popover-surface .equip-popover-scroll { max-height:calc(100dvh - 80px); }
+}

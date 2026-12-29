@@ -539,11 +539,19 @@ export function legendTagLabelsFor(templateId: string): string[] {
   return legendTagsFor(templateId).map((id) => TAG_BY_ID.get(id)?.label ?? id);
 }
 
-function countTags(deployedIds: string[]): Map<LegendTagId, number> {
+function countTags(deployedIds: string[], extraTags?: readonly string[]): Map<LegendTagId, number> {
   const counts = new Map<LegendTagId, number>();
   for (const id of deployedIds) {
     for (const tag of legendTagsFor(id)) {
       counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+  }
+  if (extraTags?.length) {
+    for (const raw of extraTags) {
+      if (TAG_BY_ID.has(raw as LegendTagId)) {
+        const tag = raw as LegendTagId;
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
     }
   }
   return counts;
@@ -557,8 +565,14 @@ function pickTier(def: LegendTagDef, count: number): LegendTagTier | null {
   return best;
 }
 
+function unitHasLegendTag(u: UnitRuntime, tagId: LegendTagId): boolean {
+  if (legendTagsFor(u.templateId).includes(tagId)) return true;
+  if (u.soulAspect?.tags?.includes(tagId)) return true;
+  return false;
+}
+
 function tagHolders(units: UnitRuntime[], tagId: LegendTagId): UnitRuntime[] {
-  return units.filter((u) => legendTagsFor(u.templateId).includes(tagId));
+  return units.filter((u) => unitHasLegendTag(u, tagId));
 }
 
 function applyStatMult(u: UnitRuntime, stat: 'atk' | 'def' | 'res' | 'maxHp', mult: number): void {
@@ -618,8 +632,11 @@ function applyOneEffect(
   }
 }
 
-export function resolveActiveLegendTags(deployedIds: string[]): ActiveLegendTag[] {
-  const counts = countTags(deployedIds);
+export function resolveActiveLegendTags(
+  deployedIds: string[],
+  extraTags?: readonly string[],
+): ActiveLegendTag[] {
+  const counts = countTags(deployedIds, extraTags);
   const out: ActiveLegendTag[] = [];
   for (const def of TAG_REGISTRY) {
     const count = counts.get(def.id) ?? 0;
@@ -627,6 +644,14 @@ export function resolveActiveLegendTags(deployedIds: string[]): ActiveLegendTag[
     if (tier) out.push({ def, count, tier });
   }
   return out;
+}
+
+/** 联合统计上阵本体与各自附体名宿法相的标签羁绊（5 本体 + 5 法相最多 10 路拼图）。 */
+export function resolveActiveLegendTagsForUnits(units: readonly UnitRuntime[]): ActiveLegendTag[] {
+  const realUnits = units.filter((u) => !u.shadeOf && !u.weaponSpiritOf);
+  const deployedIds = realUnits.map((u) => u.templateId);
+  const aspectTags = realUnits.flatMap((u) => u.soulAspect?.tags ?? []);
+  return resolveActiveLegendTags(deployedIds, aspectTags);
 }
 
 export function applyLegendTagEffects(units: UnitRuntime[], active: ActiveLegendTag[]): void {
@@ -642,14 +667,20 @@ export function legendTagLogLines(active: ActiveLegendTag[]): string[] {
   return active.map((a) => `羁绊【${a.def.label}】×${a.count}·${a.tier.log}。`);
 }
 
-export function legendTagPreviewLine(deployedIds: string[]): string | null {
-  const active = resolveActiveLegendTags(deployedIds);
+export function legendTagPreviewLine(
+  deployedIds: string[],
+  extraTags?: readonly string[],
+): string | null {
+  const active = resolveActiveLegendTags(deployedIds, extraTags);
   if (active.length === 0) return null;
   return active.map((a) => `${a.def.label}×${a.count}·${a.tier.log}`).join(' · ');
 }
 
-export function legendTagNearHint(deployedIds: string[]): string | null {
-  const counts = countTags(deployedIds);
+export function legendTagNearHint(
+  deployedIds: string[],
+  extraTags?: readonly string[],
+): string | null {
+  const counts = countTags(deployedIds, extraTags);
   let best: { def: LegendTagDef; n: number; next: number } | null = null;
   for (const def of TAG_REGISTRY) {
     const n = counts.get(def.id) ?? 0;

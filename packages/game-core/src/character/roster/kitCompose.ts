@@ -13,6 +13,8 @@ import type {
   SoftModeDef,
   TargetPattern,
 } from '../../shared/types.js';
+import { skillAction } from '../../combat/skillAction.js';
+import { getStatusDef } from '../../combat/statusFx.js';
 
 export type KitId =
   | 'guard'
@@ -698,9 +700,18 @@ export function composeKitSkill(opts: {
   const softModes: SoftModeDef[] = [];
   const blurbs = [opts.motif.replace(/。$/, '')];
 
-  for (const kitId of used) {
+  for (const [index, kitId] of used.entries()) {
     const k = KIT_PATCHES[kitId];
     if (!k) continue;
+    // 首模组与定位决定出手分支；副模组不能改投己方，或承诺当前分支不会执行的敌方异常。
+    if (index > 0) {
+      const action = skillAction({ tags: [...tags], applyStatus });
+      const nextAction = skillAction({ tags: [...tags, ...(k.tags ?? [])],
+        applyStatus: [...applyStatus, ...(k.applyStatus ?? [])] });
+      const hostile = k.tags?.includes('damage') ||
+        k.applyStatus?.some(s => getStatusDef(s.statusId)?.kind !== 'buff');
+      if (action !== nextAction || action !== 'hit' && hostile) continue;
+    }
     if (k.targetPattern) targetPattern = k.targetPattern;
     if (k.tags) for (const t of k.tags) tags.add(t);
     if (k.multiplier != null) multiplier = k.multiplier;

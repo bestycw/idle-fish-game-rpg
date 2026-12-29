@@ -3,27 +3,13 @@ import {
   type GearLootRarityMixEntry,
   type LootPreviewEquipTile,
   type LootPreviewTile,
-  type Rarity,
   type WorldPreset,
 } from '@moyu/game-core';
-import { cn } from '@/lib/utils';
-import { rarityNameTone } from '@/lib/tones';
-
-function rarityEdge(rarity: Rarity): string {
-  if (rarity === 'legendary') return 'border-amber-400/80';
-  if (rarity === 'epic') return 'border-fuchsia-400/75';
-  if (rarity === 'rare') return 'border-sky-400/70';
-  if (rarity === 'uncommon') return 'border-emerald-400/65';
-  return 'border-[#3a4554]';
-}
-
-function rarityFill(rarity: Rarity): string {
-  if (rarity === 'legendary') return 'from-amber-500/30 via-[#1a140c] to-[#0e0c0a]';
-  if (rarity === 'epic') return 'from-fuchsia-500/22 via-[#161018] to-[#0e0c10]';
-  if (rarity === 'rare') return 'from-sky-500/20 via-[#10161c] to-[#0c1014]';
-  if (rarity === 'uncommon') return 'from-emerald-500/18 via-[#101814] to-[#0c100e]';
-  return 'from-[#2a3340] via-[#141a22] to-[#0c1014]';
-}
+import { useState, type ReactNode } from 'react';
+import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
+import { ResourceArt } from './ItemArt';
+import { equipmentRarityLabel, equipmentRarityStyle } from '@/lib/equipmentRarity';
+import { EquipmentRarityBadge } from './EquipmentRarityBadge';
 
 function formatDropTag(p: number): string {
   if (p >= 1) return '必掉';
@@ -37,58 +23,44 @@ function ItemStackPreviewCell({ itemId, preset }: { itemId: string; preset: Worl
 
   return (
     <div
-      className="relative flex aspect-square w-12 shrink-0 flex-col items-center justify-center rounded-[3px] border border-border/50 bg-[#0c1018]"
+      className="relative flex aspect-square w-12 shrink-0 flex-col items-center justify-center rounded-[3px] border border-border/50 bg-card"
       title={label}
     >
-      <span className="font-display text-sm text-foreground/80">{mark}</span>
-      <span className="mt-0.5 max-w-full truncate px-0.5 text-[8px] text-muted-foreground">{label}</span>
+      <ResourceArt itemId={itemId} preset={preset} fallback={<span className="font-display text-sm text-foreground/90">{mark}</span>} />
+      <span className="mt-0.5 max-w-full truncate px-0.5 text-[10px] text-muted-foreground">{label}</span>
     </div>
   );
 }
 
-function EquipLootPreviewCell({ tile }: { tile: LootPreviewEquipTile }) {
+function EquipLootPreviewCell({ tile, onInspect }: { tile: LootPreviewEquipTile; onInspect: () => void }) {
   const tag = formatDropTag(tile.dropChance);
   const frame = tile.rarityFrame;
 
   return (
-    <div
-      className={cn(
-        'relative aspect-square w-12 shrink-0 overflow-hidden rounded-[3px] border bg-gradient-to-b',
-        'shadow-[inset_0_1px_0_rgba(255,255,255,0.08),inset_0_-3px_8px_rgba(0,0,0,0.45)]',
-        rarityEdge(frame),
-        rarityFill(frame),
-      )}
-      aria-label={tile.dropChance >= 1 ? '必掉装备' : `${tag} 追加装备`}
+    <button
+      type="button"
+      onClick={onInspect}
+      className="loot-roll-card relative shrink-0 overflow-hidden rounded-[3px] border"
+      data-rarity={frame}
+      style={equipmentRarityStyle(frame)}
+      aria-label={`${tile.dropChance >= 1 ? '基础保底1件装备' : `基础独立追加判定${tag}，成功加1件`}，品级上限${equipmentRarityLabel(frame)}`}
     >
-      <span className="absolute inset-0 flex items-center justify-center font-display text-lg text-foreground/45">
-        ?
-      </span>
-      <span
-        className={cn(
-          'absolute left-0.5 top-0.5 rounded px-0.5 text-[7px] leading-tight',
-          tile.dropChance >= 1
-            ? 'bg-emerald-900/85 text-emerald-100/95'
-            : 'bg-black/60 text-foreground/80',
-        )}
-      >
-        {tag}
-      </span>
-      <span className="pointer-events-none absolute bottom-1 right-1 flex gap-0.5">
-        {tile.showSetDot ? <i className="size-1.5 rounded-sm bg-amber-400/85" /> : null}
-        {tile.showT3Dot ? <i className="size-1.5 rounded-full bg-teal-400/90" /> : null}
-      </span>
-    </div>
+      <span className="loot-roll-chance">{tile.dropChance >= 1 ? '保底' : tag}</span>
+      <strong>{tile.dropChance >= 1 ? '1件' : '+1件'}</strong>
+      <span className="loot-roll-ceiling">≤{equipmentRarityLabel(frame)}</span>
+    </button>
   );
 }
 
 function RarityMixRow({ mix }: { mix: GearLootRarityMixEntry[] }) {
   if (mix.length === 0) return null;
   return (
-    <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[10px] tabular-nums">
+    <p className="equip-preview-rarity-mix mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
+      <span className="text-muted-foreground">通用品级（基础）</span>
       {mix.map((row) => (
-        <span key={row.rarity} className={cn('whitespace-nowrap', rarityNameTone(row.rarity))}>
-          {row.label}
-          <span className="ml-0.5 text-foreground/55">{row.pct}%</span>
+        <span key={row.rarity} className="equip-rarity-name whitespace-nowrap" style={equipmentRarityStyle(row.rarity)}>
+          {equipmentRarityLabel(row.rarity)}
+          <span className="equip-drop-percentage ml-0.5">{row.pct}%</span>
         </span>
       ))}
     </p>
@@ -99,26 +71,54 @@ type LootPreviewStripProps = {
   tiles: LootPreviewTile[];
   preset: WorldPreset;
   rarityMix?: GearLootRarityMixEntry[];
+  extra?: ReactNode;
+  extraLabel?: string;
 };
 
-export function LootPreviewStrip({ tiles, preset, rarityMix }: LootPreviewStripProps) {
-  if (tiles.length === 0) return null;
+export function LootPreviewStrip({ tiles, preset, rarityMix, extra, extraLabel }: LootPreviewStripProps) {
+  const [inspecting, setInspecting] = useState<LootPreviewEquipTile | null>(null);
+  useDialogKeyboard(Boolean(inspecting), () => setInspecting(null));
+  if (tiles.length === 0 && !extra && !rarityMix?.length) return null;
 
   const equipTiles = tiles.filter((t): t is LootPreviewEquipTile => t.kind === 'equip_random');
+  const resourceTiles = tiles.filter(tile => tile.kind === 'item');
 
   return (
     <div className="mt-3 min-w-0">
-      <p className="mb-2 text-[11px] text-muted-foreground">掉落预览</p>
-      <div className="flex flex-wrap items-end gap-1">
+      <div className="stage-section-caption mb-2"><span>掉落预览 · 点击检视</span></div>
+      <div className="loot-preview-groups">
+        {equipTiles.length ? <section className="loot-preview-quantity" aria-label="装备数量">
+          <header><strong>装备数量</strong><small>基础独立判定</small></header>
+          <div className="loot-preview-cells">
         {equipTiles.map((tile) => (
-          <EquipLootPreviewCell key={`equip-${tile.equipSlot}`} tile={tile} />
+          <EquipLootPreviewCell key={`equip-${tile.equipSlot}`} tile={tile} onInspect={() => setInspecting(tile)} />
         ))}
-        {tiles.map((tile, i) => {
-          if (tile.kind === 'equip_random') return null;
-          return <ItemStackPreviewCell key={`${tile.itemId}-${i}`} itemId={tile.itemId} preset={preset} />;
-        })}
+          </div>
+        </section> : null}
+        {resourceTiles.length ? <section className="loot-preview-resources" aria-label="胜利资源">
+          <header><strong>胜利资源</strong></header>
+          <div className="loot-preview-cells">{resourceTiles.map((tile, i) =>
+            <ItemStackPreviewCell key={`${tile.itemId}-${i}`} itemId={tile.itemId} preset={preset} />)}</div>
+        </section> : null}
+        {extra ? <section className="loot-preview-signatures" aria-label="可能掉落的特色装备">
+          <header><strong>可能掉落</strong><small>不是额外奖励</small></header>
+          <div className="loot-preview-cells">{extra}</div>
+          {extraLabel ? <p className="loot-preview-pool">{extraLabel}</p> : null}
+        </section> : null}
       </div>
       {rarityMix && rarityMix.length > 0 ? <RarityMixRow mix={rarityMix} /> : null}
+      <p className="equip-preview-note">{extra ? '特色装备占用同一次掉落，不另加件数。' : '品级上限不代表必得该品级。'}</p>
+      {inspecting ? <div className="battle-log-backdrop" role="presentation" onClick={() => setInspecting(null)}>
+        <section className="stage-signature-dialog" style={equipmentRarityStyle(inspecting.rarityFrame)} role="dialog" aria-modal="true" aria-label="随机装备掉落说明" onClick={event => event.stopPropagation()}>
+          <header><h3>随机装备</h3><button type="button" onClick={() => setInspecting(null)}>关闭</button></header>
+          <p>品级上限：<EquipmentRarityBadge rarity={inspecting.rarityFrame} /></p>
+          <p>{inspecting.dropChance >= 1 ? '胜利保底生成1件装备。' : `本次基础追加判定：${formatDropTag(inspecting.dropChance)}，成功增加1件装备。`}</p>
+          <p className="stage-help">追加判定相互独立；前一次失败不阻止后一次。数字卡表示件数，不指定武器槽位；角色幸运可能改变追加机会。</p>
+          <p className="stage-help">每件装备再随机决定品级、槽位和词缀；也可能来自来源特色池，不是额外送装。下方是通用池的基础品级比例，不能与件数或特色概率相加。</p>
+          {rarityMix ? <RarityMixRow mix={rarityMix} /> : null}
+          <p className="stage-help">{inspecting.showSetDot ? '可能生成套装件。' : ''}{inspecting.showT3Dot ? '可能带装备特技。' : ''}来源与难度决定掉落池，不保证某件装备或完美属性。</p>
+        </section>
+      </div> : null}
     </div>
   );
 }

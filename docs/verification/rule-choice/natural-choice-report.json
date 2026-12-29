@@ -1,0 +1,186 @@
+{
+  "说明": "相同自然成长策略的观察分支。只试穿真实掉落与当场上阵伙伴，同种子同敌阵、同站位只换装备；换位另以同格原装对照。试穿不回写成长档，不代表玩家已选择或后续胜率。各列可重叠，收益仅按翻盘或双方获胜时减少回合判断。",
+  "汇总": [
+    {
+      "场次": 10,
+      "样本数": 100,
+      "获得可试穿规则件档数": 11,
+      "原位换装有收益档数": 5,
+      "低面板原位有收益档数": 0,
+      "换位后同格换装有收益档数": 6,
+      "出现换装反例档数": 0,
+      "有未见加速或翻盘装备档数": 3,
+      "规则件总数": 11
+    },
+    {
+      "场次": 30,
+      "样本数": 100,
+      "获得可试穿规则件档数": 46,
+      "原位换装有收益档数": 18,
+      "低面板原位有收益档数": 4,
+      "换位后同格换装有收益档数": 20,
+      "出现换装反例档数": 5,
+      "有未见加速或翻盘装备档数": 23,
+      "规则件总数": 62
+    },
+    {
+      "场次": 100,
+      "样本数": 100,
+      "获得可试穿规则件档数": 92,
+      "原位换装有收益档数": 37,
+      "低面板原位有收益档数": 20,
+      "换位后同格换装有收益档数": 36,
+      "出现换装反例档数": 16,
+      "有未见加速或翻盘装备档数": 78,
+      "规则件总数": 221
+    }
+  ],
+  "样本": {
+    "同格换装有收益": {
+      "seed": 7,
+      "run": 16,
+      "itemId": "eq_2876_31",
+      "target": "xuchu",
+      "trial": {
+        "before": {
+          "won": true,
+          "turns": 4,
+          "shots": 0,
+          "damage": 0,
+          "flows": 0,
+          "flowDamage": 0,
+          "extra": ""
+        },
+        "after": {
+          "won": true,
+          "turns": 4,
+          "shots": 0,
+          "damage": 0,
+          "flows": 0,
+          "flowDamage": 0,
+          "extra": ""
+        },
+        "powerDelta": -11,
+        "move": {
+          "from": 1,
+          "slot": 6,
+          "won": true,
+          "turns": 3,
+          "shots": 1,
+          "damage": 29,
+          "flows": 0,
+          "flowDamage": 0,
+          "extra": "治疗 +11",
+          "control": {
+            "won": true,
+            "turns": 4,
+            "shots": 0,
+            "damage": 0,
+            "flows": 0,
+            "flowDamage": 0,
+            "extra": ""
+          }
+        }
+      },
+      "verdict": {
+        "kind": "same",
+        "favorable": false,
+        "label": "同回合获胜，未见加速"
+      },
+      "moveVerdict": {
+        "kind": "faster",
+        "favorable": true,
+        "label": "提前 1 回合获胜"
+      }
+    },
+    "低面板有收益": {
+      "seed": 3995,
+      "run": 14,
+      "itemId": "eq_1595_580",
+      "target": "hero",
+      "trial": {
+        "before": {
+          "won": true,
+          "turns": 5,
+          "shots": 0,
+          "damage": 0,
+          "flows": 0,
+          "flowDamage": 0,
+          "extra": ""
+        },
+        "after": {
+          "won": true,
+          "turns": 4,
+          "shots": 1,
+          "damage": 38,
+          "flows": 0,
+          "flowDamage": 0,
+          "extra": ""
+        },
+        "powerDelta": -44
+      },
+      "verdict": {
+        "kind": "faster",
+        "favorable": true,
+        "label": "提前 1 回合获胜"
+      }
+    },
+    "换装反例": {
+      "seed": 6986,
+      "run": 79,
+      "itemId": "eq_2176_1094",
+      "target": "hexiangu",
+      "trial": {
+        "before": {
+          "won": true,
+          "turns": 1,
+          "shots": 0,
+          "damage": 0,
+          "flows": 0,
+          "flowDamage": 0,
+          "extra": ""
+        },
+        "after": {
+          "won": true,
+          "turns": 2,
+          "shots": 0,
+          "damage": 0,
+          "flows": 0,
+          "flowDamage": 0,
+          "extra": ""
+        },
+        "powerDelta": -4,
+        "move": {
+          "from": 7,
+          "slot": 9,
+          "won": true,
+          "turns": 1,
+          "shots": 1,
+          "damage": 43,
+          "flows": 0,
+          "flowDamage": 0,
+          "extra": "闻仲破盾 · 借盾追射 43",
+          "control": {
+            "won": true,
+            "turns": 2,
+            "shots": 0,
+            "damage": 0,
+            "flows": 0,
+            "flowDamage": 0,
+            "extra": ""
+          }
+        }
+      },
+      "verdict": {
+        "kind": "slower",
+        "favorable": false,
+        "label": "多用 1 回合获胜"
+      },
+      "moveVerdict": {
+        "kind": "faster",
+        "favorable": true,
+        "label": "提前 1 回合获胜"
+      }
+    }
+  }
+}

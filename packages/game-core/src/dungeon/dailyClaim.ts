@@ -1,5 +1,5 @@
 import { grantCurrency } from '../character/growth.js';
-import { grantFreeTicket } from '../reward/ticketGrants.js';
+import { grantFreeTicket } from '../reward/grantFreeTicket.js';
 import { syncStamina, STAMINA_MAX } from '../stamina/stamina.js';
 import type { PlayerState } from '../shared/types.js';
 

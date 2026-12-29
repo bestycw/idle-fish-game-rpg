@@ -46,10 +46,7 @@ export function PrologueDialogueBubble({
     >
       <div
         className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-medium shadow-sm',
-          isPlayer
-            ? 'border-primary/45 bg-primary/20 text-primary'
-            : 'border-slate-400/35 bg-slate-700/50 text-slate-100',
+          'flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-sm font-medium text-foreground',
         )}
         aria-hidden
       >
@@ -60,17 +57,14 @@ export function PrologueDialogueBubble({
         <p
           className={cn(
             'mb-1 font-mono text-[10px] tracking-wide',
-            isPlayer ? 'text-right text-primary/80' : 'text-left text-slate-300/90',
+            isPlayer ? 'text-right text-muted-foreground' : 'text-left text-muted-foreground',
           )}
         >
           {roleCaption(speaker, side)}
         </p>
         <div
           className={cn(
-            'prologue-dialogue-bubble relative rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed sm:text-[15px]',
-            isPlayer
-              ? 'rounded-tr-md border-primary/35 bg-primary/15 text-foreground'
-              : 'rounded-tl-md border-slate-500/40 bg-slate-800/55 text-slate-50',
+            'prologue-dialogue-bubble relative rounded-md border border-border bg-card px-3.5 py-2.5 text-sm leading-relaxed text-foreground sm:text-[15px]',
           )}
         >
           <p>{text}</p>

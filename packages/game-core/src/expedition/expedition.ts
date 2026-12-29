@@ -1,0 +1,2197 @@
+import type { BattleState, Equipment, GridSlot, PlayerState, UnitRuntime } from '../shared/types.js';
+import { createRng } from '../shared/rng.js';
+import { createBattle, runAutoBattle } from '../combat/combat.js';
+import { buildPlayerParty, normalizeFormation } from '../formation/formation.js';
+import { getTemplate } from '../character/templates.js';
+import { SOUL_ASPECT_REGISTRY, unlockSoulAspect } from '../character/soulAspects.js';
+import { characterPower } from '../equipment/power.js';
+import { ENCOUNTERS } from '../dungeon/encounters.js';
+import { generateSourceDrop } from '../equipment/sourceLoot.js';
+import { CORE_EQUIP_SLOTS } from '../equipment/coreSlots.js';
+import { STAMINA_MAX, trySpendStamina } from '../stamina/stamina.js';
+import { getItemCount, transactItems } from '../items/ledger.js';
+import { runExpeditionEventHooks } from '../plugins/lifecycleHooks.js';
+import { prepareShadows, type Art } from '../traits/shadows.js';
+import { prepareTwin } from '../traits/twin.js';
+import { prepareField } from '../traits/fields.js';
+import { settleDaoProgress, normalizeDaoCodex } from '../traits/enlightenment.js';
+import { extractBattleTelemetry } from '../traits/combatDummy.js';
+import { EMPTY_SETTLEMENT } from '../reward/battleSettlement.js';
+import {
+  grantHeavenlyTreasure,
+  HEAVENLY_TREASURE_MAP,
+  rollHeavenlyTreasure,
+  type TreasureId,
+} from '../equipment/natalArtifact.js';
+import {
+  applyExpeditionBlessingsOnStart,
+  BLESSING_TIER_META,
+  computeActiveSynergies,
+  computeBlessingPoolOdds,
+  EXPEDITION_BLESSINGS,
+  EXPEDITION_BLESSING_MAP,
+  rollTieredBlessings,
+  type BlessingPoolOdds,
+  type BlessingPoolTier,
+  type BlessingTag,
+} from './blessings.js';
+import {
+  applyRealmLawOnStart,
+  ascensionLootMultiplier,
+  DEMON_INFUSIONS,
+  getExpeditionRealm,
+  getExpeditionTalentLevel,
+  getShaTierSpec,
+  MAX_DEMON_INFUSIONS,
+  MAX_SHA_TIER,
+  maxInfusionsForRealm,
+  normalizeExpeditionMeta,
+  previewDemonBoss,
+  unlockedShaTierForRealm,
+  type ExpeditionRealmId,
+} from './realms.js';
+import {
+  consumeLucidBlessing,
+  getKarmaTier,
+  normalizeKarmaState,
+  settleExpeditionKarma,
+} from './karmaTribulation.js';
+
+/** 经济配置开关：Web/小游戏默认双轨灵气（有体力满额、0体力自由探索）；买断版可切 freeStaminaMode=true。 */
+export const EXPEDITION_ECONOMY_CONFIG = {
+  empoweredStaminaCost: 10,
+  freeExploreLootMultiplier: 0.45,
+  defeatSalvageRatio: 0.25,
+  reserveHealPerDepth: 0.25,
+  rationsHealRatio: 0.35,
+  freeStaminaMode: false,
+} as const;
+
+export const RATIONS_ITEM_ID = 'cons_battle_rations';
+export const CHARM_ITEM_ID = 'cons_encounter_charm';
+export const TEA_ITEM_ID = 'cons_wudao_tea';
+
+export type ExpeditionMode = 'empowered' | 'free_explore';
+export type ExpeditionNodeKind =
+  | 'skirmish'
+  | 'elite'
+  | 'stele'
+  | 'anomaly'
+  | 'campfire'
+  | 'merchant'
+  | 'retreat'
+  | 'boss';
+
+export interface ExpeditionMerchantOffer {
+  id: string;
+  kind: 'blessing' | 'item';
+  refId: string;
+  label: string;
+  blurb: string;
+  costGold: number;
+  sold?: boolean;
+}
+
+export const EXPEDITION_REROLL_GOLD_COST = 35;
+
+export type ExpeditionChainKey =
+  | 'chain_sword'
+  | 'chain_pill'
+  | 'chain_mirror'
+  | 'chain_seal'
+  | 'chain_altar';
+
+export interface ExpeditionEventOption {
+  id: string;
+  label: string;
+  blurb: string;
+  effect:
+    | 'blood_for_blessing'
+    | 'meditate_mindset'
+    | 'scavenge_supplies'
+    | 'trigger_anomaly'
+    | 'bypass_anomaly'
+    | 'camp_heal'
+    | 'camp_qi'
+    | 'camp_mindset'
+    | 'tomb_loot'
+    | 'overclock_altar'
+    | 'gamble_blessing'
+    | 'bounty_blessing'
+    | 'spring_bottle'
+    | 'chain_foreshadow'
+    | 'chain_payoff';
+  blessingId?: string;
+  chainKey?: ExpeditionChainKey;
+}
+
+export interface ExpeditionNode {
+  id: string;
+  depth: number;
+  lane: number;
+  kind: ExpeditionNodeKind;
+  title: string;
+  hint: string;
+  encounterId?: string;
+  anomalyActive?: boolean;
+  eventOptions?: ExpeditionEventOption[];
+  merchantOffers?: ExpeditionMerchantOffer[];
+}
+
+export interface ExpeditionBagLoot {
+  gold: number;
+  fragments: number;
+  enhanceStones: number;
+  herbs: number;
+  spiritOre: number;
+  equipment: Equipment[];
+  treasures?: TreasureId[];
+  discoveredResonances: string[];
+  enlightenedLabels: string[];
+}
+
+export interface ExpeditionRun {
+  schema: 1;
+  id: string;
+  realmId: ExpeditionRealmId;
+  mode: ExpeditionMode;
+  seed: number;
+  depth: number;
+  maxDepth: number;
+  /** 深入风险加码倍率（每越过一次撤离阵或激发异象递增） */
+  riskMultiplier: number;
+  /** 本局使用引魔香额外奇物掉率 */
+  charmActive?: boolean;
+  /** 炼魔台喂给终层魔主的额外法则 */
+  demonInfusions: Art['key'][];
+  /** 当前 5 主力出战站位 */
+  formation: Partial<Record<string, GridSlot>>;
+  /** 2 名候补板凳角色（跨场每层休整自动回血 25%） */
+  reserves: string[];
+  /** 全员（主力+候补）跨场血量比例 0..1 */
+  hpRatios: Record<string, number>;
+  /** 下一场战斗开局额外灵气（营火磨枪） */
+  nextBattleBonusQi: number;
+  /** 当前选定的煞阶（0=凡尘，1~10=一煞~十煞） */
+  shaTier?: number;
+  /** 开局消耗 6 悟道印祈愿的流派标签（本局该系秘宝出现权重 ×2.2） */
+  focusTag?: BlessingTag;
+  /** 已拾取的秘境局内法则祝福 */
+  blessings: string[];
+  /** 同名秘宝叠重（1~3重，升重放大效果） */
+  blessingStacks?: Record<string, number>;
+  /** 剩余免费「三选一洗签重抽」次数（来自灵枢天赋） */
+  rerollsLeft?: number;
+  /** 本局累计洗签次数（保证洗签随机种子可复现且不重复） */
+  rerollCount?: number;
+  /** 当前三选一展示用的四阶动态气运概率表 */
+  pendingPoolOdds?: BlessingPoolOdds;
+  /** 若为「开局赐福」触发的第 1 层三选一，选完回到第 1 层而非跳第 2 层 */
+  pendingDraftIsOpening?: boolean;
+  /** 已埋下的跨层连锁奇遇暗线（前层埋伏笔，后层必爆鸿蒙/仙品奇遇） */
+  chainFlags?: ExpeditionChainKey[];
+  /** 本局已结算过的连锁奇遇 */
+  completedChains?: ExpeditionChainKey[];
+  /** 本局结算时获得的永久「秘境灵印」数量 */
+  earnedSeals?: number;
+  /** 若本局通关解锁了更高煞阶，记录新解锁的煞阶号 */
+  unlockedNextShaTier?: number;
+  /** 开局锁定的天机劫气快照（0~100） */
+  karmaHeatSnapshot?: number;
+  /** 本局是否享有斩破心魔后的「道心通明」顺风祝福（每战 +20气 +12%盾 +1免费洗签） */
+  lucidActive?: boolean;
+  /** 本局在传送阵主动放弃撤离加码深入的次数 */
+  pushedDeeperCount?: number;
+  /** 本局结算时的天机劫气变动值（如 +16 / -18） */
+  karmaDelta?: number;
+  /** 当前层可选岔路节点（迷雾只揭示当前层） */
+  currentChoices: ExpeditionNode[];
+  /** 若处于事件/营火/行脚商/撤离抉择中，记录当前选中节点 */
+  activeNode?: ExpeditionNode;
+  /** 暂存战利品（撤离/通关全额入袋；战败仅带出 40% 保底基础材） */
+  bag: ExpeditionBagLoot;
+  /** 最近一场秘境战果摘要（含真实触发次数与因果占比高光） */
+  lastBattleSummary?: {
+    won: boolean;
+    title: string;
+    turns: number;
+    chains: number;
+    resonances: string[];
+    logTail: string[];
+    totalDamage?: number;
+    ruleDamageSharePct?: number;
+    maxChainDepth?: number;
+    topTriggers?: { name: string; count: number }[];
+    highlightLines?: string[];
+  };
+  /** 击败精英/异象后的三选一局内祝福候选 */
+  pendingBlessingChoices?: string[];
+  phase: 'choosing' | 'event' | 'merchant' | 'retreat_choice' | 'blessing_pick' | 'finished';
+  outcome?: 'cleared' | 'retreated' | 'defeated';
+  history: string[];
+}
+
+export interface ExpeditionActionResult {
+  ok: boolean;
+  state: PlayerState;
+  message: string;
+  battle?: BattleState;
+}
+
+function emptyBag(): ExpeditionBagLoot {
+  return {
+    gold: 0,
+    fragments: 0,
+    enhanceStones: 0,
+    herbs: 0,
+    spiritOre: 0,
+    equipment: [],
+    treasures: [],
+    discoveredResonances: [],
+    enlightenedLabels: [],
+  };
+}
+
+function pickReserves(player: PlayerState, formation: Partial<Record<string, GridSlot>>): string[] {
+  const deployed = new Set(Object.keys(formation));
+  const limit = getExpeditionTalentLevel(player, 'talent_third_reserve') > 0 ? 3 : 2;
+  return Object.entries(player.roster)
+    .filter(([id, row]) => row.owned && !deployed.has(id) && Boolean(getTemplate(id)))
+    .sort((a, b) => characterPower(player, b[0]) - characterPower(player, a[0]))
+    .slice(0, limit)
+    .map(([id]) => id);
+}
+
+function ownedStacksFromRun(run: Pick<ExpeditionRun, 'blessings' | 'blessingStacks'>): Record<string, number> {
+  const map: Record<string, number> = {};
+  for (const id of run.blessings) {
+    const raw = run.blessingStacks?.[id];
+    map[id] = typeof raw === 'number' && raw >= 1 ? Math.min(3, Math.floor(raw)) : 1;
+  }
+  return map;
+}
+
+function grantRunBlessing(
+  run: Pick<ExpeditionRun, 'blessings' | 'blessingStacks'>,
+  blessingId: string,
+): {
+  blessings: string[];
+  blessingStacks: Record<string, number>;
+  newRank: number;
+  activatedSynergyName?: string;
+} {
+  const def = EXPEDITION_BLESSING_MAP.get(blessingId);
+  const cap = def?.maxRank ?? 3;
+  const prevStacks = ownedStacksFromRun(run);
+  const prevRank = prevStacks[blessingId] ?? 0;
+  const newRank = Math.min(cap, prevRank + 1);
+  const blessings = run.blessings.includes(blessingId) ? [...run.blessings] : [...run.blessings, blessingId];
+  const blessingStacks = { ...prevStacks, [blessingId]: newRank };
+  const prevSynIds = new Set(computeActiveSynergies(run.blessings).map((s) => s.id));
+  const newSyns = computeActiveSynergies(blessings).filter((s) => !prevSynIds.has(s.id));
+  return {
+    blessings,
+    blessingStacks,
+    newRank,
+    activatedSynergyName: newSyns[0]?.name,
+  };
+}
+
+function computeRunOdds(
+  player: PlayerState,
+  run: Pick<ExpeditionRun, 'realmId' | 'depth' | 'maxDepth' | 'shaTier' | 'demonInfusions' | 'karmaHeatSnapshot'>,
+  isAnomaly = false,
+): BlessingPoolOdds {
+  const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
+  return computeBlessingPoolOdds({
+    depth: run.depth,
+    maxDepth: run.maxDepth,
+    shaTier: run.shaTier ?? 0,
+    infusionCount: run.demonInfusions.length,
+    luckTalentLv: getExpeditionTalentLevel(player, 'talent_luck') + karmaTier.luckBonus,
+    isVoidAbyss: run.realmId === 'realm_void_abyss',
+    isAnomaly,
+  });
+}
+
+function blessingMerchantCost(tier: BlessingPoolTier, merchantLv: number): number {
+  const base = tier === 'primordial' ? 52 : tier === 'immortal' ? 38 : tier === 'spirit' ? 28 : 22;
+  return Math.max(10, Math.round(base * (1 - merchantLv * 0.15)));
+}
+
+interface LayerGenContext {
+  ownedStacks: Record<string, number>;
+  odds: BlessingPoolOdds;
+  merchantLv: number;
+  campfireForgeLv: number;
+  chainFlags: ExpeditionChainKey[];
+  completedChains: ExpeditionChainKey[];
+  focusTag?: BlessingTag;
+}
+
+function defaultLayerGenCtx(
+  realmId: ExpeditionRealmId,
+  depth: number,
+  maxDepth: number,
+  ownedBlessings: readonly string[],
+): LayerGenContext {
+  const ownedStacks: Record<string, number> = {};
+  for (const id of ownedBlessings) ownedStacks[id] = 1;
+  return {
+    ownedStacks,
+    odds: computeBlessingPoolOdds({
+      depth,
+      maxDepth,
+      isVoidAbyss: realmId === 'realm_void_abyss',
+    }),
+    merchantLv: 0,
+    campfireForgeLv: 0,
+    chainFlags: [],
+    completedChains: [],
+  };
+}
+
+function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targetDepth = run.depth): LayerGenContext {
+  return {
+    ownedStacks: ownedStacksFromRun(run),
+    odds: computeRunOdds(player, { ...run, depth: targetDepth }),
+    merchantLv: getExpeditionTalentLevel(player, 'talent_merchant_craft'),
+    campfireForgeLv: getExpeditionTalentLevel(player, 'talent_campfire_forge'),
+    chainFlags: [...(run.chainFlags ?? [])],
+    completedChains: [...(run.completedChains ?? [])],
+    focusTag: run.focusTag,
+  };
+}
+
+function pickWeightedDistinct<T>(
+  rng: ReturnType<typeof createRng>,
+  pool: { value: T; weight: number }[],
+  count: number,
+): T[] {
+  const remaining = pool.filter((p) => p.weight > 0);
+  const picked: T[] = [];
+  while (picked.length < count && remaining.length > 0) {
+    const total = remaining.reduce((s, x) => s + x.weight, 0);
+    let roll = rng.next() * total;
+    let idx = 0;
+    for (let i = 0; i < remaining.length; i += 1) {
+      roll -= remaining[i]!.weight;
+      if (roll <= 0) {
+        idx = i;
+        break;
+      }
+    }
+    picked.push(remaining[idx]!.value);
+    remaining.splice(idx, 1);
+  }
+  return picked;
+}
+
+const CHAIN_KEYS: readonly ExpeditionChainKey[] = [
+  'chain_sword',
+  'chain_pill',
+  'chain_mirror',
+  'chain_seal',
+  'chain_altar',
+];
+
+function buildChainForeshadowNode(
+  chainKey: ExpeditionChainKey,
+  depth: number,
+  lane: number,
+): ExpeditionNode {
+  const meta: Record<
+    ExpeditionChainKey,
+    { title: string; hint: string; acceptLabel: string; acceptBlurb: string }
+  > = {
+    chain_sword: {
+      title: '石中残剑 · 奇遇暗线',
+      hint: '一柄断剑插于青苔石缝，剑脊仍在低鸣。若愿滴血认主，深层或有剑冢回响。',
+      acceptLabel: '滴血拔剑 · 收下【断剑剑意】',
+      acceptBlurb: '全队微耗 8% 血量收下剑印；深入第 4 层后必触发【古剑冢】奇遇直赠鸿蒙神物！',
+    },
+    chain_pill: {
+      title: '丹痴残方 · 奇遇暗线',
+      hint: '壁龛中藏着半卷焦黑丹方，落款「赤鼎老怪」。带在身上或许能在深层遇到炉灵。',
+      acceptLabel: '花 15 灵石拓印【残缺丹方】',
+      acceptBlurb: '消耗 15 灵石收下古丹方；深入第 4 层后必遇【赤鼎炉灵】献上仙品/鸿蒙秘宝与丹药！',
+    },
+    chain_mirror: {
+      title: '古镜残片 · 奇遇暗线',
+      hint: '碎裂的青铜镜面倒映出你队中九宫站位，仿佛在等待另一半镜身合璧。',
+      acceptLabel: '收好【九宫镜片】',
+      acceptBlurb: '无损带走铜镜碎片；深入第 4 层后必触发【照神古镜】重铸奇遇，赐予高阶秘宝！',
+    },
+    chain_seal: {
+      title: '散修遗碑 · 奇遇暗线',
+      hint: '一名无名散修坐化于此，怀中紧攥一枚温热灵印，似有未了遗愿。',
+      acceptLabel: '立碑刻名 · 承接【散修遗印】',
+      acceptBlurb: '心境 +2 并收下遗印；深入第 4 层后必遇【洞府秘藏】回馈鸿蒙/仙品秘宝与丰厚灵石！',
+    },
+    chain_altar: {
+      title: '鸿蒙刻痕 · 奇遇暗线',
+      hint: '石壁上刻着极古老的天道残契，凡俗修士不敢直视，却透出改写规则的气息。',
+      acceptLabel: '拓印【鸿蒙残契】（倍率 +15%）',
+      acceptBlurb: '本局战利品倍率 +15%；深入第 4 层后必开【鸿蒙遗坛】直接赐下鸿蒙禁忌神物！',
+    },
+  };
+  const m = meta[chainKey];
+  return {
+    id: `d${depth}_chain1_${chainKey}_${lane}`,
+    depth,
+    lane,
+    kind: 'stele',
+    title: m.title,
+    hint: m.hint,
+    eventOptions: [
+      {
+        id: `foreshadow_${chainKey}`,
+        label: m.acceptLabel,
+        blurb: m.acceptBlurb,
+        effect: 'chain_foreshadow',
+        chainKey,
+      },
+      {
+        id: 'meditate',
+        label: '暂不沾因果 · 静坐调息',
+        blurb: '无损恢复全队 10% 血量并积累 3 点心境值。',
+        effect: 'meditate_mindset',
+      },
+    ],
+  };
+}
+
+function buildChainPayoffNode(
+  chainKey: ExpeditionChainKey,
+  depth: number,
+  lane: number,
+  rng: ReturnType<typeof createRng>,
+  ctx: LayerGenContext,
+): ExpeditionNode {
+  const minTier: BlessingPoolTier =
+    chainKey === 'chain_sword' || chainKey === 'chain_altar' ? 'primordial' : 'immortal';
+  const [rewardId] = rollTieredBlessings(rng, ctx.odds, 1, ctx.ownedStacks, { minTier });
+  const def = EXPEDITION_BLESSING_MAP.get(rewardId ?? '') ?? EXPEDITION_BLESSINGS[0]!;
+  const tierLabel = BLESSING_TIER_META[def.poolTier].label;
+
+  const titles: Record<ExpeditionChainKey, { title: string; hint: string; action: string }> = {
+    chain_sword: {
+      title: '古剑冢共鸣 · 暗线收束',
+      hint: '你怀中的【断剑剑意】引动万剑齐鸣，剑冢深处飞出一道绝世神物！',
+      action: `承接剑冢传承 · 领【${tierLabel}·${def.name}】`,
+    },
+    chain_pill: {
+      title: '赤鼎炉灵现身 · 暗线收束',
+      hint: '焦黑丹方忽然自燃化作丹火，沉睡的赤鼎炉灵喜极而泣，开炉赠宝！',
+      action: `开炉领丹 · 得【${tierLabel}·${def.name}】+ 调息丹×2`,
+    },
+    chain_mirror: {
+      title: '照神古镜合璧 · 暗线收束',
+      hint: '你收下的【九宫镜片】破空飞出，与残镜合二为一，照出失落的天道秘宝！',
+      action: `镜光赐法 · 领【${tierLabel}·${def.name}】+ 灵石 40`,
+    },
+    chain_seal: {
+      title: '散修洞府开启 · 暗线收束',
+      hint: '【散修遗印】在石壁上亮起金纹，隐秘洞府轰然洞开，内藏前辈毕生所悟！',
+      action: `开启洞府 · 得【${tierLabel}·${def.name}】+ 碎片 8`,
+    },
+    chain_altar: {
+      title: '鸿蒙遗坛降世 · 暗线收束',
+      hint: '【鸿蒙残契】引动天道雷鸣，虚空浮现一座禁忌祭坛，向你垂落鸿蒙神物！',
+      action: `纳鸿蒙神物 · 领【${tierLabel}·${def.name}】`,
+    },
+  };
+  const t = titles[chainKey];
+  return {
+    id: `d${depth}_chain2_${chainKey}_${lane}`,
+    depth,
+    lane,
+    kind: 'stele',
+    title: t.title,
+    hint: t.hint,
+    eventOptions: [
+      {
+        id: `payoff_${chainKey}`,
+        label: t.action,
+        blurb: `连锁奇遇大成！立刻获得${tierLabel}秘宝「${def.blurb}」并附赠额外秘境重宝！`,
+        effect: 'chain_payoff',
+        chainKey,
+        blessingId: def.id,
+      },
+      {
+        id: 'meditate',
+        label: '散去执念 · 稳健调息',
+        blurb: '改为回复全队 10% 血量并获 3 点心境值。',
+        effect: 'meditate_mindset',
+      },
+    ],
+  };
+}
+
+function buildCuratedSteleNode(
+  depth: number,
+  lane: number,
+  seed: number,
+  ctx: LayerGenContext,
+): ExpeditionNode {
+  const rng = createRng(seed ^ Math.imul(depth, 7919) ^ Math.imul(lane + 3, 104729));
+
+  // 跨层连锁奇遇 Stage 2：第 4 层起若身上带暗线伏笔，必在古碑节点收束爆鸿蒙/仙品大奖！
+  const activePendingChain = ctx.chainFlags.find((k) => !ctx.completedChains.includes(k));
+  if (depth >= 4 && activePendingChain) {
+    return buildChainPayoffNode(activePendingChain, depth, lane, rng, ctx);
+  }
+  // 跨层连锁奇遇 Stage 1：第 1~3 层高概率遇到 5 条暗线伏笔之一（每局最多埋 2 条）
+  if (depth <= 3 && ctx.chainFlags.length + ctx.completedChains.length < 2 && rng.next() < 0.48) {
+    const unused = CHAIN_KEYS.filter(
+      (k) => !ctx.chainFlags.includes(k) && !ctx.completedChains.includes(k),
+    );
+    if (unused.length) {
+      return buildChainForeshadowNode(rng.pick(unused), depth, lane);
+    }
+  }
+
+  const [bId] = rollTieredBlessings(rng, ctx.odds, 1, ctx.ownedStacks, { focusTag: ctx.focusTag });
+  const bDef = EXPEDITION_BLESSING_MAP.get(bId ?? '') ?? EXPEDITION_BLESSINGS[0]!;
+  const [hiId] = rollTieredBlessings(rng, ctx.odds, 1, ctx.ownedStacks, { minTier: 'immortal', focusTag: ctx.focusTag });
+  const hiBless = EXPEDITION_BLESSING_MAP.get(hiId ?? '') ?? bDef;
+  const bTier = BLESSING_TIER_META[bDef.poolTier].label;
+  const hiTier = BLESSING_TIER_META[hiBless.poolTier].label;
+
+  const variant = Math.floor(rng.next() * 6);
+  if (variant === 0) {
+    return {
+      id: `d${depth}_stele_blood_${lane}`,
+      depth,
+      lane,
+      kind: 'stele',
+      title: '断碑残韵',
+      hint: '前人留下的残缺石碑，可抉择以血换法则、静坐参碑或搜寻暗格。',
+      eventOptions: [
+        {
+          id: 'blood_blessing',
+          label: `血祭古碑 · 领【${bTier}·${bDef.name}】`,
+          blurb: `全队损失 15% 血量，立刻获得本局秘宝「${bDef.blurb}」`,
+          effect: 'blood_for_blessing',
+          blessingId: bDef.id,
+        },
+        {
+          id: 'meditate',
+          label: '静坐参碑 · 心境 +3',
+          blurb: '无损恢复全队 10% 血量并积累 3 点心境值（用于《道藏》揭秘）。',
+          effect: 'meditate_mindset',
+        },
+        {
+          id: 'supplies',
+          label: '搜寻碑后暗格',
+          blurb: '获得调息丹 ×1 与暂存灵石 +15。',
+          effect: 'scavenge_supplies',
+        },
+      ],
+    };
+  }
+  if (variant === 1) {
+    return {
+      id: `d${depth}_stele_tomb_${lane}`,
+      depth,
+      lane,
+      kind: 'stele',
+      title: '古修遗冢',
+      hint: '尘封古棺泛出微光，启棺夺宝恐遭禁制反噬，亦可恭敬参拜。',
+      eventOptions: [
+        {
+          id: 'tomb_loot',
+          label: '启棺取宝（灵石 +35 · 碎片 +4）',
+          blurb: '全队承受 10% 禁制反噬掉血，立刻将大笔灵石与装备碎片收入暂存袋！',
+          effect: 'tomb_loot',
+        },
+        {
+          id: 'meditate',
+          label: '恭敬祭拜 · 灵气回春',
+          blurb: '无损回复全队 10% 血量并获 3 点心境值。',
+          effect: 'meditate_mindset',
+        },
+        {
+          id: 'blood_blessing',
+          label: `强参残卷 · 悟【${bTier}·${bDef.name}】`,
+          blurb: `全队耗 15% 血参透残卷，习得「${bDef.blurb}」`,
+          effect: 'blood_for_blessing',
+          blessingId: bDef.id,
+        },
+      ],
+    };
+  }
+  if (variant === 2) {
+    return {
+      id: `d${depth}_stele_altar_${lane}`,
+      depth,
+      lane,
+      kind: 'stele',
+      title: '法阵超频坛',
+      hint: '一座嗡鸣不止的古修法则祭坛，可用灵石强行换取仙品以上天道秘宝！',
+      eventOptions: [
+        {
+          id: 'overclock_altar',
+          label: `献灵石 30 · 夺【${hiTier}·${hiBless.name}】`,
+          blurb: `消耗 30 灵石，立刻领悟高阶秘宝「${hiBless.blurb}」`,
+          effect: 'overclock_altar',
+          blessingId: hiBless.id,
+        },
+        {
+          id: 'supplies',
+          label: '拆解外围阵石',
+          blurb: '无风险拿走调息丹 ×1 与暂存灵石 +15。',
+          effect: 'scavenge_supplies',
+        },
+        {
+          id: 'meditate',
+          label: '记下阵纹 · 心境 +3',
+          blurb: '无损恢复全队 10% 血并增加 3 点心境值。',
+          effect: 'meditate_mindset',
+        },
+      ],
+    };
+  }
+  if (variant === 3) {
+    return {
+      id: `d${depth}_stele_gamble_${lane}`,
+      depth,
+      lane,
+      kind: 'stele',
+      title: '残血豪赌台',
+      hint: '神秘器灵摆下气运赌局：押血加码倍率搏仙品/鸿蒙秘宝，或稳拿筹码走人。',
+      eventOptions: [
+        {
+          id: 'gamble_blessing',
+          label: `豪赌加码（倍率 +30% & 【${hiTier}·${hiBless.name}】）`,
+          blurb: `全队扣 12% 血，本局奖励倍率 +30% 并立刻领悟「${hiBless.blurb}」`,
+          effect: 'gamble_blessing',
+          blessingId: hiBless.id,
+        },
+        {
+          id: 'supplies',
+          label: '稳拿筹码走人',
+          blurb: '稳赚暂存灵石 +15 与调息丹 ×1。',
+          effect: 'scavenge_supplies',
+        },
+      ],
+    };
+  }
+  if (variant === 4) {
+    const healPct = ctx.campfireForgeLv > 0 ? 60 : 45;
+    return {
+      id: `d${depth}_stele_spring_${lane}`,
+      depth,
+      lane,
+      kind: 'stele',
+      title: '双生灵泉',
+      hint: '阴阳两眼古泉并流，可饮泉补血/充能，亦可装瓶带走丹茶。',
+      eventOptions: [
+        {
+          id: 'camp_heal',
+          label: `饮阴泉 · 全队回血 ${healPct}%`,
+          blurb: `主力与候补一并恢复 ${healPct}% 最大生命。`,
+          effect: 'camp_heal',
+        },
+        {
+          id: 'camp_qi',
+          label: '饮阳泉 · 下战全员 +30 气',
+          blurb: '下场战斗开局全队直接多 30 点灵气抢先手。',
+          effect: 'camp_qi',
+        },
+        {
+          id: 'spring_bottle',
+          label: '装瓶带走（调息丹×1 + 悟道茶×1）',
+          blurb: '不饮泉，改为打包带走 1 颗调息丹和 1 盏悟道茶。',
+          effect: 'spring_bottle',
+        },
+      ],
+    };
+  }
+  return {
+    id: `d${depth}_stele_bounty_${lane}`,
+    depth,
+    lane,
+    kind: 'stele',
+    title: '秘境悬赏榜',
+    hint: '前代散修钉在石壁上的悬赏令：接榜加码本局倍率并领秘宝！',
+    eventOptions: [
+      {
+        id: 'bounty_blessing',
+        label: `揭榜加码（倍率 +25% & 【${bTier}·${bDef.name}】）`,
+        blurb: `无损接下悬赏，奖励倍率 +25% 并习得「${bDef.blurb}」`,
+        effect: 'bounty_blessing',
+        blessingId: bDef.id,
+      },
+      {
+        id: 'meditate',
+        label: '抄录榜文 · 心境 +3',
+        blurb: '小幅回血 10% 并积累 3 点心境值。',
+        effect: 'meditate_mindset',
+      },
+    ],
+  };
+}
+
+function buildNodeByKind(
+  kind: ExpeditionNodeKind,
+  realm: NonNullable<ReturnType<typeof getExpeditionRealm>>,
+  depth: number,
+  lane: number,
+  seed: number,
+  ctx: LayerGenContext,
+): ExpeditionNode {
+  const rng = createRng(seed ^ Math.imul(depth, 0x27d4eb2d) ^ Math.imul(lane + 1, 9973));
+  const eliteEnc = rng.pick(realm.eliteEncounterIds);
+  const skirmishEnc = rng.pick(realm.skirmishEncounterIds);
+  const rolledPair = rollTieredBlessings(rng, ctx.odds, 2, ctx.ownedStacks, {
+    minTier: kind === 'merchant' && ctx.merchantLv > 0 ? 'spirit' : undefined,
+    focusTag: ctx.focusTag,
+  });
+  const b1 = rolledPair[0] ?? EXPEDITION_BLESSINGS[0]!.id;
+  const b2 = rolledPair[1] ?? EXPEDITION_BLESSINGS[1]!.id;
+  const b1Def = EXPEDITION_BLESSING_MAP.get(b1)!;
+  const b2Def = EXPEDITION_BLESSING_MAP.get(b2)!;
+  const b1Tier = BLESSING_TIER_META[b1Def.poolTier].label;
+  const b2Tier = BLESSING_TIER_META[b2Def.poolTier].label;
+
+  if (kind === 'stele') {
+    return buildCuratedSteleNode(depth, lane, seed, ctx);
+  }
+  if (kind === 'skirmish') {
+    const titles = ['古道前哨', '秘境伏兵', '残阵巡卫', '迷雾游妖'];
+    return {
+      id: `d${depth}_skirmish_${lane}`,
+      depth,
+      lane,
+      kind: 'skirmish',
+      title: rng.pick(titles),
+      hint: '中低压力常规战，稳健积攒灵石、碎片与触发道韵共鸣。',
+      encounterId: skirmishEnc,
+    };
+  }
+  if (kind === 'elite') {
+    const titles = ['异兽巢穴（高危）', '古修魔傀（高危）', '镇碑强敌（高危）'];
+    return {
+      id: `d${depth}_elite_${lane}`,
+      depth,
+      lane,
+      kind: 'elite',
+      title: rng.pick(titles),
+      hint: '强敌镇守；胜后按当前气运概率弹出四阶天道秘宝三选一（支持洗签与升重）！',
+      encounterId: eliteEnc,
+    };
+  }
+  if (kind === 'anomaly') {
+    return {
+      id: `d${depth}_anomaly_${lane}`,
+      depth,
+      lane,
+      kind: 'anomaly',
+      title: realm.anomalyField === 'regen' ? '异象阵眼·归墟' : '异象阵眼·雷巢',
+      hint: '激发异象迎战强敌，风险倍率 +35% 并抬高仙品/鸿蒙掉率；亦可绕行避战。',
+      encounterId: eliteEnc,
+      eventOptions: [
+        {
+          id: 'trigger_anomaly',
+          label: '激发异象迎战（倍率 +35% · 仙/鸿蒙掉率飙升）',
+          blurb: '敌方开启归墟/蜂巢异象；胜利必获高气运三选一秘宝并大幅抬升本趟奖励！',
+          effect: 'trigger_anomaly',
+          blessingId: b1,
+        },
+        {
+          id: 'bypass_anomaly',
+          label: '稳健绕行（避开异象）',
+          blurb: '无战斗直接进入下一层，拾取少量器胚碎片。',
+          effect: 'bypass_anomaly',
+        },
+      ],
+    };
+  }
+  if (kind === 'merchant') {
+    const discountMult = 1 - ctx.merchantLv * 0.15;
+    const extraSupply =
+      rng.next() < 0.5
+        ? {
+            id: 'm_charm',
+            kind: 'item' as const,
+            refId: CHARM_ITEM_ID,
+            label: '引魔香 ×1',
+            blurb: '本趟秘境奇物掉率额外 +25%。',
+            costGold: Math.max(10, Math.round(25 * discountMult)),
+          }
+        : {
+            id: 'm_tea',
+            kind: 'item' as const,
+            refId: TEA_ITEM_ID,
+            label: '悟道茶 ×1',
+            blurb: '重窥本层岔路并增加 2 点心境值。',
+            costGold: Math.max(10, Math.round(20 * discountMult)),
+          };
+    return {
+      id: `d${depth}_merchant_${lane}`,
+      depth,
+      lane,
+      kind: 'merchant',
+      title: ctx.merchantLv > 0 ? '秘境行脚商（商路折扣）' : '秘境行脚商',
+      hint: '花费灵石购置四阶天道秘宝（重复购入可升重！）或秘境丹香。',
+      merchantOffers: [
+        {
+          id: `m_bless_${b1}`,
+          kind: 'blessing',
+          refId: b1,
+          label: `【${b1Tier}】${b1Def.name}`,
+          blurb: b1Def.blurb,
+          costGold: blessingMerchantCost(b1Def.poolTier, ctx.merchantLv),
+        },
+        {
+          id: `m_bless_${b2}`,
+          kind: 'blessing',
+          refId: b2,
+          label: `【${b2Tier}】${b2Def.name}`,
+          blurb: b2Def.blurb,
+          costGold: blessingMerchantCost(b2Def.poolTier, ctx.merchantLv),
+        },
+        extraSupply,
+      ],
+    };
+  }
+  if (kind === 'retreat') {
+    return {
+      id: `d${depth}_retreat_${lane}`,
+      depth,
+      lane,
+      kind: 'retreat',
+      title: '古传送阵（撤离 / 加码）',
+      hint: '可立刻带走全部暂存战利品平安撤离；或放弃撤离使后续奖励倍率 +40%！',
+    };
+  }
+  const healPct = ctx.campfireForgeLv > 0 ? 60 : 45;
+  return {
+    id: `d${depth}_campfire_${lane}`,
+    depth,
+    lane,
+    kind: 'campfire',
+    title: '灵泉营火',
+    hint:
+      ctx.campfireForgeLv > 0
+        ? '休整回血 60%、蓄气推演，且可临阵打开【因果法阵】微调流派！'
+        : '休整回复全队血量，或为下场大战积蓄开局灵气。',
+    eventOptions: [
+      {
+        id: 'camp_heal',
+        label: `汲泉调息（全队回血 ${healPct}%）`,
+        blurb: `主力与候补一并恢复 ${healPct}% 最大生命，稳健备战深层。`,
+        effect: 'camp_heal',
+      },
+      {
+        id: 'camp_qi',
+        label: '临阵磨枪（下场全员 +30 气）',
+        blurb: '不回血，但下场战斗开局全队直接获得 +30 灵气先手爆发。',
+        effect: 'camp_qi',
+      },
+      {
+        id: 'camp_mindset',
+        label: `篝火推演（心境 +3 & 【${b1Tier}·${b1Def.name}】）`,
+        blurb: `获得心境值 +3，并领悟「${b1Def.blurb}」。`,
+        effect: 'camp_mindset',
+        blessingId: b1,
+      },
+    ],
+  };
+}
+
+function generateLayerNodes(
+  realmId: ExpeditionRealmId,
+  depth: number,
+  maxDepth: number,
+  seed: number,
+  ownedBlessings: readonly string[],
+  avgHp = 1,
+  ctx?: LayerGenContext,
+): ExpeditionNode[] {
+  const realm = getExpeditionRealm(realmId)!;
+  const resolvedCtx = ctx ?? defaultLayerGenCtx(realmId, depth, maxDepth, ownedBlessings);
+  const rng = createRng(seed ^ Math.imul(depth, 0x9e3779b9));
+
+  if (depth >= maxDepth) {
+    return [
+      {
+        id: `d${depth}_boss`,
+        depth,
+        lane: 0,
+        kind: 'boss',
+        title: `${realm.name}·秘境魔主`,
+        hint: '终层镇守之敌，胜后满载凯旋、收获永久秘境灵印并解锁更高煞阶！',
+        encounterId: realm.bossEncounterId,
+      },
+    ];
+  }
+
+  // 真随机肉鸽岔路生成（每层 3 条互不重复且乱序排列；带血量感知、连锁暗线与中后层撤离保底）
+  const kinds: ExpeditionNodeKind[] = [];
+  if (depth === 1) {
+    kinds.push('skirmish');
+    const extras = pickWeightedDistinct<ExpeditionNodeKind>(
+      rng,
+      [
+        { value: 'stele', weight: 38 },
+        { value: 'elite', weight: 22 },
+        { value: 'merchant', weight: 18 },
+        { value: 'anomaly', weight: 14 },
+        { value: 'campfire', weight: 8 },
+      ],
+      2,
+    );
+    kinds.push(...extras);
+  } else {
+    const midRetreatFloor = Math.max(3, Math.ceil(maxDepth / 2));
+    const needRetreat = depth === midRetreatFloor || depth === maxDepth - 1;
+    if (needRetreat) kinds.push('retreat');
+    // 若第 4 层起身上怀揣未收束的连锁暗线，优先保证至少有一座古碑/奇遇节点可触发收束！
+    const hasPendingChain =
+      depth >= 4 && resolvedCtx.chainFlags.some((k) => !resolvedCtx.completedChains.includes(k));
+    if (hasPendingChain && kinds.length < 3) kinds.push('stele');
+
+    const pool: { value: ExpeditionNodeKind; weight: number }[] = [
+      { value: 'skirmish', weight: 22 },
+      { value: 'elite', weight: 25 },
+      ...(kinds.includes('stele') ? [] : [{ value: 'stele' as const, weight: 26 }]),
+      { value: 'anomaly', weight: 18 },
+      { value: 'merchant', weight: 16 },
+      { value: 'campfire', weight: avgHp < 0.65 ? 36 : 16 },
+      ...(depth >= 3 && !needRetreat ? [{ value: 'retreat' as const, weight: 14 }] : []),
+    ];
+    const needed = 3 - kinds.length;
+    if (needed > 0) kinds.push(...pickWeightedDistinct(rng, pool, needed));
+  }
+
+  // 随机洗牌 3 条岔路的左右位置，彻底告别“左边永远高危、右边永远回血”的背板感
+  for (let i = kinds.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng.next() * (i + 1));
+    [kinds[i], kinds[j]] = [kinds[j]!, kinds[i]!];
+  }
+
+  return kinds.map((kind, lane) =>
+    buildNodeByKind(kind, realm, depth, lane, seed, resolvedCtx),
+  );
+}
+
+export function normalizeExpeditionRun(raw: unknown): ExpeditionRun | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const r = raw as Partial<ExpeditionRun>;
+  if (
+    r.schema !== 1 ||
+    typeof r.id !== 'string' ||
+    !r.id ||
+    !getExpeditionRealm(String(r.realmId)) ||
+    !['empowered', 'free_explore'].includes(String(r.mode)) ||
+    !Number.isSafeInteger(r.seed) ||
+    !Number.isInteger(r.depth) ||
+    !Number.isInteger(r.maxDepth) ||
+    !r.formation ||
+    !r.bag ||
+    !Array.isArray(r.currentChoices)
+  ) {
+    return undefined;
+  }
+  return r as ExpeditionRun;
+}
+
+/** 发起一趟新的短局秘境行（支持灵气满额 10 体力，或 0 体力无限自由探索，含煞阶攀登与灵枢开局赐福）。 */
+export function startExpedition(
+  player: PlayerState,
+  realmId: ExpeditionRealmId,
+  opts: {
+    mode?: ExpeditionMode;
+    shaTier?: number;
+    focusTag?: BlessingTag;
+    demonInfusions?: readonly Art['key'][];
+    useCharm?: boolean;
+    seed?: number;
+  } = {},
+): ExpeditionActionResult {
+  if (player.battleSession?.phase === 'running') {
+    return { ok: false, state: player, message: '请先结束当前进行中的战斗。' };
+  }
+  if (player.expeditionRun && player.expeditionRun.phase !== 'finished') {
+    return { ok: false, state: player, message: '当前已有进行中的秘境行，请先继续或撤离。' };
+  }
+  const realm = getExpeditionRealm(realmId);
+  if (!realm) return { ok: false, state: player, message: '未知秘境。' };
+
+  const formation = normalizeFormation(player.formation);
+  if (!Object.keys(formation).length) {
+    return { ok: false, state: player, message: '阵上无人，请先布阵。' };
+  }
+
+  const maxUnlockedSha = unlockedShaTierForRealm(player, realmId);
+  const shaTier = Math.max(0, Math.min(maxUnlockedSha, Math.floor(opts.shaTier ?? 0)));
+  const shaSpec = getShaTierSpec(shaTier);
+
+  const mode: ExpeditionMode = opts.mode ?? 'empowered';
+  let state = player;
+  if (mode === 'empowered' && !EXPEDITION_ECONOMY_CONFIG.freeStaminaMode) {
+    const spent = trySpendStamina(state, EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost);
+    if (!spent.ok) {
+      return {
+        ok: false,
+        state: spent.state,
+        message: `${spent.message} 可切换「0体力自由探索」随时进境参悟道韵！`,
+      };
+    }
+    state = spent.state;
+  }
+
+  let charmActive = false;
+  if (opts.useCharm) {
+    const used = transactItems(state, { cost: [{ itemId: CHARM_ITEM_ID, count: 1 }] });
+    if (!used.ok) return { ok: false, state, message: '行囊中暂无引魔香。' };
+    state = used.state;
+    charmActive = true;
+  }
+
+  let focusTag: BlessingTag | undefined;
+  if (opts.focusTag && opts.focusTag !== '贪婪') {
+    const prayerCost = 6;
+    const meta = normalizeExpeditionMeta(state.expeditionMeta);
+    const codex = normalizeDaoCodex(state.daoCodex);
+    const totalSeals = meta.seals + codex.mindset;
+    if (totalSeals < prayerCost) {
+      return { ok: false, state: player, message: `悟道印不足（流派祈愿需 ${prayerCost}，当前 ${totalSeals}）。` };
+    }
+    const takeSeals = Math.min(meta.seals, prayerCost);
+    const takeMindset = prayerCost - takeSeals;
+    state = {
+      ...state,
+      expeditionMeta: { ...meta, seals: meta.seals - takeSeals },
+      daoCodex: { ...codex, mindset: codex.mindset - takeMindset },
+    };
+    focusTag = opts.focusTag;
+  }
+
+  const validInfusions = [...new Set(opts.demonInfusions ?? [])]
+    .filter((id) => DEMON_INFUSIONS.some((d) => d.id === id))
+    .slice(0, maxInfusionsForRealm(realmId));
+
+  const reserves = pickReserves(state, formation);
+  const hpRatios: Record<string, number> = {};
+  for (const id of [...Object.keys(formation), ...reserves]) hpRatios[id] = 1;
+
+  const lucidRes = consumeLucidBlessing(state);
+  state = lucidRes.state;
+  const lucidActive = lucidRes.active;
+  const karmaHeatSnapshot = normalizeKarmaState(state.karma).heat;
+  const karmaTier = getKarmaTier(karmaHeatSnapshot);
+
+  const seed = ((opts.seed ?? (state.seed * 1664525 + state.wins * 1013904223 + 37)) >>> 0) || 1;
+  const openingOdds = computeBlessingPoolOdds({
+    depth: 1,
+    maxDepth: realm.depth,
+    shaTier,
+    infusionCount: validInfusions.length,
+    luckTalentLv: getExpeditionTalentLevel(state, 'talent_luck') + karmaTier.luckBonus,
+    isVoidAbyss: realmId === 'realm_void_abyss',
+  });
+  const initCtx: LayerGenContext = {
+    ownedStacks: {},
+    odds: openingOdds,
+    merchantLv: getExpeditionTalentLevel(state, 'talent_merchant_craft'),
+    campfireForgeLv: getExpeditionTalentLevel(state, 'talent_campfire_forge'),
+    chainFlags: [],
+    completedChains: [],
+    focusTag,
+  };
+  const currentChoices = generateLayerNodes(realmId, 1, realm.depth, seed, [], 1, initCtx);
+  const bossPreview = previewDemonBoss(realmId, validInfusions);
+
+  const hasOpeningGift = getExpeditionTalentLevel(state, 'talent_opening_gift') > 0;
+  const openingChoices = hasOpeningGift
+    ? rollTieredBlessings(createRng(seed ^ 0x6a09e667), openingOdds, 3, {}, { focusTag })
+    : undefined;
+
+  const shaTag = shaTier > 0 ? ` · ${shaSpec.label}` : '';
+  const run: ExpeditionRun = {
+    schema: 1,
+    id: `exp_${realmId}_${seed}_${state.wins}`,
+    realmId,
+    mode,
+    seed,
+    depth: 1,
+    maxDepth: realm.depth,
+    shaTier,
+    focusTag,
+    karmaHeatSnapshot,
+    lucidActive: lucidActive || undefined,
+    pushedDeeperCount: 0,
+    riskMultiplier: Number(
+      (
+        1 +
+        validInfusions.length * 0.2 +
+        (charmActive ? 0.15 : 0) +
+        shaSpec.lootMultiplierBonus +
+        karmaTier.lootBonus
+      ).toFixed(2),
+    ),
+    charmActive,
+    demonInfusions: validInfusions,
+    formation,
+    reserves,
+    hpRatios,
+    nextBattleBonusQi: 0,
+    blessings: [],
+    blessingStacks: {},
+    rerollsLeft: getExpeditionTalentLevel(state, 'talent_reroll') + (lucidActive ? 1 : 0),
+    rerollCount: 0,
+    chainFlags: [],
+    completedChains: [],
+    currentChoices,
+    pendingBlessingChoices: openingChoices,
+    pendingPoolOdds: hasOpeningGift ? openingOdds : undefined,
+    pendingDraftIsOpening: hasOpeningGift || undefined,
+    bag: emptyBag(),
+    phase: hasOpeningGift ? 'blessing_pick' : 'choosing',
+    history: [
+      `踏入【${realm.name}${shaTag}】（${mode === 'empowered' ? '灵气满额' : '0体力自由探索'}）· 终层目标：${bossPreview.title}`,
+    ],
+  };
+
+  const startedState = runExpeditionEventHooks({
+    stage: 'start',
+    state: { ...state, seed: state.seed + 1, expeditionRun: run },
+    realmId,
+  });
+
+  return {
+    ok: true,
+    state: startedState,
+    message: hasOpeningGift
+      ? `已踏入【${realm.name}${shaTag}】！灵枢「开局赐福」生效，请先从 3 项天道秘宝中选 1 项。`
+      : `已踏入【${realm.name}${shaTag}】，请选择第 1 层路线。`,
+  };
+}
+
+/** 战间轮换：将一名主力与一名候补互换站位。 */
+export function swapExpeditionReserve(
+  player: PlayerState,
+  deployedId: string,
+  reserveId: string,
+): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run || run.phase === 'finished') return { ok: false, state: player, message: '当前不在秘境中。' };
+  const slot = run.formation[deployedId];
+  if (!slot || !run.reserves.includes(reserveId)) {
+    return { ok: false, state: player, message: '无效的主力或候补角色。' };
+  }
+  const nextFormation = { ...run.formation };
+  delete nextFormation[deployedId];
+  nextFormation[reserveId] = slot;
+  const nextReserves = run.reserves.map((id) => (id === reserveId ? deployedId : id));
+  const nextRun: ExpeditionRun = {
+    ...run,
+    formation: nextFormation,
+    reserves: nextReserves,
+    history: [...run.history, `阵前轮换：${getTemplate(reserveId)?.name ?? reserveId} 接替 ${getTemplate(deployedId)?.name ?? deployedId}`].slice(-16),
+  };
+  return { ok: true, state: { ...player, expeditionRun: nextRun }, message: '已完成秘境候补轮换。' };
+}
+
+/** 秘境中使用调息丹（全队回血 35%）或悟道茶（重置当前层岔路 +2 心境）。 */
+export function useExpeditionConsumable(
+  player: PlayerState,
+  itemId: typeof RATIONS_ITEM_ID | typeof TEA_ITEM_ID,
+): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run || run.phase === 'finished') return { ok: false, state: player, message: '当前不在秘境中。' };
+  if (getItemCount(player, itemId) < 1) {
+    return { ok: false, state: player, message: itemId === RATIONS_ITEM_ID ? '调息丹不足。' : '悟道茶不足。' };
+  }
+  const spent = transactItems(player, { cost: [{ itemId, count: 1 }] });
+  if (!spent.ok) return { ok: false, state: player, message: spent.message };
+
+  if (itemId === RATIONS_ITEM_ID) {
+    const hpRatios: Record<string, number> = { ...run.hpRatios };
+    for (const id of Object.keys(hpRatios)) {
+      hpRatios[id] = Math.min(1, Math.max(0.15, (hpRatios[id] ?? 1) + EXPEDITION_ECONOMY_CONFIG.rationsHealRatio));
+    }
+    const nextRun: ExpeditionRun = {
+      ...run,
+      hpRatios,
+      history: [...run.history, '服用调息丹：全队（含候补）回复 35% 生命。'].slice(-16),
+    };
+    return { ok: true, state: { ...spent.state, expeditionRun: nextRun }, message: '全队已服调息丹，生命回复 35%。' };
+  }
+
+  // 悟道茶：重置当前层岔路并 +2 心境
+  const codex = normalizeDaoCodex(spent.state.daoCodex);
+  const newSeed = (run.seed + run.depth * 97 + 13) >>> 0;
+  const deployed = Object.keys(run.formation);
+  const avgHp = deployed.reduce((sum, id) => sum + (run.hpRatios[id] ?? 1), 0) / Math.max(1, deployed.length);
+  const refreshedChoices =
+    run.phase === 'choosing'
+      ? generateLayerNodes(
+          run.realmId,
+          run.depth,
+          run.maxDepth,
+          newSeed,
+          run.blessings,
+          avgHp,
+          layerGenCtxFromPlayerRun(spent.state, run, run.depth),
+        )
+      : run.currentChoices;
+  const nextRun: ExpeditionRun = {
+    ...run,
+    seed: newSeed,
+    currentChoices: refreshedChoices,
+    history: [...run.history, '饮悟道茶：心境 +2，重窥本层迷雾岔路。'].slice(-16),
+  };
+  return {
+    ok: true,
+    state: {
+      ...spent.state,
+      daoCodex: { ...codex, mindset: codex.mindset + 2 },
+      expeditionRun: nextRun,
+    },
+    message: '心境 +2，本层岔路已重新推演。',
+  };
+}
+
+function advanceLayer(player: PlayerState, run: ExpeditionRun, note: string): ExpeditionRun {
+  const nextDepth = run.depth + 1;
+  // 候补角色每进一层自动调息回血（默认 25%，点亮「三才候补」后 35%）
+  const reserveHeal =
+    getExpeditionTalentLevel(player, 'talent_third_reserve') > 0
+      ? 0.35
+      : EXPEDITION_ECONOMY_CONFIG.reserveHealPerDepth;
+  const hpRatios: Record<string, number> = { ...run.hpRatios };
+  for (const id of run.reserves) {
+    const cur = hpRatios[id] ?? 1;
+    hpRatios[id] = Math.min(1, cur + reserveHeal);
+  }
+  const deployed = Object.keys(run.formation);
+  const avgHp = deployed.reduce((sum, id) => sum + (hpRatios[id] ?? 1), 0) / Math.max(1, deployed.length);
+  const ctx = layerGenCtxFromPlayerRun(player, run, nextDepth);
+  return {
+    ...run,
+    depth: nextDepth,
+    hpRatios,
+    activeNode: undefined,
+    pendingDraftIsOpening: undefined,
+    pendingPoolOdds: undefined,
+    phase: 'choosing',
+    currentChoices: generateLayerNodes(
+      run.realmId,
+      nextDepth,
+      run.maxDepth,
+      run.seed + nextDepth * 53,
+      run.blessings,
+      avgHp,
+      ctx,
+    ),
+    history: [...run.history, note].slice(-16),
+  };
+}
+
+function finalizeExpeditionPayout(
+  player: PlayerState,
+  run: ExpeditionRun,
+  outcome: 'cleared' | 'retreated' | 'defeated',
+): { state: PlayerState; message: string } {
+  const realm = getExpeditionRealm(run.realmId)!;
+  const greedBonus = run.blessings.includes('blessing_greed_banner') ? 1.45 : 1;
+  const modeMult =
+    run.mode === 'empowered' || EXPEDITION_ECONOMY_CONFIG.freeStaminaMode
+      ? 1
+      : EXPEDITION_ECONOMY_CONFIG.freeExploreLootMultiplier;
+  const outcomeRatio = outcome === 'defeated' ? EXPEDITION_ECONOMY_CONFIG.defeatSalvageRatio : 1;
+  const ascMult = ascensionLootMultiplier(player);
+  const totalMult = run.riskMultiplier * greedBonus * modeMult * outcomeRatio * ascMult;
+
+  const gold = Math.max(0, Math.round(run.bag.gold * totalMult));
+  const fragments = Math.max(0, Math.round(run.bag.fragments * totalMult));
+  const enhanceStones = Math.max(0, Math.round(run.bag.enhanceStones * totalMult));
+  const herbs = Math.max(0, Math.round(run.bag.herbs * totalMult));
+  const spiritOre = outcome === 'defeated' ? 0 : run.bag.spiritOre;
+  const abyssBonus = run.realmId === 'realm_void_abyss' ? 1.5 : 1;
+  const fateTokens =
+    outcome === 'defeated'
+      ? Math.max(0, Math.floor(run.depth * 3 * modeMult))
+      : Math.max(10, Math.round((run.depth * 8 + (outcome === 'cleared' ? 25 : 0)) * abyssBonus * modeMult * run.riskMultiplier));
+
+  const gains = [
+    ...(gold > 0 ? [{ itemId: 'gold', count: gold }] : []),
+    ...(fragments > 0 ? [{ itemId: 'equipment_fragments', count: fragments }] : []),
+    ...(enhanceStones > 0 ? [{ itemId: 'enhance_stone', count: enhanceStones }] : []),
+    ...(herbs > 0 ? [{ itemId: 'mat_herb_mist', count: herbs }] : []),
+    ...(spiritOre > 0 ? [{ itemId: 'mat_ore_spirit', count: spiritOre }] : []),
+    ...(fateTokens > 0 ? [{ itemId: 'fate_token', count: fateTokens }] : []),
+  ];
+
+  const tx = transactItems(player, { gain: gains });
+  let next = tx.ok ? tx.state : player;
+
+  // 通关或燃引魔香深入 4 层以上：额外掉落 1 枚随机历史名宿残魂（把秘境探索直接连回法相系统）
+  let droppedAspectNote = '';
+  if (outcome === 'cleared' || (outcome === 'retreated' && run.charmActive && run.depth >= 4)) {
+    const aspectPool = SOUL_ASPECT_REGISTRY.filter((a) => !a.morphId);
+    const rng = createRng(run.seed * 71 + run.depth * 31 + next.wins * 19 + 409);
+    const picked = rng.pick(aspectPool);
+    const unlocked = unlockSoulAspect(next, picked.id);
+    if (unlocked.ok) {
+      next = unlocked.state;
+      droppedAspectNote = `，${unlocked.message}`;
+    }
+  }
+
+  // 装备入袋（撤离/通关保留全部暂存装备；战败不带出贪心加码装备）
+  const keptEquip = outcome === 'defeated' ? [] : run.bag.equipment;
+  if (keptEquip.length) {
+    next = { ...next, inventory: [...next.inventory, ...keptEquip] };
+  }
+
+  // 天材地宝入匣（撤离/通关全额带回，前往洞府·本命法宝三选一处置）
+  const keptTreasures = outcome === 'defeated' ? [] : (run.bag.treasures ?? []);
+  for (const tid of keptTreasures) {
+    next = grantHeavenlyTreasure(next, tid, 1);
+  }
+  const treasureNote = keptTreasures.length
+    ? `，天材地宝：${keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}`
+    : '';
+
+  // 秘境行 2.0 + 破劫跨系统咬合：发放统一「悟道印」（受破劫飞升境界倍率加成）并记录煞阶通关解锁
+  const shaTier = run.shaTier ?? 0;
+  const shaSpec = getShaTierSpec(shaTier);
+  const earnedSeals =
+    outcome === 'cleared'
+      ? Math.max(
+          8,
+          Math.round(
+            (10 + run.depth * 2 + shaSpec.sealBonus + run.demonInfusions.length * 3) *
+              (greedBonus > 1 ? 1.2 : 1) *
+              ascMult,
+          ),
+        )
+      : outcome === 'retreated'
+        ? Math.max(3, Math.round((run.depth * 2 + shaSpec.sealBonus * 0.5) * modeMult * ascMult))
+        : Math.max(1, Math.floor(run.depth * 0.8));
+
+  const prevMeta = normalizeExpeditionMeta(next.expeditionMeta);
+  const prevClearedTier = prevMeta.highestClearedTierByRealm[run.realmId];
+  let unlockedNextShaTier: number | undefined;
+  const nextHighest = { ...prevMeta.highestClearedTierByRealm };
+  if (outcome === 'cleared') {
+    const newBest = prevClearedTier == null ? shaTier : Math.max(prevClearedTier, shaTier);
+    nextHighest[run.realmId] = newBest;
+    if ((prevClearedTier == null || shaTier > prevClearedTier) && shaTier < MAX_SHA_TIER) {
+      unlockedNextShaTier = shaTier + 1;
+    }
+  }
+  next = {
+    ...next,
+    expeditionMeta: {
+      ...prevMeta,
+      seals: prevMeta.seals + earnedSeals,
+      highestClearedTierByRealm: nextHighest,
+    },
+  };
+
+  // 天机劫气跨局结算（凯旋/贪心深入推高劫气博更高档红利，折戟自动缓落）
+  const karmaSettled = settleExpeditionKarma(next, {
+    outcome,
+    shaTier,
+    infusionCount: run.demonInfusions.length,
+    pushedDeeperCount: run.pushedDeeperCount ?? 0,
+  });
+  next = karmaSettled.state;
+  const karmaNote =
+    karmaSettled.delta !== 0
+      ? `，天机劫气 ${karmaSettled.delta > 0 ? `+${karmaSettled.delta}` : karmaSettled.delta}（当前 ${karmaSettled.heat}·${karmaSettled.tier.label}）`
+      : '';
+
+  const unlockNote =
+    unlockedNextShaTier != null ? `，解锁【${getShaTierSpec(unlockedNextShaTier).label}】` : '';
+  const label = outcome === 'cleared' ? '满载凯旋' : outcome === 'retreated' ? '见好就收·平安撤离' : '折戟撤退（保底带出基础材）';
+  const finishedRun: ExpeditionRun = {
+    ...run,
+    phase: 'finished',
+    outcome,
+    activeNode: undefined,
+    earnedSeals,
+    unlockedNextShaTier,
+    karmaDelta: karmaSettled.delta,
+    history: [
+      ...run.history,
+      `${label}：灵石 +${gold}，碎片 +${fragments}，淬灵石 +${enhanceStones}，命缘币 +${fateTokens}，悟道印 +${earnedSeals}${keptEquip.length ? `，装备 ×${keptEquip.length}` : ''}${treasureNote}${droppedAspectNote}${unlockNote}${karmaNote}`,
+    ].slice(-16),
+  };
+
+  const finalState = runExpeditionEventHooks({
+    stage: 'finish',
+    state: { ...next, expeditionRun: finishedRun, wins: outcome === 'cleared' ? next.wins + 1 : next.wins },
+    realmId: run.realmId,
+    outcome,
+  });
+  return {
+    state: finalState,
+    message: `【${realm.name}】${label}！灵石 +${gold}，碎片 +${fragments}，命缘币 +${fateTokens}，悟道印 +${earnedSeals}${keptEquip.length ? `，装备 ×${keptEquip.length}` : ''}${treasureNote}${droppedAspectNote}${unlockNote}${karmaNote}。`,
+  };
+}
+
+function executeExpeditionBattle(
+  player: PlayerState,
+  run: ExpeditionRun,
+  node: ExpeditionNode,
+  opts: { anomalyActive?: boolean; bonusBlessingId?: string } = {},
+): ExpeditionActionResult {
+  const realm = getExpeditionRealm(run.realmId)!;
+  const encIndex = Math.max(0, ENCOUNTERS.findIndex((e) => e.id === (node.encounterId ?? realm.skirmishEncounterIds[0])));
+  const isBoss = node.kind === 'boss';
+  const isElite = node.kind === 'elite' || opts.anomalyActive;
+  const bossPreview = isBoss ? previewDemonBoss(run.realmId, run.demonInfusions) : null;
+
+  const shaTier = run.shaTier ?? 0;
+  const shaSpec = getShaTierSpec(shaTier);
+  const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
+  const pressure =
+    (realm.basePressure + (run.depth - 1) * realm.pressureStep) *
+    (1 + shaSpec.pressureBonus + karmaTier.enemyPressureBonus) *
+    (opts.anomalyActive ? 1.3 : isElite ? 1.22 : 1) *
+    (isBoss ? 1.35 : 1) *
+    (bossPreview ? bossPreview.pressureMultiplier : 1);
+
+  const partyPlayer: PlayerState = { ...player, formation: run.formation };
+  const party = buildPlayerParty(partyPlayer).map((u): UnitRuntime => {
+    const ratio = Math.max(0.1, Math.min(1, run.hpRatios[u.templateId] ?? 1));
+    return {
+      ...u,
+      hp: Math.max(1, Math.floor(u.maxHp * ratio)),
+      qi: Math.min(u.maxQi, u.qi + run.nextBattleBonusQi),
+    };
+  });
+
+  const battleSeed = (run.seed ^ Math.imul(run.depth, 0x45d9f3b) ^ Math.imul(node.lane + 1, 997)) >>> 0;
+  const battle = createBattle(party, battleSeed, encIndex, {
+    pressure,
+    encounterDisplayName:
+      isBoss && bossPreview
+        ? bossPreview.title
+        : `${realm.name}${shaTier > 0 ? `·${shaSpec.label}` : ''}·第${run.depth}层·${node.title}`,
+  });
+
+  // 煞阶词缀与天机劫盾：四煞起敌军开战附带 10% 护盾；大劫/极劫叠劫盾
+  const enemyShieldPct = (shaTier >= 4 ? 0.1 : 0) + karmaTier.enemyStartShieldPct;
+  if (enemyShieldPct > 0 || shaTier >= 7) {
+    for (const foe of battle.enemy.units) {
+      if (foe.shadeOf) continue;
+      if (enemyShieldPct > 0) {
+        foe.shield += Math.max(1, Math.floor(foe.maxHp * enemyShieldPct));
+      }
+      if (shaTier >= 7) {
+        foe.qi = Math.min(foe.maxQi, foe.qi + 12);
+      }
+    }
+  }
+
+  // 斩破心魔后的「道心通明」顺风祝福：全队开局 +20 气 +12% 护盾
+  if (run.lucidActive) {
+    for (const ally of battle.player.units) {
+      if (ally.shadeOf) continue;
+      ally.qi = Math.min(ally.maxQi, ally.qi + 20);
+      ally.shield += Math.max(1, Math.floor(ally.maxHp * 0.12));
+    }
+    battle.log.push('✦ 【道心通明】顺风加持：全队开局 +20 灵气与 12% 护盾！');
+  }
+
+  // 注入己方万物道韵、共鸣与剑灵
+  prepareTwin(partyPlayer, battle);
+  prepareShadows(partyPlayer, battle);
+
+  // 注入六卷专属场地天道法则 + 秘境局内四阶秘宝（含升重与羁绊）
+  applyRealmLawOnStart(battle, run.realmId);
+  applyExpeditionBlessingsOnStart(battle, run.blessings, run.blessingStacks);
+
+  // 异象节点启用归墟/蜂巢
+  if (opts.anomalyActive) {
+    prepareField(battle, realm.anomalyField);
+  }
+
+  // 终层魔主注入炼魔台法则
+  if (isBoss && run.demonInfusions.length) {
+    const boss = battle.enemy.units[0];
+    if (boss) {
+      boss.name = bossPreview!.title;
+      boss.traitArts = [...run.demonInfusions];
+      boss.t3State = { ...(boss.t3State ?? {}), spark: run.demonInfusions.includes('spark'), spring: run.demonInfusions.includes('spring'), returnSoul: run.demonInfusions.includes('returnSoul') };
+    }
+  }
+
+  const finished = runAutoBattle(battle, battleSeed);
+  const won = finished.status === 'won';
+
+  // 回写跨场血量（阵亡主力留 15% 残血，强制鼓励候补轮换或调息丹）
+  const nextHpRatios: Record<string, number> = { ...run.hpRatios };
+  for (const u of finished.player.units) {
+    if (u.shadeOf) continue;
+    nextHpRatios[u.templateId] = u.dead ? 0.15 : Math.max(0.1, Number((u.hp / Math.max(1, u.maxHp)).toFixed(3)));
+  }
+
+  const telemetry = extractBattleTelemetry(finished);
+  const resonances = [
+    ...new Set(
+      finished.events
+        .map((e) => (typeof e.payload.resonanceName === 'string' ? e.payload.resonanceName : ''))
+        .filter(Boolean),
+    ),
+  ];
+  const chains = telemetry.chainEvents;
+  const summary = {
+    won,
+    title: isBoss && bossPreview ? bossPreview.title : node.title,
+    turns: finished.turn,
+    chains,
+    resonances,
+    logTail: finished.log.slice(-6),
+    totalDamage: telemetry.totalDamage,
+    ruleDamageSharePct: telemetry.ruleDamageSharePct,
+    maxChainDepth: telemetry.maxChainDepth,
+    topTriggers: telemetry.ruleTriggers.slice(0, 4).map((t) => ({ name: t.name, count: t.count })),
+    highlightLines: telemetry.highlightLines.slice(0, 6),
+  };
+
+  if (!won) {
+    const failedRun: ExpeditionRun = {
+      ...run,
+      hpRatios: nextHpRatios,
+      nextBattleBonusQi: 0,
+      lastBattleSummary: summary,
+    };
+    const payout = finalizeExpeditionPayout(player, failedRun, 'defeated');
+    return { ok: true, state: payout.state, message: payout.message, battle: finished };
+  }
+
+  // 胜利：推进《道藏》共鸣收录与战场条件参悟（哪怕 0 体力自由探索也完全生效！）
+  const daoProg = settleDaoProgress(player, finished, { ...EMPTY_SETTLEMENT });
+  let nextState = daoProg.state;
+
+  // 累积暂存战利品
+  const rng = createRng(battleSeed ^ 0x517cc1b7);
+  const nextBag: ExpeditionBagLoot = {
+    ...run.bag,
+    gold: run.bag.gold + realm.baseGoldPerDepth * (isBoss ? 3 : isElite ? 2 : 1),
+    fragments: run.bag.fragments + realm.baseFragmentsPerDepth * (isBoss ? 3 : isElite ? 2 : 1),
+    enhanceStones: run.bag.enhanceStones + (isBoss ? 4 : isElite ? 2 : 1),
+    herbs: run.bag.herbs + (isBoss ? 3 : 1),
+    spiritOre: run.bag.spiritOre + (isBoss && rng.next() < 0.35 ? 1 : 0),
+    equipment: [...run.bag.equipment],
+    treasures: [...(run.bag.treasures ?? [])],
+    discoveredResonances: [
+      ...new Set([...run.bag.discoveredResonances, ...(daoProg.settlement.discoveredResonances ?? [])]),
+    ],
+    enlightenedLabels: [
+      ...run.bag.enlightenedLabels,
+      ...(daoProg.settlement.enlightenedLabel ? [daoProg.settlement.enlightenedLabel] : []),
+    ],
+  };
+
+  // 精英/异象/魔主掉落装备（炼魔台与引魔香抬高奇物/额外掉落概率）
+  const dropChance = isBoss
+    ? 1
+    : isElite
+      ? 0.55 + (run.charmActive ? 0.25 : 0)
+      : 0.2 + (run.charmActive ? 0.15 : 0);
+  if (rng.next() < dropChance) {
+    const eq = generateSourceDrop(
+      realm.baseDungeonId,
+      rng,
+      { itemLevel: Math.min(100, 12 + run.depth * 6 + nextState.chapterCleared * 8) },
+      true,
+      rng.pick(CORE_EQUIP_SLOTS),
+    );
+    nextBag.equipment.push(eq);
+  }
+  if (isBoss && bossPreview && bossPreview.relicBonusChance > 0 && rng.next() < bossPreview.relicBonusChance) {
+    const bonusEq = generateSourceDrop(
+      realm.baseDungeonId,
+      rng,
+      { itemLevel: Math.min(100, 18 + run.depth * 6 + nextState.chapterCleared * 8) },
+      true,
+      rng.pick(CORE_EQUIP_SLOTS),
+    );
+    nextBag.equipment.push(bonusEq);
+  }
+
+  // 终层魔主掉落「天材地宝」（基础 45%，煞阶、炼魔喂招、引魔香与天机劫气叠加至 100% 必掉！）
+  if (isBoss) {
+    const treasureChance = Math.min(
+      1,
+      0.45 +
+        shaTier * 0.08 +
+        run.demonInfusions.length * 0.15 +
+        (run.charmActive ? 0.2 : 0) +
+        karmaTier.treasureChanceBonus,
+    );
+    if (rng.next() < treasureChance) {
+      const rolled = rollHeavenlyTreasure(
+        rng,
+        shaTier >= 4 || run.demonInfusions.length >= 2 || karmaTier.id === 'tribulation',
+      );
+      nextBag.treasures = [...(nextBag.treasures ?? []), rolled.id];
+    }
+  }
+
+  let nextBlessings = [...run.blessings];
+  let nextStacks = ownedStacksFromRun(run);
+  if (opts.bonusBlessingId) {
+    const granted = grantRunBlessing({ blessings: nextBlessings, blessingStacks: nextStacks }, opts.bonusBlessingId);
+    nextBlessings = granted.blessings;
+    nextStacks = granted.blessingStacks;
+  }
+
+  const updatedRun: ExpeditionRun = {
+    ...run,
+    hpRatios: nextHpRatios,
+    nextBattleBonusQi: 0,
+    riskMultiplier: Number((run.riskMultiplier + (opts.anomalyActive ? 0.35 : 0)).toFixed(2)),
+    blessings: nextBlessings,
+    blessingStacks: nextStacks,
+    bag: nextBag,
+    lastBattleSummary: summary,
+  };
+
+  if (isBoss) {
+    const payout = finalizeExpeditionPayout(nextState, updatedRun, 'cleared');
+    return { ok: true, state: payout.state, message: payout.message, battle: finished };
+  }
+
+  // 击破精英或异象后弹出四阶「天道秘宝池」动态三选一（支持洗签、升重与同系羁绊！）
+  if (isElite) {
+    const odds = computeRunOdds(nextState, updatedRun, Boolean(opts.anomalyActive));
+    const pickRng = createRng(battleSeed ^ 0x9e3779b9);
+    const choices = rollTieredBlessings(pickRng, odds, 3, nextStacks, { focusTag: updatedRun.focusTag });
+    if (choices.length > 0) {
+      const waitingRun: ExpeditionRun = {
+        ...updatedRun,
+        phase: 'blessing_pick',
+        pendingBlessingChoices: choices,
+        pendingPoolOdds: odds,
+        pendingDraftIsOpening: undefined,
+        history: [
+          ...updatedRun.history,
+          `第${run.depth}层破敌【${node.title}】（${finished.turn}回合 · 因果占比 ${telemetry.ruleDamageSharePct}%），获四阶天道秘宝三选一！`,
+        ],
+      };
+      const nodeState = runExpeditionEventHooks({
+        stage: 'node',
+        state: { ...nextState, expeditionRun: waitingRun },
+        realmId: run.realmId,
+      });
+      return {
+        ok: true,
+        state: nodeState,
+        message: `破敌【${node.title}】！请从 3 项天道秘宝中任选 1 项强化本局。`,
+        battle: finished,
+      };
+    }
+  }
+
+  const advanced = advanceLayer(
+    nextState,
+    updatedRun,
+    `第${run.depth}层破敌【${node.title}】（${finished.turn}回合${resonances.length ? ` · 触发${resonances.join('/')}` : ''}）`,
+  );
+  const nodeState = runExpeditionEventHooks({
+    stage: 'node',
+    state: { ...nextState, expeditionRun: advanced },
+    realmId: run.realmId,
+  });
+  return {
+    ok: true,
+    state: nodeState,
+    message: `第 ${run.depth} 层胜利！进入第 ${advanced.depth} 层。`,
+    battle: finished,
+  };
+}
+
+/** 在当前层选择一条岔路节点 */
+export function chooseExpeditionNode(player: PlayerState, nodeId: string): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run || run.phase !== 'choosing') return { ok: false, state: player, message: '当前无法选择路线。' };
+  const node = run.currentChoices.find((n) => n.id === nodeId);
+  if (!node) return { ok: false, state: player, message: '无效的秘境节点。' };
+
+  if (node.kind === 'skirmish' || node.kind === 'elite' || node.kind === 'boss') {
+    return executeExpeditionBattle(player, run, node);
+  }
+  if (node.kind === 'stele' || node.kind === 'anomaly' || node.kind === 'campfire') {
+    return {
+      ok: true,
+      state: { ...player, expeditionRun: { ...run, phase: 'event', activeNode: node } },
+      message: `抵达【${node.title}】，请做出抉择。`,
+    };
+  }
+  if (node.kind === 'merchant') {
+    return {
+      ok: true,
+      state: { ...player, expeditionRun: { ...run, phase: 'merchant', activeNode: node } },
+      message: '偶遇秘境行脚商，可用灵石换取秘境补给或法则。',
+    };
+  }
+  if (node.kind === 'retreat') {
+    return {
+      ok: true,
+      state: { ...player, expeditionRun: { ...run, phase: 'retreat_choice', activeNode: node } },
+      message: '抵达古传送阵：选择见好就收带宝撤离，或加码深入深层！',
+    };
+  }
+  return { ok: false, state: player, message: '未知节点类型。' };
+}
+
+/** 处理古碑 / 营火 / 异象事件抉择 */
+export function resolveExpeditionEvent(player: PlayerState, optionId: string): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run || run.phase !== 'event' || !run.activeNode) {
+    return { ok: false, state: player, message: '当前没有待处理事件。' };
+  }
+  const opt = run.activeNode.eventOptions?.find((o) => o.id === optionId);
+  if (!opt) return { ok: false, state: player, message: '无效的事件选项。' };
+
+  if (opt.effect === 'trigger_anomaly') {
+    return executeExpeditionBattle(player, run, run.activeNode, {
+      anomalyActive: true,
+      bonusBlessingId: opt.blessingId,
+    });
+  }
+
+  let nextState = player;
+  let nextRun = { ...run };
+
+  if (opt.effect === 'blood_for_blessing' && opt.blessingId) {
+    const hpRatios: Record<string, number> = { ...run.hpRatios };
+    for (const id of Object.keys(hpRatios)) {
+      hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.15).toFixed(3)));
+    }
+    const granted = grantRunBlessing(run, opt.blessingId);
+    nextRun = {
+      ...run,
+      hpRatios,
+      blessings: granted.blessings,
+      blessingStacks: granted.blessingStacks,
+    };
+    const rankStr = granted.newRank > 1 ? `（升至${['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][granted.newRank]}重）` : '';
+    const synStr = granted.activatedSynergyName ? ` · 激活【${granted.activatedSynergyName}】` : '';
+    const advanced = advanceLayer(
+      nextState,
+      nextRun,
+      `古碑血祭：习得【${EXPEDITION_BLESSING_MAP.get(opt.blessingId)?.name ?? opt.blessingId}】${rankStr}${synStr}。`,
+    );
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: `已领悟秘宝${rankStr}${synStr}，继续深入！` };
+  }
+
+  if (opt.effect === 'meditate_mindset') {
+    const codex = normalizeDaoCodex(nextState.daoCodex);
+    const hpRatios: Record<string, number> = { ...run.hpRatios };
+    for (const id of Object.keys(hpRatios)) hpRatios[id] = Math.min(1, (hpRatios[id] ?? 1) + 0.1);
+    nextState = { ...nextState, daoCodex: { ...codex, mindset: codex.mindset + 3 } };
+    const advanced = advanceLayer(nextState, { ...run, hpRatios }, '静坐参碑：心境 +3，全队小幅调息。');
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '心境 +3，继续探索！' };
+  }
+
+  if (opt.effect === 'scavenge_supplies') {
+    const granted = transactItems(nextState, { gain: [{ itemId: RATIONS_ITEM_ID, count: 1 }] });
+    if (granted.ok) nextState = granted.state;
+    const bag = { ...run.bag, gold: run.bag.gold + 15 };
+    const advanced = advanceLayer(nextState, { ...run, bag }, '搜寻古碑暗格：调息丹 ×1，暂存灵石 +15。');
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '获得调息丹 ×1 与暂存灵石 +15！' };
+  }
+
+  if (opt.effect === 'bypass_anomaly') {
+    const bag = { ...run.bag, fragments: run.bag.fragments + 2 };
+    const advanced = advanceLayer(nextState, { ...run, bag }, '稳健绕开异象阵眼，拾得器胚碎片 +2。');
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '已绕开异象，进入下一层。' };
+  }
+
+  if (opt.effect === 'camp_heal') {
+    const healRatio = getExpeditionTalentLevel(nextState, 'talent_campfire_forge') > 0 ? 0.6 : 0.45;
+    const hpRatios: Record<string, number> = { ...run.hpRatios };
+    for (const id of Object.keys(hpRatios)) hpRatios[id] = Math.min(1, (hpRatios[id] ?? 1) + healRatio);
+    const pct = Math.round(healRatio * 100);
+    const advanced = advanceLayer(nextState, { ...run, hpRatios }, `灵泉营火调息：全队回复 ${pct}% 生命。`);
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: `全队已调息回血 ${pct}%。` };
+  }
+
+  if (opt.effect === 'camp_qi') {
+    const advanced = advanceLayer(nextState, { ...run, nextBattleBonusQi: run.nextBattleBonusQi + 30 }, '临阵磨枪：下场战斗全员开局 +30 气。');
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '下场开局全员 +30 灵气！' };
+  }
+
+  if (opt.effect === 'camp_mindset') {
+    const codex = normalizeDaoCodex(nextState.daoCodex);
+    nextState = { ...nextState, daoCodex: { ...codex, mindset: codex.mindset + 3 } };
+    const granted = opt.blessingId ? grantRunBlessing(run, opt.blessingId) : null;
+    const advanced = advanceLayer(
+      nextState,
+      granted ? { ...run, blessings: granted.blessings, blessingStacks: granted.blessingStacks } : run,
+      `篝火推演：心境 +3，领悟【${EXPEDITION_BLESSING_MAP.get(opt.blessingId ?? '')?.name ?? '法则'}】。`,
+    );
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '篝火推演完成，继续前行！' };
+  }
+
+  if (opt.effect === 'tomb_loot') {
+    const hpRatios: Record<string, number> = { ...run.hpRatios };
+    for (const id of Object.keys(hpRatios)) {
+      hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.1).toFixed(3)));
+    }
+    const bag = { ...run.bag, gold: run.bag.gold + 35, fragments: run.bag.fragments + 4 };
+    const advanced = advanceLayer(nextState, { ...run, hpRatios, bag }, '古修遗冢启棺取宝：暂存灵石 +35、碎片 +4。');
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '启棺夺宝成功：暂存灵石 +35、碎片 +4！' };
+  }
+
+  if (opt.effect === 'overclock_altar' && opt.blessingId) {
+    const tx = transactItems(nextState, { cost: [{ itemId: 'gold', count: 30 }] });
+    if (!tx.ok) return { ok: false, state: player, message: '灵石不足 30，无法激发超频祭坛。' };
+    nextState = tx.state;
+    const granted = grantRunBlessing(run, opt.blessingId);
+    const name = EXPEDITION_BLESSING_MAP.get(opt.blessingId)?.name ?? opt.blessingId;
+    const advanced = advanceLayer(
+      nextState,
+      { ...run, blessings: granted.blessings, blessingStacks: granted.blessingStacks },
+      `超频祭坛献金：习得高阶秘宝【${name}】！`,
+    );
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: `已献灵石 30，习得高阶秘宝【${name}】！` };
+  }
+
+  if (opt.effect === 'gamble_blessing' && opt.blessingId) {
+    const hpRatios: Record<string, number> = { ...run.hpRatios };
+    for (const id of Object.keys(hpRatios)) {
+      hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.12).toFixed(3)));
+    }
+    const granted = grantRunBlessing(run, opt.blessingId);
+    const riskMultiplier = Number((run.riskMultiplier + 0.3).toFixed(2));
+    const name = EXPEDITION_BLESSING_MAP.get(opt.blessingId)?.name ?? opt.blessingId;
+    const advanced = advanceLayer(
+      nextState,
+      { ...run, hpRatios, blessings: granted.blessings, blessingStacks: granted.blessingStacks, riskMultiplier },
+      `残血豪赌加码：倍率升至 ×${riskMultiplier.toFixed(2)}，习得【${name}】！`,
+    );
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: `豪赌加码成功！倍率 ×${riskMultiplier.toFixed(2)}，习得【${name}】！` };
+  }
+
+  if (opt.effect === 'bounty_blessing' && opt.blessingId) {
+    const granted = grantRunBlessing(run, opt.blessingId);
+    const riskMultiplier = Number((run.riskMultiplier + 0.25).toFixed(2));
+    const name = EXPEDITION_BLESSING_MAP.get(opt.blessingId)?.name ?? opt.blessingId;
+    const advanced = advanceLayer(
+      nextState,
+      { ...run, blessings: granted.blessings, blessingStacks: granted.blessingStacks, riskMultiplier },
+      `揭榜悬赏：倍率升至 ×${riskMultiplier.toFixed(2)}，习得【${name}】！`,
+    );
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: `已接下悬赏！倍率 ×${riskMultiplier.toFixed(2)}，习得【${name}】！` };
+  }
+
+  if (opt.effect === 'spring_bottle') {
+    const granted = transactItems(nextState, {
+      gain: [
+        { itemId: RATIONS_ITEM_ID, count: 1 },
+        { itemId: TEA_ITEM_ID, count: 1 },
+      ],
+    });
+    if (granted.ok) nextState = granted.state;
+    const advanced = advanceLayer(nextState, run, '双生灵泉装瓶：获得调息丹 ×1、悟道茶 ×1。');
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '获得调息丹 ×1 与悟道茶 ×1！' };
+  }
+
+  if (opt.effect === 'chain_foreshadow' && opt.chainKey) {
+    const chainKey = opt.chainKey;
+    const hpRatios: Record<string, number> = { ...run.hpRatios };
+    let riskMultiplier = run.riskMultiplier;
+    if (chainKey === 'chain_sword') {
+      for (const id of Object.keys(hpRatios)) {
+        hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.08).toFixed(3)));
+      }
+    } else if (chainKey === 'chain_pill') {
+      const tx = transactItems(nextState, { cost: [{ itemId: 'gold', count: 15 }] });
+      if (!tx.ok) return { ok: false, state: player, message: '灵石不足 15，无法拓印残缺丹方。' };
+      nextState = tx.state;
+    } else if (chainKey === 'chain_seal') {
+      const codex = normalizeDaoCodex(nextState.daoCodex);
+      nextState = { ...nextState, daoCodex: { ...codex, mindset: codex.mindset + 2 } };
+    } else if (chainKey === 'chain_altar') {
+      riskMultiplier = Number((run.riskMultiplier + 0.15).toFixed(2));
+    }
+    const chainFlags = run.chainFlags?.includes(chainKey)
+      ? [...(run.chainFlags ?? [])]
+      : [...(run.chainFlags ?? []), chainKey];
+    const advanced = advanceLayer(
+      nextState,
+      { ...run, hpRatios, riskMultiplier, chainFlags },
+      `奇遇伏笔已埋下（${opt.label}），深层必有天道回响！`,
+    );
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '已埋下跨层奇遇暗线，深入第 4 层后必见回响！' };
+  }
+
+  if (opt.effect === 'chain_payoff' && opt.chainKey && opt.blessingId) {
+    const chainKey = opt.chainKey;
+    const granted = grantRunBlessing(run, opt.blessingId);
+    const def = EXPEDITION_BLESSING_MAP.get(opt.blessingId);
+    let bag = { ...run.bag };
+    if (chainKey === 'chain_pill') {
+      const tx = transactItems(nextState, { gain: [{ itemId: RATIONS_ITEM_ID, count: 2 }] });
+      if (tx.ok) nextState = tx.state;
+    } else if (chainKey === 'chain_mirror') {
+      bag = { ...bag, gold: bag.gold + 40 };
+    } else if (chainKey === 'chain_seal') {
+      bag = { ...bag, fragments: bag.fragments + 8 };
+    } else if (chainKey === 'chain_sword' || chainKey === 'chain_altar') {
+      bag = { ...bag, gold: bag.gold + 25, fragments: bag.fragments + 4 };
+    }
+    const chainTreasureMap: Record<ExpeditionChainKey, TreasureId> = {
+      chain_sword: 'treasure_chaos_embryo',
+      chain_pill: 'treasure_crimson_heart',
+      chain_mirror: 'treasure_lunar_mirror',
+      chain_seal: 'treasure_taiyi_gold',
+      chain_altar: 'treasure_primordial_marrow',
+    };
+    const bonusTreasureId = chainTreasureMap[chainKey];
+    const bonusTreasureName = HEAVENLY_TREASURE_MAP.get(bonusTreasureId)?.name ?? '奇珍';
+    bag = { ...bag, treasures: [...(bag.treasures ?? []), bonusTreasureId] };
+    const completedChains = run.completedChains?.includes(chainKey)
+      ? [...(run.completedChains ?? [])]
+      : [...(run.completedChains ?? []), chainKey];
+    const chainFlags = (run.chainFlags ?? []).filter((k) => k !== chainKey);
+    const tierLabel = def ? BLESSING_TIER_META[def.poolTier].label : '高阶';
+    const advanced = advanceLayer(
+      nextState,
+      {
+        ...run,
+        bag,
+        blessings: granted.blessings,
+        blessingStacks: granted.blessingStacks,
+        chainFlags,
+        completedChains,
+      },
+      `✦ 连锁奇遇大成！获【${tierLabel}·${def?.name ?? opt.blessingId}】＋天材地宝【${bonusTreasureName}】！`,
+    );
+    return {
+      ok: true,
+      state: { ...nextState, expeditionRun: advanced },
+      message: `✦ 跨层奇遇收束成功！喜获${tierLabel}秘宝【${def?.name ?? opt.blessingId}】＋天材地宝【${bonusTreasureName}】！`,
+    };
+  }
+
+  return { ok: false, state: player, message: '未处理的事件选项。' };
+}
+
+/** 秘境行脚商：原子消耗灵石购入局内法则（重复购入可升重！）或秘境消耗品 */
+export function buyExpeditionMerchantOffer(player: PlayerState, offerId: string): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run || run.phase !== 'merchant' || !run.activeNode?.merchantOffers) {
+    return { ok: false, state: player, message: '当前不在行脚商节点。' };
+  }
+  const offer = run.activeNode.merchantOffers.find((o) => o.id === offerId && !o.sold);
+  if (!offer) return { ok: false, state: player, message: '该货物已售罄或不存在。' };
+
+  const gain =
+    offer.kind === 'item'
+      ? [{ itemId: offer.refId, count: offer.refId === RATIONS_ITEM_ID ? 2 : 1 }]
+      : [];
+  const tx = transactItems(player, {
+    cost: [{ itemId: 'gold', count: offer.costGold }],
+    gain,
+  });
+  if (!tx.ok) return { ok: false, state: player, message: `灵石不足（需 ${offer.costGold}）。` };
+
+  const updatedOffers = run.activeNode.merchantOffers.map((o) => (o.id === offerId ? { ...o, sold: true } : o));
+  const granted = offer.kind === 'blessing' ? grantRunBlessing(run, offer.refId) : null;
+  const rankNote = granted && granted.newRank > 1 ? `（升至${['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][granted.newRank]}重）` : '';
+  const nextRun: ExpeditionRun = {
+    ...run,
+    blessings: granted ? granted.blessings : run.blessings,
+    blessingStacks: granted ? granted.blessingStacks : run.blessingStacks,
+    charmActive: offer.refId === CHARM_ITEM_ID ? true : run.charmActive,
+    activeNode: { ...run.activeNode, merchantOffers: updatedOffers },
+    history: [...run.history, `行脚商购入：${offer.label}${rankNote}（-${offer.costGold} 灵石）`].slice(-16),
+  };
+  return { ok: true, state: { ...tx.state, expeditionRun: nextRun }, message: `已购入 ${offer.label}${rankNote}！` };
+}
+
+export function leaveExpeditionMerchant(player: PlayerState): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run || run.phase !== 'merchant') return { ok: false, state: player, message: '当前不在行脚商节点。' };
+  const advanced = advanceLayer(player, run, '辞别秘境行脚商，继续深入。');
+  return { ok: true, state: { ...player, expeditionRun: advanced }, message: `进入第 ${advanced.depth} 层。` };
+}
+
+/** 撤离阵抉择：retreat 见好就收 100% 带走；push_deeper 放弃撤离并把战利品倍率 +40% */
+export function decideExpeditionRetreat(
+  player: PlayerState,
+  decision: 'retreat' | 'push_deeper',
+): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run || (run.phase !== 'retreat_choice' && decision === 'push_deeper')) {
+    return { ok: false, state: player, message: '当前不在传送阵节点。' };
+  }
+  if (run.phase === 'finished') return { ok: false, state: player, message: '本次秘境行已结束。' };
+  if (decision === 'retreat') {
+    const payout = finalizeExpeditionPayout(player, run, 'retreated');
+    return { ok: true, state: payout.state, message: payout.message };
+  }
+  const boosted: ExpeditionRun = {
+    ...run,
+    riskMultiplier: Number((run.riskMultiplier + 0.4).toFixed(2)),
+    pushedDeeperCount: (run.pushedDeeperCount ?? 0) + 1,
+  };
+  const advanced = advanceLayer(player, boosted, `放弃撤离继续深入！当前战利品倍率跃升至 ×${boosted.riskMultiplier.toFixed(2)}！`);
+  return { ok: true, state: { ...player, expeditionRun: advanced }, message: `已加码深入！当前奖励倍率 ×${boosted.riskMultiplier.toFixed(2)}。` };
+}
+
+/** 精英/异象/开局赐福的三选一天道秘宝（支持同名升重 Ⅰ→Ⅱ→Ⅲ 与同系羁绊激活） */
+export function pickExpeditionBlessing(
+  player: PlayerState,
+  blessingId: string,
+): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run || run.phase !== 'blessing_pick') {
+    return { ok: false, state: player, message: '当前没有待选的天道秘宝。' };
+  }
+  const choices = run.pendingBlessingChoices ?? [];
+  if (!choices.includes(blessingId)) {
+    return { ok: false, state: player, message: '所选秘宝不在本次三选一候选中。' };
+  }
+  const def = EXPEDITION_BLESSING_MAP.get(blessingId);
+  const granted = grantRunBlessing(run, blessingId);
+  const rankStr = granted.newRank > 1 ? `（升至${['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][granted.newRank]}重）` : '';
+  const synStr = granted.activatedSynergyName ? ` · 激活【${granted.activatedSynergyName}】` : '';
+  const withPick: ExpeditionRun = {
+    ...run,
+    blessings: granted.blessings,
+    blessingStacks: granted.blessingStacks,
+    pendingBlessingChoices: undefined,
+    pendingPoolOdds: undefined,
+    pendingDraftIsOpening: undefined,
+  };
+
+  // 若为灵枢「开局赐福」触发的第 1 层起手选牌，选完留在第 1 层继续选岔路！
+  if (run.pendingDraftIsOpening) {
+    const readyRun: ExpeditionRun = {
+      ...withPick,
+      phase: 'choosing',
+      history: [...run.history, `开局赐福：领悟【${def?.name ?? blessingId}】${rankStr}${synStr}！`].slice(-16),
+    };
+    return {
+      ok: true,
+      state: { ...player, expeditionRun: readyRun },
+      message: `开局习得【${def?.name ?? blessingId}】${rankStr}${synStr}，请选择第 1 层路线！`,
+    };
+  }
+
+  const advanced = advanceLayer(
+    player,
+    withPick,
+    `习得天道秘宝【${def?.name ?? blessingId}】${rankStr}${synStr}！`,
+  );
+  return {
+    ok: true,
+    state: { ...player, expeditionRun: advanced },
+    message: `已获取【${def?.name ?? blessingId}】${rankStr}${synStr}，继续深入第 ${advanced.depth} 层！`,
+  };
+}
+
+/** 三选一「洗签重抽」：优先消耗灵枢免费洗签次数，否则花 35 灵石重洗本轮 3 张秘宝 */
+export function rerollExpeditionBlessings(player: PlayerState): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run || run.phase !== 'blessing_pick') {
+    return { ok: false, state: player, message: '当前不在三选一秘宝阶段，无法洗签。' };
+  }
+  let nextState = player;
+  const freeLeft = run.rerollsLeft ?? 0;
+  let nextFree = freeLeft;
+  let usedGold = false;
+
+  if (freeLeft > 0) {
+    nextFree = freeLeft - 1;
+  } else {
+    const tx = transactItems(player, { cost: [{ itemId: 'gold', count: EXPEDITION_REROLL_GOLD_COST }] });
+    if (!tx.ok) {
+      return { ok: false, state: player, message: `免费洗签已用尽，需 ${EXPEDITION_REROLL_GOLD_COST} 灵石重抽。` };
+    }
+    nextState = tx.state;
+    usedGold = true;
+  }
+
+  const nextRerollCount = (run.rerollCount ?? 0) + 1;
+  const odds = run.pendingPoolOdds ?? computeRunOdds(nextState, run);
+  const rng = createRng((run.seed ^ Math.imul(run.depth, 0x2c1b3c6d) ^ Math.imul(nextRerollCount, 0x297a2d39)) >>> 0);
+  const stacks = ownedStacksFromRun(run);
+  const prev = new Set(run.pendingBlessingChoices ?? []);
+
+  // 先抽 6 张优先避开上一手旧牌，保证每次洗签耳目一新
+  const candidates = rollTieredBlessings(rng, odds, 6, stacks, { focusTag: run.focusTag });
+  const fresh = candidates.filter((id) => !prev.has(id)).slice(0, 3);
+  const finalChoices = fresh.length >= 3 ? fresh : candidates.slice(0, 3);
+
+  const nextRun: ExpeditionRun = {
+    ...run,
+    rerollsLeft: nextFree,
+    rerollCount: nextRerollCount,
+    pendingBlessingChoices: finalChoices,
+    pendingPoolOdds: odds,
+    history: [
+      ...run.history,
+      usedGold
+        ? `消耗 ${EXPEDITION_REROLL_GOLD_COST} 灵石洗签重抽天道秘宝。`
+        : `施展灵枢洗签秘术重抽秘宝（余 ${nextFree} 次免费）。`,
+    ].slice(-16),
+  };
+
+  return {
+    ok: true,
+    state: { ...nextState, expeditionRun: nextRun },
+    message: usedGold
+      ? `已花 ${EXPEDITION_REROLL_GOLD_COST} 灵石重洗三签！`
+      : `免费洗签成功（本局余 ${nextFree} 次免费）！`,
+  };
+}
+
+/** 未迈出第一步（第 1 层且尚未完成任何节点）时无损返回选卷：退还体力与引魔香 */
+export function cancelUntouchedExpedition(player: PlayerState): ExpeditionActionResult {
+  const run = player.expeditionRun;
+  if (!run) return { ok: false, state: player, message: '当前不在秘境中。' };
+  const isUntouchedPhase =
+    run.phase === 'choosing' || (run.phase === 'blessing_pick' && Boolean(run.pendingDraftIsOpening));
+  if (run.depth > 1 || !isUntouchedPhase || run.history.length > 1) {
+    return { ok: false, state: player, message: '已深入秘境，请使用「平安撤离」带走战利品结算。' };
+  }
+  const { expeditionRun: _drop, ...rest } = player;
+  let next: PlayerState = rest;
+  if (run.mode === 'empowered') {
+    next = {
+      ...next,
+      stamina: Math.min(STAMINA_MAX, (next.stamina ?? 0) + EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost),
+    };
+  }
+  if (run.charmActive) {
+    next = transactItems(next, { gain: [{ itemId: CHARM_ITEM_ID, count: 1 }] }).state;
+  }
+  if (run.focusTag) {
+    const meta = normalizeExpeditionMeta(next.expeditionMeta);
+    next = { ...next, expeditionMeta: { ...meta, seals: meta.seals + 6 } };
+  }
+  if (run.lucidActive) {
+    const prevKarma = normalizeKarmaState(next.karma);
+    next = { ...next, karma: { ...prevKarma, lucidRunsLeft: Math.min(3, prevKarma.lucidRunsLeft + 1) } };
+  }
+  return {
+    ok: true,
+    state: next,
+    message:
+      run.mode === 'empowered'
+        ? `已返回秘境大厅，并退还 ${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost} 体力${run.charmActive ? '与引魔香' : ''}。`
+        : '已返回秘境大厅。',
+  };
+}
+
+export function clearFinishedExpedition(player: PlayerState): PlayerState {
+  if (!player.expeditionRun || player.expeditionRun.phase !== 'finished') return player;
+  const { expeditionRun: _done, ...rest } = player;
+  return rest;
+}

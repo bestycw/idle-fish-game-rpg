@@ -23,7 +23,7 @@ export function GachaRevealCardBody({ item, size, onNameClick }: GachaRevealCard
     item.kind === 'new' ? (
       <span className="gacha-reveal-tag gacha-reveal-tag-new">初识</span>
     ) : (
-      <span className="gacha-reveal-tag">+{item.shardsGained}</span>
+      <span className="gacha-reveal-tag">{item.stardustGained ? `星尘+${item.stardustGained}` : `碎片+${item.shardsGained}`}</span>
     );
 
   if (size === 'ten') {

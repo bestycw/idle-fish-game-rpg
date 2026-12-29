@@ -36,8 +36,8 @@ describe('powerSpine', () => {
   });
 
   it('gear unlock chapter and targets are stable', () => {
-    assert.equal(unlockAtChapterCleared('dungeon', 'gear_break_wall'), 1);
-    assert.equal(unlockAtChapterCleared('dungeon', 'gear_raider_trail'), 2);
+    assert.equal(unlockAtChapterCleared('dungeon', 'gear_break_wall'), 0);
+    assert.equal(unlockAtChapterCleared('dungeon', 'gear_raider_trail'), 1);
     const wall = gearDungeonPlayerTarget('gear_break_wall', 0);
     const wallLater = gearDungeonPlayerTarget('gear_break_wall', 2);
     assert.equal(wallLater, wall, 'first gear dungeon stays on ch1 band after ch2');

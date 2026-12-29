@@ -9,6 +9,8 @@ import type {
 } from '../shared/types.js';
 import { getStatusDef, pickCleanseTarget, pickPurgeTarget, statusLabel, unitHasStatusFlag } from './statusFx.js';
 import { isLiving, reviveUnit } from './lifecycle.js';
+import { eventUnits } from './eventUnits.js';
+import { grantSelfSkillShield, grantShieldBreakQi, onShieldBroken, onCleanseApplied } from './effectAffixRuntime.js';
 
 export interface SkillEffectContext {
   state: BattleState;
@@ -31,6 +33,10 @@ const handlers = new Map<SkillEffectKind, SkillEffectHandler>();
 
 export function registerSkillEffect(kind: SkillEffectKind, handler: SkillEffectHandler): void {
   handlers.set(kind, handler);
+}
+
+export function unregisterSkillEffect(kind: SkillEffectKind): boolean {
+  return handlers.delete(kind);
 }
 
 export function listSkillEffectKinds(): SkillEffectKind[] {
@@ -59,12 +65,13 @@ function applyPurge(ctx: SkillEffectContext, target: UnitRuntime): void {
     const amount = Math.max(1, Math.floor(target.shield * factor));
     target.shield = Math.max(0, target.shield - amount);
     ctx.emit(ctx.state, 'status_remove', {
-      actor: ctx.actor.name,
-      target: target.name,
+      ...eventUnits(ctx.actor, target),
       status: '护盾',
       reason: '驱散',
       amount,
     });
+    if (amount > 0) grantShieldBreakQi(ctx.state, ctx.actor);
+    if (target.shield <= 0) onShieldBroken(ctx.state, target, ctx.actor, ctx.rng);
     const trap = target.statuses.find((s) => getStatusDef(s.statusId)?.backlashOnCleanse && s.remaining > 0);
     if (trap) applyPurgeBacklash(ctx, trap.statusId);
     return;
@@ -90,6 +97,7 @@ function applyCleanse(ctx: SkillEffectContext, target: UnitRuntime): void {
     reason: '净化',
   });
   applyPurgeBacklash(ctx, pick);
+  onCleanseApplied(ctx.state, ctx.actor, target, ctx.rng);
 }
 
 /** 内置非状态效果；新 kind 用 registerSkillEffect，勿改战斗主循环 if */
@@ -124,8 +132,7 @@ registerSkillEffect('team_shield', (ctx) => {
     if (!isLiving(ally)) continue;
     ally.shield += amt;
     ctx.emit(ctx.state, 'shield_gain', {
-      actor: ctx.actor.name,
-      target: ally.name,
+      ...eventUnits(ctx.actor, ally),
       amount: amt,
     });
   }
@@ -207,12 +214,7 @@ registerSkillEffect('self_shield', (ctx) => {
     1,
     Math.floor(ctx.attackPower(actor, 'phys') * mult * ctx.shieldMasteryMult(actor)),
   );
-  actor.shield += amt;
-  ctx.emit(ctx.state, 'shield_gain', {
-    actor: actor.name,
-    target: actor.name,
-    amount: amt,
-  });
+  grantSelfSkillShield(ctx.state, actor, amt, ctx.rng);
 });
 
 /** 对盾额外 / 斩杀 / 先声 / 还元 / 残血加疗 / 乘乱 / 撼岳 / 击杀回血：见 skillRules，此处占位 */
@@ -417,7 +419,7 @@ registerSkillEffect('time_rewind', (ctx) => {
   const heal = Math.max(1, Math.floor(missing * ratio));
   if (heal <= 0) return;
   actor.hp = Math.min(actor.maxHp, actor.hp + heal);
-  ctx.emit(ctx.state, 'heal', { actor: actor.name, target: actor.name, amount: heal });
+  ctx.emit(ctx.state, 'heal', { ...eventUnits(actor), amount: heal, actualAmount: Math.min(missing, heal) });
 });
 
 function effectMissLabel(kind: SkillEffectKind): string {

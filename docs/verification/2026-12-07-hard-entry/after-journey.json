@@ -1,0 +1,4745 @@
+{
+  "说明": "使用改动前冻结的同一批真实规则档，执行相同有限策略。新掉落来源刻度；真实引擎/扣费/结算，没有补资源或强制胜利。八小时恢复是明确的时间模拟，不代表总体胜率/留存。",
+  "样本数": 14,
+  "第四地区通过": 3,
+  "困难突破档": 8,
+  "掉落件数": 152,
+  "可穿掉落件数": 152,
+  "样本": [
+    {
+      "seed": 7,
+      "fourth": true,
+      "hardWins": 3,
+      "gearDrops": 14,
+      "wearableDrops": 14,
+      "equipChanges": 29,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "0→80，自然恢复、随后重设测试时钟锚",
+          "stamina": 80,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 37,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 75,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 70,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "huangzhong修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 65,
+          "xiuwei": 22,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 65,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_4333_1",
+              "name": "精良履",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_8513_2",
+              "name": "精良灵戒",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 35,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_4012_3",
+              "name": "精良佩",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 25,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_6825_4",
+              "name": "精良璎珞",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "won",
+          "stamina": 14,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_3024_5",
+              "name": "良品法器",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            },
+            {
+              "id": "eq_6861_6",
+              "name": "盾鸣·先手结界",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "huangzhong经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 14,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_raider_hard",
+          "result": "lost",
+          "stamina": 3,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 3,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "3→83，自然恢复、随后重设测试时钟锚",
+          "stamina": 83,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 78,
+          "xiuwei": 45,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 78,
+          "xiuwei": 3,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 73,
+          "xiuwei": 46,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "huangzhong修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 73,
+          "xiuwei": 24,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 73,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 68,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 68,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 58,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_5273_7",
+              "name": "精良冠",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_1854_8",
+              "name": "凡品护腕",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 48,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_4906_9",
+              "name": "凡品璎珞",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 38,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_1618_10",
+              "name": "凡品灵盾",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 28,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_1752_11",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "won",
+          "stamina": 17,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_9152_12",
+              "name": "盾鸣·先手结界",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "gear_raider_hard",
+          "result": "won",
+          "stamina": 6,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_2634_13",
+              "name": "良品佩",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            },
+            {
+              "id": "eq_5071_14",
+              "name": "精良璎珞",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "region4",
+          "result": "won",
+          "stamina": 6,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 1004,
+      "fourth": false,
+      "hardWins": 0,
+      "gearDrops": 12,
+      "wearableDrops": 12,
+      "equipChanges": 20,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "50→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 37,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "bajie经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 95,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 22,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "bajie修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_8539_15",
+              "name": "叠盾·蚀界",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_8705_16",
+              "name": "铁壁·凡品法器",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_5581_17",
+              "name": "精良法器",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_8341_18",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_3177_19",
+              "name": "凡品璎珞",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "34→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 45,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 3,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 46,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 24,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "bajie修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_1655_20",
+              "name": "精良护腕",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_4978_21",
+              "name": "凡品璎珞",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_9131_22",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_7324_23",
+              "name": "精良灵戒",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_8929_24",
+              "name": "叠盾·蚀界",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_2440_25",
+              "name": "凡品冠",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_4498_26",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "xushu经验丹",
+          "result": "服用经验丹升至 Lv 6（T1×1）",
+          "stamina": 45,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 2001,
+      "fourth": false,
+      "hardWins": 1,
+      "gearDrops": 14,
+      "wearableDrops": 14,
+      "equipChanges": 24,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "0→80，自然恢复、随后重设测试时钟锚",
+          "stamina": 80,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 31,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "huangzhong修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 75,
+          "xiuwei": 9,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu升星",
+          "result": "升至 ★1，解锁「走马荐」",
+          "stamina": 75,
+          "xiuwei": 9,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 43,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 70,
+          "xiuwei": 11,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 65,
+          "xiuwei": 11,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 55,
+          "xiuwei": 11,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 11,
+          "drops": [
+            {
+              "id": "eq_7910_27",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_7655_28",
+              "name": "凡品灵盾",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 35,
+          "xiuwei": 11,
+          "drops": [
+            {
+              "id": "eq_2080_29",
+              "name": "精良冠",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 25,
+          "xiuwei": 11,
+          "drops": [
+            {
+              "id": "eq_8623_30",
+              "name": "精良冠",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_9115_31",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "won",
+          "stamina": 14,
+          "xiuwei": 11,
+          "drops": [
+            {
+              "id": "eq_9558_32",
+              "name": "精良法器",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_7619_33",
+              "name": "精良冠",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_raider_hard",
+          "result": "lost",
+          "stamina": 3,
+          "xiuwei": 11,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 3,
+          "xiuwei": 11,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "3→83，自然恢复、随后重设测试时钟锚",
+          "stamina": 83,
+          "xiuwei": 11,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 78,
+          "xiuwei": 55,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 78,
+          "xiuwei": 13,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "luzhishen修炼",
+          "result": "修炼小成（1/10），主属性+4%",
+          "stamina": 78,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 73,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 73,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 68,
+          "xiuwei": 52,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（9/10），主属性+4%",
+          "stamina": 68,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 58,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_2553_34",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 48,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_9964_35",
+              "name": "凡品璎珞",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_8509_36",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 38,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_1197_37",
+              "name": "精良灵盾",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_9888_38",
+              "name": "叠盾·应激甲",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 28,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_1318_39",
+              "name": "凡品袍",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_2940_40",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 17,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 17,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 3995,
+      "fourth": false,
+      "hardWins": 1,
+      "gearDrops": 10,
+      "wearableDrops": 10,
+      "equipChanges": 15,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "0→80，自然恢复、随后重设测试时钟锚",
+          "stamina": 80,
+          "xiuwei": 11,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 42,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 75,
+          "xiuwei": 10,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "quyuan经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 75,
+          "xiuwei": 10,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 44,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 70,
+          "xiuwei": 7,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 44,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 65,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 55,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 2,
+          "drops": [
+            {
+              "id": "eq_9775_41",
+              "name": "凡品璎珞",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 35,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 25,
+          "xiuwei": 2,
+          "drops": [
+            {
+              "id": "eq_4191_42",
+              "name": "破军·凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_9604_43",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "won",
+          "stamina": 14,
+          "xiuwei": 2,
+          "drops": [
+            {
+              "id": "eq_6788_44",
+              "name": "精良佩",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_raider_hard",
+          "result": "lost",
+          "stamina": 3,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 3,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "3→83，自然恢复、随后重设测试时钟锚",
+          "stamina": 83,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 78,
+          "xiuwei": 42,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 78,
+          "xiuwei": 25,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "shaseng修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 78,
+          "xiuwei": 8,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 73,
+          "xiuwei": 51,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 73,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "shaseng经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 73,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 68,
+          "xiuwei": 50,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 68,
+          "xiuwei": 28,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "shaseng修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 68,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 58,
+          "xiuwei": 6,
+          "drops": [
+            {
+              "id": "eq_6138_45",
+              "name": "叠盾·蚀界",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_2818_46",
+              "name": "凡品法器",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 48,
+          "xiuwei": 6,
+          "drops": [
+            {
+              "id": "eq_5794_47",
+              "name": "精良护腕",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 38,
+          "xiuwei": 6,
+          "drops": [
+            {
+              "id": "eq_1098_48",
+              "name": "精良灵盾",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_2934_49",
+              "name": "精良佩",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 28,
+          "xiuwei": 6,
+          "drops": [
+            {
+              "id": "eq_4746_50",
+              "name": "破军·凡品护腕",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 17,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 17,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 9977,
+      "fourth": false,
+      "hardWins": 0,
+      "gearDrops": 11,
+      "wearableDrops": 11,
+      "equipChanges": 24,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "15→95，自然恢复、随后重设测试时钟锚",
+          "stamina": 95,
+          "xiuwei": 8,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 32,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 10,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 38,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（4/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 11,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 80,
+          "xiuwei": 42,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 80,
+          "xiuwei": 10,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 10,
+          "drops": [
+            {
+              "id": "eq_9048_51",
+              "name": "精良袍",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 60,
+          "xiuwei": 10,
+          "drops": [
+            {
+              "id": "eq_5953_52",
+              "name": "精良履",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_9917_53",
+              "name": "凡品法器",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 6
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 50,
+          "xiuwei": 10,
+          "drops": [
+            {
+              "id": "eq_8358_54",
+              "name": "精良裙",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 40,
+          "xiuwei": 10,
+          "drops": [
+            {
+              "id": "eq_4565_55",
+              "name": "济世·凡品灵盾",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "xushu经验丹",
+          "result": "服用经验丹升至 Lv 5（T2×1）",
+          "stamina": 40,
+          "xiuwei": 10,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 29,
+          "xiuwei": 10,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 29,
+          "xiuwei": 10,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "29→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 10,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 44,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 7,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 44,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 43,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "huangzhong修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 26,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 9,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 9,
+          "drops": [
+            {
+              "id": "eq_5857_56",
+              "name": "凡品护腕",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_3619_57",
+              "name": "凡品护腕",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 9,
+          "drops": [
+            {
+              "id": "eq_6986_58",
+              "name": "凡品护腕",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 9,
+          "drops": [
+            {
+              "id": "eq_9132_59",
+              "name": "精良袍",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_6051_60",
+              "name": "叠盾·应激甲",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "shennong经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 55,
+          "xiuwei": 9,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 9,
+          "drops": [
+            {
+              "id": "eq_6010_61",
+              "name": "破军·凡品冠",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 9,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 9,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 11971,
+      "fourth": false,
+      "hardWins": 1,
+      "gearDrops": 11,
+      "wearableDrops": 11,
+      "equipChanges": 23,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "0→80，自然恢复、随后重设测试时钟锚",
+          "stamina": 80,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 36,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 75,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "quyuan经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 75,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 38,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 70,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 38,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 65,
+          "xiuwei": 21,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "guojia修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 65,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 55,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 4,
+          "drops": [
+            {
+              "id": "eq_7663_62",
+              "name": "精良法器",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_7268_63",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "hero经验丹",
+          "result": "服用经验丹升至 Lv 6（T3×1）",
+          "stamina": 45,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 35,
+          "xiuwei": 4,
+          "drops": [
+            {
+              "id": "eq_3799_64",
+              "name": "凡品冠",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "guojia经验丹",
+          "result": "服用经验丹升至 Lv 5（T2×1）",
+          "stamina": 35,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 25,
+          "xiuwei": 4,
+          "drops": [
+            {
+              "id": "eq_7819_65",
+              "name": "济世·精良灵戒",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "won",
+          "stamina": 14,
+          "xiuwei": 4,
+          "drops": [
+            {
+              "id": "eq_5087_66",
+              "name": "精良冠",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_7468_67",
+              "name": "良品法器",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 6
+        },
+        {
+          "activity": "gear_raider_hard",
+          "result": "lost",
+          "stamina": 3,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 3,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "3→83，自然恢复、随后重设测试时钟锚",
+          "stamina": 83,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 78,
+          "xiuwei": 44,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 78,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 73,
+          "xiuwei": 45,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 73,
+          "xiuwei": 23,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "guojia修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 73,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 68,
+          "xiuwei": 47,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 68,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 58,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_7276_68",
+              "name": "叠盾·应激甲",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_7458_69",
+              "name": "叠盾·蚀界",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 48,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_2851_70",
+              "name": "凡品璎珞",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 38,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_2407_71",
+              "name": "精良佩",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 28,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_3435_72",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 17,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 17,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 12968,
+      "fourth": true,
+      "hardWins": 3,
+      "gearDrops": 16,
+      "wearableDrops": 16,
+      "equipChanges": 32,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "15→95，自然恢复、随后重设测试时钟锚",
+          "stamina": 95,
+          "xiuwei": 9,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 31,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 14,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "quyuan经验丹",
+          "result": "服用经验丹升至 Lv 4（T1×1）",
+          "stamina": 90,
+          "xiuwei": 14,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "chenxiang经验丹",
+          "result": "服用经验丹升至 Lv 4（T1×1）",
+          "stamina": 90,
+          "xiuwei": 14,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "chenxiang修炼",
+          "result": "修炼小成（1/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 27,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 80,
+          "xiuwei": 33,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（4/10），主属性+4%",
+          "stamina": 80,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 6,
+          "drops": [
+            {
+              "id": "eq_2259_73",
+              "name": "叠盾·应激甲",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_4855_74",
+              "name": "精良佩",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_2863_75",
+              "name": "凡品袍",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 60,
+          "xiuwei": 6,
+          "drops": [
+            {
+              "id": "eq_1079_76",
+              "name": "凡品璎珞",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 50,
+          "xiuwei": 6,
+          "drops": [
+            {
+              "id": "eq_6678_77",
+              "name": "凡品冠",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 40,
+          "xiuwei": 6,
+          "drops": [
+            {
+              "id": "eq_6185_78",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 29,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 29,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "29→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 37,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "machao修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 22,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_9208_79",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_9603_80",
+              "name": "济世·精良冠",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_3619_81",
+              "name": "凡品璎珞",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_4997_82",
+              "name": "济世·凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_1492_83",
+              "name": "凡品袍",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_8063_84",
+              "name": "凡品法器",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "won",
+          "stamina": 34,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_3039_85",
+              "name": "盾鸣·破盾息",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_6739_86",
+              "name": "精良法器",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_raider_hard",
+          "result": "won",
+          "stamina": 23,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_1014_87",
+              "name": "良品灵戒",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_arrow_hard",
+          "result": "won",
+          "stamina": 12,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_4838_88",
+              "name": "良品袍",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "region4",
+          "result": "won",
+          "stamina": 12,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 14962,
+      "fourth": false,
+      "hardWins": 1,
+      "gearDrops": 10,
+      "wearableDrops": 10,
+      "equipChanges": 24,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "50→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 37,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 22,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hexiangu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 75,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_7012_89",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_9003_90",
+              "name": "精良灵戒",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 55,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_1019_91",
+              "name": "精良法器",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "nieyinniang经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 45,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "won",
+          "stamina": 34,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_6911_92",
+              "name": "精良灵盾",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_7036_93",
+              "name": "良品灵盾",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "chenxiang经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 34,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_raider_hard",
+          "result": "lost",
+          "stamina": 23,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 23,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "23→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 45,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 3,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 46,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 24,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hexiangu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_6266_94",
+              "name": "精良佩",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_7700_95",
+              "name": "精良袍",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_7718_96",
+              "name": "精良冠",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_2712_97",
+              "name": "叠盾·蚀界",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_9305_98",
+              "name": "凡品法器",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 15959,
+      "fourth": false,
+      "hardWins": 0,
+      "gearDrops": 5,
+      "wearableDrops": 5,
+      "equipChanges": 10,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "5→85，自然恢复、随后重设测试时钟锚",
+          "stamina": 85,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 80,
+          "xiuwei": 45,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（4/10），主属性+4%",
+          "stamina": 80,
+          "xiuwei": 18,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "chengyaojin修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 80,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 75,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 52,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（9/10），主属性+4%",
+          "stamina": 70,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 60,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 50,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_2120_99",
+              "name": "精良履",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "pili经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 50,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 40,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 30,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_3620_100",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_4218_101",
+              "name": "凡品冠",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 19,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 19,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "19→99，自然恢复、随后重设测试时钟锚",
+          "stamina": 99,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 94,
+          "xiuwei": 54,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 94,
+          "xiuwei": 22,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xuchu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 94,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 89,
+          "xiuwei": 57,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（10/10），主属性+4%",
+          "stamina": 89,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 84,
+          "xiuwei": 61,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 84,
+          "xiuwei": 24,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "chengyaojin修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 84,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 74,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 64,
+          "xiuwei": 2,
+          "drops": [
+            {
+              "id": "eq_6898_102",
+              "name": "精良裙",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 54,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 44,
+          "xiuwei": 2,
+          "drops": [
+            {
+              "id": "eq_7061_103",
+              "name": "济世·精良灵戒",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 33,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 33,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 17953,
+      "fourth": false,
+      "hardWins": 0,
+      "gearDrops": 10,
+      "wearableDrops": 10,
+      "equipChanges": 25,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "0→80，自然恢复、随后重设测试时钟锚",
+          "stamina": 80,
+          "xiuwei": 9,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 40,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 75,
+          "xiuwei": 8,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 42,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 70,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 42,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 65,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_2520_104",
+              "name": "精良灵盾",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "xushu经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 55,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "caocao经验丹",
+          "result": "服用经验丹升至 Lv 5（T2×1）",
+          "stamina": 55,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_3624_105",
+              "name": "精良袍",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 35,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_9765_106",
+              "name": "铁壁·凡品冠",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_9789_107",
+              "name": "凡品灵盾",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 7
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 25,
+          "xiuwei": 0,
+          "drops": [
+            {
+              "id": "eq_6969_108",
+              "name": "精良灵戒",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 14,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 14,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "14→94，自然恢复、随后重设测试时钟锚",
+          "stamina": 94,
+          "xiuwei": 0,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 89,
+          "xiuwei": 40,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "huangzhong修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 89,
+          "xiuwei": 23,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 89,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 84,
+          "xiuwei": 49,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 84,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 79,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "huangzhong修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 79,
+          "xiuwei": 26,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 79,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 69,
+          "xiuwei": 4,
+          "drops": [
+            {
+              "id": "eq_8225_109",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_7110_110",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "hero经验丹",
+          "result": "服用经验丹升至 Lv 6（T3×1）",
+          "stamina": 69,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 59,
+          "xiuwei": 4,
+          "drops": [
+            {
+              "id": "eq_7949_111",
+              "name": "济世·精良法器",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 49,
+          "xiuwei": 4,
+          "drops": [
+            {
+              "id": "eq_5603_112",
+              "name": "凡品裙",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 39,
+          "xiuwei": 4,
+          "drops": [
+            {
+              "id": "eq_7526_113",
+              "name": "凡品法器",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 28,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 28,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 18950,
+      "fourth": false,
+      "hardWins": 0,
+      "gearDrops": 0,
+      "wearableDrops": 0,
+      "equipChanges": 0,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "5→85，自然恢复、随后重设测试时钟锚",
+          "stamina": 85,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 80,
+          "xiuwei": 45,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 80,
+          "xiuwei": 3,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 46,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 75,
+          "xiuwei": 24,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "zhouyu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 75,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 70,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 60,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "lost",
+          "stamina": 50,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 40,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "lost",
+          "stamina": 30,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 19,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 19,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "19→99，自然恢复、随后重设测试时钟锚",
+          "stamina": 99,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 94,
+          "xiuwei": 50,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（4/10），主属性+4%",
+          "stamina": 94,
+          "xiuwei": 23,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "zhinu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 94,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 89,
+          "xiuwei": 58,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（9/10），主属性+4%",
+          "stamina": 89,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 84,
+          "xiuwei": 61,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（10/10），主属性+4%",
+          "stamina": 84,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 74,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "lost",
+          "stamina": 64,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 54,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "lost",
+          "stamina": 44,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 33,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 33,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 20944,
+      "fourth": true,
+      "hardWins": 3,
+      "gearDrops": 11,
+      "wearableDrops": 11,
+      "equipChanges": 25,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "80→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 37,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "machao修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 22,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 75,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_4140_114",
+              "name": "凡品袍",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 55,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_1902_115",
+              "name": "铁壁·精良法器",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "34→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 45,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 3,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 46,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "machao修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 24,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "lost",
+          "stamina": 75,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_7980_116",
+              "name": "凡品璎珞",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_5333_117",
+              "name": "精良法器",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_9580_118",
+              "name": "凡品护腕",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 6
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_9240_119",
+              "name": "铁壁·凡品裙",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "hero经验丹",
+          "result": "服用经验丹升至 Lv 6（T3×1）",
+          "stamina": 45,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "won",
+          "stamina": 34,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_6985_120",
+              "name": "精良灵戒",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_2837_121",
+              "name": "铁壁·良品护腕",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_raider_hard",
+          "result": "won",
+          "stamina": 23,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_4305_122",
+              "name": "精良佩",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_arrow_hard",
+          "result": "won",
+          "stamina": 12,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_9607_123",
+              "name": "良品法器",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            },
+            {
+              "id": "eq_1083_124",
+              "name": "良品灵戒",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "machao经验丹",
+          "result": "服用经验丹升至 Lv 6（T2×1）",
+          "stamina": 12,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "won",
+          "stamina": 12,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 21941,
+      "fourth": false,
+      "hardWins": 0,
+      "gearDrops": 12,
+      "wearableDrops": 12,
+      "equipChanges": 21,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "15→95，自然恢复、随后重设测试时钟锚",
+          "stamina": 95,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 26,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 9,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 37,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 15,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 80,
+          "xiuwei": 46,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（4/10），主属性+4%",
+          "stamina": 80,
+          "xiuwei": 19,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 80,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 70,
+          "xiuwei": 2,
+          "drops": [
+            {
+              "id": "eq_9178_125",
+              "name": "精良冠",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_5876_126",
+              "name": "精良璎珞",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 60,
+          "xiuwei": 2,
+          "drops": [
+            {
+              "id": "eq_6297_127",
+              "name": "凡品法器",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 50,
+          "xiuwei": 2,
+          "drops": [
+            {
+              "id": "eq_7246_128",
+              "name": "凡品灵盾",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 40,
+          "xiuwei": 2,
+          "drops": [
+            {
+              "id": "eq_6846_129",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "xushu经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1 T2×1）",
+          "stamina": 40,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 29,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 29,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "29→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 36,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 41,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 4,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 45,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 3,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 3,
+          "drops": [
+            {
+              "id": "eq_2631_130",
+              "name": "精良灵盾",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_8404_131",
+              "name": "精良履",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 3,
+          "drops": [
+            {
+              "id": "eq_2378_132",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_6817_133",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 3,
+          "drops": [
+            {
+              "id": "eq_4666_134",
+              "name": "叠盾·蚀界",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 3,
+          "drops": [
+            {
+              "id": "eq_7977_135",
+              "name": "精良灵戒",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_9378_136",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 3,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 3,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    },
+    {
+      "seed": 22938,
+      "fourth": false,
+      "hardWins": 3,
+      "gearDrops": 16,
+      "wearableDrops": 16,
+      "equipChanges": 31,
+      "steps": [
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "50→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 6,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 37,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（5/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（6/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 39,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 22,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "zhaogongming修炼",
+          "result": "修炼小成（2/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_2783_137",
+              "name": "精良冠",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_8752_138",
+              "name": "精良灵盾",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_9436_139",
+              "name": "叠盾·应激甲",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_2169_140",
+              "name": "凡品裙",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "leizhenzi经验丹",
+          "result": "服用经验丹升至 Lv 5（T1×1）",
+          "stamina": 55,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 5,
+          "drops": [
+            {
+              "id": "eq_1925_141",
+              "name": "凡品灵戒",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 34,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "八小时后返回（时间模拟）",
+          "result": "34→100，自然恢复、随后重设测试时钟锚",
+          "stamina": 100,
+          "xiuwei": 5,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 95,
+          "xiuwei": 45,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（7/10），主属性+4%",
+          "stamina": 95,
+          "xiuwei": 3,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 90,
+          "xiuwei": 46,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "xushu修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 24,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "zhaogongming修炼",
+          "result": "修炼小成（3/10），主属性+4%",
+          "stamina": 90,
+          "xiuwei": 2,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "tower",
+          "result": "won",
+          "stamina": 85,
+          "xiuwei": 48,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "hero修炼",
+          "result": "修炼小成（8/10），主属性+4%",
+          "stamina": 85,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 75,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_3364_142",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 2
+        },
+        {
+          "activity": "hero经验丹",
+          "result": "服用经验丹升至 Lv 6（T2×1）",
+          "stamina": 75,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 65,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_6412_143",
+              "name": "精良冠",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_7705_144",
+              "name": "凡品法器",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 5
+        },
+        {
+          "activity": "hexiangu经验丹",
+          "result": "服用经验丹升至 Lv 6（T1×1）",
+          "stamina": 65,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_shield_vault",
+          "result": "won",
+          "stamina": 55,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_5115_145",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            }
+          ],
+          "equipped": 1
+        },
+        {
+          "activity": "gear_spirit_gate",
+          "result": "won",
+          "stamina": 45,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_5882_146",
+              "name": "凡品佩",
+              "level": 7,
+              "rarity": "common",
+              "wearable": true
+            },
+            {
+              "id": "eq_6372_147",
+              "name": "精良璎珞",
+              "level": 7,
+              "rarity": "uncommon",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_wall_hard",
+          "result": "won",
+          "stamina": 34,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_9484_148",
+              "name": "精良冠",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_6275_149",
+              "name": "破军·良品灵戒",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 3
+        },
+        {
+          "activity": "gear_raider_hard",
+          "result": "won",
+          "stamina": 23,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_5981_150",
+              "name": "铁壁·精良璎珞",
+              "level": 19,
+              "rarity": "uncommon",
+              "wearable": true
+            },
+            {
+              "id": "eq_1902_151",
+              "name": "良品袍",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "xushu经验丹",
+          "result": "服用经验丹升至 Lv 6（T2×1）",
+          "stamina": 23,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        },
+        {
+          "activity": "gear_arrow_hard",
+          "result": "won",
+          "stamina": 12,
+          "xiuwei": 1,
+          "drops": [
+            {
+              "id": "eq_1254_152",
+              "name": "良品护腕",
+              "level": 19,
+              "rarity": "rare",
+              "wearable": true
+            }
+          ],
+          "equipped": 4
+        },
+        {
+          "activity": "region4",
+          "result": "lost",
+          "stamina": 12,
+          "xiuwei": 1,
+          "drops": [],
+          "equipped": 0
+        }
+      ]
+    }
+  ]
+}

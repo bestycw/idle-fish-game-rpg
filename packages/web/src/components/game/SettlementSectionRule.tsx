@@ -19,7 +19,7 @@ export function SettlementSectionRule({ label, className }: SettlementSectionRul
         className="h-px min-w-[1.5rem] flex-1 bg-gradient-to-r from-transparent via-amber-500/35 to-amber-500/20"
         aria-hidden
       />
-      <span className="shrink-0 font-display text-[11px] tracking-[0.18em] text-amber-200/75">
+      <span className="shrink-0 font-display text-[11px] tracking-[0.18em] text-amber-800/75">
         {label}
       </span>
       <span

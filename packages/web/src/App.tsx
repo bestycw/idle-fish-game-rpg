@@ -1,78 +1,80 @@
 import {
-  buildPlayerParty,
-  chapterProgressLabel,
-  chapterBattleAfterDefeat,
-  currentChapterEncounterIndex,
-  formatChapterBattleWaveProgress,
-  pendingChapterBattleWaves,
-  resolveChapterBattleAfterWin,
-  buildBattleSettlement,
-  EMPTY_SETTLEMENT,
-  obtainLinesFromPlayerDelta,
-  obtainLinesFromSettlement,
-  resolveWorldPreset,
-  getChapterBand,
-  getDungeon,
-  grantDungeonReward,
-  deployedPartyPower,
-  type BattleSettlement,
-  loadOrCreatePlayer,
-  persistPlayer,
-  pickUnlockedEncounterIndex,
-  staminaCostForDungeon,
-  runAutoBattle,
-  stepBattle,
-  syncStamina,
-  trySpendStamina,
-  needsPrologue,
-  devClearCurrentChapter,
-  devClearMainlineChapters,
-  devForceBattleWin,
+  adventureProgressLabel,
+  breakthroughLabel,
+  chooseOpeningTechnique,
+  clearBattleSession,
   clearParallelMainlineDefeatRipple,
-  latestParallelArcReportId,
-  markParallelArcReportSeen,
-  previousParallelArcId,
-  unseenParallelArcReport,
-  STAMINA_MAX,
-  type ParallelArcId,
-  UNIT_TEMPLATES,
-  type BattleState,
-  type DungeonId,
-  type PlayerState,
+  deployedPartyPower,
+  formatChapterBattleWaveProgress,
+  getDungeon,
+  isContentUnlocked,
+  isGearDungeonId,
+  needsPrologue,
+  OPENING_TECHNIQUES,
+  pendingChapterBattleWaves,
+  resolveWorldPreset,
+  tGearDungeonName,
+  type GachaPullItem,
+  type NoviceGuideTarget,
+  type RecoveryAction,
 } from '@moyu/game-core';
-import { useEffect, useRef, useState } from 'react';
-import { localSaveAdapter } from './adapters/localSave';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BottomNav, type NavTab } from '@/components/game/BottomNav';
 import { GameShell } from '@/components/game/GameShell';
-import {
-  ObtainOverlay,
-  OBTAIN_FLOAT_LINE_MS,
-  OBTAIN_FLOAT_STAGGER_MS,
-} from '@/components/game/ObtainOverlay';
+import { NoviceGuideBar } from '@/components/game/NoviceGuideBar';
+import { ObtainOverlay } from '@/components/game/ObtainOverlay';
 import { StatusBar } from '@/components/game/StatusBar';
-import { BattleScreen } from './features/battle/BattleScreen';
-import type { BattleSpeed } from './features/battle/BattleSpeedControls';
-import {
-  BattlePrepScreen,
-  type BattlePrepConfig,
-} from './features/battle/BattlePrepScreen';
-import { CharacterList, CharacterSheet } from './features/character/CharacterScreens';
-import { FormationScreen } from './features/character/FormationScreen';
-import { HubScreen } from './features/hub/HubScreen';
-import {
-  markHubFormationTipDone,
-  markHubGearTipDone,
-} from './features/hub/HubOnboarding';
-import { GearDungeonScreen } from './features/hub/GearDungeonScreen';
-import { ParallelArcScreen } from './features/hub/ParallelArcScreen';
-import { PrologueScreen } from './features/hub/PrologueScreen';
-import { GachaScreen } from './features/gacha/GachaScreen';
-import { InventoryPanel } from './features/inventory/InventoryPanel';
-import { ResultScreen } from './features/result/ResultScreen';
+import { BattlePrepScreen } from './features/battle/BattlePrepScreen';
+import type { PartnerRosterFilters } from './features/character/PartnerRosterScreen';
+import { TrialsScreen, type TrialsCategory } from './features/hub/TrialsScreen';
+import { webPlatformAdapter } from './adapters/platform';
+import { playSfx } from './lib/sfx';
+import { useToastNotifications } from './hooks/useToastNotifications';
+import { bootstrapSession, usePlayerPersistence } from './hooks/usePlayerPersistence';
+import { useBattleController } from './hooks/useBattleController';
+
+const PrologueScreen = lazy(() =>
+  import('./features/hub/PrologueScreen').then((m) => ({ default: m.PrologueScreen })),
+);
+const BattleScreen = lazy(() =>
+  import('./features/battle/BattleScreen').then((m) => ({ default: m.BattleScreen })),
+);
+const ResultScreen = lazy(() =>
+  import('./features/result/ResultScreen').then((m) => ({ default: m.ResultScreen })),
+);
+const SettingsModal = lazy(() =>
+  import('./components/game/SettingsModal').then((m) => ({ default: m.SettingsModal })),
+);
+const BossKeyOverlay = lazy(() =>
+  import('./components/game/BossKeyOverlay').then((m) => ({ default: m.BossKeyOverlay })),
+);
+const PartnerRosterScreen = lazy(() =>
+  import('./features/character/PartnerRosterScreen').then((m) => ({ default: m.PartnerRosterScreen })),
+);
+const CharacterStage = lazy(() =>
+  import('./features/character/CharacterStage').then((m) => ({ default: m.CharacterStage })),
+);
+const FormationScreen = lazy(() =>
+  import('./features/character/FormationScreen').then((m) => ({ default: m.FormationScreen })),
+);
+const GachaScreen = lazy(() =>
+  import('./features/gacha/GachaScreen').then((m) => ({ default: m.GachaScreen })),
+);
+const InventoryPanel = lazy(() =>
+  import('./features/inventory/InventoryPanel').then((m) => ({ default: m.InventoryPanel })),
+);
+const WorkshopScreen = lazy(() =>
+  import('./features/inventory/WorkshopScreen').then((m) => ({ default: m.WorkshopScreen })),
+);
+const DaoCodexScreen = lazy(() =>
+  import('./features/codex/DaoCodexScreen').then((m) => ({ default: m.DaoCodexScreen })),
+);
 
 type Screen =
   | 'prologue'
-  | 'hub'
+  | 'trials'
+  | 'workshop'
+  | 'codex'
   | 'battle_prep'
   | 'battle'
   | 'result'
@@ -80,463 +82,237 @@ type Screen =
   | 'character'
   | 'formation'
   | 'gacha'
-  | 'bag'
-  | 'gear_dungeons';
-type BattleSource = 'dungeon' | 'chapter';
+  | 'bag';
 
 function screenToTab(screen: Screen): NavTab {
+  if (screen === 'codex') return 'codex';
+  if (screen === 'workshop') return 'workshop';
+  if (screen === 'trials') return 'trials';
   if (screen === 'gacha') return 'gacha';
   if (screen === 'characters' || screen === 'character' || screen === 'formation') return 'characters';
   if (screen === 'bag') return 'bag';
-  return 'hub';
-}
-
-const DEFAULT_BATTLE_DUNGEON: DungeonId = 'gear_break_wall';
-const BATTLE_BASE_TICK_MS = 380;
-
-function bootstrapSession() {
-  const player = loadOrCreatePlayer(localSaveAdapter);
-  const screen: Screen = needsPrologue(player) ? 'prologue' : 'hub';
-  return { player, screen };
+  return 'trials';
 }
 
 const sessionBoot = bootstrapSession();
 
 export default function App() {
-  const [player, setPlayer] = useState<PlayerState>(sessionBoot.player);
+  const [trialsCategory, setTrialsCategory] = useState<TrialsCategory>(
+    sessionBoot.player.battleSession?.dungeonId === 'tower' ? 'tower' : 'expedition',
+  );
+  const [workshopTab, setWorkshopTab] = useState<'market' | 'dojo' | 'artifact' | 'gear'>('market');
+  const [sourceRequest, setSourceRequest] = useState<{ id?: string; sequence: number }>({
+    id: sessionBoot.player.battleSession?.dungeonId,
+    sequence: 0,
+  });
   const [screen, setScreen] = useState<Screen>(sessionBoot.screen);
   const [selectedId, setSelectedId] = useState<string | null>('hero');
-  const [battle, setBattle] = useState<BattleState | null>(null);
-  const [lastSettlement, setLastSettlement] = useState<BattleSettlement>(EMPTY_SETTLEMENT);
-  const [activeDungeonId, setActiveDungeonId] = useState<DungeonId>(DEFAULT_BATTLE_DUNGEON);
-  const [playing, setPlaying] = useState(false);
-  const [characterBack, setCharacterBack] = useState<'hub' | 'characters' | 'formation'>(
+  const [lastGachaItems, setLastGachaItems] = useState<GachaPullItem[]>([]);
+  const [partnerFilters, setPartnerFilters] = useState<PartnerRosterFilters>({
+    owned: 'owned',
+    query: '',
+    role: 'all',
+    rarity: 'all',
+  });
+  const [characterBack, setCharacterBack] = useState<'characters' | 'formation' | 'trials' | 'gacha'>(
     'characters',
   );
-  const [formationBack, setFormationBack] = useState<'hub' | 'characters' | 'battle_prep'>(
+  const [formationBack, setFormationBack] = useState<'characters' | 'battle_prep' | 'trials' | 'character' | 'gacha'>(
     'characters',
   );
-  const [battlePrep, setBattlePrep] = useState<BattlePrepConfig | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [obtainLines, setObtainLines] = useState<string[] | null>(null);
-  const [battleSpeed, setBattleSpeed] = useState<BattleSpeed>(1);
-  const [pendingParallelArc, setPendingParallelArc] = useState<ParallelArcId | null>(null);
-  const [parallelArcBrowse, setParallelArcBrowse] = useState<ParallelArcId | null>(null);
+  const formationCharacterReturnRef = useRef<{ templateId: string; back: typeof characterBack } | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [bossKeyActive, setBossKeyActive] = useState(false);
+  const stopPlaybackRef = useRef<() => void>(() => undefined);
+  const resetBattleRef = useRef<() => void>(() => undefined);
+  const noticeFnRef = useRef<(msg: string) => void>(() => undefined);
 
-  const timerRef = useRef<number | null>(null);
-  const battleSpeedRef = useRef<BattleSpeed>(1);
-  const battleRef = useRef<BattleState | null>(null);
-  const playerRef = useRef(player);
-  const dungeonRef = useRef<DungeonId>(activeDungeonId);
-  const battleSourceRef = useRef<BattleSource>('dungeon');
-  const noticeTimerRef = useRef<number | null>(null);
-  const obtainTimerRef = useRef<number | null>(null);
-  /** 平行线结算：等离开战斗结算页再弹，避免盖住战利 */
-  const deferredParallelArcRef = useRef<ParallelArcId | null>(null);
-  const prepReturnScreenRef = useRef<Screen>('hub');
+  const persistence = usePlayerPersistence(sessionBoot, {
+    onStorageFailure: () => stopPlaybackRef.current(),
+    onNotice: (msg) => noticeFnRef.current(msg),
+    onAfterImport: () => {
+      resetBattleRef.current();
+      setScreen('trials');
+    },
+    onAfterReset: (fresh) => {
+      resetBattleRef.current();
+      setScreen(needsPrologue(fresh) ? 'prologue' : 'trials');
+    },
+  });
+  const {
+    player,
+    setPlayer,
+    playerRef,
+    storageError,
+    storageUnreadableRef,
+    pendingWriteRef,
+    savePlayerNow,
+    retryPendingSave,
+    importSaveJson,
+    resetSave,
+  } = persistence;
 
-  const dismissNotice = () => {
-    if (noticeTimerRef.current != null) {
-      window.clearTimeout(noticeTimerRef.current);
-      noticeTimerRef.current = null;
-    }
-    setNotice(null);
-  };
+  const { notice, obtainLines, dismissNotice, pushNotice, pushObtain, pushObtainSettlement } =
+    useToastNotifications(playerRef);
+  noticeFnRef.current = pushNotice;
 
-  const pushNotice = (msg: string) => {
-    setNotice(msg);
-    if (noticeTimerRef.current != null) window.clearTimeout(noticeTimerRef.current);
-    noticeTimerRef.current = window.setTimeout(() => dismissNotice(), 4200);
-  };
-
-  const dismissObtain = () => {
-    if (obtainTimerRef.current != null) {
-      window.clearTimeout(obtainTimerRef.current);
-      obtainTimerRef.current = null;
-    }
-    setObtainLines(null);
-  };
-
-  const showObtainLines = (lines: string[]) => {
-    if (!lines.length) return;
-    dismissObtain();
-    setObtainLines(lines);
-    const total =
-      OBTAIN_FLOAT_LINE_MS + Math.max(0, lines.length - 1) * OBTAIN_FLOAT_STAGGER_MS;
-    obtainTimerRef.current = window.setTimeout(() => dismissObtain(), total);
-  };
-
-  const pushObtain = (before: PlayerState, after: PlayerState) => {
-    const preset = resolveWorldPreset(after);
-    showObtainLines(obtainLinesFromPlayerDelta(before, after, preset));
-  };
-
-  const pushObtainSettlement = (settlement: BattleSettlement) => {
-    const preset = resolveWorldPreset(playerRef.current);
-    showObtainLines(obtainLinesFromSettlement(settlement, preset));
-  };
+  const battleCtrl = useBattleController<Screen>({
+    initialPlayer: sessionBoot.player,
+    playerRef,
+    pendingWriteRef,
+    setPlayer,
+    savePlayerNow,
+    setScreen,
+    setTrialsCategory,
+    setSourceRequest,
+    pushNotice,
+    dismissNotice,
+    pushObtainSettlement,
+  });
+  stopPlaybackRef.current = battleCtrl.stopPlayback;
+  resetBattleRef.current = battleCtrl.resetBattleRuntime;
 
   useEffect(() => {
-    playerRef.current = player;
-  }, [player]);
-
-  useEffect(() => {
-    battleSpeedRef.current = battleSpeed;
-  }, [battleSpeed]);
-
-  useEffect(() => {
-    dungeonRef.current = activeDungeonId;
-  }, [activeDungeonId]);
-
-  useEffect(() => {
-    persistPlayer(localSaveAdapter, player);
-  }, [player]);
-
-  useEffect(() => {
-    const arc = unseenParallelArcReport(playerRef.current);
-    if (arc) setPendingParallelArc(arc);
-  }, []);
-
-  useEffect(() => {
-    setPlayer((p) => syncStamina(p));
-    const id = window.setInterval(() => {
-      setPlayer((p) => syncStamina(p));
-    }, 60_000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current != null) window.clearInterval(timerRef.current);
-      if (noticeTimerRef.current != null) window.clearTimeout(noticeTimerRef.current);
-      if (obtainTimerRef.current != null) window.clearTimeout(obtainTimerRef.current);
-    };
-  }, []);
-
-  const stopPlayback = () => {
-    if (timerRef.current != null) {
-      window.clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    setPlaying(false);
-  };
-
-  const queueParallelArcAfterResult = (state: PlayerState) => {
-    const arc = unseenParallelArcReport(state);
-    if (arc) deferredParallelArcRef.current = arc;
-  };
-
-  const flushDeferredParallelArc = () => {
-    const arc = deferredParallelArcRef.current;
-    if (!arc) return;
-    deferredParallelArcRef.current = null;
-    setPendingParallelArc(arc);
-  };
-
-  const finishBattle = (finalState: BattleState, basePlayer: PlayerState) => {
-    stopPlayback();
-    dismissNotice();
-    battleRef.current = finalState;
-    setBattle(finalState);
-    if (finalState.status === 'won') {
-      if (battleSourceRef.current === 'chapter') {
-        const done = resolveChapterBattleAfterWin(basePlayer);
-        if (done.ok) {
-          setPlayer(done.state);
-          setLastSettlement(done.settlement);
-          pushObtainSettlement(done.settlement);
-          if (done.clearedChapter) {
-            queueParallelArcAfterResult(done.state);
-          }
-        } else {
-          setLastSettlement(EMPTY_SETTLEMENT);
-        }
-      } else {
-        const { state, loot, bonusLoot, characterExpPerMember, partyExpRows, fortuneLootHint } =
-          grantDungeonReward(basePlayer, dungeonRef.current);
-        const lines: string[] = [];
-        if (fortuneLootHint) lines.push(fortuneLootHint);
-        if (!loot) lines.push('本局未出装备，再试一把。');
-        const settlement = buildBattleSettlement({
-          source: 'dungeon',
-          before: basePlayer,
-          after: state,
-          equipment: loot,
-          bonusEquipment: bonusLoot,
-          characterExpPerMember,
-          partyExpRows,
-          lines,
-        });
-        setPlayer(state);
-        setLastSettlement(settlement);
-        pushObtainSettlement(settlement);
-      }
-    } else {
-      setLastSettlement(EMPTY_SETTLEMENT);
-      if (battleSourceRef.current === 'chapter') {
-        const afterDefeat = chapterBattleAfterDefeat(basePlayer);
-        setPlayer(afterDefeat);
-        pushObtain(basePlayer, afterDefeat);
-      }
-    }
-    setScreen('result');
-  };
-
-  const tick = () => {
-    const cur = battleRef.current;
-    if (!cur || cur.status !== 'ongoing') return;
-    const next = stepBattle(cur, playerRef.current.seed, { heroManual: false });
-    battleRef.current = next;
-    setBattle({ ...next, log: [...next.log], events: [...next.events] });
-
-    if (next.status !== 'ongoing') {
-      finishBattle(next, playerRef.current);
-      return;
-    }
-  };
-
-  const startPlayback = () => {
-    stopPlayback();
-    setPlaying(true);
-    const ms = Math.max(48, Math.round(BATTLE_BASE_TICK_MS / battleSpeedRef.current));
-    timerRef.current = window.setInterval(tick, ms);
-  };
-
-  const setBattlePlaybackSpeed = (speed: BattleSpeed) => {
-    setBattleSpeed(speed);
-    battleSpeedRef.current = speed;
-    if (battleRef.current?.status === 'ongoing') startPlayback();
-  };
-
-  const skipBattleToResult = () => {
-    const cur = battleRef.current;
-    if (!cur || cur.status !== 'ongoing') return;
-    stopPlayback();
-    const final = runAutoBattle(cur, playerRef.current.seed);
-    battleRef.current = final;
-    setBattle({ ...final, log: [...final.log], events: [...final.events] });
-    finishBattle(final, playerRef.current);
-  };
-
-  const openDungeonPrep = (
-    dungeonId: DungeonId = DEFAULT_BATTLE_DUNGEON,
-    returnTo: Screen = 'hub',
-  ) => {
-    stopPlayback();
-    const dungeon = getDungeon(dungeonId);
-    if (dungeon.runMode !== 'battle') return;
-    prepReturnScreenRef.current = returnTo;
-    const encIdx = pickUnlockedEncounterIndex(player, dungeonId, player.encounterIndex);
-    battleSourceRef.current = 'dungeon';
-    setActiveDungeonId(dungeonId);
-    dungeonRef.current = dungeonId;
-    setBattlePrep({ kind: 'dungeon', dungeonId, encounterIndex: encIdx });
-    setScreen('battle_prep');
-  };
-
-  const openGearDungeons = () => {
-    stopPlayback();
-    markHubGearTipDone();
-    setScreen('gear_dungeons');
-  };
-
-  const openChapterPrep = () => {
-    stopPlayback();
-    const encIdx = currentChapterEncounterIndex(player);
-    if (encIdx == null) {
-      pushNotice('当前不是章节战斗节点。');
-      return;
-    }
-    battleSourceRef.current = 'chapter';
-    setActiveDungeonId(DEFAULT_BATTLE_DUNGEON);
-    dungeonRef.current = DEFAULT_BATTLE_DUNGEON;
-    setBattlePrep({
-      kind: 'chapter',
-      dungeonId: DEFAULT_BATTLE_DUNGEON,
-      encounterIndex: encIdx,
-    });
-    setScreen('battle_prep');
-  };
-
-  const commitBattleStart = (initial: BattleState) => {
-    stopPlayback();
-    const prep = battlePrep;
-    if (!prep) return;
-    let base = player;
-    if (prep.kind === 'dungeon') {
-      const spend = trySpendStamina(player, staminaCostForDungeon(prep.dungeonId));
-      if (!spend.ok) {
-        pushNotice(spend.message);
-        setPlayer(spend.state);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && (e.key === 'b' || e.key === 'B')) {
+        e.preventDefault();
+        setBossKeyActive((v) => !v);
         return;
       }
-      setPlayer(spend.state);
-      base = spend.state;
-    }
-    if (buildPlayerParty(base).length === 0) {
-      pushNotice('阵上无人，请先布阵。');
-      return;
-    }
-    battleRef.current = initial;
-    setBattle(initial);
-    setLastSettlement(EMPTY_SETTLEMENT);
-    setBattlePrep(null);
-    setBattleSpeed(1);
-    battleSpeedRef.current = 1;
-    setScreen('battle');
-    startPlayback();
-  };
-
-  /** 结算页「再打一局」：先进战前整备 */
-  const restartBattlePrep = () => {
-    if (battleSourceRef.current === 'chapter') {
-      openChapterPrep();
-    } else {
-      openDungeonPrep(activeDungeonId, prepReturnScreenRef.current);
-    }
-  };
-
-  const resetSave = () => {
-    stopPlayback();
-    localSaveAdapter.clear();
-    const fresh = loadOrCreatePlayer(localSaveAdapter);
-    setPlayer(fresh);
-    battleRef.current = null;
-    setBattle(null);
-    setLastSettlement(EMPTY_SETTLEMENT);
-    setActiveDungeonId(DEFAULT_BATTLE_DUNGEON);
-    setScreen(needsPrologue(fresh) ? 'prologue' : 'hub');
-    pushNotice('存档已清空，故事从头开始。');
-  };
-
-  /** DEV: 给所有角色加满资源，方便测试升星 */
-  const devGrantAll = () => {
-    setPlayer((p) => {
-      const roster = { ...p.roster };
-      for (const t of UNIT_TEMPLATES) {
-        if (roster[t.id]) {
-          roster[t.id] = { ...roster[t.id], owned: true, cardShards: 99, exp: 99999 };
-        }
+      if (e.key === 'Escape') {
+        setSettingsOpen(false);
+        return;
       }
-      const next = {
-        ...p,
-        gold: 999999,
-        stamina: STAMINA_MAX,
-        staminaUpdatedAt: Date.now(),
-        currencies: {
-          ...p.currencies,
-          xiuwei: 99999,
-          stardust: 99999,
-          ticket: 999,
-        },
-        enhanceStones: 9999,
-        gems: [
-          { gemId: 'gem_atk', count: 99 },
-          { gemId: 'gem_def', count: 99 },
-          { gemId: 'gem_res', count: 99 },
-          { gemId: 'gem_hp', count: 99 },
-          { gemId: 'gem_crit', count: 99 },
-          { gemId: 'gem_pen', count: 99 },
-          { gemId: 'gem_mastery', count: 99 },
-          { gemId: 'gem_tenacity', count: 99 },
-        ],
-        morphStones: [
-          'morph_bleed_edge', 'morph_frost_touch', 'morph_life_drain',
-          'morph_shield_break', 'morph_chain', 'morph_guard_up',
-          'morph_echo_strike', 'morph_cleanse_heal',
-        ],
-        roster,
-      };
-      return next;
-    });
-    pushNotice('🔧 DEV：全资源拉满（强化石/宝石/形态石）');
-  };
-
-  const applyDevPlayer = (next: PlayerState, message: string) => {
-    setPlayer(next);
-    const arc = unseenParallelArcReport(next);
-    if (arc) {
-      dismissNotice();
-      setPendingParallelArc(arc);
-    } else {
-      pushNotice(message);
-    }
-  };
-
-  const devClearOneChapter = () => {
-    const r = devClearCurrentChapter(player);
-    applyDevPlayer(r.state, r.message);
-  };
-
-  const devClearVolume = () => {
-    const r = devClearMainlineChapters(player, 10);
-    applyDevPlayer(r.state, r.message);
-  };
-
-  const devInstantWinBattle = () => {
-    const cur = battleRef.current;
-    if (!cur || cur.status !== 'ongoing') return;
-    stopPlayback();
-    finishBattle(devForceBattleWin(cur), playerRef.current);
-  };
-
-  const handleBackToHub = () => {
-    stopPlayback();
-    setPlayer((p) => clearParallelMainlineDefeatRipple(p));
-    const dest =
-      battleSourceRef.current === 'dungeon' ? prepReturnScreenRef.current : 'hub';
-    setScreen(dest);
-    window.requestAnimationFrame(() => flushDeferredParallelArc());
-  };
-
-  const activeParallelArcId = pendingParallelArc ?? parallelArcBrowse;
-
-  const closeParallelArc = (markSeen: boolean) => {
-    const arc = activeParallelArcId;
-    if (markSeen && arc) {
-      setPlayer((p) => markParallelArcReportSeen(p, arc));
-    }
-    setPendingParallelArc(null);
-    setParallelArcBrowse(null);
-  };
-
-  const openParallelRealWorldFromHub = () => {
-    const unread = unseenParallelArcReport(player);
-    const latest = latestParallelArcReportId(player);
-    const target = unread ?? latest;
-    if (!target) {
-      pushNotice('通完第 1–2 章主线后，这里会同步你的原世界结算。');
-      return;
-    }
-    setParallelArcBrowse(target);
-  };
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
+      if (e.key === '1') setScreen('trials');
+      else if (e.key === '2') setScreen('characters');
+      else if (e.key === '3') setScreen('workshop');
+      else if (e.key === '4') setScreen('codex');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [screen]);
 
   const openCharacter = (
     templateId: string,
-    back: 'hub' | 'characters' | 'formation' = 'characters',
+    back: 'characters' | 'formation' | 'trials' | 'gacha' = 'characters',
   ) => {
     setSelectedId(templateId);
     setCharacterBack(back);
     setScreen('character');
   };
 
-  const openFormation = (back: 'hub' | 'characters' | 'battle_prep' = 'characters') => {
-    markHubFormationTipDone();
+  const openFormation = (
+    back: 'characters' | 'battle_prep' | 'trials' | 'character' | 'gacha' = 'characters',
+  ) => {
+    if (back === 'character' && characterBack === 'formation') {
+      setScreen('formation');
+      return;
+    }
+    formationCharacterReturnRef.current =
+      back === 'character' && selectedId ? { templateId: selectedId, back: characterBack } : null;
     setFormationBack(back);
     setScreen('formation');
   };
 
+  const openGearDungeons = () => {
+    battleCtrl.stopPlayback();
+    if (
+      playerRef.current.battleSession?.phase === 'settled' &&
+      !savePlayerNow(clearBattleSession(playerRef.current))
+    ) {
+      return;
+    }
+    setTrialsCategory('dungeons');
+    setScreen('trials');
+  };
+
+  const openDojo = () => {
+    setWorkshopTab('dojo');
+    setScreen('workshop');
+  };
+
+  const handleGuideNavigate = (target: NoviceGuideTarget) => {
+    battleCtrl.stopPlayback();
+    if (target === 'workshop:dojo') {
+      setWorkshopTab('dojo');
+      setScreen('workshop');
+    } else if (target === 'workshop:artifact') {
+      setWorkshopTab('artifact');
+      setScreen('workshop');
+    } else if (target === 'characters') {
+      setScreen('characters');
+    } else if (target === 'trials:expedition') {
+      setTrialsCategory('expedition');
+      setScreen('trials');
+    } else if (target === 'trials:ascension') {
+      setTrialsCategory('ascension');
+      setScreen('trials');
+    } else if (target === 'codex') {
+      setScreen('codex');
+    } else if (target === 'gacha') {
+      setScreen('gacha');
+    }
+  };
+
+  const openGrowthAction = (action: RecoveryAction, back: 'trials') => {
+    const current = playerRef.current;
+    if (current.battleSession?.phase === 'running') {
+      pushNotice('当前战斗尚未结束，请先继续战斗。');
+      return;
+    }
+    if (action.kind === 'character' && (!action.targetId || !current.roster[action.targetId]?.owned)) {
+      pushNotice('该伙伴当前不可培养，请重新查看队伍。');
+      return;
+    }
+    if (action.kind === 'gear' && action.dungeonId && !isContentUnlocked(current, 'dungeon', action.dungeonId)) {
+      pushNotice('该来源尚未开放，请重新查看地区。');
+      return;
+    }
+    battleCtrl.stopPlayback();
+    if (!savePlayerNow(clearBattleSession(clearParallelMainlineDefeatRipple(current)))) return;
+    if (action.kind === 'character') openCharacter(action.targetId!, back);
+    else if (action.kind === 'formation') openFormation(back);
+    else if (action.kind === 'gacha') setScreen('gacha');
+    else {
+      setTrialsCategory(action.kind === 'tower' ? 'tower' : 'dungeons');
+      if (action.kind === 'gear' && action.dungeonId) {
+        setSourceRequest((prev) => ({ id: action.dungeonId, sequence: prev.sequence + 1 }));
+      }
+      setScreen('trials');
+    }
+  };
+
+  const handleBackToHub = () => {
+    battleCtrl.stopPlayback();
+    const towerRun = playerRef.current.battleSession?.dungeonId === 'tower';
+    const wasChapter = battleCtrl.battleSourceRef.current === 'chapter';
+    if (!savePlayerNow(clearBattleSession(clearParallelMainlineDefeatRipple(playerRef.current)))) return;
+    if (towerRun) setTrialsCategory('tower');
+    else if (wasChapter) setTrialsCategory('ascension');
+    setScreen('trials');
+  };
+
   const chapterPendingWaves =
-    battleSourceRef.current === 'chapter' ? pendingChapterBattleWaves(player) : null;
+    battleCtrl.battleSourceRef.current === 'chapter' && !battleCtrl.regionChallengeIdRef.current
+      ? pendingChapterBattleWaves(player)
+      : null;
   const dungeonName =
-    battleSourceRef.current === 'chapter'
+    battleCtrl.battleSourceRef.current === 'chapter'
       ? chapterPendingWaves
         ? `主线 · ${formatChapterBattleWaveProgress(chapterPendingWaves)}`
-        : '主线节点'
-      : getDungeon(activeDungeonId).name;
+        : '区域挑战'
+      : isGearDungeonId(battleCtrl.activeDungeonId)
+        ? tGearDungeonName(battleCtrl.activeDungeonId, resolveWorldPreset(player))
+        : getDungeon(battleCtrl.activeDungeonId).name ?? battleCtrl.activeDungeonId;
   const chapterBetweenWaves =
-    battle?.status === 'won' &&
-    battleSourceRef.current === 'chapter' &&
+    battleCtrl.battle?.status === 'won' &&
+    battleCtrl.battleSourceRef.current === 'chapter' &&
+    !player.regionChallenge &&
+    chapterPendingWaves?.waveTotal !== 1 &&
     (player.chapterBattleWaveIndex ?? 0) > 0;
   const chapterNextBattleHint =
     chapterBetweenWaves && chapterPendingWaves
@@ -544,287 +320,374 @@ export default function App() {
       : null;
 
   const subtitle =
-    screen === 'prologue'
-      ? '跨维入职'
-      : screen === 'battle'
-        ? undefined
-        : screen === 'battle_prep'
-          ? '战前'
-          : screen === 'result'
-            ? undefined
-            : screen === 'formation'
-              ? '布阵'
-              : screen === 'bag'
-                ? '背包'
-                : screen === 'gear_dungeons'
-                  ? '猎装'
-                  : screen === 'hub'
-                    ? undefined
-                    : undefined;
+    screen === 'prologue' ? '跨维入职'
+      : screen === 'battle_prep' ? '战前'
+        : screen === 'formation' ? '布阵'
+          : screen === 'bag' ? '背包'
+            : undefined;
 
-  const combatFocus =
-    screen === 'battle_prep' || screen === 'battle' || screen === 'result';
-  const showDock =
-    screen !== 'prologue' &&
-    screen !== 'battle' &&
-    screen !== 'battle_prep' &&
-    screen !== 'result';
+  const combatFocus = screen === 'battle_prep' || screen === 'battle' || screen === 'result';
+  const showDock = screen !== 'prologue' && !combatFocus;
   const scrollMain =
-    screen === 'hub' ||
+    (screen === 'trials' && trialsCategory !== 'dungeons') ||
+    screen === 'workshop' ||
+    screen === 'codex' ||
     screen === 'characters' ||
     screen === 'bag' ||
     screen === 'character';
+
   const onNav = (tab: NavTab) => {
-    stopPlayback();
-    if (tab === 'hub') {
-      setScreen(battlePrep ? 'battle_prep' : 'hub');
-    } else if (tab === 'gacha') setScreen('gacha');
+    battleCtrl.stopPlayback();
+    playSfx('click');
+    webPlatformAdapter.trackEvent('nav_tab', { tab });
+    if (tab === 'trials') setScreen('trials');
+    else if (tab === 'codex') setScreen('codex');
+    else if (tab === 'workshop') setScreen('workshop');
+    else if (tab === 'gacha') setScreen('gacha');
     else if (tab === 'characters') setScreen('characters');
     else setScreen('bag');
   };
 
+  const heroDisplayName = player.narrative?.heroName?.trim() || '散修';
+  const heroRealmLabel = breakthroughLabel(player.roster.hero?.breakthroughTier ?? 0);
+
   return (
     <GameShell
+      playerName={heroDisplayName}
+      playerRealm={heroRealmLabel}
+      onOpenProfile={showDock ? () => openCharacter('hero', 'trials') : undefined}
+      onBag={showDock ? () => setScreen('bag') : undefined}
+      pageName={
+        screen === 'prologue'
+          ? undefined
+          : (
+              {
+                trials: '秘境',
+                workshop: '洞府',
+                codex: '道藏',
+                characters: '道友',
+                character: '角色装备',
+                formation: '布阵',
+                gacha: '寻访',
+                bag: '行囊',
+                battle_prep: '战前整备',
+                battle: '交锋',
+                result: '挑战结算',
+              } as Partial<Record<Screen, string>>
+            )[screen]
+      }
       scrollMain={scrollMain}
       subtitle={subtitle}
-      layout={
-        screen === 'characters' ? 'home' : 'focus'
-      }
-      hideBrand={
-        screen === 'prologue' ||
-        screen === 'battle' ||
-        screen === 'battle_prep' ||
-        screen === 'result' ||
-        screen === 'character' ||
-        screen === 'formation' ||
-        screen === 'bag' ||
-        screen === 'gear_dungeons'
-      }
+      layout={screen === 'characters' ? 'home' : 'focus'}
+      hideBrand={screen === 'prologue' || combatFocus}
       notice={screen === 'result' || screen === 'battle' ? null : notice}
       onDismissNotice={dismissNotice}
-      dock={
+      dock={showDock ? <BottomNav active={screenToTab(screen)} onChange={onNav} /> : undefined}
+      guideBar={
         showDock ? (
-          <BottomNav active={screenToTab(screen)} onChange={onNav} />
+          <NoviceGuideBar
+            player={player}
+            setPlayer={setPlayer}
+            onNavigate={handleGuideNavigate}
+            pushNotice={pushNotice}
+          />
         ) : undefined
       }
       className={combatFocus ? 'pt-2 sm:pt-2' : undefined}
       status={
-        screen === 'prologue' || screen === 'result' ? null : (
-        <div className="space-y-1.5">
+        screen === 'prologue' ||
+        screen === 'battle' ||
+        screen === 'result' ||
+        (screen === 'battle_prep' &&
+          battleCtrl.battlePrep?.kind === 'dungeon' &&
+          isGearDungeonId(battleCtrl.battlePrep.dungeonId)) ? null : (
           <StatusBar
             player={player}
-            chapterLabel={chapterProgressLabel(player)}
+            chapterLabel={adventureProgressLabel(player)}
             compact={combatFocus}
-            onMail={
-              combatFocus
-                ? undefined
-                : () => pushNotice('邮件后置：系统信件将挂在顶栏。')
-            }
-            onSettings={
-              combatFocus
-                ? undefined
-                : () => {
-                    if (screen === 'hub') {
-                      pushNotice('设置后置。可用下方「清空存档」重置 Demo。');
-                    } else {
-                      pushNotice('设置后置；清档请回冒险页。');
-                    }
-                  }
-            }
+            onBossKey={combatFocus ? undefined : () => setBossKeyActive(true)}
+            onSettings={combatFocus ? undefined : () => setSettingsOpen(true)}
           />
-          {screen === 'hub' ? (
-            <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
-              <button
-                type="button"
-                onClick={devGrantAll}
-                className="font-mono text-[10px] tracking-wide text-amber-400 underline-offset-2 hover:text-amber-300 hover:underline"
-              >
-                🔧 资源拉满
-              </button>
-              {import.meta.env.DEV ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={devClearOneChapter}
-                    className="font-mono text-[10px] tracking-wide text-amber-400 underline-offset-2 hover:text-amber-300 hover:underline"
-                  >
-                    ⚡ 通本章
-                  </button>
-                  <button
-                    type="button"
-                    onClick={devClearVolume}
-                    className="font-mono text-[10px] tracking-wide text-amber-400 underline-offset-2 hover:text-amber-300 hover:underline"
-                  >
-                    ⚡ 卷一通
-                  </button>
-                </>
-              ) : null}
-              <button
-                type="button"
-                onClick={resetSave}
-                className="font-mono text-[10px] tracking-wide text-muted-foreground underline-offset-2 hover:text-destructive hover:underline"
-              >
-                清空存档
-              </button>
-            </div>
-          ) : null}
-        </div>
         )
       }
     >
-      {screen === 'prologue' && (
-        <PrologueScreen
-          player={player}
-          setPlayer={setPlayer}
-          onComplete={() => {
-            setScreen('hub');
-            pushNotice('欢迎来到异世界整备区。先走主线；猎装通关第一章才开。');
-          }}
-        />
-      )}
+      {screen === 'prologue' ? (
+        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在开启序章…</div>}>
+          <PrologueScreen player={player} onHunt={battleCtrl.quickHunt} setPlayer={setPlayer} onComplete={() => setScreen('trials')} />
+        </Suspense>
+      ) : null}
 
-      {screen === 'hub' && (
-        <HubScreen
-          player={player}
-          setPlayer={setPlayer}
-          onOpenGearDungeons={openGearDungeons}
-          onStartChapterBattle={openChapterPrep}
-          onOpenFormation={() => openFormation('hub')}
-          pushNotice={pushNotice}
-          pushObtain={pushObtain}
-          onOpenParallelRealWorld={openParallelRealWorldFromHub}
-        />
-      )}
+      {screen !== 'prologue' ? (
+        <div hidden={screen !== 'trials'} className={`stage-persistent-trials ${screen === 'trials' ? 'is-active' : ''}`}>
+          <TrialsScreen
+            player={player}
+            setPlayer={setPlayer}
+            category={trialsCategory}
+            onCategory={setTrialsCategory}
+            sourceRequest={sourceRequest}
+            onEnter={(id, mirror, mutation) => battleCtrl.openDungeonPrep(id, 'trials', mirror, undefined, mutation)}
+            onHunt={(id, count, free, mirror, challenge, mutation) =>
+              battleCtrl.startHunt(id, count, free, 'trials', mirror, challenge, mutation)
+            }
+            onChallenge={battleCtrl.openChapterPrep}
+            onOpeningTechnique={(key) => {
+              const next = chooseOpeningTechnique(playerRef.current, key);
+              if (!next || !savePlayerNow(next)) return;
+              setSourceRequest((prev) => ({ id: OPENING_TECHNIQUES[key].target, sequence: prev.sequence + 1 }));
+              pushNotice(`主角已装备${OPENING_TECHNIQUES[key].name}，可在当前副本试招。`);
+            }}
+            onFormation={() => openFormation('trials')}
+            onCharacter={(id) => openCharacter(id, 'trials')}
+            onReality={openDojo}
+            pushNotice={pushNotice}
+            pushObtain={pushObtain}
+          />
+        </div>
+      ) : null}
 
-      {screen === 'gear_dungeons' && (
-        <GearDungeonScreen
-          player={player}
-          recommendedPower={getChapterBand(player.chapterCleared ?? 0).recommendedPower}
-          deployedPower={deployedPartyPower(player)}
-          onBack={() => setScreen('hub')}
-          onEnter={(dungeonId) => openDungeonPrep(dungeonId, 'gear_dungeons')}
-        />
-      )}
+      {screen === 'workshop' ? (
+        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在开启洞府…</div>}>
+          <WorkshopScreen
+            player={player}
+            setPlayer={setPlayer}
+            tab={workshopTab}
+            onTab={setWorkshopTab}
+            pushNotice={pushNotice}
+            onGear={openGearDungeons}
+            onBag={() => setScreen('bag')}
+          />
+        </Suspense>
+      ) : null}
 
-      {screen === 'battle_prep' && battlePrep && (
+      {screen === 'codex' ? (
+        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在翻阅《道藏》…</div>}>
+          <DaoCodexScreen
+            player={player}
+            setPlayer={setPlayer}
+            pushNotice={pushNotice}
+            onGoExpedition={() => {
+              setTrialsCategory('expedition');
+              setScreen('trials');
+            }}
+            onGoGacha={() => setScreen('gacha')}
+          />
+        </Suspense>
+      ) : null}
+
+      {screen === 'battle_prep' && battleCtrl.battlePrep && (
         <BattlePrepScreen
           player={player}
           setPlayer={setPlayer}
-          config={battlePrep}
+          config={battleCtrl.battlePrep}
           pushNotice={pushNotice}
           onBack={() => {
-            setBattlePrep(null);
-            setScreen(prepReturnScreenRef.current);
+            battleCtrl.setBattlePrep(null);
+            setScreen(battleCtrl.prepReturnScreenRef.current);
           }}
-          onConfirmStart={commitBattleStart}
+          onConfirmStart={(initial, scavenge, mirror, mirrorBait) =>
+            battleCtrl.commitBattleStart(initial, { ...battleCtrl.battlePrep!, mirror, mirrorBait }, 0, scavenge, false, mirrorBait)
+          }
         />
       )}
 
-      {screen === 'battle' && battle && (
-        <BattleScreen
-          battle={battle}
-          playing={playing}
-          speed={battleSpeed}
-          onSpeed={setBattlePlaybackSpeed}
-          onSkip={skipBattleToResult}
-          onDevInstantWin={import.meta.env.DEV ? devInstantWinBattle : undefined}
-        />
+      {screen === 'battle' && battleCtrl.battle && (
+        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在展开战场…</div>}>
+          <BattleScreen
+            battle={battleCtrl.battle}
+            playing={battleCtrl.playing}
+            speed={battleCtrl.battleSpeed}
+            onSpeed={battleCtrl.setBattlePlaybackSpeed}
+            onTogglePlayback={() => (battleCtrl.playing ? battleCtrl.stopPlayback() : battleCtrl.startPlayback())}
+            repeatRemaining={player.battleSession?.repeatRemaining ?? 0}
+            onStopBatch={battleCtrl.stopBatch}
+            onSkip={() => battleCtrl.skipBattleToResult()}
+            onSkipBatch={() => battleCtrl.skipBattleToResult(true)}
+            onDevInstantWin={import.meta.env.DEV ? battleCtrl.devInstantWinBattle : undefined}
+          />
+        </Suspense>
       )}
 
-      {screen === 'result' && battle && (
-        <ResultScreen
-          player={player}
-          battle={battle}
-          settlement={lastSettlement}
-          dungeonName={dungeonName}
-          battleSource={battleSourceRef.current}
-          chapterNextBattleHint={chapterNextBattleHint}
-          setPlayer={setPlayer}
-          onRestartBattle={restartBattlePrep}
-          onBackToHub={handleBackToHub}
-          onGoGacha={() => setScreen('gacha')}
-          onGoGear={openGearDungeons}
-          pushNotice={pushNotice}
-        />
+      {screen === 'result' && battleCtrl.battle && (
+        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在整理战报…</div>}>
+          <ResultScreen
+            key={player.battleSession?.id}
+            autoContinuing={battleCtrl.autoContinuing}
+            player={player}
+            battle={battleCtrl.battle}
+            settlement={battleCtrl.lastSettlement}
+            dungeonName={dungeonName}
+            battleSource={battleCtrl.battleSourceRef.current}
+            chapterNextBattleHint={chapterNextBattleHint}
+            setPlayer={setPlayer}
+            onRestartBattle={battleCtrl.restartBattlePrep}
+            onRepeatBattle={(scavenge) => battleCtrl.repeatDungeonBattle(0, scavenge)}
+            onStartBatch={(count, scavenge) => battleCtrl.repeatDungeonBattle(count - 1, scavenge)}
+            onContinueBatch={() =>
+              battleCtrl.repeatDungeonBattle(
+                Math.max(0, (playerRef.current.battleSession?.repeatRemaining ?? 1) - 1),
+                playerRef.current.battleSession?.scavenge,
+              )
+            }
+            onStopBatch={battleCtrl.stopBatch}
+            repeatRemaining={player.battleSession?.repeatRemaining ?? 0}
+            actionNotice={notice}
+            onBackToHub={handleBackToHub}
+            onGoGacha={(updated) => {
+              if (savePlayerNow(clearBattleSession(updated ?? playerRef.current))) setScreen('gacha');
+            }}
+            onGoGear={(updated) => {
+              if (updated && !savePlayerNow(clearBattleSession(updated))) return;
+              openGearDungeons();
+            }}
+            onCultivate={() => {
+              if (savePlayerNow(clearBattleSession(playerRef.current))) openCharacter('hero', 'trials');
+            }}
+            onRecoverAction={(action) => {
+              if (action.kind === 'formation' && playerRef.current.battleSession?.challenge) {
+                battleCtrl.restartBattlePrep();
+                return;
+              }
+              openGrowthAction(action, 'trials');
+            }}
+          />
+        </Suspense>
       )}
 
       {screen === 'gacha' && (
         <div className="flex min-h-0 flex-1 flex-col">
-          <GachaScreen
-            player={player}
-            setPlayer={setPlayer}
-            onBack={() => setScreen('hub')}
-            pushNotice={pushNotice}
-          />
+          <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在开启寻访…</div>}>
+            <GachaScreen
+              player={player}
+              setPlayer={setPlayer}
+              onBack={() => setScreen('characters')}
+              pushNotice={pushNotice}
+              onOpenCharacter={(id) => openCharacter(id, 'gacha')}
+              onTrials={() => {
+                setTrialsCategory('dungeons');
+                setScreen('trials');
+              }}
+              lastItems={lastGachaItems}
+              setLastItems={setLastGachaItems}
+              onFormation={() => openFormation('gacha')}
+            />
+          </Suspense>
         </div>
       )}
 
       {screen === 'bag' && (
-        <InventoryPanel
-          player={player}
-          setPlayer={setPlayer}
-          onBack={() => setScreen('hub')}
-          pushNotice={pushNotice}
-        />
+        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在打开行囊…</div>}>
+          <InventoryPanel
+            player={player}
+            onOpenGear={openGearDungeons}
+            onOpenWorkshop={() => setScreen('workshop')}
+            onOpenDojo={openDojo}
+            setPlayer={setPlayer}
+            onBack={() => setScreen('trials')}
+            pushNotice={pushNotice}
+          />
+        </Suspense>
       )}
 
       {screen === 'characters' && (
-        <CharacterList
-          player={player}
-          onOpen={(id) => openCharacter(id, 'characters')}
-          onOpenFormation={() => openFormation('characters')}
-          onNotice={pushNotice}
-        />
+        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在展开名册…</div>}>
+          <PartnerRosterScreen
+            player={player}
+            onOpen={(id) => openCharacter(id, 'characters')}
+            onOpenFormation={() => openFormation('characters')}
+            onGoGacha={() => setScreen('gacha')}
+            filters={partnerFilters}
+            setFilters={setPartnerFilters}
+          />
+        </Suspense>
       )}
 
       {screen === 'formation' && (
-        <FormationScreen
-          player={player}
-          setPlayer={setPlayer}
-          onBack={() => setScreen(formationBack)}
-          onOpenCharacter={(id) => openCharacter(id, 'formation')}
-          pushNotice={pushNotice}
-        />
+        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在展开布阵…</div>}>
+          <FormationScreen
+            player={player}
+            setPlayer={setPlayer}
+            onBack={() => {
+              const origin = formationCharacterReturnRef.current;
+              if (formationBack === 'character' && origin) {
+                setSelectedId(origin.templateId);
+                setCharacterBack(origin.back);
+                formationCharacterReturnRef.current = null;
+              }
+              setScreen(formationBack);
+            }}
+            onOpenCharacter={(id) => openCharacter(id, 'formation')}
+            pushNotice={pushNotice}
+          />
+        </Suspense>
       )}
 
       {screen === 'character' && selectedId && (
-        <CharacterSheet
-          player={player}
-          templateId={selectedId}
-          setPlayer={setPlayer}
-          onBack={() =>
-            setScreen(
-              characterBack === 'hub'
-                ? 'hub'
-                : characterBack === 'formation'
-                  ? 'formation'
-                  : 'characters',
-            )
-          }
-          onNotice={pushNotice}
-          onGoGacha={() => setScreen('gacha')}
-        />
+        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在加载角色详情…</div>}>
+          <CharacterStage
+            player={player}
+            templateId={selectedId}
+            setPlayer={setPlayer}
+            onBack={() => setScreen(characterBack)}
+            onSelect={setSelectedId}
+            onNotice={pushNotice}
+            onGoGacha={() => setScreen('gacha')}
+            onFormation={() => openFormation('character')}
+          />
+        </Suspense>
       )}
 
-      {activeParallelArcId &&
-      screen === 'hub' &&
-      player.narrative?.parallelArcReports?.[activeParallelArcId] ? (
-        <ParallelArcScreen
-          report={player.narrative.parallelArcReports[activeParallelArcId]!}
-          previousReport={
-            previousParallelArcId(activeParallelArcId)
-              ? player.narrative?.parallelArcReports?.[previousParallelArcId(activeParallelArcId)!] ??
-                null
-              : null
-          }
-          player={player}
-          heroName={player.narrative?.heroName}
-          onContinue={() => closeParallelArc(true)}
-          onLater={() => closeParallelArc(false)}
-        />
+      {storageError ? (
+        <div className="battle-log-backdrop">
+          <section className="battle-log-dialog" role="alertdialog" aria-modal="true" aria-labelledby="battle-save-error">
+            <header>
+              <h2 id="battle-save-error">暂时无法保存</h2>
+            </header>
+            <p className="p-4 text-sm">
+              {storageUnreadableRef.current
+                ? '暂时无法读取原存档。当前只显示临时页面，不会保存或覆盖旧进度。请恢复浏览器存储权限后重试，系统会先读取原档。不要清空存档。'
+                : '当前操作已暂停。浏览器可能禁止存储或空间不足，请恢复存储后重试。不要清空存档；待保存的进度、战斗或结算仍保留在当前页面。'}
+            </p>
+            <button className="stage-primary m-4" type="button" onClick={retryPendingSave}>
+              重试保存并恢复
+            </button>
+          </section>
+        </div>
       ) : null}
 
       {obtainLines?.length ? <ObtainOverlay lines={obtainLines} /> : null}
+      {settingsOpen ? (
+        <Suspense fallback={null}>
+          <SettingsModal
+            open={settingsOpen}
+            player={player}
+            battleSpeed={battleCtrl.battleSpeed}
+            onChangeSpeed={battleCtrl.setBattlePlaybackSpeed}
+            onRenameHero={(name) => {
+              const trimmed = name.trim();
+              setPlayer((p) => ({
+                ...p,
+                narrative: {
+                  ...(p.narrative ?? { phase: 'mainline' as const }),
+                  heroName: trimmed || undefined,
+                },
+              }));
+            }}
+            onClose={() => setSettingsOpen(false)}
+            onToggleBossKey={() => setBossKeyActive(true)}
+            onImportSave={importSaveJson}
+            onResetSave={resetSave}
+            pushNotice={pushNotice}
+          />
+        </Suspense>
+      ) : null}
+      {bossKeyActive ? (
+        <Suspense fallback={null}>
+          <BossKeyOverlay
+            statusSummary={`战力 ${deployedPartyPower(player)} · 胜 ${player.wins ?? 0} · 灵石 ${player.gold}`}
+            onExit={() => setBossKeyActive(false)}
+          />
+        </Suspense>
+      ) : null}
     </GameShell>
   );
 }

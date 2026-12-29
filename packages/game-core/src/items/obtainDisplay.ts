@@ -1,6 +1,5 @@
-import type { BattleSettlement } from '../reward/battleSettlement.js';
+import { materialDropsBetween, type BattleSettlement } from '../reward/battleSettlement.js';
 import type { Equipment, PlayerState, WorldPreset } from '../shared/types.js';
-import { EXP_PILL_IDS } from '../reward/expPills.js';
 import { tItem } from './locale.js';
 import { SETTLEMENT_FIELD_TO_ITEM_ID } from './registry.js';
 import { settlementGrantRows, type SettlementGrantRow } from './settlementDisplay.js';
@@ -55,10 +54,7 @@ export function playerGrantDeltaRows(
     }
   }
 
-  for (const id of EXP_PILL_IDS) {
-    const d = (after.materials?.[id] ?? 0) - (before.materials?.[id] ?? 0);
-    if (d > 0) rows.push({ itemId: id, amount: d });
-  }
+  rows.push(...materialDropsBetween(before, after));
 
   const gemBefore = new Map((before.gems ?? []).map((g) => [g.gemId, g.count]));
   for (const g of after.gems ?? []) {

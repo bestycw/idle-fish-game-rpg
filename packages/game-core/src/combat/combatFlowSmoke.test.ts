@@ -6,11 +6,10 @@ import { buildPlayerParty } from '../formation/formation.js';
 import { createInitialPlayer } from '../save/player.js';
 import type { BattleEvent, BattleState, CharacterProgress, PlayerState } from '../shared/types.js';
 import { ENCOUNTERS } from '../dungeon/encounters.js';
-import { createBattle, runAutoBattle } from './combat.js';
+import { createBattle, runAutoBattle, stepAuto } from './combat.js';
 import { LOOP_COMBAT_SPOTLIGHT } from './combatFlowSpotlight.js';
 
 const FLOW_SEEDS_PER_ENC = 5;
-const MAX_STEPS = 200;
 
 function countEvents(events: BattleEvent[], code: BattleEvent['code']): number {
   return events.filter((e) => e.code === code).length;
@@ -18,6 +17,7 @@ function countEvents(events: BattleEvent[], code: BattleEvent['code']): number {
 
 function assertBattleFlow(state: BattleState, label: string): void {
   assert.notEqual(state.status, 'ongoing', `${label}: battle stuck ongoing`);
+  assert.doesNotMatch(state.defeatHint ?? '', /步数上限/, label);
   assert.ok(state.turn >= 1, `${label}: no turns`);
   assert.ok(state.events.length > 0, `${label}: no events`);
   const hits = countEvents(state.events, 'hit');
@@ -64,13 +64,31 @@ function runEncounters(party: ReturnType<typeof buildPlayerParty>, tag: string):
     for (let s = 0; s < FLOW_SEEDS_PER_ENC; s += 1) {
       const seed = 5000 + ei * 131 + s * 17;
       let battle = createBattle(party, seed, ei);
-      battle = runAutoBattle(battle, seed, MAX_STEPS);
+      battle = runAutoBattle(battle, seed);
       assertBattleFlow(battle, `${tag} ${enc.id} seed=${s}`);
     }
   }
 }
 
 describe('combat flow smoke (loop gate)', () => {
+  it('长战跳过与逐步播放一致，不能用 200 个行动步代替副本回合上限', () => {
+    const ids = ['hero', 'zhaoyun', 'machao', 'xushu', 'menghuo'];
+    const party = partyOf(withRoster(createInitialPlayer(88), ids), ids);
+    const battle = createBattle(party, 7, ENCOUNTERS.findIndex(e => e.id === 'boss_shield_stack'));
+    for (const unit of [...battle.player.units, ...battle.enemy.units]) {
+      unit.hp = unit.maxHp = 100_000;
+    }
+    const limited = runAutoBattle(battle, 7, 200);
+    assert.match(limited.defeatHint ?? '', /步数上限/);
+    let playback = battle;
+    for (let i = 0; i < 500 && playback.status === 'ongoing'; i++) playback = stepAuto(playback, 7);
+    assert.equal(playback.turn, battle.maxTurns);
+    assert.equal(playback.events.at(-1)?.payload.reason, 'timeout');
+    const skipped = runAutoBattle(battle, 7);
+    assert.equal(skipped.defeatHint, playback.defeatHint);
+    assert.deepEqual(skipped, playback);
+  });
+
   it('default party finishes all encounters with hits and skills/attacks', () => {
     const lineup = ['hero', 'zhaoyun', 'machao', 'xushu', 'menghuo'];
     const state = withRoster(createInitialPlayer(88), lineup);
@@ -97,7 +115,7 @@ describe('combat flow smoke (loop gate)', () => {
         for (let s = 0; s < 3; s += 1) {
           const seed = 8000 + ei * 53 + s * 11 + spotlightId.length;
           let battle = createBattle(party, seed, ei);
-          battle = runAutoBattle(battle, seed, MAX_STEPS);
+          battle = runAutoBattle(battle, seed);
           assertBattleFlow(battle, `${spotlightId}@${encId} s${s}`);
           if (spotlightId === 'xiwangmu') {
             const skillActs = battle.events.filter(

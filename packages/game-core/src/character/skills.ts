@@ -238,6 +238,27 @@ const CORE_SKILLS_BASE: Record<string, SkillDef> = {
   },
 
   // —— 敌方 ——
+  mob_sweep: {
+    id: 'mob_sweep', name: '横扫', targetPattern: 'row_front', tags: ['aoe', 'damage'],
+    multiplier: 0.9, qiCost: 35, applyStatus: [], damageSchool: 'phys', aiWeight: 0.85,
+  },
+  mob_volley: {
+    id: 'mob_volley', name: '落羽', targetPattern: 'row_back', tags: ['aoe', 'damage'],
+    multiplier: 0.95, qiCost: 40, applyStatus: [], damageSchool: 'phys', aiWeight: 0.85,
+  },
+  mob_lance: {
+    id: 'mob_lance', name: '贯阵', targetPattern: 'col_focus', tags: ['aoe', 'damage'],
+    multiplier: 1.05, qiCost: 40, applyStatus: [], damageSchool: 'phys', aiWeight: 0.85,
+  },
+  mob_star: {
+    id: 'mob_star', name: '星裂', targetPattern: 'cross', tags: ['aoe', 'damage'],
+    multiplier: 0.82, qiCost: 40, applyStatus: [], damageSchool: 'spirit', aiWeight: 0.8,
+  },
+  mob_reap: {
+    id: 'mob_reap', name: '追命', targetPattern: 'single', focusPolicy: 'lowest_body_hp', tags: ['damage'],
+    multiplier: 1.15, qiCost: 40, applyStatus: [], damageSchool: 'phys', aiWeight: 0.85,
+    softModes: [{when:{kind:'target_isolated'},then:{multiplierDelta:.35},copy:'落单增伤'}],
+  },
   mob_spirit_bolt: {
     id: 'mob_spirit_bolt',
     name: '灵矢',

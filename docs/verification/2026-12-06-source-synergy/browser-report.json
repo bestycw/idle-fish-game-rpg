@@ -1,0 +1,119 @@
+{
+  "日期": "2026-12-06",
+  "说明": "进阶UI夹具覆盖新来源/角色/装备，不证明自然开荒、资源获取或玩家胜率；战斗仍走实际引擎与唯一结算。",
+  "检查": [
+    "1280×800：两条来源招牌/概率/弹窗、困难双医、技能与装备标签、实际触发及刷新防重",
+    "375×812：两条来源招牌/概率/弹窗、困难双医、技能与装备标签、实际触发及刷新防重",
+    "375×667：两条来源招牌/概率/弹窗、困难双医、技能与装备标签、实际触发及刷新防重",
+    "新档只可预览未来来源：锁定阻止开战，检视不发装备或消耗体力"
+  ],
+  "页面错误": [],
+  "战斗": [
+    {
+      "视口": {
+        "width": 1280,
+        "height": 800
+      },
+      "结果": "won",
+      "体力": 89,
+      "敌方医士阵位": [
+        5,
+        6
+      ],
+      "特技": [
+        {
+          "actor": "主角",
+          "actorUid": "hero_129",
+          "effectId": "fx_start_shield",
+          "name": "先手结界",
+          "count": 1
+        },
+        {
+          "actor": "黄忠",
+          "actorUid": "huangzhong_131",
+          "effectId": "fx_soul_rip",
+          "name": "夺魂",
+          "count": 3
+        },
+        {
+          "actor": "主角",
+          "actorUid": "hero_129",
+          "effectId": "fx_skill_heal_block",
+          "name": "封生",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "视口": {
+        "width": 375,
+        "height": 812
+      },
+      "结果": "won",
+      "体力": 89,
+      "敌方医士阵位": [
+        5,
+        6
+      ],
+      "特技": [
+        {
+          "actor": "主角",
+          "actorUid": "hero_129",
+          "effectId": "fx_start_shield",
+          "name": "先手结界",
+          "count": 1
+        },
+        {
+          "actor": "黄忠",
+          "actorUid": "huangzhong_131",
+          "effectId": "fx_soul_rip",
+          "name": "夺魂",
+          "count": 3
+        },
+        {
+          "actor": "主角",
+          "actorUid": "hero_129",
+          "effectId": "fx_skill_heal_block",
+          "name": "封生",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "视口": {
+        "width": 375,
+        "height": 667
+      },
+      "结果": "won",
+      "体力": 89,
+      "敌方医士阵位": [
+        5,
+        6
+      ],
+      "特技": [
+        {
+          "actor": "主角",
+          "actorUid": "hero_129",
+          "effectId": "fx_start_shield",
+          "name": "先手结界",
+          "count": 1
+        },
+        {
+          "actor": "黄忠",
+          "actorUid": "huangzhong_131",
+          "effectId": "fx_soul_rip",
+          "name": "夺魂",
+          "count": 3
+        },
+        {
+          "actor": "主角",
+          "actorUid": "hero_129",
+          "effectId": "fx_skill_heal_block",
+          "name": "封生",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "状态": "通过"
+}

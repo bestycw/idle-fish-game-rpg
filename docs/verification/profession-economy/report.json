@@ -1,0 +1,264 @@
+{
+  "assumptions": {
+    "samples": 100,
+    "dailyGatherHours": 12,
+    "dailyOrdinaryHuntWins": 5,
+    "ordinaryHuntCostPerRun": 10,
+    "dailyMineCapUsedWhenSelected": 5,
+    "mineType": "mine_secret（第四章后解锁）",
+    "initialRareOre": 0,
+    "initialSpiritWeapon": "1把模拟闲置武器，仅在实际影铸时使用",
+    "firstNonIronMineGuarantee": "首次成功采灵矿或秘矿必得1块留影矿，之后每次8%",
+    "checkpointBranch": "各检查点独立采灵矿一次，必要时仅等自然回体。按上阵顺序每人最多炼服升一级，对照预留五份单场镜饵材料。不回写原档。",
+    "mirrorBaitCost": "2株灵草/份",
+    "extraEquipmentChance": "22%/次胜利",
+    "exclusions": [
+      "未模拟装备分解、锻造、角色等级上限与玩家是否真的会选择炼丹",
+      "未模拟战斗失败、掉落随机品质或实时日期中断"
+    ]
+  },
+  "results": {
+    "自然成长参考": {
+      "name": "复用现有100场固定策略成长档，不主动采矿或制作",
+      "samples": 100,
+      "roundsPerAccount": 100,
+      "checkpoints": {
+        "10": {
+          "样本数": 100,
+          "留影矿均值": 0,
+          "灵草均值": 9.32,
+          "有至少一块留影矿": 0,
+          "有闲置武器可影铸": 81,
+          "当前已有影铸": 0,
+          "独立首采分支": {
+            "已开放灵矿": 2,
+            "无需等待即可采矿": 0,
+            "含等待后完成影铸": 1,
+            "含等待后可炼镜饵": 1,
+            "足够预留五份的档数": 1,
+            "不预留时升级总数": 1,
+            "预留后升级总数": 0,
+            "预留后少升级的档数": 1
+          },
+          "平均上阵人数": 3,
+          "平均仍未满等级上限人数": 3,
+          "镜饵理论可制作份数按灵草": 4.62
+        },
+        "30": {
+          "样本数": 100,
+          "留影矿均值": 0,
+          "灵草均值": 29.32,
+          "有至少一块留影矿": 0,
+          "有闲置武器可影铸": 99,
+          "当前已有影铸": 0,
+          "独立首采分支": {
+            "已开放灵矿": 100,
+            "无需等待即可采矿": 0,
+            "含等待后完成影铸": 99,
+            "含等待后可炼镜饵": 99,
+            "足够预留五份的档数": 99,
+            "不预留时升级总数": 268,
+            "预留后升级总数": 205,
+            "预留后少升级的档数": 51
+          },
+          "平均上阵人数": 5,
+          "平均仍未满等级上限人数": 5,
+          "镜饵理论可制作份数按灵草": 14.62
+        },
+        "100": {
+          "样本数": 100,
+          "留影矿均值": 0,
+          "灵草均值": 99.32,
+          "有至少一块留影矿": 0,
+          "有闲置武器可影铸": 100,
+          "当前已有影铸": 0,
+          "独立首采分支": {
+            "已开放灵矿": 100,
+            "无需等待即可采矿": 0,
+            "含等待后完成影铸": 100,
+            "含等待后可炼镜饵": 100,
+            "足够预留五份的档数": 100,
+            "不预留时升级总数": 314,
+            "预留后升级总数": 289,
+            "预留后少升级的档数": 33
+          },
+          "平均上阵人数": 5,
+          "平均仍未满等级上限人数": 5,
+          "镜饵理论可制作份数按灵草": 49.62
+        }
+      }
+    },
+    "7日": {
+      "balanced_no_mining": {
+        "name": "平衡采集·不挖矿·不炼镜饵",
+        "average": {
+          "harvestAndHuntHerbs": 137,
+          "mirrorBaitsCraftedAndUsed": 0,
+          "herbsSpentOnMirrorBait": 0,
+          "remainingHerbs": 137,
+          "basicPillsStillCraftable": 68,
+          "expectedExtraEquipment": 0,
+          "minesCompleted": 0,
+          "spiritOreRemaining": 0
+        },
+        "activation": {
+          "accountsWithWeaponSpirit": 0,
+          "averageFirstSpiritDay": null
+        },
+        "perAccountRange": {
+          "mirrorBaitsCraftedAndUsed": [
+            0,
+            0
+          ],
+          "remainingHerbs": [
+            137,
+            137
+          ]
+        },
+        "staminaRequiredPerDay": 50
+      },
+      "balanced_one_bait": {
+        "name": "平衡采集·每日挖矿·每日炼1份镜饵",
+        "average": {
+          "harvestAndHuntHerbs": 137,
+          "mirrorBaitsCraftedAndUsed": 7,
+          "herbsSpentOnMirrorBait": 14,
+          "remainingHerbs": 123,
+          "basicPillsStillCraftable": 61,
+          "expectedExtraEquipment": 1.54,
+          "minesCompleted": 35,
+          "spiritOreRemaining": 2.65
+        },
+        "activation": {
+          "accountsWithWeaponSpirit": 100,
+          "averageFirstSpiritDay": 1
+        },
+        "perAccountRange": {
+          "mirrorBaitsCraftedAndUsed": [
+            7,
+            7
+          ],
+          "remainingHerbs": [
+            123,
+            123
+          ]
+        },
+        "staminaRequiredPerDay": 80
+      },
+      "herb_five_baits": {
+        "name": "寻药采集·每日挖矿·每日最多炼5份镜饵",
+        "average": {
+          "harvestAndHuntHerbs": 221,
+          "mirrorBaitsCraftedAndUsed": 35,
+          "herbsSpentOnMirrorBait": 70,
+          "remainingHerbs": 151,
+          "basicPillsStillCraftable": 75,
+          "expectedExtraEquipment": 7.7,
+          "minesCompleted": 35,
+          "spiritOreRemaining": 2.65
+        },
+        "activation": {
+          "accountsWithWeaponSpirit": 100,
+          "averageFirstSpiritDay": 1
+        },
+        "perAccountRange": {
+          "mirrorBaitsCraftedAndUsed": [
+            35,
+            35
+          ],
+          "remainingHerbs": [
+            151,
+            151
+          ]
+        },
+        "staminaRequiredPerDay": 80
+      }
+    },
+    "30日": {
+      "balanced_no_mining": {
+        "name": "平衡采集·不挖矿·不炼镜饵",
+        "average": {
+          "harvestAndHuntHerbs": 597,
+          "mirrorBaitsCraftedAndUsed": 0,
+          "herbsSpentOnMirrorBait": 0,
+          "remainingHerbs": 597,
+          "basicPillsStillCraftable": 298,
+          "expectedExtraEquipment": 0,
+          "minesCompleted": 0,
+          "spiritOreRemaining": 0
+        },
+        "activation": {
+          "accountsWithWeaponSpirit": 0,
+          "averageFirstSpiritDay": null
+        },
+        "perAccountRange": {
+          "mirrorBaitsCraftedAndUsed": [
+            0,
+            0
+          ],
+          "remainingHerbs": [
+            597,
+            597
+          ]
+        },
+        "staminaRequiredPerDay": 50
+      },
+      "balanced_one_bait": {
+        "name": "平衡采集·每日挖矿·每日炼1份镜饵",
+        "average": {
+          "harvestAndHuntHerbs": 597,
+          "mirrorBaitsCraftedAndUsed": 30,
+          "herbsSpentOnMirrorBait": 60,
+          "remainingHerbs": 537,
+          "basicPillsStillCraftable": 268,
+          "expectedExtraEquipment": 6.6,
+          "minesCompleted": 150,
+          "spiritOreRemaining": 11.72
+        },
+        "activation": {
+          "accountsWithWeaponSpirit": 100,
+          "averageFirstSpiritDay": 1
+        },
+        "perAccountRange": {
+          "mirrorBaitsCraftedAndUsed": [
+            30,
+            30
+          ],
+          "remainingHerbs": [
+            537,
+            537
+          ]
+        },
+        "staminaRequiredPerDay": 80
+      },
+      "herb_five_baits": {
+        "name": "寻药采集·每日挖矿·每日最多炼5份镜饵",
+        "average": {
+          "harvestAndHuntHerbs": 957,
+          "mirrorBaitsCraftedAndUsed": 150,
+          "herbsSpentOnMirrorBait": 300,
+          "remainingHerbs": 657,
+          "basicPillsStillCraftable": 328,
+          "expectedExtraEquipment": 33,
+          "minesCompleted": 150,
+          "spiritOreRemaining": 11.72
+        },
+        "activation": {
+          "accountsWithWeaponSpirit": 100,
+          "averageFirstSpiritDay": 1
+        },
+        "perAccountRange": {
+          "mirrorBaitsCraftedAndUsed": [
+            150,
+            150
+          ],
+          "remainingHerbs": [
+            657,
+            657
+          ]
+        },
+        "staminaRequiredPerDay": 80
+      }
+    }
+  }
+}

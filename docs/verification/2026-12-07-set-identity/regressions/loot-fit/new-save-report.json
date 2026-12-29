@@ -1,0 +1,3344 @@
+{
+  "说明": "真实战斗/扣费/结算准备；对照试战不发奖。六场刷装、已有经验丹、每人最多一层修炼、一次固定换位；不补资源、不使用新增抽券或穷举阵位。不是玩家胜率或长期留存验证。",
+  "样本数": 24,
+  "原压力": {
+    "initial": 0,
+    "geared": 3,
+    "grown": 5,
+    "grownOrOneReposition": 6
+  },
+  "当前压力": {
+    "initial": 0,
+    "geared": 18,
+    "grown": 18,
+    "grownOrOneReposition": 20
+  },
+  "样本": [
+    {
+      "seed": 7,
+      "starter": "xuchu",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 6,
+          "enemyHp": 664
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 423
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 413
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 410
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 459
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 209
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 15,
+          "enemyHp": 95
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 19,
+          "enemyHp": 13
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "xuchu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xuchu",
+          "templateId": "xuchu",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 1004,
+      "starter": "bajie",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 6,
+          "enemyHp": 675
+        },
+        "geared": {
+          "status": "won",
+          "turn": 12,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 12,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 467
+        },
+        "geared": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +25",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "bajie：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "bajie",
+          "templateId": "bajie",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 2001,
+      "starter": "huangzhong",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 532
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 237
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 236
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 245
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 286
+        },
+        "geared": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 9,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "huangzhong：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "huangzhong",
+          "templateId": "huangzhong",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 2998,
+      "starter": "mozi",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 7,
+          "enemyHp": 681
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 13,
+          "enemyHp": 402
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 393
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 350
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 478
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 19,
+          "enemyHp": 227
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 20,
+          "enemyHp": 215
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 12,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "mozi：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "mozi",
+          "templateId": "mozi",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 3995,
+      "starter": "quyuan",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 6,
+          "enemyHp": 636
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 256
+        },
+        "grown": {
+          "status": "won",
+          "turn": 17,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 172
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 437
+        },
+        "geared": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +25",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "quyuan：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 110,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "quyuan",
+          "templateId": "quyuan",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 4992,
+      "starter": "machao",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 631
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 315
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 21
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 178
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 6,
+          "enemyHp": 414
+        },
+        "geared": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "machao：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "machao",
+          "templateId": "machao",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 5989,
+      "starter": "honghaier",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 603
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 393
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 385
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 450
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 7,
+          "enemyHp": 339
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 182
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 182
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 177
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +50",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "honghaier：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 135,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "honghaier",
+          "templateId": "honghaier",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 6986,
+      "starter": "hexiangu",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 669
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 375
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 359
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 376
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 7,
+          "enemyHp": 463
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 99
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 93
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 155
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +50",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "hexiangu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 110,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "hexiangu",
+          "templateId": "hexiangu",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 7983,
+      "starter": "xuchu",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 651
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 361
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 351
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 352
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 454
+        },
+        "geared": {
+          "status": "won",
+          "turn": 17,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 17,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 12,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "xuchu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xuchu",
+          "templateId": "xuchu",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 8980,
+      "starter": "bajie",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 586
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 293
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 282
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 243
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 404
+        },
+        "geared": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：服用经验丹升至 Lv 4（T1×1 T2×1）",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "bajie：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 4,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "bajie",
+          "templateId": "bajie",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 9977,
+      "starter": "huangzhong",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 6,
+          "enemyHp": 493
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 13,
+          "enemyHp": 116
+        },
+        "grown": {
+          "status": "won",
+          "turn": 14,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 14,
+          "enemyHp": 0
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 230
+        },
+        "geared": {
+          "status": "won",
+          "turn": 7,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 7,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 7,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +25",
+        "hero：修炼小成（1/10），主属性+4%",
+        "huangzhong：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 110,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "huangzhong",
+          "templateId": "huangzhong",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 10974,
+      "starter": "mozi",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 7,
+          "enemyHp": 658
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 15,
+          "enemyHp": 307
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 16,
+          "enemyHp": 274
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 154
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 486
+        },
+        "geared": {
+          "status": "won",
+          "turn": 14,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 14,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "mozi：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "mozi",
+          "templateId": "mozi",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 11971,
+      "starter": "quyuan",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 661
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 190
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 184
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 337
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 441
+        },
+        "geared": {
+          "status": "won",
+          "turn": 11,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 9,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 9,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +25",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "quyuan：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "quyuan",
+          "templateId": "quyuan",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 12968,
+      "starter": "machao",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 573
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 314
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 309
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 11,
+          "enemyHp": 0
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 307
+        },
+        "geared": {
+          "status": "won",
+          "turn": 9,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 9,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 7,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +25",
+        "hero：修炼小成（1/10），主属性+4%",
+        "machao：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 110,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "machao",
+          "templateId": "machao",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 13965,
+      "starter": "honghaier",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 565
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 536
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 520
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 342
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 7,
+          "enemyHp": 362
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 158
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 132
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 168
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：服用经验丹升至 Lv 4（T1×3）",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "honghaier：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 4,
+          "exp": 11,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "honghaier",
+          "templateId": "honghaier",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 14962,
+      "starter": "hexiangu",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 623
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 211
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 209
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 290
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 7,
+          "enemyHp": 452
+        },
+        "geared": {
+          "status": "won",
+          "turn": 15,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 11,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 12,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +50",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "hexiangu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 135,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "hexiangu",
+          "templateId": "hexiangu",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 15959,
+      "starter": "xuchu",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 7,
+          "enemyHp": 625
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 368
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 359
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 263
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 420
+        },
+        "geared": {
+          "status": "won",
+          "turn": 18,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 16,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "xuchu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xuchu",
+          "templateId": "xuchu",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 16956,
+      "starter": "bajie",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 633
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 352
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 343
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 302
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 439
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 16,
+          "enemyHp": 127
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 16,
+          "enemyHp": 127
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 9,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "bajie：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "bajie",
+          "templateId": "bajie",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 17953,
+      "starter": "huangzhong",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 610
+        },
+        "geared": {
+          "status": "won",
+          "turn": 12,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 12,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 220
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 209
+        },
+        "geared": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 7,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：服用经验丹升至 Lv 4（T1×1 T2×1）",
+        "hero：修炼小成（1/10），主属性+4%",
+        "huangzhong：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 4,
+          "exp": 41,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "huangzhong",
+          "templateId": "huangzhong",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 18950,
+      "starter": "mozi",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 638
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 257
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 256
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 237
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 10,
+          "enemyHp": 454
+        },
+        "geared": {
+          "status": "won",
+          "turn": 21,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 11,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "lost",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "mozi：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "mozi",
+          "templateId": "mozi",
+          "level": 3,
+          "exp": 60,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 19947,
+      "starter": "quyuan",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 652
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 13,
+          "enemyHp": 426
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 13,
+          "enemyHp": 431
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 379
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 7,
+          "enemyHp": 469
+        },
+        "geared": {
+          "status": "won",
+          "turn": 17,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 14,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 14,
+          "enemyHp": 128
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "quyuan：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "quyuan",
+          "templateId": "quyuan",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 20944,
+      "starter": "machao",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 555
+        },
+        "geared": {
+          "status": "won",
+          "turn": 11,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 11,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 18,
+          "enemyHp": 0
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 9,
+          "enemyHp": 228
+        },
+        "geared": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +25",
+        "hero：修炼小成（1/10），主属性+4%",
+        "machao：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 110,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "machao",
+          "templateId": "machao",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 21941,
+      "starter": "honghaier",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 584
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 341
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 335
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 8,
+          "enemyHp": 451
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 6,
+          "enemyHp": 298
+        },
+        "geared": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 8,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 11,
+          "enemyHp": 162
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：已服用经验丹，经验 +25",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "honghaier：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 3,
+          "exp": 110,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "honghaier",
+          "templateId": "honghaier",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    },
+    {
+      "seed": 22938,
+      "starter": "hexiangu",
+      "before": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 664
+        },
+        "geared": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 196
+        },
+        "grown": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 148
+        },
+        "arranged": {
+          "status": "lost",
+          "turn": 12,
+          "enemyHp": 282
+        }
+      },
+      "after": {
+        "initial": {
+          "status": "lost",
+          "turn": 5,
+          "enemyHp": 501
+        },
+        "geared": {
+          "status": "won",
+          "turn": 9,
+          "enemyHp": 0
+        },
+        "grown": {
+          "status": "won",
+          "turn": 10,
+          "enemyHp": 0
+        },
+        "arranged": {
+          "status": "won",
+          "turn": 11,
+          "enemyHp": 0
+        }
+      },
+      "stamina": 40,
+      "xiuwei": 0,
+      "unspentTickets": 1,
+      "steps": [
+        {
+          "content": "ch1_n2:0",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:1",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "ch1_n2:2",
+          "result": "won",
+          "stamina": 100
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 90
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 80
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 70
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 60
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 50
+        },
+        {
+          "content": "刷装",
+          "result": "won",
+          "stamina": 40
+        }
+      ],
+      "growth": [
+        "hero：服用经验丹升至 Lv 4（T1×3）",
+        "hero：修炼小成（1/10），主属性+4%",
+        "xushu：修炼小成（1/10），主属性+4%",
+        "hexiangu：修炼小成（1/10），主属性+4%"
+      ],
+      "members": [
+        {
+          "id": "hero",
+          "templateId": "hero",
+          "level": 4,
+          "exp": 11,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "xushu",
+          "templateId": "xushu",
+          "level": 3,
+          "exp": 16,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        },
+        {
+          "id": "hexiangu",
+          "templateId": "hexiangu",
+          "level": 3,
+          "exp": 85,
+          "breakthroughTier": 0,
+          "cultivationNodes": 1,
+          "star": 0,
+          "owned": true,
+          "cardShards": 0
+        }
+      ]
+    }
+  ]
+}

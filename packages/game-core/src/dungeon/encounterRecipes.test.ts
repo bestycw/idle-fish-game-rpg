@@ -45,7 +45,7 @@ function winRate(
   let w = 0;
   for (let i = 0; i < seeds; i += 1) {
     let battle = createBattle(partyOf(state, ids), 1100 + i * 19 + idx * 41, idx, { pressure });
-    battle = runAutoBattle(battle, 1100 + i * 19, 200);
+    battle = runAutoBattle(battle, 1100 + i * 19);
     if (battle.status === 'won') w += 1;
   }
   return w / seeds;

@@ -1,7 +1,7 @@
 import { grantCurrency } from '../character/growth.js';
 import type { ChapterDef } from '../chapter/defs.js';
 import type { PlayerState } from '../shared/types.js';
-import { grantFreeTicket } from './ticketGrants.js';
+import { grantFreeTicket } from './grantFreeTicket.js';
 
 export interface ChapterFirstClearReward {
   stardust: number;

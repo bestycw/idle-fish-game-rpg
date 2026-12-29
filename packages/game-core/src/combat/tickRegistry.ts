@@ -1,5 +1,6 @@
 import type { BattleEvent, BattleState, StatusInstance, UnitRuntime } from '../shared/types.js';
-import { markDeadIfNeeded, tryStandFromLethal } from './lifecycle.js';
+import { battleLinks } from '../traits/twin.js';
+import { eventUnits } from './eventUnits.js';
 import { getStatusDef, statusLabel, unitHasStatusFlag } from './statusFx.js';
 
 /** 状态回合开始跳字 id（字符串可扩） */
@@ -18,6 +19,10 @@ const ticks = new Map<StatusTickKind, StatusTickHandler>();
 
 export function registerStatusTick(kind: StatusTickKind, handler: StatusTickHandler): void {
   ticks.set(kind, handler);
+}
+
+export function unregisterStatusTick(kind: StatusTickKind): boolean {
+  return ticks.delete(kind);
 }
 
 export function listStatusTickKinds(): StatusTickKind[] {
@@ -53,7 +58,7 @@ registerStatusTick('regen_hp_pct', ({ state, unit, status, emit }) => {
   unit.hp = Math.min(unit.maxHp, unit.hp + heal);
   const amount = unit.hp - before;
   if (amount > 0) {
-    emit(state, 'heal', { actor: unit.name, target: unit.name, amount });
+    emit(state, 'heal', { ...eventUnits(unit), amount });
   }
 });
 
@@ -65,15 +70,6 @@ registerStatusTick('stagger_hp', ({ state, unit, status, emit }) => {
   status.value = Math.max(0, stored - pay);
   unit.hp = Math.max(0, unit.hp - pay);
   emit(state, 'hit', { actor: unit.name, target: unit.name, amount: pay, knockdown: unit.hp <= 0 });
-  if (unit.hp <= 0 && !unit.dead) {
-    const save = tryStandFromLethal(unit);
-    if (save === 'nirvana') {
-      emit(state, 'unit_revive', { target: unit.name, reason: '涅槃' });
-    } else {
-      markDeadIfNeeded(unit);
-      emit(state, 'unit_down', { target: unit.name });
-    }
-  }
 });
 
 /** 侵蚀：每层 2% 生命；满 5 层爆炸 8%×层并清除 */
@@ -89,15 +85,6 @@ registerStatusTick('corruption_tick', ({ state, unit, status, emit }) => {
     unit.statuses = unit.statuses.filter((s) => s.statusId !== 'corruption');
     emit(state, 'status_remove', { target: unit.name, status: statusLabel('corruption'), reason: '侵蚀爆发' });
   }
-  if (unit.hp <= 0 && !unit.dead) {
-    const save = tryStandFromLethal(unit);
-    if (save === 'nirvana') {
-      emit(state, 'unit_revive', { target: unit.name, reason: '涅槃' });
-    } else {
-      markDeadIfNeeded(unit);
-      emit(state, 'unit_down', { target: unit.name });
-    }
-  }
 });
 
 /** 流血：maxHp × value(默认 0.03) × 层数 */
@@ -105,16 +92,15 @@ registerStatusTick('bleed_hp_pct', ({ state, unit, status, emit }) => {
   const layers = status.layers ?? 1;
   const pct = status.value ?? 0.03;
   const dot = Math.max(1, Math.floor(unit.maxHp * pct * layers));
+  const lost = Math.min(dot, unit.hp);
   unit.hp = Math.max(0, unit.hp - dot);
   clearWakeOnDamage(state, unit, emit);
-  if (unit.hp <= 0 && !unit.dead) {
-    const save = tryStandFromLethal(unit);
-    if (save === 'nirvana') {
-      emit(state, 'unit_revive', { target: unit.name, reason: '涅槃' });
-    } else {
-      markDeadIfNeeded(unit);
-      emit(state, 'unit_down', { target: unit.name });
-    }
+  const link = battleLinks(state).find(t=>t.kind==='person' && t.actorUid===status.sourceUid);
+  if (lost > 0 && status.statusId === 'poison' && link?.kind === 'person' && link.poisonMedic &&
+      link.targetUid === unit.uid && status.sourceUid === link.actorUid) {
+    const actor = state.player.units.find(u => u.uid === link.actorUid);
+    if (actor) emit(state, 'hit', { actor: actor.name, actorUid: actor.uid, target: unit.name,
+      targetUid: unit.uid, amount: lost, knockdown: unit.hp <= 0, source: 'medic_poison' });
   }
 });
 
@@ -123,8 +109,11 @@ export function runStatusTicksOnAct(
   state: BattleState,
   unit: UnitRuntime,
   emit: StatusTickContext['emit'],
+  onLethal: (status: StatusInstance) => void,
+  suppressBleed = false,
 ): void {
   const snapshot = [...unit.statuses];
+  let announced = false;
   for (const status of snapshot) {
     if (status.remaining <= 0) continue;
     const kind = getStatusDef(status.statusId)?.tickKind;
@@ -133,6 +122,13 @@ export function runStatusTicksOnAct(
     if (!handler) continue;
     // 状态可能已被前一个 tick 清掉
     if (!unit.statuses.some((s) => s.statusId === status.statusId && s.remaining > 0)) continue;
+    if (suppressBleed && status.statusId === 'bleed' && !unit.dead && unit.hp > 0) {
+      if (!announced) emit(state, 'follow_up', { actor: unit.name, actorUid: unit.uid, source: 'twin_stop_bleed' });
+      announced = true;
+      continue;
+    }
     handler({ state, unit, status, emit });
+    if (unit.hp <= 0 && !unit.dead) onLethal(status);
+    if (unit.dead || unit.hp <= 0) break;
   }
 }

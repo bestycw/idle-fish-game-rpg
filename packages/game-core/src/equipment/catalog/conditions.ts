@@ -8,7 +8,7 @@ export interface ConditionDef {
   slots: EquipSlot[];
   min: number;
   max: number;
-  axis: 'outgoing' | 'incoming';
+  axis: 'outgoing' | 'incoming' | 'tempo';
 }
 
 const ALL_ARMOR: EquipSlot[] = ['offhand', 'head', 'chest', 'hands', 'feet', 'legs'];
@@ -105,6 +105,24 @@ const DEFS: ConditionDef[] = [
     max: 0.12,
     axis: 'incoming',
   },
+  {
+    id: 'momentum',
+    name: '蓄势',
+    sentence: '每有队友或敌人先行动，首击伤害',
+    slots: ['weapon'],
+    min: 0.03,
+    max: 0.05,
+    axis: 'tempo',
+  },
+  {
+    id: 'dull',
+    name: '迟钝',
+    sentence: '身法减半，压轴首击伤害',
+    slots: ['feet'],
+    min: 0.12,
+    max: 0.15,
+    axis: 'tempo',
+  },
 ];
 
 const registry = new Map<ConditionId, ConditionDef>();
@@ -120,8 +138,17 @@ export function getConditionDef(id: string): ConditionDef | undefined {
 }
 
 export function listConditionsForSlot(slot: EquipSlot): ConditionDef[] {
-  return [...registry.values()].filter((d) => d.slots.includes(slot));
+  return [...registry.values()].filter((d) => d.axis !== 'tempo' && d.slots.includes(slot));
 }
+
+export function listTempoConditionsForSlot(slot: EquipSlot): ConditionDef[] {
+  return [...registry.values()].filter((d) => d.axis === 'tempo' && d.slots.includes(slot));
+}
+
+export const TEMPO_CONDITION_CHANCE: Partial<Record<EquipSlot, number>> = {
+  weapon: 0.2,
+  feet: 0.15,
+};
 
 export const CONDITION_OUTGOING_CAP = 0.35;
 export const CONDITION_TAKEN_CAP = 0.2;

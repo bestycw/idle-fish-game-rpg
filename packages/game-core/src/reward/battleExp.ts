@@ -92,26 +92,8 @@ export function grantMainlineBattleExp(
   waveIndexInNode: number,
 ): { state: PlayerState; perMember: number; partyRows: PartyExpGainRow[] } {
   const perMember = mainlineExpPerDeployedMember(chapterOrder, waveIndexInNode);
-  const deployed = deployedIds(state);
-  let next = state;
-  const partyRows: PartyExpGainRow[] = [];
-  for (const id of deployed) {
-    const before = getProgress(next, id);
-    const leveled = grantCharacterExpAndLevel(next, id, perMember);
-    next = leveled.state;
-    const after = getProgress(next, id);
-    partyRows.push({
-      templateId: id,
-      name: getTemplate(id)?.name ?? id,
-      expGained: perMember,
-      levelBefore: before.level,
-      levelAfter: after.level,
-      expAfter: after.exp,
-      expToNext: expToNextLevel(after.level),
-      leveledUp: after.level > before.level,
-    });
-  }
-  return { state: next, perMember, partyRows };
+  const result = grantDeployedBattleExp(state, perMember);
+  return { ...result, perMember };
 }
 
 /** 猎装等：统一给上阵加经验并连升 */
@@ -120,6 +102,8 @@ export function grantDeployedBattleExp(
   perMember: number,
 ): { state: PlayerState; partyRows: PartyExpGainRow[] } {
   const deployed = deployedIds(state);
+  const recipients = deployed;
+  const amount = perMember;
   let next = state;
   const partyRows: PartyExpGainRow[] = [];
   if (perMember <= 0) {
@@ -138,15 +122,15 @@ export function grantDeployedBattleExp(
     }
     return { state: next, partyRows };
   }
-  for (const id of deployed) {
+  for (const id of recipients) {
     const before = getProgress(next, id);
-    const leveled = grantCharacterExpAndLevel(next, id, perMember);
+    const leveled = grantCharacterExpAndLevel(next, id, amount);
     next = leveled.state;
     const after = getProgress(next, id);
     partyRows.push({
       templateId: id,
       name: getTemplate(id)?.name ?? id,
-      expGained: perMember,
+      expGained: amount,
       levelBefore: before.level,
       levelAfter: after.level,
       expAfter: after.exp,

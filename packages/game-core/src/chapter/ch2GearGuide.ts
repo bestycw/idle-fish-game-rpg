@@ -3,7 +3,7 @@
  * 不新开本；只弹对话 + CTA。
  */
 import type { PlayerState } from '../shared/types.js';
-import { isContentUnlocked } from './progress.js';
+import { START_UNLOCKS } from './defs.js';
 
 export type Ch2GearGuideBeat = {
   speaker: string;
@@ -44,8 +44,8 @@ export function applyCh2GearGuideOnDefeat(state: PlayerState): Ch2GearGuideResul
   if (state.tutorialFlags?.ch2GearGuideSeen || state.tutorialFlags?.ch2GearGuidePending) {
     return { state, showDialogue: false };
   }
-  // 第一章猎装应已开；未开则也不弹（避免空指）
-  if (!isContentUnlocked(state, 'dungeon', 'gear_break_wall')) {
+  // 新手引导只导向开局即开放的猎装本。
+  if (!START_UNLOCKS.some(u => u.kind === 'dungeon' && u.id === 'gear_break_wall')) {
     return { state, showDialogue: false };
   }
   return {

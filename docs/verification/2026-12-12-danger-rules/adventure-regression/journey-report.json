@@ -1,0 +1,989 @@
+{
+  "说明": "新档真实扣费和结算；固定少量策略，不代表玩家行为/长期平衡；失败样本保留",
+  "样本": [
+    {
+      "种子": 7,
+      "开局伙伴": "xuchu",
+      "世界进度": {
+        "schema": 1,
+        "selectedRegion": 1,
+        "selectedDanger": 0,
+        "clearedRegions": [],
+        "dangerClears": {},
+        "recentEvents": []
+      },
+      "上阵": {
+        "hero": 2,
+        "xushu": 1,
+        "xuchu": 8
+      },
+      "修为": 7,
+      "体力": 40,
+      "步骤": [
+        {
+          "内容": "关隘两翼",
+          "status": "won",
+          "turn": 8,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "关隘伍长",
+          "status": "won",
+          "turn": 7,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "首次精锐",
+          "status": "lost",
+          "turn": 25,
+          "stamina": 100,
+          "enemyHpLeft": 203
+        },
+        {
+          "内容": "使用真实支援寻访帖",
+          "结果": [
+            {
+              "templateId": "xushu",
+              "name": "徐庶",
+              "rarity": "rare",
+              "kind": "new",
+              "shardsGained": 0
+            }
+          ]
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 7,
+          "stamina": 90,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 7,
+          "stamina": 80,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 70,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 60,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 50,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "地区首领",
+          "status": "lost",
+          "turn": 15,
+          "stamina": 40,
+          "enemyHpLeft": 95
+        },
+        {
+          "内容": "只按固定护后排站位重试首领",
+          "status": "lost",
+          "turn": 12,
+          "stamina": 40,
+          "enemyHpLeft": 157
+        }
+      ]
+    },
+    {
+      "种子": 1004,
+      "开局伙伴": "bajie",
+      "世界进度": {
+        "schema": 1,
+        "selectedRegion": 1,
+        "selectedDanger": 1,
+        "clearedRegions": [
+          1
+        ],
+        "dangerClears": {},
+        "recentEvents": [
+          {
+            "id": "region:1",
+            "region": 1,
+            "text": "界域关隘首领被击败，通路已打通；旧地依然可回访。"
+          }
+        ]
+      },
+      "上阵": {
+        "hero": 2,
+        "xushu": 5,
+        "bajie": 1
+      },
+      "修为": 7,
+      "体力": 32,
+      "步骤": [
+        {
+          "内容": "关隘两翼",
+          "status": "won",
+          "turn": 8,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "关隘伍长",
+          "status": "won",
+          "turn": 8,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "首次精锐",
+          "status": "lost",
+          "turn": 25,
+          "stamina": 100,
+          "enemyHpLeft": 32
+        },
+        {
+          "内容": "使用真实支援寻访帖",
+          "结果": [
+            {
+              "templateId": "xushu",
+              "name": "徐庶",
+              "rarity": "rare",
+              "kind": "new",
+              "shardsGained": 0
+            }
+          ]
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 6,
+          "stamina": 90,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 80,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 70,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 60,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 3,
+          "stamina": 50,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "地区首领",
+          "status": "won",
+          "turn": 8,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "回访已通首领",
+          "status": "won",
+          "turn": 9,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "尝试险境1",
+          "status": "lost",
+          "turn": 11,
+          "stamina": 32,
+          "enemyHpLeft": 398
+        }
+      ]
+    },
+    {
+      "种子": 2001,
+      "开局伙伴": "huangzhong",
+      "世界进度": {
+        "schema": 1,
+        "selectedRegion": 1,
+        "selectedDanger": 1,
+        "clearedRegions": [
+          1
+        ],
+        "dangerClears": {},
+        "recentEvents": [
+          {
+            "id": "region:1",
+            "region": 1,
+            "text": "界域关隘首领被击败，通路已打通；旧地依然可回访。"
+          }
+        ]
+      },
+      "上阵": {
+        "hero": 2,
+        "huangzhong": 8,
+        "xushu": 5
+      },
+      "修为": 7,
+      "体力": 32,
+      "步骤": [
+        {
+          "内容": "关隘两翼",
+          "status": "won",
+          "turn": 4,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "关隘伍长",
+          "status": "won",
+          "turn": 5,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "首次精锐",
+          "status": "won",
+          "turn": 11,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "使用真实支援寻访帖",
+          "结果": [
+            {
+              "templateId": "xushu",
+              "name": "徐庶",
+              "rarity": "rare",
+              "kind": "new",
+              "shardsGained": 0
+            }
+          ]
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 90,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 80,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 3,
+          "stamina": 70,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 60,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 50,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "地区首领",
+          "status": "won",
+          "turn": 9,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "回访已通首领",
+          "status": "won",
+          "turn": 9,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "尝试险境1",
+          "status": "lost",
+          "turn": 8,
+          "stamina": 32,
+          "enemyHpLeft": 393
+        }
+      ]
+    },
+    {
+      "种子": 2998,
+      "开局伙伴": "mozi",
+      "世界进度": {
+        "schema": 1,
+        "selectedRegion": 1,
+        "selectedDanger": 1,
+        "clearedRegions": [
+          1
+        ],
+        "dangerClears": {},
+        "recentEvents": [
+          {
+            "id": "region:1",
+            "region": 1,
+            "text": "界域关隘首领被击败，通路已打通；旧地依然可回访。"
+          }
+        ]
+      },
+      "上阵": {
+        "hero": 2,
+        "xushu": 1,
+        "mozi": 8
+      },
+      "修为": 7,
+      "体力": 32,
+      "步骤": [
+        {
+          "内容": "关隘两翼",
+          "status": "won",
+          "turn": 8,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "关隘伍长",
+          "status": "won",
+          "turn": 8,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "首次精锐",
+          "status": "lost",
+          "turn": 25,
+          "stamina": 100,
+          "enemyHpLeft": 56
+        },
+        {
+          "内容": "使用真实支援寻访帖",
+          "结果": [
+            {
+              "templateId": "xushu",
+              "name": "徐庶",
+              "rarity": "rare",
+              "kind": "new",
+              "shardsGained": 0
+            }
+          ]
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 8,
+          "stamina": 90,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 80,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 70,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 6,
+          "stamina": 60,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 6,
+          "stamina": 50,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 6,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "地区首领",
+          "status": "lost",
+          "turn": 19,
+          "stamina": 40,
+          "enemyHpLeft": 215
+        },
+        {
+          "内容": "只按固定护后排站位重试首领",
+          "status": "won",
+          "turn": 12,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "回访已通首领",
+          "status": "won",
+          "turn": 11,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "尝试险境1",
+          "status": "lost",
+          "turn": 9,
+          "stamina": 32,
+          "enemyHpLeft": 441
+        }
+      ]
+    },
+    {
+      "种子": 3995,
+      "开局伙伴": "quyuan",
+      "世界进度": {
+        "schema": 1,
+        "selectedRegion": 1,
+        "selectedDanger": 1,
+        "clearedRegions": [
+          1
+        ],
+        "dangerClears": {
+          "1": 1
+        },
+        "recentEvents": [
+          {
+            "id": "region:1",
+            "region": 1,
+            "text": "界域关隘首领被击败，通路已打通；旧地依然可回访。"
+          },
+          {
+            "id": "danger:1:1",
+            "region": 1,
+            "text": "界域关隘险境1突破，新的布阵考验留下了记录。"
+          }
+        ]
+      },
+      "上阵": {
+        "hero": 2,
+        "xushu": 5,
+        "quyuan": 7
+      },
+      "修为": 13,
+      "体力": 32,
+      "步骤": [
+        {
+          "内容": "关隘两翼",
+          "status": "won",
+          "turn": 8,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "关隘伍长",
+          "status": "won",
+          "turn": 6,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "首次精锐",
+          "status": "won",
+          "turn": 24,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "使用真实支援寻访帖",
+          "结果": [
+            {
+              "templateId": "xushu",
+              "name": "徐庶",
+              "rarity": "rare",
+              "kind": "new",
+              "shardsGained": 0
+            }
+          ]
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 90,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 80,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 70,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 60,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 3,
+          "stamina": 50,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "地区首领",
+          "status": "won",
+          "turn": 10,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "回访已通首领",
+          "status": "won",
+          "turn": 10,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "尝试险境1",
+          "status": "won",
+          "turn": 9,
+          "stamina": 32,
+          "enemyHpLeft": 0
+        }
+      ]
+    },
+    {
+      "种子": 4992,
+      "开局伙伴": "machao",
+      "世界进度": {
+        "schema": 1,
+        "selectedRegion": 1,
+        "selectedDanger": 1,
+        "clearedRegions": [
+          1
+        ],
+        "dangerClears": {},
+        "recentEvents": [
+          {
+            "id": "region:1",
+            "region": 1,
+            "text": "界域关隘首领被击败，通路已打通；旧地依然可回访。"
+          }
+        ]
+      },
+      "上阵": {
+        "hero": 2,
+        "machao": 8,
+        "xushu": 5
+      },
+      "修为": 7,
+      "体力": 32,
+      "步骤": [
+        {
+          "内容": "关隘两翼",
+          "status": "won",
+          "turn": 5,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "关隘伍长",
+          "status": "won",
+          "turn": 5,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "首次精锐",
+          "status": "won",
+          "turn": 15,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "使用真实支援寻访帖",
+          "结果": [
+            {
+              "templateId": "xushu",
+              "name": "徐庶",
+              "rarity": "rare",
+              "kind": "new",
+              "shardsGained": 0
+            }
+          ]
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 90,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 80,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 3,
+          "stamina": 70,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 60,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 50,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 3,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "地区首领",
+          "status": "won",
+          "turn": 10,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "回访已通首领",
+          "status": "won",
+          "turn": 8,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "尝试险境1",
+          "status": "lost",
+          "turn": 8,
+          "stamina": 32,
+          "enemyHpLeft": 418
+        }
+      ]
+    },
+    {
+      "种子": 5989,
+      "开局伙伴": "honghaier",
+      "世界进度": {
+        "schema": 1,
+        "selectedRegion": 1,
+        "selectedDanger": 0,
+        "clearedRegions": [],
+        "dangerClears": {},
+        "recentEvents": []
+      },
+      "上阵": {
+        "hero": 2,
+        "xushu": 1,
+        "honghaier": 8
+      },
+      "修为": 7,
+      "体力": 40,
+      "步骤": [
+        {
+          "内容": "关隘两翼",
+          "status": "won",
+          "turn": 7,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "关隘伍长",
+          "status": "won",
+          "turn": 6,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "首次精锐",
+          "status": "won",
+          "turn": 14,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "使用真实支援寻访帖",
+          "结果": [
+            {
+              "templateId": "xushu",
+              "name": "徐庶",
+              "rarity": "rare",
+              "kind": "new",
+              "shardsGained": 0
+            }
+          ]
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 90,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 80,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 70,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 60,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 50,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "地区首领",
+          "status": "lost",
+          "turn": 10,
+          "stamina": 40,
+          "enemyHpLeft": 182
+        },
+        {
+          "内容": "只按固定护后排站位重试首领",
+          "status": "lost",
+          "turn": 10,
+          "stamina": 40,
+          "enemyHpLeft": 181
+        }
+      ]
+    },
+    {
+      "种子": 6986,
+      "开局伙伴": "hexiangu",
+      "世界进度": {
+        "schema": 1,
+        "selectedRegion": 1,
+        "selectedDanger": 1,
+        "clearedRegions": [
+          1
+        ],
+        "dangerClears": {},
+        "recentEvents": [
+          {
+            "id": "region:1",
+            "region": 1,
+            "text": "界域关隘首领被击败，通路已打通；旧地依然可回访。"
+          }
+        ]
+      },
+      "上阵": {
+        "hero": 2,
+        "xushu": 5,
+        "hexiangu": 7
+      },
+      "修为": 7,
+      "体力": 32,
+      "步骤": [
+        {
+          "内容": "关隘两翼",
+          "status": "won",
+          "turn": 8,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "关隘伍长",
+          "status": "won",
+          "turn": 7,
+          "stamina": 100,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "首次精锐",
+          "status": "lost",
+          "turn": 25,
+          "stamina": 100,
+          "enemyHpLeft": 6
+        },
+        {
+          "内容": "使用真实支援寻访帖",
+          "结果": [
+            {
+              "templateId": "xushu",
+              "name": "徐庶",
+              "rarity": "rare",
+              "kind": "new",
+              "shardsGained": 0
+            }
+          ]
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 6,
+          "stamina": 90,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 5,
+          "stamina": 80,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 6,
+          "stamina": 70,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 60,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 50,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "刷装",
+          "status": "won",
+          "turn": 4,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "地区首领",
+          "status": "won",
+          "turn": 11,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "回访已通首领",
+          "status": "won",
+          "turn": 15,
+          "stamina": 40,
+          "enemyHpLeft": 0
+        },
+        {
+          "内容": "尝试险境1",
+          "status": "lost",
+          "turn": 8,
+          "stamina": 32,
+          "enemyHpLeft": 388
+        }
+      ]
+    }
+  ]
+}

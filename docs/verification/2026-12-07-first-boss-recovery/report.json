@@ -1,0 +1,82 @@
+{
+  "日期": "2026-12-07",
+  "说明": "独立测试档，真实引擎战败/结算。截图默认使用系统字体回退以隔离外链网络噪声，另独立模拟字体请求挂起。资源边界档不代表自然成长或玩家留存。",
+  "检查": [
+    "1280×800：真实战败事实、紧凑面板、44×44目标、培养入口不扣费、确认修炼真实扣费、返回原地区",
+    "375×812：真实战败事实、紧凑面板、44×44目标、培养入口不扣费、确认修炼真实扣费、返回原地区",
+    "375×667：真实战败事实、紧凑面板、44×44目标、培养入口不扣费、确认修炼真实扣费、返回原地区",
+    "812×375：真实战败事实、紧凑面板、44×44目标、培养入口不扣费、确认修炼真实扣费、返回原地区",
+    "布阵资源边界档：导航到正确页面，入口不消费或发奖，会话清理且资产保留",
+    "修炼塔资源边界档：导航到正确页面，入口不消费或发奖，会话清理且资产保留",
+    "寻访资源边界档：导航到正确页面，入口不消费或发奖，会话清理且资产保留",
+    "刷装资源边界档：导航到正确页面，入口不消费或发奖，会话清理且资产保留",
+    "资源不足：无虚假可培养或空抽入口，塔体力缺口明确显示",
+    "保存失败：留在战败页不导航或消费；恢复存储重试后资产不变",
+    "自然资源准备档：六场真实刷装与已有培养后，在浏览器实际击败首领、发一次首通包并出现新地区入口；未补资源或强制胜利",
+    "字体服务无响应模拟：外链保持未完成，系统字体下游戏仍初始化、战败事实可读、培养入口可点击"
+  ],
+  "页面错误": [],
+  "网络失败": [
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    },
+    {
+      "地址": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap",
+      "原因": "net::ERR_FAILED",
+      "字体降级模拟": true
+    }
+  ],
+  "状态": "通过"
+}

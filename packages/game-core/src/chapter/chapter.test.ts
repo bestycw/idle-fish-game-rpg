@@ -1,3 +1,5 @@
+import './region.test.js';
+import '../reality/growth.test.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createInitialPlayer } from '../save/player.js';
@@ -88,7 +90,7 @@ describe('chapter', () => {
     assert.equal(p.roster.zhaoyun?.owned, false);
     assert.equal(p.chapterCleared, 0);
     assert.equal(p.chapterNodeIndex, 0);
-    assert.equal(isContentUnlocked(p, 'dungeon', 'gear_break_wall'), false);
+    assert.equal(isContentUnlocked(p, 'dungeon', 'gear_break_wall'), true);
     assert.ok(isContentUnlocked(p, 'dungeon', 'tower'));
     assert.equal(isContentUnlocked(p, 'encounter', 'raiders'), false);
   });

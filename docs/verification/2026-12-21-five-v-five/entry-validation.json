@@ -1,0 +1,330 @@
+{
+  "offset": 24,
+  "count": 48,
+  "summary": [
+    {
+      "target": "gear_raider_trail",
+      "paths": 48,
+      "locked": 4,
+      "shortTeam": 0,
+      "entered": 44,
+      "waitedAtEntry": 0,
+      "waitedForSource": 0,
+      "directBatches": 38,
+      "directClears": 31,
+      "movedRetries": 5,
+      "movedWins": 3,
+      "retryWildChanged": 0,
+      "movedFlipped": 3,
+      "movedRegressed": 0,
+      "noStaminaAfterFirst": 0,
+      "scavenge": {
+        "eligible": 0,
+        "cleared": 0,
+        "fights": 0,
+        "won": 0,
+        "looted": 0,
+        "equipped": 0,
+        "revisit": {
+          "pairs": 0,
+          "flipped": 0,
+          "regressed": 0,
+          "bothWon": 0,
+          "turnsSaved": 0,
+          "survivorsGained": 0
+        }
+      },
+      "directExtraFights": 175,
+      "sameVisitRetryWins": 43,
+      "sameVisitRetries": 44,
+      "recoveredAfterLoss": 5,
+      "waitedForBatch": 44,
+      "immediateCapacity": [
+        0,
+        0,
+        44,
+        0,
+        0,
+        0
+      ],
+      "immediateClears": 42,
+      "immediateExtraFights": 87,
+      "firstTurns": 9.4,
+      "firstWins": 38,
+      "firstTimeouts": 0,
+      "firstEncounters": [
+        "boss_raiders"
+      ],
+      "changed": 44,
+      "controlWins": 41,
+      "retryWins": 43,
+      "flipped": 2,
+      "regressed": 0,
+      "fiveWins": 38,
+      "paidFights": 385
+    },
+    {
+      "target": "gear_shield_vault",
+      "paths": 48,
+      "locked": 6,
+      "shortTeam": 0,
+      "entered": 42,
+      "waitedAtEntry": 0,
+      "waitedForSource": 31,
+      "directBatches": 10,
+      "directClears": 9,
+      "movedRetries": 1,
+      "movedWins": 0,
+      "retryWildChanged": 0,
+      "movedFlipped": 0,
+      "movedRegressed": 0,
+      "noStaminaAfterFirst": 31,
+      "scavenge": {
+        "eligible": 31,
+        "cleared": 18,
+        "fights": 107,
+        "won": 94,
+        "looted": 18,
+        "equipped": 18,
+        "revisit": {
+          "pairs": 18,
+          "flipped": 0,
+          "regressed": 0,
+          "bothWon": 17,
+          "turnsSaved": 20,
+          "survivorsGained": 4
+        }
+      },
+      "directExtraFights": 41,
+      "sameVisitRetryWins": 11,
+      "sameVisitRetries": 11,
+      "recoveredAfterLoss": 5,
+      "waitedForBatch": 11,
+      "immediateCapacity": [
+        0,
+        9,
+        2,
+        0,
+        0,
+        31
+      ],
+      "immediateClears": 34,
+      "immediateExtraFights": 13,
+      "firstTurns": 16.7,
+      "firstWins": 34,
+      "firstTimeouts": 4,
+      "firstEncounters": [
+        "boss_shield_stack",
+        "boss_shield_stack_guard"
+      ],
+      "changed": 42,
+      "controlWins": 37,
+      "retryWins": 39,
+      "flipped": 2,
+      "regressed": 0,
+      "fiveWins": 33,
+      "paidFights": 356
+    },
+    {
+      "target": "gear_wall_hard",
+      "paths": 48,
+      "locked": 8,
+      "shortTeam": 0,
+      "entered": 40,
+      "waitedAtEntry": 14,
+      "waitedForSource": 21,
+      "directBatches": 11,
+      "directClears": 9,
+      "movedRetries": 9,
+      "movedWins": 2,
+      "retryWildChanged": 0,
+      "movedFlipped": 2,
+      "movedRegressed": 0,
+      "noStaminaAfterFirst": 17,
+      "scavenge": {
+        "eligible": 0,
+        "cleared": 0,
+        "fights": 0,
+        "won": 0,
+        "looted": 0,
+        "equipped": 0,
+        "revisit": {
+          "pairs": 0,
+          "flipped": 0,
+          "regressed": 0,
+          "bothWon": 0,
+          "turnsSaved": 0,
+          "survivorsGained": 0
+        }
+      },
+      "directExtraFights": 40,
+      "sameVisitRetryWins": 1,
+      "sameVisitRetries": 1,
+      "recoveredAfterLoss": 16,
+      "waitedForBatch": 36,
+      "immediateCapacity": [
+        4,
+        1,
+        0,
+        10,
+        21,
+        4
+      ],
+      "immediateClears": 16,
+      "immediateExtraFights": 81,
+      "firstTurns": 15.9,
+      "firstWins": 12,
+      "firstTimeouts": 4,
+      "firstEncounters": [
+        "boss_shield_stack_ram",
+        "boss_wall_hammer",
+        "boss_wall",
+        "boss_shield_stack_guard"
+      ],
+      "changed": 34,
+      "controlWins": 17,
+      "retryWins": 28,
+      "flipped": 11,
+      "regressed": 0,
+      "fiveWins": 18,
+      "paidFights": 293
+    }
+  ],
+  "variants": [
+    {
+      "target": "gear_raider_trail",
+      "encounter": "boss_raiders",
+      "samples": 44,
+      "wins": 38,
+      "arrangedWins": 41,
+      "timeouts": 0,
+      "turns": 9.4
+    },
+    {
+      "target": "gear_raider_trail",
+      "encounter": "boss_oil",
+      "samples": 44,
+      "wins": 36,
+      "arrangedWins": 32,
+      "timeouts": 2,
+      "turns": 14.1
+    },
+    {
+      "target": "gear_raider_trail",
+      "encounter": "boss_raiders_hunt",
+      "samples": 44,
+      "wins": 42,
+      "arrangedWins": 43,
+      "timeouts": 1,
+      "turns": 10.2
+    },
+    {
+      "target": "gear_raider_trail",
+      "encounter": "boss_oil_ember",
+      "samples": 44,
+      "wins": 29,
+      "arrangedWins": 27,
+      "timeouts": 5,
+      "turns": 15.3
+    },
+    {
+      "target": "gear_raider_trail",
+      "encounter": "boss_raiders_net",
+      "samples": 44,
+      "wins": 44,
+      "arrangedWins": 44,
+      "timeouts": 0,
+      "turns": 4.5
+    },
+    {
+      "target": "gear_raider_trail",
+      "encounter": "boss_oil_smoke",
+      "samples": 44,
+      "wins": 43,
+      "arrangedWins": 44,
+      "timeouts": 1,
+      "turns": 9
+    },
+    {
+      "target": "gear_shield_vault",
+      "encounter": "boss_shield_stack",
+      "samples": 42,
+      "wins": 34,
+      "arrangedWins": 36,
+      "timeouts": 4,
+      "turns": 17.1
+    },
+    {
+      "target": "gear_shield_vault",
+      "encounter": "boss_shield_stack_ram",
+      "samples": 42,
+      "wins": 33,
+      "arrangedWins": 27,
+      "timeouts": 1,
+      "turns": 15.2
+    },
+    {
+      "target": "gear_shield_vault",
+      "encounter": "boss_shield_stack_guard",
+      "samples": 42,
+      "wins": 40,
+      "arrangedWins": 39,
+      "timeouts": 1,
+      "turns": 12.1
+    },
+    {
+      "target": "gear_wall_hard",
+      "encounter": "boss_wall",
+      "samples": 40,
+      "wins": 13,
+      "arrangedWins": 10,
+      "timeouts": 4,
+      "turns": 15.2
+    },
+    {
+      "target": "gear_wall_hard",
+      "encounter": "boss_shield_stack",
+      "samples": 40,
+      "wins": 12,
+      "arrangedWins": 10,
+      "timeouts": 7,
+      "turns": 18.5
+    },
+    {
+      "target": "gear_wall_hard",
+      "encounter": "boss_wall_hammer",
+      "samples": 40,
+      "wins": 13,
+      "arrangedWins": 10,
+      "timeouts": 0,
+      "turns": 12.1
+    },
+    {
+      "target": "gear_wall_hard",
+      "encounter": "boss_shield_stack_ram",
+      "samples": 40,
+      "wins": 9,
+      "arrangedWins": 9,
+      "timeouts": 4,
+      "turns": 16.1
+    },
+    {
+      "target": "gear_wall_hard",
+      "encounter": "boss_wall_arrow",
+      "samples": 40,
+      "wins": 20,
+      "arrangedWins": 20,
+      "timeouts": 0,
+      "turns": 15.8
+    },
+    {
+      "target": "gear_wall_hard",
+      "encounter": "boss_shield_stack_guard",
+      "samples": 40,
+      "wins": 22,
+      "arrangedWins": 20,
+      "timeouts": 2,
+      "turns": 16.9
+    }
+  ]
+}

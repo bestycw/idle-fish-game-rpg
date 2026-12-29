@@ -1,6 +1,7 @@
 import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { equipPopoverContentClass, equipPopoverScrollClass } from './equipPopoverStyles';
+import { equipmentRarity, equipmentRarityStyle } from '@/lib/equipmentRarity';
 
 const VIEWPORT_PAD = 24;
 
@@ -38,10 +39,14 @@ export function EquipPopoverContent({
         onOpenAutoFocus={(e) => e.preventDefault()}
         onMouseEnter={onContentMouseEnter}
         onMouseLeave={onContentMouseLeave}
-        className={equipPopoverContentClass(rarity)}
+        className={equipPopoverContentClass()}
+        data-rarity={equipmentRarity(rarity)}
+        style={equipmentRarityStyle(rarity)}
       >
-        <div className={equipPopoverScrollClass}>{children}</div>
-        {footer}
+        <div className="equip-popover-heading"><span>装备检视</span>
+          <Popover.Close aria-label="关闭装备详情" type="button">×</Popover.Close>
+        </div>
+        <div className={equipPopoverScrollClass}>{children}{footer}</div>
         {showArrow ? <Popover.Arrow className="fill-background" width={12} height={7} /> : null}
       </Popover.Content>
     </Popover.Portal>

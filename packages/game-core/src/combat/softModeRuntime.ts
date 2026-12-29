@@ -13,6 +13,13 @@ import type {
   UnitRuntime,
 } from '../shared/types.js';
 import { getStatusDef } from './statusFx.js';
+import { isAdjacent } from '../formation/grid.js';
+import { isLiving } from './lifecycle.js';
+
+export function isolatedBody(target:UnitRuntime, side:UnitRuntime[]) {
+  return !target.shadeOf && isLiving(target) &&
+    !side.some(u=>!u.shadeOf && isLiving(u) && isAdjacent(target.slot,u.slot));
+}
 
 export interface SoftModeContext {
   actor: UnitRuntime;
@@ -56,6 +63,8 @@ export function softModeWhenMet(when: SoftModeWhen, ctx: SoftModeContext): boole
       return target.hp / target.maxHp <= when.value;
     case 'target_has_shield':
       return Boolean(target && target.shield > 0);
+    case 'target_isolated':
+      return !!target && isolatedBody(target,ctx.foes.includes(target)?ctx.foes:ctx.allies);
     default:
       return false;
   }

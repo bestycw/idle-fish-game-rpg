@@ -1,0 +1,207 @@
+.gather-strip {
+  display: grid; grid-template-columns: minmax(230px, 1fr) minmax(290px, 1.4fr); align-items: center;
+  column-gap: 22px; row-gap: 5px; margin-bottom: 10px; padding: 10px 13px 7px;
+  background: linear-gradient(105deg, #eef1e4, var(--card)); color: #314937;
+  border: 1px solid #bdc8ae; border-left: 3px solid #527453; border-radius: 3px;
+  font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.gather-line, .gather-goods, .gather-goods span { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.gather-line strong { font: bold 16px var(--font-display); }
+.gather-line span { display: block; color: #535f4d; font-size: 11px; }
+.gather-line .stage-primary { min-height: 38px; padding: 7px 12px; }
+.gather-line .stage-primary:disabled { background: #e2e9d9; border-color: #bcc9af; color: #45583d; opacity: 1; }
+.gather-goods { gap: 4px; }
+.gather-goods span { gap: 3px; }
+.gather-goods b { white-space: nowrap; color: #79492b; }
+.gather-goods .resource-art { width: 20px; height: 20px; object-fit: contain; }
+.gather-strip details { grid-column: 1/-1; color: #546348; font-size: 11px; border-top: 1px solid #c8cebc; }
+.gather-strip summary { cursor: pointer; padding: 5px 0 1px; }
+.gather-strip details p { line-height: 1.75; }
+.partner-training-panel .batch-training { margin-top: 5px; padding-block: 4px; border-top: 1px solid var(--jade-200); }
+.partner-training-panel .batch-training button { background: #3d543f; color: #fff9e5; }
+@media (max-width: 830px) {
+  .gather-strip { grid-template-columns: minmax(0, 1fr); padding: 7px 9px 5px; font-size: 11px; }
+  .gather-line strong { font-size: 14px; }
+  .gather-goods .resource-art { width: 17px; height: 17px; }
+  .gather-goods span { gap: 2px; }
+}
+
+.stage-workshop .stage-subnav button { flex: 1 1 auto; white-space: nowrap; padding: 8px 4px; }
+.stage-workshop .stage-subnav { max-width: 600px; }
+.stage-workshop-grid:has(.alchemy-bench) { grid-template-columns: minmax(0, 600px); }
+.alchemy-bench, .pill-step, .cleanup-sheet { font-size: 12px; font-variant-numeric: tabular-nums; }
+.alchemy-bench .stage-workbench-title { background: linear-gradient(110deg, #e6ebda, transparent); padding: 10px; border-left: 3px solid #67805a; }
+.alchemy-bench .resource-art { width: 64px; height: 64px; object-fit: contain; }
+.brew-stock, .alchemy-bench label, .pill-step, .cleanup-sheet header, .cleanup-filter {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.brew-actions, .cleanup-sheet footer { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+.alchemy-bench label { font: 16px var(--font-display); margin: 15px 0 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.alchemy-bench select, .cleanup-trigger, .pill-step button, .cleanup-sheet button:not(.stage-primary), .brew-actions button:first-child {
+  font: 12px var(--font-body); color: #344e38; border: 1px solid #aab798; border-radius: 3px; background: #edf0e4; padding: 7px 10px; min-height: 34px;
+}
+.alchemy-bench select { min-width: 48%; max-width: 64%; }
+.pill-step { color: #365539; padding: 5px 0; }
+.pill-step button { flex-shrink: 0; font-weight: 600; }
+.pill-step button:disabled, .brew-actions button:disabled { opacity: .6; }
+.stage-workbench-title .cleanup-trigger { margin-left: auto; }
+.cleanup-shade, .cleanup-sheet { position: fixed; z-index: 110; }
+.cleanup-shade { inset: 0; background: #13251ecc; }
+.cleanup-sheet {
+  left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, 96vw); max-height: 94dvh;
+  background: var(--card); color: var(--foreground); display: flex; flex-direction: column; gap: 8px;
+  padding: 14px; border: 1px solid #a3aa91; border-radius: 5px; overflow: auto;
+}
+.cleanup-sheet h2 { font: 20px var(--font-display); }
+.cleanup-sheet p, .cleanup-list small { color: var(--muted-foreground); }
+.cleanup-filter { font-size: 11px; }
+.cleanup-sheet .cleanup-filter button { padding-inline: 6px; flex-shrink: 0; }
+.cleanup-list { overflow-y: auto; min-height: 56px; overscroll-behavior: contain; }
+.cleanup-list label { display: flex; align-items: center; gap: 6px; padding: 7px 4px; border-top: 1px solid var(--border); cursor: pointer; }
+.cleanup-list label:has(:checked) { background: #e6ecdd; }
+.cleanup-list input { accent-color: #35563c; width: 17px; height: 17px; flex-shrink: 0; }
+.cleanup-list strong { color: var(--equip-ink); }
+.cleanup-list .equipment-art { width: 30px; height: 36px; object-fit: contain; flex-shrink: 0; }
+.cleanup-list span:last-child { margin-left: auto; text-align: right; flex-shrink: 0; font-size: 11px; }
+.cleanup-sheet small { display: block; font-size: 11px; }
+.cleanup-yield { text-align: center; background: #eee9d8; padding: 8px; color: #604421; }
+.cleanup-sheet footer .cleanup-destroy { background: var(--primary); color: white; border-color: var(--primary); }
+.equipment-forge-actions button:not(:disabled) { background: #3d543f; color: #fff6da; border-color: #3d543f; }
+.equipment-forge-actions button { width: 100%; min-height: 38px; }
+.forge-wear { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:6px; margin-block:6px; }
+.forge-wear :is(select,button) { min-width:0; min-height:40px; border:1px solid #86734a; padding:4px 6px; background:#142a29; color:#f1e7ce; border-radius:3px; }
+.forge-wear button:enabled { background:#e3c386; color:#282315; font-weight:600; }
+@media (max-width: 600px) {
+  .stage-workbench-title:has(.cleanup-trigger) { padding-bottom: 5px; gap: 8px; }
+  .stage-workbench-title:has(.cleanup-trigger) .equipment-art { height: 42px; width: 34px; }
+  .stage-workbench-title:has(.cleanup-trigger) h3 { font-size: 17px; }
+  .forge-recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .forge-recipe-grid button, .forge-recipe-grid button[aria-pressed=true] {
+    display: grid; grid-template-columns: 26px 1fr; gap: 1px 4px; padding: 5px; text-align: left; border-width: 1px;
+  }
+  .forge-recipe-grid button[aria-pressed=true] { box-shadow: inset 0 0 0 1px #7d9566; }
+  .forge-recipe-grid .equipment-art { grid-row: span 2; width: 26px; height: 32px; }
+  .forge-slot-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .forge-slot-grid button { padding: 7px 1px; }
+  .forge-slot-grid button:only-child { grid-column: span 2; }
+  .equipment-forge-panel p { margin: 4px 0; line-height: 1.5; }
+}
+
+/* 工坊沿用猎装的深墨底，金色只强调确认操作，玉色标出可用资源。 */
+.stage-workshop, .cleanup-sheet {
+  --card: #162d31; --foreground: #e4e8db; --muted-foreground: #adbdaf; --border: #4f655c;
+  --primary: #dec187; --equip-ink: #e4e8db; color: var(--foreground);
+}
+.game-stage-main:has(> .stage-workshop) { background: #102329; }
+.stage-workshop .stage-workbench { padding: 12px; }
+.weapon-spirit-bench { display:grid; gap:8px; margin-top:12px; padding:11px; border:1px solid #687a65; border-left:3px solid #d3b978; background:linear-gradient(120deg,#1b3435,#14272d); color:#d8e3d2; }
+.weapon-spirit-bench > header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.weapon-spirit-bench > header p { margin:0; color:#b9c8ae; font-size:12px; }
+.weapon-spirit-bench h3 { margin:2px 0 0; color:#f0d69a; font-size:17px; }
+.weapon-spirit-bench > header > span,.weapon-spirit-rule,.weapon-spirit-form small { color:#b5c4b7; font-size:12px; }
+.weapon-spirit-rule { margin:0; line-height:1.5; }
+.weapon-spirit-form { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:7px; }
+.weapon-spirit-form label { display:grid; gap:3px; color:#d7dcca; font-size:12px; }
+.weapon-spirit-form select { min-width:0; min-height:38px; padding:6px; border:1px solid #62776a; background:#102329; color:#ece8d8; }
+.weapon-spirit-form button,.weapon-spirit-active button { min-height:40px; padding:7px 12px; border:1px solid #b69b65; background:#d7bd82; color:#27261d; }
+.weapon-spirit-form small { grid-column:1/-1; }
+.weapon-spirit-active { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.weapon-spirit-active strong { color:#f0d69a; }
+.weapon-spirit-active span { flex:1; color:#bdcbbd; font-size:12px; }
+.weapon-spirit-active label { display:flex; align-items:center; gap:6px; color:#d7dcca; font-size:12px; }
+.weapon-spirit-active select { min-width:96px; min-height:38px; padding:6px; border:1px solid #62776a; background:#102329; color:#ece8d8; }
+.mirror-bait-recipe { display:grid; gap:7px; margin-top:12px; padding:10px; border:1px solid #92734b; border-left:3px solid #d3b978; background:#172b30; color:#d8e3d2; }
+.mirror-bait-recipe header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.mirror-bait-recipe header p { margin:0; color:#b9c8ae; font-size:11px; }
+.mirror-bait-recipe header strong { color:#f0d69a; font-size:16px; }
+.mirror-bait-recipe header span,.mirror-bait-recipe > p { color:#b5c4b7; font-size:12px; }
+.mirror-bait-recipe > p { margin:0; line-height:1.45; }
+.mirror-bait-recipe button { min-height:38px; padding:7px 10px; border:1px solid #b69b65; background:#d7bd82; color:#27261d; }
+.mirror-bait-recipe button:disabled { opacity:.55; }
+@media (max-width:560px) {
+  .weapon-spirit-form { grid-template-columns:1fr 1fr; }
+  .weapon-spirit-form button { grid-column:1/-1; }
+}
+.stage-workshop :is(.stage-help,.stage-workbench-title p,.stage-materials dt) { color: #adbdaf; }
+.stage-workshop :is(.stage-panel-heading strong,.stage-workbench-title h3) { color: #e6d6b0; }
+.stage-workshop .stage-subnav button { background: #162d31; color: #cbd8c7; min-height: 44px; }
+.stage-workshop .stage-subnav button[aria-pressed=true] { background: #354b42; color: #ffe1a2; border-color: #ab935d; }
+.stage-workshop .gather-strip { background: #162d31; color: #d8e3d2; border-color: #4f655c; border-left-color: #80b89d; }
+.stage-workshop :is(.gather-line span,.gather-strip details) { color: #b5c6b5; border-color: #4f655c; }
+.stage-workshop .gather-goods b { color: #e3ca94; }
+.stage-workshop .gather-line .stage-primary:disabled { background: #203638; color: #b7c8b9; border-color: #4f655c; }
+.stage-workshop :is(.forge-source-tabs,.forge-slot-grid) button { min-height: 44px; }
+.stage-workshop :is(.forge-source-tabs,.forge-slot-grid) button[aria-pressed=true],
+.stage-workshop .forge-recipe-grid button[aria-pressed=true] { background: #304940; color: #ffe1a2; border-color: #bc9e63; }
+.stage-workshop .forge-recipe-grid small { color: #b7c8b7; }
+.stage-workshop .equipment-forge-panel > header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; font-size: 12px; }
+.stage-workshop .resource-with-label .resource-art { width: 20px; height: 20px; }
+.forge-recipient { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 12px; }
+.forge-recipient select { flex: 1; min-width: 0; max-width: 240px; }
+.forge-set-plan { margin: 8px 0; padding: 8px 10px; background: #203b39; border-left: 2px solid #83b79a; font-size: 12px; line-height: 1.6; }
+.forge-set-plan strong { color: #b5dfbc; }
+.forge-set-plan .forge-loss { color: #ffb6a0; }
+.stage-workshop .stage-text-link { color: #e4c78d; min-height: 44px; }
+.stage-workshop :is(.alchemy-bench select,.forge-recipient select,.pill-step button,.brew-actions button,.cleanup-trigger),
+.cleanup-sheet button:not(.cleanup-destroy) { color: #e6dfca; background: #20383a; border: 1px solid #6d7b66; min-height: 44px; border-radius: 3px; padding: 7px 10px; font-size: 12px; }
+.stage-workshop .pill-step { color: #bdcfbc; flex-wrap: wrap; gap: 5px; }
+.stage-workshop .pill-step button { margin-left: auto; background: #dfc187; color: #282519; border-color: #e9d5a9; }
+.stage-workshop .alchemy-bench .stage-workbench-title { background: #203b39; border-left-color: #83b79a; padding: 8px; }
+.stage-workshop .alchemy-bench .resource-art { width: 46px; height: 46px; flex-shrink: 0; }
+.stage-workshop .brew-stock { flex-wrap: wrap; }
+.stage-workshop .brew-stock .stage-text-link { text-align: left; padding-block: 5px; }
+.brew-reserve { margin-top: 12px; border-top: 1px solid #4f655c; font-size: 12px; }
+.brew-reserve summary { min-height: 44px; padding-block: 12px; cursor: pointer; color: #c9d3c0; }
+.stage-workshop .stage-forge-result { background: #203b39; color: #e9ddbb; border-color: #6b8067; }
+.stage-workshop .stage-forge-result small { color: #b9c9b8; }
+.cleanup-sheet { background: #162d31; border-color: #718069; }
+.cleanup-sheet .cleanup-list label:has(:checked) { background: #28443e; }
+.cleanup-sheet .cleanup-yield { background: #203b39; color: #e4d1a2; }
+.cleanup-sheet .cleanup-destroy { min-height: 44px; background: #dec187; border: 1px solid #e9d5a9; color: #282519; }
+.stage-workshop :is(button,select,summary):focus-visible, .cleanup-sheet :is(button,input):focus-visible { outline: 2px solid #f0ce86; outline-offset: 2px; }
+.gather-route-options, .mining-choices, .mining-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.gather-route-options button, .mining-bench button { min-height: 44px; border: 1px solid #6d7b66; border-radius: 3px; padding: 7px 9px; background: #20383a; color: #dce2d2; font-size: 12px; }
+.gather-route-options button { flex: 1 1 120px; text-align: left; }
+.gather-route-options small { display: block; font-size: 11px; color: #b6c8b7; }
+.gather-route-options button[aria-pressed=true], .mining-choices button[aria-pressed=true] { border-color: #c6a46d; background: #304940; color: #ffe1a2; }
+.mining-bench { padding: 9px; color: #dce2d2; background: #162d31; font-size: 12px; }
+.mining-bench p { margin: 7px 0; line-height: 1.65; }
+.mining-bench .stage-help { color: #b6c8b7; }
+.mining-bench .mine-ore-hint { display:flex; flex-wrap:wrap; gap:0 10px; color:#ccdacd; }
+.mine-ore-hint strong { color:#f6d990; }
+.mining-actions button { flex:1; }
+.mining-actions button:last-child:enabled { background: #dfc187; color: #282519; }
+.gather-strip summary { min-height: 44px; padding-block: 12px; }
+.gather-options { grid-column: 1/-1; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 12px; }
+.gather-strip .gather-options > details { grid-column: auto; min-width: 0; }
+.gather-strip .gather-options > details[open] { grid-column: 1/-1; }
+.reroll-choice { border: 1px solid #b49660; padding: 10px; background: #203b39; color: #e2e5d5; font-size: 12px; }
+.reroll-choice p { margin: 8px 0; line-height: 1.7; }
+.reroll-choice > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.reroll-choice button { flex: 1; min-height: 44px; padding: 7px; background: #263b3d; border: 1px solid #8c906e; }
+.reroll-choice button:last-child { background: #dfc187; color: #282519; }
+.stage-workshop .stage-primary { background: linear-gradient(#e9ce97,#d0ab6a); color: #282519; border-color: #e4ca90; }
+.stage-workshop .stage-ghost { background: #20383a; color: #e2dfcd; border-color: #6d7b66; }
+.stage-workshop :is(.enhance-directory button[aria-pressed=true],.enhance-targets button[aria-pressed=true]) { background: #304940; color: #e9ddbd; border-color: #9b9667; }
+.stage-workshop .enhance-art { background: radial-gradient(ellipse at 25% 50%,#294c48,transparent 70%); }
+.stage-workshop :is(.enhance-milestones .complete,.enhance-preview small) { color: #a9d2ad; }
+.stage-workshop [class*="text-violet-"] { color: #c8cbb9; }
+.stage-workshop [class*="text-amber-800"] { color: #e7c68d; }
+.stage-workshop [class*="text-red-800"] { color: #ffb6a0; }
+.stage-workshop .stage-workshop-selected button { min-height: 44px; }
+.stage-workshop .equip-tooltip-body .equip-condition-row { color: #d0c4e1; }
+.stage-workshop .equip-tooltip-body .equip-condition-label { color: #c2b6d0; }
+.stage-workshop .equip-tooltip-body :is(.equip-effect-description,[class*="text-teal-"]) { color: #b2ddc4; }
+.stage-workshop .equip-tooltip-tier { color: #bac9b8; }
+.game-stage-shell:has(.stage-workshop) .game-notice-pop { background: #20383a; border-color: #8c906e; }
+.game-stage-shell:has(.stage-workshop) .game-notice-pop p { color: #eee5c9; }
+.stage-workshop .equip-tooltip-body .equip-rarity-name { color: color-mix(in srgb,var(--equip-edge) 60%,#ffffff); }
+@media (max-width: 600px) {
+  .stage-workshop .stage-workbench { padding: 9px; }
+  .stage-workshop > .stage-subnav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; }
+  .stage-workshop > .stage-subnav button { white-space: normal; line-height: 1.35; padding-inline: 2px; font-size: 11px; }
+  .stage-workshop .alchemy-bench .stage-workbench-title { gap: 8px; }
+  .stage-workshop .alchemy-bench h3 { font-size: 19px; }
+  .stage-workshop .forge-set-plan p { overflow-wrap: anywhere; }
+  .stage-workshop .brew-actions { grid-template-columns: minmax(0,1fr) minmax(0,1.6fr); }
+}

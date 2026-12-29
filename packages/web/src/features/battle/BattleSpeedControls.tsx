@@ -22,7 +22,7 @@ export function BattleSpeedControls({
 }: BattleSpeedControlsProps) {
   return (
     <div
-      className="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-border/60 bg-card/40 px-2 py-1.5"
+      className="battle-speed-controls flex shrink-0 items-center justify-between gap-2"
       aria-label="战斗倍速"
     >
       <div className="flex items-center gap-1">
@@ -54,7 +54,7 @@ export function BattleSpeedControls({
             disabled={disabled}
             onClick={onDevInstantWin}
             className={cn(
-              'rounded-md border border-amber-500/40 px-2 py-1 font-mono text-[11px] text-amber-400 transition',
+              'rounded-md border border-amber-500/40 px-2 py-1 font-mono text-[11px] text-amber-700 transition',
               'hover:bg-amber-500/15',
               disabled && 'pointer-events-none opacity-45',
             )}

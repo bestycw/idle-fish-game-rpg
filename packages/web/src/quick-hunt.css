@@ -1,0 +1,74 @@
+/* 常刷点用同一张纸签：左侧是来源倾向，右侧只放一次开战操作。 */
+.quick-hunt {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center;
+  gap: 7px 12px; margin-bottom: 12px; padding: 12px 16px 4px;
+  background: linear-gradient(105deg, #e7eddb 0%, #f8f7ee 72%);
+  border: 1px solid #adbba0; border-left: 3px solid var(--jade-700); border-radius: 3px;
+}
+.hunt-stamp { width: 46px; height: 46px; border: 1px solid #a0af90; padding: 3px; background: #f6f6e9; box-shadow: inset 0 0 0 3px #e3ead8; }
+.hunt-stamp .equipment-art { width: 100%; height: 100%; object-fit: contain; }
+.quick-hunt h3 { color: var(--jade-800); font: 20px/1.35 var(--font-display); }
+.quick-hunt p { color: #505d48; font-size: 12px; }
+.quick-hunt .stage-primary { min-height: 44px; padding-inline: 14px; font-size: 14px; }
+.hunt-next { grid-column: 1 / -1; border-top: 1px solid #cbd3bc; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hunt-next button, .hunt-ticket { color: var(--jade-800); font-size: 12px; min-height: 36px; }
+.hunt-next button:last-child { margin-left: auto; color: var(--primary); }
+.quick-hunt .scavenge-info, .scavenge-info {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 0 8px; padding: 4px 6px; color: #49573d; background: #edf1e4; font-size: 12px; line-height: 1.5;
+}
+.scavenge-info strong { color: #304c32; font-weight: 600; }
+.hunt-intermission { align-items: center; justify-content: center; gap: 12px; color: var(--jade-800); font-size: 13px; }
+.hunt-intermission strong { font: 25px var(--font-display); }
+.hunt-result > div > footer { padding: 6px 4px; display: grid; gap: 5px; }
+.hunt-result > div > footer > * { margin: 0; }
+.hunt-result > div > footer > .grid button { min-height: 42px; padding: 7px; border-radius: 3px; font-size: 14px; }
+.hunt-result > div > footer > .grid button:last-child { background: var(--card); color: var(--jade-800); border: 1px solid var(--jade-300); }
+.hunt-result .stage-repeat-controls button:disabled, .hunt-result button:disabled { opacity: .55; }
+.hunt-result .stage-repeat-controls button { min-height: 36px; font-size: 13px; }
+.hunt-result .stage-repeat-controls span { color: var(--muted-foreground); }
+.hunt-result .result-victory-seal { margin: 3px 0 7px; padding: 0; }
+.hunt-result .stage-result-title { font-size: 20px; }
+.hunt-ticket { background: #f6eedb; color: #804b17; border: 1px solid #d4bc8f; border-radius: 3px; }
+.hunt-upgrades { display: flex; gap: 5px; }
+.hunt-upgrades button { flex: 1 1 auto; min-height: 40px; }
+.stage-loot-compare .loot-equip-actions { display: grid !important; grid-template-columns: minmax(94px, .7fr) 1fr; }
+.loot-equip-actions button { min-height: 42px; font-size: 13px; }
+.loot-effect { color: var(--jade-800); font-size: 12px; }
+.gear-link-line, .equipment-fit-panel .gear-link-line {
+  display: flex; align-items: baseline; gap: 6px; flex-basis: 100%; line-height: 1.55;
+  color: #304d38; font-size: 12px; font-weight: 400; letter-spacing: normal;
+}
+.gear-link-line b { flex: none; padding: 0 4px; border: 1px solid #98b397; border-radius: 2px; background: #e4eedc; }
+.stage-result-scroll > .gear-link-line { justify-content: center; margin-bottom: 5px; }
+.gear-link-line[data-ready=false] b { color: #774411; border-color: #cba97b; background: #faf0dc; }
+button[data-formation-slot][data-in-reach] { border-color: #487854; box-shadow: inset 0 -3px #64916a; }
+button[data-formation-slot][data-in-reach] > span:only-child { color: #305639; font-size: 12px; }
+.loot-inspection > summary { cursor: pointer; padding-block: 9px; font-size: 12px; color: var(--jade-800); border-top: 1px solid var(--border); }
+.partner-receipt-top .stage-primary { padding: 6px 9px; min-height: 42px; }
+.partner-receipt-top strong { color: var(--jade-800); font-size: 12px; }
+@media (max-width: 900px) {
+  .partner-recruit-receipts:has(.partner-receipt-list) { order: -1; }
+}
+@media (max-width: 700px) {
+  .quick-hunt { padding: 8px 8px 0; gap: 6px; grid-template-columns: 36px minmax(0, 1fr) auto; }
+  .hunt-stamp { width: 36px; height: 40px; }
+  .quick-hunt h3 { font-size: 17px; }
+  .quick-hunt p, .hunt-next button { font-size: 11px; }
+  .quick-hunt .stage-primary { padding-inline: 8px; font-size: 13px; }
+  .hunt-next { gap: 0 10px; }
+  .stage-loot-result .stage-loot-select { padding: 6px; gap: 6px; }
+  .stage-loot-result .stage-loot-select button { min-width: 120px; width: 120px; padding: 4px; }
+  .stage-loot-result .stage-loot-counter { padding: 1px 8px; font-size: 11px; }
+  .stage-loot-result .stage-loot-showcase { grid-template-columns: 1fr; padding: 8px 10px; gap: 6px; }
+  .stage-loot-result .stage-loot-focus { min-height: 0; display: grid; grid-template-columns: 46px 1fr auto; gap: 0 8px; background: transparent; }
+  .stage-loot-focus .stage-loot-ring { display: none; }
+  .stage-loot-result .stage-loot-focus > .equipment-art { grid-column: 1; grid-row: 1 / 3; width: 44px; height: 46px; margin: 0; }
+  .stage-loot-result .stage-loot-focus h3 { grid-column: 2 / -1; grid-row: 1; text-align: left; font-size: 17px; margin: 0; }
+  .stage-loot-result .stage-loot-focus p { font-size: 11px; color: #545f47; }
+  .stage-loot-result .stage-loot-compare { margin: 0; padding-top: 5px; font-size: 12px; }
+  .stage-loot-compare label { justify-content: space-between; }
+  .stage-loot-compare select { flex: 1; min-height: 34px; font-size: 14px; }
+  .stage-loot-compare > p { margin: 4px 0; }
+  .stage-loot-compare .loot-equip-actions { padding: 0; }
+}

@@ -14,7 +14,7 @@ export function PrologueTransitionOverlay({ kind }: { kind: PrologueTransitionKi
       aria-hidden
     >
       {kind === 'fade-void' ? (
-        <p className="prologue-transition-caption font-mono text-[11px] tracking-[0.2em] text-indigo-200/90">
+        <p className="prologue-transition-caption font-mono text-[11px] tracking-[0.2em] text-indigo-800/90">
           裂隙通道
         </p>
       ) : null}

@@ -1,6 +1,7 @@
 import { settlementGrantRows, tItem, type BattleSettlement, type WorldPreset } from '@moyu/game-core';
 import { cn } from '@/lib/utils';
 import { rarityNameTone } from '@/lib/tones';
+import { ResourceArt } from './ItemArt';
 
 const CELL = 'size-12 shrink-0';
 
@@ -12,76 +13,76 @@ function grantCellTone(itemId: string): {
 } {
   if (itemId === 'gold') {
     return {
-      frame: 'border-amber-400/50 bg-gradient-to-b from-amber-500/18 via-[#14120c] to-[#0c1014]',
-      mark: 'text-amber-300',
-      amount: 'text-amber-300',
+      frame: 'border-amber-400/50 bg-gradient-to-b from-amber-500/18 via-card to-card',
+      mark: 'text-amber-800',
+      amount: 'text-amber-800',
     };
   }
   if (itemId === 'character_exp') {
     return {
-      frame: 'border-emerald-400/45 bg-gradient-to-b from-emerald-500/16 via-[#101814] to-[#0c1014]',
-      mark: 'text-emerald-300',
-      amount: 'text-emerald-300',
+      frame: 'border-emerald-400/45 bg-gradient-to-b from-emerald-500/16 via-card to-card',
+      mark: 'text-emerald-800',
+      amount: 'text-emerald-800',
     };
   }
   if (itemId === 'xiuwei') {
     return {
-      frame: 'border-violet-400/45 bg-gradient-to-b from-violet-500/16 via-[#141018] to-[#0c1014]',
+      frame: 'border-violet-400/45 bg-gradient-to-b from-violet-500/16 via-card to-card',
       mark: 'text-violet-300',
       amount: 'text-violet-300',
     };
   }
   if (itemId === 'stardust') {
     return {
-      frame: 'border-sky-400/45 bg-gradient-to-b from-sky-500/16 via-[#10161c] to-[#0c1014]',
-      mark: 'text-sky-300',
-      amount: 'text-sky-300',
+      frame: 'border-sky-400/45 bg-gradient-to-b from-sky-500/16 via-card to-card',
+      mark: 'text-sky-800',
+      amount: 'text-sky-800',
     };
   }
   if (itemId === 'ticket') {
     return {
-      frame: 'border-teal-400/45 bg-gradient-to-b from-teal-500/14 via-[#101816] to-[#0c1014]',
-      mark: 'text-teal-300',
-      amount: 'text-teal-300',
+      frame: 'border-teal-400/45 bg-gradient-to-b from-teal-500/14 via-card to-card',
+      mark: 'text-teal-800',
+      amount: 'text-teal-800',
     };
   }
   if (itemId === 'enhance_stone') {
     return {
-      frame: 'border-orange-400/45 bg-gradient-to-b from-orange-500/14 via-[#18140e] to-[#0c1014]',
-      mark: 'text-orange-300',
-      amount: 'text-orange-300',
+      frame: 'border-orange-400/45 bg-gradient-to-b from-orange-500/14 via-card to-card',
+      mark: 'text-orange-800',
+      amount: 'text-orange-800',
     };
   }
   if (itemId === 'exp_pill_1') {
     return {
-      frame: 'border-[#3a4554] bg-gradient-to-b from-[#2a3340]/70 via-[#141a22] to-[#0c1014]',
+      frame: 'border-[#3a4554] bg-gradient-to-b from-[#2a3340]/70 via-card to-card',
       mark: rarityNameTone('common'),
       amount: 'text-foreground/80',
     };
   }
   if (itemId === 'exp_pill_2') {
     return {
-      frame: 'border-emerald-400/50 bg-gradient-to-b from-emerald-500/18 via-[#101814] to-[#0c1014]',
+      frame: 'border-emerald-400/50 bg-gradient-to-b from-emerald-500/18 via-card to-card',
       mark: rarityNameTone('uncommon'),
-      amount: 'text-emerald-300',
+      amount: 'text-emerald-800',
     };
   }
   if (itemId === 'exp_pill_3') {
     return {
-      frame: 'border-sky-400/50 bg-gradient-to-b from-sky-500/18 via-[#10161c] to-[#0c1014]',
+      frame: 'border-sky-400/50 bg-gradient-to-b from-sky-500/18 via-card to-card',
       mark: rarityNameTone('rare'),
-      amount: 'text-sky-300',
+      amount: 'text-sky-800',
     };
   }
   if (itemId === 'exp_pill_4') {
     return {
-      frame: 'border-amber-400/55 bg-gradient-to-b from-amber-500/20 via-[#1a140c] to-[#0c1014]',
+      frame: 'border-amber-400/55 bg-gradient-to-b from-amber-500/20 via-card to-card',
       mark: rarityNameTone('legendary'),
-      amount: 'text-amber-300',
+      amount: 'text-amber-800',
     };
   }
   return {
-    frame: 'border-border/50 bg-[#0c1018]',
+    frame: 'border-border/50 bg-card',
     mark: 'text-foreground/80',
     amount: 'text-primary',
   };
@@ -113,7 +114,7 @@ export function StaticGrantCell({
       )}
       title={`${label} +${amount}`}
     >
-      <span className={cn('font-display text-sm', tone.mark)}>{mark}</span>
+      <ResourceArt itemId={itemId} preset={preset} fallback={<span className={cn('font-display text-sm', tone.mark)}>{mark}</span>} />
       <span className="mt-0.5 max-w-full truncate px-0.5 text-[8px] text-muted-foreground">
         {label}
       </span>

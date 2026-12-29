@@ -18,6 +18,14 @@
 
 ## 怎么用
 
+**数值设计** · [成长、装备、战斗与刷宝验收 V1](./2026-12-21-balance-framework-design.md)（试调目标，未改运行参数） · [现行结算](./systems/combat.md#412-关键算法已落盘) · [伤害基线](../../verification/2026-12-21-damage-curve/README.md)。
+
+**构筑刷宝总计划** · [从敌人身上刷出下一套阵容](../plans/2026-12-19-build-loop-roadmap.md) · [当前进度](./tracking.md#13-当前下一刀跟踪用)。[万物赋予第二版](./2026-12-18-rule-theft-design.md) 已接入盾鸣廊首轮，动态混编与原阵试穿属于下一步提案。
+
+**万物特性专题** · [调研档案与来源](../research/2026-12-17-loot-and-discovery.md) → [玩法提案与内容储备](./2026-12-17-world-traits.md) → [分阶段实现与试玩验证](../plans/2026-12-17-world-traits.md)。提案待验证，已上线规则仍按系统分册查阅。
+
+**副业专题** · [已交付的资源与交互改造](./2026-12-20-professions-design.md) → [特性素材、装备工艺与探索联动方案](./2026-12-20-professions-play-design.md)。留影矿、影铸兵器和镜饵首轮竖切已实装，钓鱼与考古仍是后续候选。
+
 1. [systems-overview.md](./systems-overview.md) — 骨架与信息架构。  
 2. 做哪个系统 → `systems/<name>.md`。  
 3. 产品定位 → [product.md](./product.md)。  

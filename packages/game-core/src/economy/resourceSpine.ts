@@ -1,0 +1,300 @@
+import { getItemCount, transactItems, type ItemStack } from '../items/ledger.js';
+import { normalizeExpeditionMeta } from '../expedition/realms.js';
+import { normalizeDaoCodex } from '../traits/enlightenment.js';
+import type { PlayerState } from '../shared/types.js';
+import type { BlessingTag } from '../expedition/blessings.js';
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * 《摸鱼修仙》五大核心资源总纲（Single Source of Truth）
+ * 1. 灵石 (gold)         : 通用软通货（坊市、强化/洗练、行脚商、洗签）
+ * 2. 命缘币 (fate_token) : 横向广度（寻访核心本体、唤醒与升阶名宿法相）
+ * 3. 修为 (xiuwei)       : 纵向养人（角色升级、境界突破）
+ * 4. 器魂材 (碎片+淬灵石): 纵向养装（6槽定向锻造、强化、洗练）
+ * 5. 悟道印 (灵印+心境)  : 策略探索（秘境灵枢、道藏揭秘、开局祈愿、满级换命缘币）
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+
+export type CoreResourcePillarId = 'gold' | 'fate_token' | 'xiuwei' | 'gear_mats' | 'dao_seal';
+
+export interface CoreResourcePillarDef {
+  id: CoreResourcePillarId;
+  name: string;
+  shortName: string;
+  role: string;
+  sources: string;
+  sinks: string;
+}
+
+export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
+  {
+    id: 'gold',
+    name: '灵石',
+    shortName: '灵',
+    role: '通用软通货 · 日常润滑',
+    sources: '秘境行、双界摸鱼台、破劫飞升',
+    sinks: '坊市购货、装备强化洗练、秘境行脚商与洗签',
+  },
+  {
+    id: 'fate_token',
+    name: '命缘币',
+    shortName: '缘',
+    role: '人物与法相池硬通货',
+    sources: '秘境通关、破劫首通、悟道宝库兑换、坊市',
+    sinks: '寻访核心道友、唤醒名宿法相、法相升阶',
+  },
+  {
+    id: 'xiuwei',
+    name: '修为',
+    shortName: '修',
+    role: '养人专线 · 等级与突破',
+    sources: '双界摸鱼台（主产）、秘境、破劫',
+    sinks: '道友升级、经脉突破（零冲突专款专用）',
+  },
+  {
+    id: 'gear_mats',
+    name: '器魂材',
+    shortName: '器',
+    role: '养装专线 · 碎片与淬灵石',
+    sources: '秘境行、定向猎装、分解装备、摸鱼台',
+    sinks: '6 槽定向锻造、装备强化、词缀洗练',
+  },
+  {
+    id: 'dao_seal',
+    name: '悟道印',
+    shortName: '印',
+    role: '肉鸽 × 道藏统一战略通货',
+    sources: '秘境结算、古碑参悟、摸鱼奇闻、破劫',
+    sinks: '秘境灵枢、开局流派祈愿、道藏揭秘、宝库换命缘币',
+  },
+] as const;
+
+export const EXPEDITION_PRAYER_COST = 6;
+export const EXPEDITION_PRAYER_TAGS: readonly Exclude<BlessingTag, '贪婪'>[] = [
+  '破盾',
+  '连携',
+  '续航',
+  '暗影',
+  '爆发',
+] as const;
+
+/** 统一读取「悟道印」总余额（合并秘境灵印 expeditionMeta.seals 与道藏心境 daoCodex.mindset）。 */
+export function getDaoSealBalance(player: PlayerState): number {
+  const seals = normalizeExpeditionMeta(player.expeditionMeta).seals;
+  const mindset = normalizeDaoCodex(player.daoCodex).mindset;
+  return seals + mindset;
+}
+
+/** 原子发放统一「悟道印」（写入 expeditionMeta.seals）。 */
+export function grantDaoSeals(player: PlayerState, amount: number): PlayerState {
+  const n = Math.max(0, Math.floor(amount));
+  if (n <= 0) return player;
+  const meta = normalizeExpeditionMeta(player.expeditionMeta);
+  return {
+    ...player,
+    expeditionMeta: { ...meta, seals: meta.seals + n },
+  };
+}
+
+/**
+ * 原子扣减统一「悟道印」：
+ * prefer = 'seals' 先扣 expeditionMeta.seals 不足再扣 daoCodex.mindset；
+ * prefer = 'mindset' 先扣 daoCodex.mindset 不足再扣 expeditionMeta.seals（100% 兼容既有单测）。
+ */
+export function spendDaoSeals(
+  player: PlayerState,
+  amount: number,
+  prefer: 'seals' | 'mindset' = 'seals',
+): { ok: boolean; state: PlayerState; message: string } {
+  const cost = Math.max(0, Math.floor(amount));
+  if (cost <= 0) return { ok: true, state: player, message: '' };
+  const meta = normalizeExpeditionMeta(player.expeditionMeta);
+  const codex = normalizeDaoCodex(player.daoCodex);
+  const total = meta.seals + codex.mindset;
+  if (total < cost) {
+    return { ok: false, state: player, message: `悟道印不足（需 ${cost}，当前 ${total}）。` };
+  }
+  let nextSeals = meta.seals;
+  let nextMindset = codex.mindset;
+  if (prefer === 'mindset') {
+    const takeMind = Math.min(nextMindset, cost);
+    nextMindset -= takeMind;
+    nextSeals -= cost - takeMind;
+  } else {
+    const takeSeals = Math.min(nextSeals, cost);
+    nextSeals -= takeSeals;
+    nextMindset -= cost - takeSeals;
+  }
+  return {
+    ok: true,
+    state: {
+      ...player,
+      expeditionMeta: { ...meta, seals: nextSeals },
+      daoCodex: { ...codex, mindset: nextMindset },
+    },
+    message: '',
+  };
+}
+
+export interface DaoSealExchangeOffer {
+  id: string;
+  name: string;
+  blurb: string;
+  costSeals: number;
+  gains: readonly ItemStack[];
+}
+
+/** 悟道印永久宝库（防满级溢出，随时可换命缘币 / 器魂材 / 修为 / 秘境三宝） */
+export const DAO_SEAL_EXCHANGE_OFFERS: readonly DaoSealExchangeOffer[] = [
+  {
+    id: 'dao_ex_fate',
+    name: '命缘宝匣 · 命缘币 ×60',
+    blurb: '以悟道印凝炼命缘，直通核心寻访与名宿法相升阶。',
+    costSeals: 20,
+    gains: [{ itemId: 'fate_token', count: 60 }],
+  },
+  {
+    id: 'dao_ex_gear',
+    name: '器魂锻材 · 碎片×6 + 淬灵石×6',
+    blurb: '换取 6 槽装备定向锻造与强化的核心器魂材料。',
+    costSeals: 15,
+    gains: [
+      { itemId: 'equipment_fragments', count: 6 },
+      { itemId: 'enhance_stone', count: 6 },
+    ],
+  },
+  {
+    id: 'dao_ex_xiuwei',
+    name: '凝神灌顶 · 修为 +120',
+    blurb: '化悟道印为精纯修为，快速推进主力角色等级与突破。',
+    costSeals: 12,
+    gains: [{ itemId: 'xiuwei', count: 120 }],
+  },
+  {
+    id: 'dao_ex_supplies',
+    name: '行囊补给 · 调息丹×2 + 引魔香×1 + 悟道茶×1',
+    blurb: '备齐冲刺高煞阶秘境所需的全部策略丹香。',
+    costSeals: 10,
+    gains: [
+      { itemId: 'cons_battle_rations', count: 2 },
+      { itemId: 'cons_encounter_charm', count: 1 },
+      { itemId: 'cons_wudao_tea', count: 1 },
+    ],
+  },
+] as const;
+
+export function exchangeDaoSeals(
+  player: PlayerState,
+  offerId: string,
+): { ok: boolean; state: PlayerState; message: string } {
+  const offer = DAO_SEAL_EXCHANGE_OFFERS.find((o) => o.id === offerId);
+  if (!offer) return { ok: false, state: player, message: '未知宝库兑换项。' };
+  const spent = spendDaoSeals(player, offer.costSeals, 'seals');
+  if (!spent.ok) return spent;
+  const tx = transactItems(spent.state, { gain: offer.gains });
+  if (!tx.ok) return { ok: false, state: player, message: tx.message };
+  return {
+    ok: true,
+    state: tx.state,
+    message: `✦ 已消耗 ${offer.costSeals} 悟道印，换得【${offer.name}】！`,
+  };
+}
+
+export interface CoreResourceSnapshot {
+  gold: number;
+  fateToken: number;
+  xiuwei: number;
+  fragments: number;
+  enhanceStones: number;
+  daoSeals: number;
+  legacyClutterCount: number;
+}
+
+const EXP_PILL_XIUWEI_VALUE: Record<string, number> = {
+  exp_pill_1: 12,
+  exp_pill_2: 45,
+  exp_pill_3: 150,
+  exp_pill_4: 450,
+};
+
+export function getCoreResourceSnapshot(player: PlayerState): CoreResourceSnapshot {
+  const stardust = player.currencies?.stardust ?? 0;
+  const rerollDust = player.rerollDust ?? 0;
+  const gemCount = (player.gems ?? []).reduce((sum, g) => sum + Math.max(0, g.count), 0);
+  const expPillCount = Object.keys(EXP_PILL_XIUWEI_VALUE).reduce(
+    (sum, id) => sum + getItemCount(player, id),
+    0,
+  );
+  return {
+    gold: player.gold ?? 0,
+    fateToken: getItemCount(player, 'fate_token'),
+    xiuwei: player.currencies?.xiuwei ?? 0,
+    fragments: player.equipmentFragments ?? 0,
+    enhanceStones: player.enhanceStones ?? 0,
+    daoSeals: getDaoSealBalance(player),
+    legacyClutterCount: stardust + rerollDust + gemCount + expPillCount,
+  };
+}
+
+/**
+ * 一键无损归并旧版零散材料（星尘→命缘币、洗练砂/旧宝石→淬灵石、旧经验丹→修为）
+ * 让旧档资产无缝进入五大统一资源体系，只增不减！
+ */
+export function consolidateLegacyResources(player: PlayerState): {
+  ok: boolean;
+  state: PlayerState;
+  message: string;
+} {
+  const stardust = Math.max(0, Math.floor(player.currencies?.stardust ?? 0));
+  const rerollDust = Math.max(0, Math.floor(player.rerollDust ?? 0));
+  const gemRows = (player.gems ?? []).filter((g) => g.count > 0);
+  const gemTotal = gemRows.reduce((s, g) => s + g.count, 0);
+
+  let expPillTotalCount = 0;
+  let xiuweiFromPills = 0;
+  const pillCosts: ItemStack[] = [];
+  for (const [id, val] of Object.entries(EXP_PILL_XIUWEI_VALUE)) {
+    const cnt = getItemCount(player, id);
+    if (cnt > 0) {
+      expPillTotalCount += cnt;
+      xiuweiFromPills += cnt * val;
+      pillCosts.push({ itemId: id, count: cnt });
+    }
+  }
+
+  if (stardust + rerollDust + gemTotal + expPillTotalCount <= 0) {
+    return { ok: false, state: player, message: '行囊已十分整洁，无需归并旧材。' };
+  }
+
+  const gains: ItemStack[] = [];
+  const notes: string[] = [];
+  if (stardust > 0) {
+    gains.push({ itemId: 'fate_token', count: stardust });
+    notes.push(`命缘币 +${stardust}`);
+  }
+  const stonesGained = rerollDust + gemTotal * 2;
+  if (stonesGained > 0) {
+    gains.push({ itemId: 'enhance_stone', count: stonesGained });
+    notes.push(`淬灵石 +${stonesGained}`);
+  }
+  if (xiuweiFromPills > 0) {
+    gains.push({ itemId: 'xiuwei', count: xiuweiFromPills });
+    notes.push(`修为 +${xiuweiFromPills}`);
+  }
+
+  const costs: ItemStack[] = [
+    ...(stardust > 0 ? [{ itemId: 'stardust', count: stardust }] : []),
+    ...(rerollDust > 0 ? [{ itemId: 'reroll_dust', count: rerollDust }] : []),
+    ...pillCosts,
+  ];
+  // 宝石直接清空并用 gains 发放对应淬灵石
+  const strippedGems: PlayerState = gemTotal > 0 ? { ...player, gems: [] } : player;
+  const tx = transactItems(strippedGems, { cost: costs, gain: gains, allowDisabled: true });
+  if (!tx.ok) return { ok: false, state: player, message: tx.message };
+
+  return {
+    ok: true,
+    state: tx.state,
+    message: `✦ 旧材归并完成：${notes.join(' · ')}！`,
+  };
+}

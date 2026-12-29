@@ -1,0 +1,1047 @@
+{
+  "口径": "复用新档有限策略，不做工坊也能继续的主档独立保留。10/30/100场不是天数。采集48小时单列，不把模拟体力等待换算为离线收入。分解只选未穿戴且属性逐项被覆盖的普通精良散件。锻造至多一件补2/4件门槛，确认后试穿，不搜索最优结果。炼服为从原档另开的分支，优先最低等级上阵者，只付当前可支付的一次。战斗冻结同敌阵与同战斗随机种子测即时效果，未将加工后的掉落种子变化当作战力提升，不代表正式未来连刷、真人留存或长期最优策略。",
+  "汇总": [
+    {
+      "检查点": 10,
+      "档数": 100,
+      "原库存合计": {
+        "灵草": 932,
+        "碎片": 932,
+        "淬灵石": 39,
+        "灵石": 12102,
+        "装备": 2419,
+        "低阶丹": 7,
+        "高阶丹": 2
+      },
+      "分解后合计": {
+        "灵草": 932,
+        "碎片": 937,
+        "淬灵石": 39,
+        "灵石": 12172,
+        "装备": 2414,
+        "低阶丹": 7,
+        "高阶丹": 2
+      },
+      "安全分解件数": 5,
+      "有套装门槛可补档数": 84,
+      "实际支付锻造档数": 0,
+      "锻造支出碎片": 0,
+      "实际炼服档数": 100,
+      "有条件源件档数": 0,
+      "封存当前可支付档数": 0,
+      "封存旧价可支付档数": 0,
+      "困难五连独立分支数": 0,
+      "困难五连后有条件源件分支数": 0,
+      "困难五连后封存可支付分支数": 0,
+      "困难五连后旧价可支付分支数": 0,
+      "炼服支出灵草": 278,
+      "锻造实战": {
+        "场次": 0,
+        "原装胜场": 0,
+        "消费后胜场": 0,
+        "翻盘": 0,
+        "退步战败": 0,
+        "同胜更快": 0,
+        "同胜更慢": 0
+      },
+      "炼服实战": {
+        "场次": 0,
+        "原装胜场": 0,
+        "消费后胜场": 0,
+        "翻盘": 0,
+        "退步战败": 0,
+        "同胜更快": 0,
+        "同胜更慢": 0
+      },
+      "仅分解实战": {
+        "场次": 0,
+        "原装胜场": 0,
+        "消费后胜场": 0,
+        "翻盘": 0,
+        "退步战败": 0,
+        "同胜更快": 0,
+        "同胜更慢": 0
+      }
+    },
+    {
+      "检查点": 30,
+      "档数": 100,
+      "原库存合计": {
+        "灵草": 2932,
+        "碎片": 2932,
+        "淬灵石": 354,
+        "灵石": 39288,
+        "装备": 4984,
+        "低阶丹": 0,
+        "高阶丹": 1
+      },
+      "分解后合计": {
+        "灵草": 2932,
+        "碎片": 3026,
+        "淬灵石": 355,
+        "灵石": 40709,
+        "装备": 4892,
+        "低阶丹": 0,
+        "高阶丹": 1
+      },
+      "安全分解件数": 92,
+      "有套装门槛可补档数": 100,
+      "实际支付锻造档数": 100,
+      "锻造支出碎片": 1200,
+      "实际炼服档数": 100,
+      "有条件源件档数": 0,
+      "封存当前可支付档数": 0,
+      "封存旧价可支付档数": 0,
+      "困难五连独立分支数": 204,
+      "困难五连后有条件源件分支数": 104,
+      "困难五连后封存可支付分支数": 17,
+      "困难五连后旧价可支付分支数": 0,
+      "炼服支出灵草": 610,
+      "锻造实战": {
+        "场次": 204,
+        "原装胜场": 157,
+        "消费后胜场": 163,
+        "翻盘": 7,
+        "退步战败": 1,
+        "同胜更快": 53,
+        "同胜更慢": 10
+      },
+      "炼服实战": {
+        "场次": 204,
+        "原装胜场": 157,
+        "消费后胜场": 156,
+        "翻盘": 0,
+        "退步战败": 1,
+        "同胜更快": 17,
+        "同胜更慢": 4
+      },
+      "仅分解实战": {
+        "场次": 204,
+        "原装胜场": 157,
+        "消费后胜场": 157,
+        "翻盘": 0,
+        "退步战败": 0,
+        "同胜更快": 0,
+        "同胜更慢": 0
+      }
+    },
+    {
+      "检查点": 100,
+      "档数": 100,
+      "原库存合计": {
+        "灵草": 9932,
+        "碎片": 9932,
+        "淬灵石": 4194,
+        "灵石": 116005,
+        "装备": 14109,
+        "低阶丹": 1,
+        "高阶丹": 0
+      },
+      "分解后合计": {
+        "灵草": 9932,
+        "碎片": 11426,
+        "淬灵石": 4207,
+        "灵石": 138614,
+        "装备": 12642,
+        "低阶丹": 1,
+        "高阶丹": 0
+      },
+      "安全分解件数": 1467,
+      "有套装门槛可补档数": 98,
+      "实际支付锻造档数": 98,
+      "锻造支出碎片": 1176,
+      "实际炼服档数": 100,
+      "有条件源件档数": 0,
+      "封存当前可支付档数": 0,
+      "封存旧价可支付档数": 0,
+      "困难五连独立分支数": 275,
+      "困难五连后有条件源件分支数": 229,
+      "困难五连后封存可支付分支数": 164,
+      "困难五连后旧价可支付分支数": 0,
+      "炼服支出灵草": 1298,
+      "锻造实战": {
+        "场次": 269,
+        "原装胜场": 266,
+        "消费后胜场": 264,
+        "翻盘": 0,
+        "退步战败": 2,
+        "同胜更快": 38,
+        "同胜更慢": 20
+      },
+      "炼服实战": {
+        "场次": 275,
+        "原装胜场": 272,
+        "消费后胜场": 272,
+        "翻盘": 0,
+        "退步战败": 0,
+        "同胜更快": 10,
+        "同胜更慢": 0
+      },
+      "仅分解实战": {
+        "场次": 275,
+        "原装胜场": 272,
+        "消费后胜场": 272,
+        "翻盘": 0,
+        "退步战败": 0,
+        "同胜更快": 0,
+        "同胜更慢": 0
+      }
+    }
+  ],
+  "离线路线": [
+    {
+      "路线": "山野巡采",
+      "检查点": [
+        {
+          "小时": 12,
+          "灵草": 12,
+          "碎片": 2,
+          "淬灵石": 3,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 6,
+          "可制高阶丹": 0,
+          "可锻基础套装件": 0
+        },
+        {
+          "小时": 24,
+          "灵草": 27,
+          "碎片": 4,
+          "淬灵石": 6,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 13,
+          "可制高阶丹": 4,
+          "可锻基础套装件": 0
+        },
+        {
+          "小时": 48,
+          "灵草": 57,
+          "碎片": 8,
+          "淬灵石": 12,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 28,
+          "可制高阶丹": 9,
+          "可锻基础套装件": 0
+        }
+      ]
+    },
+    {
+      "路线": "灵圃寻药",
+      "检查点": [
+        {
+          "小时": 12,
+          "灵草": 24,
+          "碎片": 0,
+          "淬灵石": 1,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 12,
+          "可制高阶丹": 0,
+          "可锻基础套装件": 0
+        },
+        {
+          "小时": 24,
+          "灵草": 51,
+          "碎片": 0,
+          "淬灵石": 2,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 25,
+          "可制高阶丹": 8,
+          "可锻基础套装件": 0
+        },
+        {
+          "小时": 48,
+          "灵草": 105,
+          "碎片": 0,
+          "淬灵石": 4,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 52,
+          "可制高阶丹": 17,
+          "可锻基础套装件": 0
+        }
+      ]
+    },
+    {
+      "路线": "深山探矿",
+      "检查点": [
+        {
+          "小时": 12,
+          "灵草": 4,
+          "碎片": 0,
+          "淬灵石": 6,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 2,
+          "可制高阶丹": 0,
+          "可锻基础套装件": 0
+        },
+        {
+          "小时": 24,
+          "灵草": 8,
+          "碎片": 0,
+          "淬灵石": 12,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 4,
+          "可制高阶丹": 1,
+          "可锻基础套装件": 0
+        },
+        {
+          "小时": 48,
+          "灵草": 16,
+          "碎片": 0,
+          "淬灵石": 24,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 8,
+          "可制高阶丹": 2,
+          "可锻基础套装件": 0
+        }
+      ]
+    },
+    {
+      "路线": "古战场拾荒",
+      "检查点": [
+        {
+          "小时": 12,
+          "灵草": 3,
+          "碎片": 6,
+          "淬灵石": 1,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 1,
+          "可制高阶丹": 0,
+          "可锻基础套装件": 0
+        },
+        {
+          "小时": 24,
+          "灵草": 6,
+          "碎片": 12,
+          "淬灵石": 2,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 3,
+          "可制高阶丹": 1,
+          "可锻基础套装件": 1
+        },
+        {
+          "小时": 48,
+          "灵草": 12,
+          "碎片": 24,
+          "淬灵石": 4,
+          "灵石": 0,
+          "装备": 0,
+          "低阶丹": 0,
+          "高阶丹": 0,
+          "可制基础丹": 6,
+          "可制高阶丹": 2,
+          "可锻基础套装件": 2
+        }
+      ]
+    }
+  ],
+  "样例": [
+    {
+      "seed": 1042,
+      "检查点": 30,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_jishi",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·济世脉"
+        ],
+        "lost": []
+      },
+      "source": "gear_wall_hard",
+      "original": {
+        "won": true,
+        "turns": 19,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 19,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 18,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 19,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 1042,
+      "检查点": 30,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_jishi",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·济世脉"
+        ],
+        "lost": []
+      },
+      "source": "gear_arrow_hard",
+      "original": {
+        "won": true,
+        "turns": 13,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 13,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 12,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 12,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 2040,
+      "检查点": 30,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_jishi",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·济世脉"
+        ],
+        "lost": []
+      },
+      "source": "gear_arrow_hard",
+      "original": {
+        "won": true,
+        "turns": 8,
+        "arrows": 1,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 8,
+        "arrows": 1,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 7,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 8,
+        "arrows": 1,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 2040,
+      "检查点": 30,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_jishi",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·济世脉"
+        ],
+        "lost": []
+      },
+      "source": "gear_oil_furnace",
+      "original": {
+        "won": true,
+        "turns": 12,
+        "arrows": 2,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 12,
+        "arrows": 2,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 11,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 12,
+        "arrows": 2,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 2125,
+      "检查点": 100,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_tiebi",
+        "slot": "offhand",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "4件·铁壁心：格挡回复5气"
+        ],
+        "lost": [
+          "2件·破军锋"
+        ]
+      },
+      "source": "gear_arrow_hard",
+      "original": {
+        "won": true,
+        "turns": 5,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 5,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 3,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 5,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 2125,
+      "检查点": 100,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_tiebi",
+        "slot": "offhand",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "4件·铁壁心：格挡回复5气"
+        ],
+        "lost": [
+          "2件·破军锋"
+        ]
+      },
+      "source": "gear_oil_furnace",
+      "original": {
+        "won": true,
+        "turns": 6,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 6,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 5,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 6,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 3116,
+      "检查点": 100,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_pojun",
+        "slot": "offhand",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·破军锋"
+        ],
+        "lost": [
+          "4件·铁壁心：格挡回复5气"
+        ]
+      },
+      "source": "gear_wall_hard",
+      "original": {
+        "won": true,
+        "turns": 10,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 10,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 9,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 10,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 3116,
+      "检查点": 100,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_pojun",
+        "slot": "offhand",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·破军锋"
+        ],
+        "lost": [
+          "4件·铁壁心：格挡回复5气"
+        ]
+      },
+      "source": "gear_oil_furnace",
+      "original": {
+        "won": true,
+        "turns": 12,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 12,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 11,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 12,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 4032,
+      "检查点": 30,
+      "锻造": {
+        "member": "xushu",
+        "setId": "set_tiebi",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·铁壁骨"
+        ],
+        "lost": []
+      },
+      "source": "gear_wall_hard",
+      "original": {
+        "won": true,
+        "turns": 20,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 20,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 18,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 20,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 6027,
+      "检查点": 30,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_pojun",
+        "slot": "offhand",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·破军锋"
+        ],
+        "lost": []
+      },
+      "source": "gear_wall_hard",
+      "original": {
+        "won": true,
+        "turns": 20,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 20,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 17,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 20,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 6112,
+      "检查点": 100,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_jishi",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·济世脉"
+        ],
+        "lost": []
+      },
+      "source": "gear_arrow_hard",
+      "original": {
+        "won": true,
+        "turns": 5,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 5,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 4,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 5,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 7024,
+      "检查点": 30,
+      "锻造": {
+        "member": "hero",
+        "setId": "set_pojun",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·破军锋"
+        ],
+        "lost": [
+          "4件·铁壁心：格挡回复5气"
+        ]
+      },
+      "source": "gear_wall_hard",
+      "original": {
+        "won": true,
+        "turns": 16,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 16,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 15,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 16,
+        "arrows": 0,
+        "flows": 0
+      }
+    }
+  ],
+  "战败反例": [
+    {
+      "seed": 19073,
+      "检查点": 100,
+      "消费分支": "forged",
+      "锻造": {
+        "member": "hero",
+        "setId": "set_pojun",
+        "slot": "offhand",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "4件·破军势：暴击附加流血"
+        ],
+        "lost": []
+      },
+      "炼服": {
+        "member": "yuenv",
+        "herbs": 22,
+        "pills": 0
+      },
+      "source": "gear_oil_furnace",
+      "original": {
+        "won": true,
+        "turns": 21,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 21,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": false,
+        "turns": 25,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 21,
+        "arrows": 0,
+        "flows": 0
+      }
+    },
+    {
+      "seed": 30952,
+      "检查点": 30,
+      "消费分支": "forged",
+      "锻造": {
+        "member": "hero",
+        "setId": "set_tiebi",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "4件·铁壁心：格挡回复5气"
+        ],
+        "lost": []
+      },
+      "炼服": {
+        "member": "liubei",
+        "herbs": 2,
+        "pills": 0
+      },
+      "source": "gear_arrow_hard",
+      "original": {
+        "won": true,
+        "turns": 12,
+        "arrows": 1,
+        "flows": 3
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 12,
+        "arrows": 1,
+        "flows": 3
+      },
+      "forged": {
+        "won": false,
+        "turns": 13,
+        "arrows": 1,
+        "flows": 1
+      },
+      "brewed": {
+        "won": true,
+        "turns": 12,
+        "arrows": 1,
+        "flows": 3
+      }
+    },
+    {
+      "seed": 35025,
+      "检查点": 100,
+      "消费分支": "forged",
+      "锻造": {
+        "member": "shennong",
+        "setId": "set_suoxin",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·锁心脉"
+        ],
+        "lost": []
+      },
+      "炼服": {
+        "member": "shennong",
+        "herbs": 10,
+        "pills": 0
+      },
+      "source": "gear_oil_furnace",
+      "original": {
+        "won": true,
+        "turns": 22,
+        "arrows": 1,
+        "flows": 8
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 22,
+        "arrows": 1,
+        "flows": 8
+      },
+      "forged": {
+        "won": false,
+        "turns": 25,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": true,
+        "turns": 22,
+        "arrows": 1,
+        "flows": 8
+      }
+    },
+    {
+      "seed": 89776,
+      "检查点": 30,
+      "消费分支": "brewed",
+      "锻造": {
+        "member": "huangzhong",
+        "setId": "set_pojun",
+        "slot": "weapon",
+        "ready": true,
+        "cost": 12,
+        "gained": [
+          "2件·破军锋"
+        ],
+        "lost": []
+      },
+      "炼服": {
+        "member": "nieyinniang",
+        "herbs": 16,
+        "pills": 0
+      },
+      "source": "gear_oil_furnace",
+      "original": {
+        "won": true,
+        "turns": 11,
+        "arrows": 0,
+        "flows": 0
+      },
+      "cleanup": {
+        "won": true,
+        "turns": 11,
+        "arrows": 0,
+        "flows": 0
+      },
+      "forged": {
+        "won": true,
+        "turns": 11,
+        "arrows": 0,
+        "flows": 0
+      },
+      "brewed": {
+        "won": false,
+        "turns": 21,
+        "arrows": 0,
+        "flows": 0
+      }
+    }
+  ]
+}

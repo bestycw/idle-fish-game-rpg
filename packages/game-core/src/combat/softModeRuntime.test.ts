@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { SkillDef, UnitRuntime } from '../shared/types.js';
+import { getSkill } from '../character/skills.js';
 import {
   applySoftModeThen,
   resolveSoftModes,
@@ -65,6 +66,24 @@ const baseSkill: SkillDef = {
 };
 
 describe('softModeRuntime', () => {
+  it('追命在出手时检查本体邻位，斜角、阵亡队友和分身不能掩护', () => {
+    const actor=unit({uid:'a',name:'弓手'});
+    const target=unit({uid:'t',name:'黄忠',slot:2});
+    const mate=unit({uid:'m',name:'主角',slot:5});
+    const skill=getSkill('mob_reap');
+    const cast=()=>resolveSoftModes(skill,{actor,allies:[actor],foes:[target,mate],targets:[target]});
+    assert.ok(cast().multiplier<1.35);
+    mate.slot=4;
+    assert.ok(cast().multiplier>1.35);
+    mate.slot=3;
+    mate.hp=0;
+    assert.ok(cast().multiplier>1.35);
+    mate.hp=50;
+    mate.shadeOf='t';
+    assert.ok(cast().multiplier>1.35);
+    target.shadeOf='other';
+    assert.equal(cast(),skill);
+  });
   it('does not change skill when no condition met', () => {
     const actor = unit({ uid: 'a', name: '甲', skillCastCount: 1 });
     const foe = unit({ uid: 'f', name: '敌' });

@@ -17,8 +17,8 @@ function FirstClearLine({ settlement }: { settlement: BattleSettlement }) {
   const fc = settlement.firstClearChapter;
   if (!fc) return null;
   return (
-    <p className="mb-4 text-center text-xs text-amber-200/80">
-      章首通 · 第 {fc.order} 章 {fc.name}
+    <p className="mb-4 text-center text-xs text-amber-800/80">
+      地区首通 · {fc.name}
     </p>
   );
 }
@@ -47,6 +47,9 @@ export function BattleSettlementPanel({
   const body = (
     <>
       <FirstClearLine settlement={settlement} />
+      {settlement.lines.filter(line => /现实|生活进展|自主时间/.test(line)).map((line, i) => (
+        <p className="reality-link" key={`${i}-${line}`}>{line}</p>
+      ))}
       <div className="mx-auto flex w-full max-w-md flex-col gap-3">
         {hasLoot ? (
           <section className="flex flex-col items-center gap-2" aria-label="战利品">
@@ -69,7 +72,7 @@ export function BattleSettlementPanel({
 
         {hasPartyExp ? (
           <section
-            className="rounded-lg border border-teal-500/20 bg-teal-950/25 px-3 py-3"
+            className="rounded-lg border border-teal-500/20 bg-teal-100/25 px-3 py-3"
             aria-label="上阵经验"
           >
             <SettlementPartyExp settlement={settlement} className="mt-0" />

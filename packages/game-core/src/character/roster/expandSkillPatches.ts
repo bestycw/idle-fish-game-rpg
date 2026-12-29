@@ -5,6 +5,11 @@
 import type { SkillDef } from '../../shared/types.js';
 
 export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
+  hexiangu: {
+    // 原本由横扫副模组借出前排选区；治疗形状直接声明，不需要继承敌方伤害标签。
+    targetPattern: 'row_front',
+    blurb: '为己方前排治疗，残血目标获得更多治疗。',
+  },
   honghaier: {
     name: '三昧真火',
     blurb: '真火横扫前排并灼烧；身旁有人时火势更猛。已灼烧者真火再炽、迟滞脚步（与周瑜业火分流）。',

@@ -29,6 +29,8 @@ export {
   registerCondition,
   getConditionDef,
   listConditionsForSlot,
+  listTempoConditionsForSlot,
+  TEMPO_CONDITION_CHANCE,
   CONDITION_OUTGOING_CAP,
   CONDITION_TAKEN_CAP,
   CONDITION_EXTREME_MULT,
@@ -40,6 +42,7 @@ export {
   getEffectAffixDef,
   listT3ByGroup,
   listT3ForSlot,
+  listRandomT3ForSlot,
   T3_DEFS,
 } from './t3.js';
 export type { T3Def, T3Scope, T3ActionScope } from './t3.js';

@@ -2,6 +2,7 @@
  * 能力池战斗钩子。主循环只调本模块 / StatusDef flag，禁止堆具体能力 id。
  */
 import { colOf, rowOf } from '../formation/grid.js';
+import { eventUnits } from './eventUnits.js';
 import type { BattleEvent, BattleState, SkillDef, UnitRuntime } from '../shared/types.js';
 import { isLiving, livingUnits } from './lifecycle.js';
 import { growRuleRatio, hasEffect } from './skillRules.js';
@@ -153,7 +154,7 @@ export function trySecondWind(state: BattleState, unit: UnitRuntime, emit: Emit)
   unit.hp = Math.min(unit.maxHp, unit.hp + heal);
   const got = unit.hp - before;
   if (got > 0) {
-    emit(state, 'heal', { actor: unit.name, target: unit.name, amount: got });
+    emit(state, 'heal', { ...eventUnits(unit), amount: got });
     state.log.push(`${unit.name}【残阳】回血 ${got}。`);
   }
 }
@@ -163,9 +164,10 @@ export function applyQiOnHit(unit: UnitRuntime, grant: (u: UnitRuntime, amount: 
   if (amt > 0) grant(unit, amt);
 }
 
-export function applyLinkHealOverflow(healer: UnitRuntime, target: UnitRuntime, overflow: number): void {
+export function applyLinkHealOverflow(state: BattleState, healer: UnitRuntime, target: UnitRuntime, overflow: number, emit: Emit): void {
   if (!healer.linkHeal || overflow <= 0) return;
   target.shield += overflow;
+  emit(state, 'shield_gain', { ...eventUnits(healer, target), amount: overflow, source: 'link_heal' });
 }
 
 export interface AfterSkillHitCtx {
@@ -189,7 +191,7 @@ export function afterOffensiveSkill(ctx: AfterSkillHitCtx): void {
     const before = actor.hp;
     actor.hp = Math.min(actor.maxHp, actor.hp + amt);
     const got = actor.hp - before;
-    if (got > 0) emit(state, 'heal', { actor: actor.name, target: actor.name, amount: got });
+    if (got > 0) emit(state, 'heal', { ...eventUnits(actor), amount: got });
   }
 
   const extraFront = hasEffect(skill, 'extra_hit_front');
@@ -263,9 +265,9 @@ export function afterHealSkill(
   const applied = Math.min(room, extra);
   if (applied > 0) {
     lowest.hp += applied;
-    emit(state, 'heal', { actor: actor.name, target: lowest.name, amount: applied });
+    emit(state, 'heal', { ...eventUnits(actor, lowest), amount: applied });
   }
-  applyLinkHealOverflow(actor, lowest, extra - applied);
+  applyLinkHealOverflow(state, actor, lowest, extra - applied, emit);
 }
 
 export function tryReflectCc(

@@ -8,6 +8,8 @@ import {
 } from '@moyu/game-core';
 import { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
+import { ResourceArt } from './ItemArt';
 
 function routeMark(key: string): string {
   if (key === 'daily_moyu') return '补';
@@ -42,7 +44,7 @@ function RouteTile({ row }: { row: FreeTicketSourceRow }) {
       <span
         className={cn(
           'inline-block rounded px-1.5 py-0.5 font-mono text-[9px]',
-          hot ? 'bg-amber-500/25 text-amber-100' : 'bg-background/50 text-muted-foreground',
+          hot ? 'bg-amber-500/25 text-amber-800' : 'bg-background/50 text-muted-foreground',
         )}
       >
         {statusTag(row.status)}
@@ -66,6 +68,7 @@ type TicketObtainRoutesModalProps = {
 
 /** 寻访帖途径 · 游戏内浮层（宫格，非任务清单页） */
 export function TicketObtainRoutesModal({ player, open, onClose }: TicketObtainRoutesModalProps) {
+  useDialogKeyboard(open, onClose);
   const preset = resolveWorldPreset(player);
   const ticketName = tItem('ticket', preset);
   const rows = useMemo(() => freeTicketSourceRows(player, ticketName), [player, ticketName]);
@@ -90,12 +93,12 @@ export function TicketObtainRoutesModal({ player, open, onClose }: TicketObtainR
         onClick={onClose}
       />
       <div
-        className="relative w-full max-w-md overflow-hidden rounded-t-2xl border border-primary/30 bg-gradient-to-b from-[#141a24] via-[#10151c] to-[#0a0d12] shadow-[0_-8px_40px_rgba(0,0,0,0.5)] sm:rounded-2xl"
+        className="relative w-full max-w-md overflow-hidden rounded-t-2xl border border-primary/30 bg-gradient-to-b from-card via-card to-card shadow-[0_-8px_40px_rgba(0,0,0,0.5)] sm:rounded-2xl"
       >
         <div className="border-b border-primary/20 px-4 py-3">
           <p className="font-mono text-[10px] tracking-[0.2em] text-primary/75">卷一 · 免费</p>
-          <h2 id="ticket-routes-title" className="font-display text-xl tracking-wide">
-            {ticketName}途径
+          <h2 id="ticket-routes-title" className="resource-with-label font-display text-xl tracking-wide">
+            <ResourceArt itemId="ticket" preset={preset} />{ticketName}途径
           </h2>
         </div>
         <div className="max-h-[min(58vh,22rem)] overflow-y-auto px-3 py-3">

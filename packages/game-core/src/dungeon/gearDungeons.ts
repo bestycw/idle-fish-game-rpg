@@ -1,8 +1,4 @@
 import type { Rarity } from '../shared/types.js';
-import {
-  itemLevelBandForChapter,
-  itemLevelFromProgress,
-} from '../equipment/catalog/rarity.js';
 import type { DungeonDef } from './defs.js';
 
 export type GearDungeonTier = 'normal' | 'hard' | 'hell' | 'rift';
@@ -26,12 +22,16 @@ export const GEAR_TIER_LABELS: Record<GearDungeonTier, string> = {
 
 export interface GearDungeonDef {
   id: string;
-  name: string;
   tier: GearDungeonTier;
-  blurb: string;
+  /** 高难逐本启用己方赋予、剑灵与传承。异种和教招仍限普通猎装。 */
+  carryTraits?: true;
   encounterPool: string[];
   lootTableId: string;
   pressure: number;
+  /** 原敌阵补到 5 人后的攻、血总预算倍率；缺省按档位。 */
+  squadBudget?: number;
+  /** 局部节奏：耐久倍率、施加地区压力前的整队攻击、指定技能耗气。 */
+  squadTempo?: { durability: number; attack: number; skillCosts: Record<string, number> };
   staminaCost: number;
   t3IdWeights?: { id: string; weight: number }[];
   rarityWeights?: Partial<Record<Rarity, number>>;
@@ -41,13 +41,12 @@ export interface GearDungeonDef {
 export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   {
     id: 'gear_break_wall',
-    name: '不动关·盾鸣廊',
     /** 第一本教学刷装：精英盾墙，不是满配首领（首领留给困难+） */
     tier: 'normal',
-    blurb: '盾墙精锐巡逻；破甲/破盾器纹。',
-    encounterPool: ['wall'],
+    encounterPool: ['hunt_wall_patrol'],
     lootTableId: 'loot_gear_normal',
     pressure: 1,
+    // 混编已按整队分配攻血，首本补至五人沿用普通档预算。
     staminaCost: 10,
     t3IdWeights: [
       { id: 'fx_skill_shred', weight: 3 },
@@ -56,12 +55,12 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_wall_hard',
-    name: '盾鸣廊·重关',
+    carryTraits: true,
     tier: 'hard',
-    blurb: '困难：盾墙/叠盾双首领轮换，破甲器纹权重升。',
     encounterPool: ['boss_wall', 'boss_shield_stack'],
     lootTableId: 'loot_gear_hard',
     pressure: 1.17,
+    squadTempo: { durability: .6, attack: 85, skillCosts: { mob_stack_shield: 75 } },
     staminaCost: 11,
     t3IdWeights: [
       { id: 'fx_skill_shred', weight: 4 },
@@ -70,9 +69,7 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_wall_hell',
-    name: '不动关·狱门',
     tier: 'hell',
-    blurb: '地狱：盾墙首领与镇守轮换，高压破甲/破盾向。',
     encounterPool: ['boss_wall', 'boss_warden'],
     lootTableId: 'loot_gear_hell',
     pressure: 1.27,
@@ -85,12 +82,11 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_spirit_gate',
-    name: '灵障关口',
     tier: 'normal',
-    blurb: '灵阵首领；深破甲与灵伤向装。',
     encounterPool: ['boss_spirit_wall'],
     lootTableId: 'loot_gear_normal',
     pressure: 1.04,
+    squadBudget: 1.6,
     staminaCost: 10,
     t3IdWeights: [
       { id: 'fx_skill_shred', weight: 3 },
@@ -99,12 +95,11 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_oil_well',
-    name: '油火井',
     tier: 'normal',
-    blurb: '油火首领；禁疗/穿透点医向器纹。',
     encounterPool: ['boss_oil'],
     lootTableId: 'loot_gear_normal',
     pressure: 1.05,
+    squadBudget: 2.6,
     staminaCost: 10,
     t3IdWeights: [
       { id: 'fx_purge_hit', weight: 3 },
@@ -113,10 +108,8 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_oil_furnace',
-    name: '油火锻炉',
     tier: 'hard',
-    blurb: '困难：油火与速攻首领轮换，控场/斩杀向。',
-    encounterPool: ['boss_oil', 'boss_raiders'],
+    encounterPool: ['boss_oil_furnace', 'boss_oil'],
     lootTableId: 'loot_gear_hard',
     pressure: 1.17,
     staminaCost: 11,
@@ -127,12 +120,13 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_shield_vault',
-    name: '叠盾秘库',
     tier: 'normal',
-    blurb: '叠盾首领；对盾增伤/破盾器纹。',
     encounterPool: ['boss_shield_stack'],
     lootTableId: 'loot_gear_normal',
     pressure: 1.06,
+    squadBudget: 1.32,
+    // 普通秘库保留开场盾，给新满编队留出两次补盾之间的输出窗口。
+    squadTempo: { durability: .6, attack: 135, skillCosts: { mob_stack_shield: 70 } },
     staminaCost: 10,
     t3IdWeights: [
       { id: 'fx_purge_hit', weight: 4 },
@@ -141,9 +135,7 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_shield_bastion',
-    name: '叠盾堡垒',
     tier: 'hard',
-    blurb: '困难：叠盾与盾墙首领，破盾器纹集中。',
     encounterPool: ['boss_shield_stack', 'boss_wall'],
     lootTableId: 'loot_gear_hard',
     pressure: 1.18,
@@ -155,12 +147,11 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_arrow_lane',
-    name: '落矢廊道',
     tier: 'normal',
-    blurb: '伏弓首领；切后与护阵向装。',
     encounterPool: ['boss_archers'],
     lootTableId: 'loot_gear_normal',
     pressure: 1,
+    squadBudget: 1.6,
     staminaCost: 10,
     t3IdWeights: [
       { id: 'fx_skill_mark', weight: 3 },
@@ -169,9 +160,8 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_arrow_hard',
-    name: '落鸦矢道·紧弦',
+    carryTraits: true,
     tier: 'hard',
-    blurb: '困难：伏弓首领加压，蓝装率提升。',
     encounterPool: ['boss_archers', 'boss_raiders'],
     lootTableId: 'loot_gear_hard',
     pressure: 1.16,
@@ -183,29 +173,27 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_raider_trail',
-    name: '速攻小道',
     tier: 'normal',
-    blurb: '速攻/油火首领；变速与控场向装。',
     encounterPool: ['boss_raiders', 'boss_oil'],
     lootTableId: 'loot_gear_normal',
     pressure: 1.05,
+    // 乱阵有原生五人阵与补位阵，统一总攻，限制多医士连续续命。
+    squadBudget: 1.8,
+    squadTempo: { durability: .8, attack: 150, skillCosts: { mob_mend: 95 } },
     staminaCost: 10,
   },
   {
     id: 'gear_raider_hard',
-    name: '乱阵林蹊·急袭',
+    carryTraits: true,
     tier: 'hard',
-    blurb: '困难：速攻/油火首领加压，控场器纹权重升。',
-    encounterPool: ['boss_raiders', 'boss_oil'],
+    encounterPool: ['boss_raiders', 'boss_archers'],
     lootTableId: 'loot_gear_hard',
     pressure: 1.18,
     staminaCost: 11,
   },
   {
     id: 'gear_spirit_array',
-    name: '铁壁灵阵',
     tier: 'hard',
-    blurb: '困难：灵阵/叠盾首领，蓝装率提升。',
     encounterPool: ['boss_spirit_wall', 'boss_shield_stack'],
     lootTableId: 'loot_gear_hard',
     pressure: 1.18,
@@ -217,9 +205,7 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_chaos_shrine',
-    name: '乱心祭场',
     tier: 'hard',
-    blurb: '困难：乱心首领，净化与控场向 T3。',
     encounterPool: ['boss_chaos_rite'],
     lootTableId: 'loot_gear_hard',
     pressure: 1.15,
@@ -232,9 +218,7 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_chaos_hell',
-    name: '乱心祠·狱烟',
     tier: 'hell',
-    blurb: '地狱：乱心/镇守首领，净化与对症 T3。',
     encounterPool: ['boss_chaos_rite', 'boss_warden'],
     lootTableId: 'loot_gear_hell',
     pressure: 1.28,
@@ -248,9 +232,7 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_warden_trial',
-    name: '镇守试炼',
     tier: 'hell',
-    blurb: '地狱：高压首领，对症解法 T3（原镜渊定位）。',
     encounterPool: ['boss_warden'],
     lootTableId: 'loot_gear_hell',
     pressure: 1.3,
@@ -259,9 +241,7 @@ export const GEAR_DUNGEON_DEFS: GearDungeonDef[] = [
   },
   {
     id: 'gear_warden_rift',
-    name: '镜渊终局',
     tier: 'rift',
-    blurb: '秘境：三首领轮换，绝品率与对症 T3 顶点。',
     encounterPool: ['boss_warden', 'boss_chaos_rite', 'boss_shield_stack'],
     lootTableId: 'loot_gear_rift',
     pressure: 1.36,
@@ -276,6 +256,18 @@ export function getGearDungeon(id: string): GearDungeonDef | undefined {
   return gearById.get(id);
 }
 
+export function supportsHuntTraits(id: string, scavenge = false): boolean {
+  const gear = getGearDungeon(id);
+  // 全难度猎装均开放携带道韵、共鸣、剑灵与传承；仅拾遗模式禁用。
+  return !scavenge && Boolean(gear);
+}
+
+/** 备战、连刷、成长模拟与行囊试配共用；不改变已保存的战斗单位。 */
+export function gearSquadOptions(id: string) {
+  const gear = getGearDungeon(id);
+  return { enemySquadTier: gear?.tier, enemySquadBudget: gear?.squadBudget, enemySquadTempo: gear?.squadTempo };
+}
+
 export function isGearDungeonId(id: string): boolean {
   return gearById.has(id);
 }
@@ -283,28 +275,24 @@ export function isGearDungeonId(id: string): boolean {
 export function gearDungeonToDungeonDef(g: GearDungeonDef): DungeonDef {
   return {
     id: g.id,
-    name: g.name,
     kind: 'gear',
     runMode: 'battle',
     encounterPool: g.encounterPool,
     lootTableId: g.lootTableId,
-    blurb: g.blurb,
     staminaCost: g.staminaCost,
     pressure: g.pressure,
   };
 }
 
 export function itemLevelForGearTier(
-  chapterCleared: number,
-  nodeIndex: number,
+  sourceScale: number,
+  _nodeIndex: number,
   tier: GearDungeonTier,
 ): number {
-  const base = itemLevelFromProgress(chapterCleared, nodeIndex);
-  const { min, max } = itemLevelBandForChapter(chapterCleared);
-  if (tier === 'normal') return base;
-  if (tier === 'hard') {
-    return Math.min(max, base + Math.max(4, Math.floor((max - min) * 0.35)));
-  }
+  // 来源固定刻度，不按玩家当前地区或境界改掉落。每三个来源档进入一个20装等带。
+  const index = Math.max(0, Number.isFinite(sourceScale) ? Math.floor(sourceScale) : 0);
+  const band = Math.min(4, Math.floor(index / 3));
+  const min = band * 20 + 1, max = band * 20 + 20;
   if (tier === 'hell' || tier === 'rift') return max;
-  return base;
+  return Math.min(max, min + (index % 3) * 6 + (tier === 'hard' ? 6 : 0));
 }

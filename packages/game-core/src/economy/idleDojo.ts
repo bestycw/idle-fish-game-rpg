@@ -1,0 +1,268 @@
+import { transactItems } from '../items/ledger.js';
+import { GATHER_CAP, GATHER_HOUR, HERB_ID, normalizeGathering } from '../reward/gathering.js';
+import { ascensionTierCount, normalizeExpeditionMeta } from '../expedition/realms.js';
+import { daoHeartDojoMultiplier, normalizeKarmaState } from '../expedition/karmaTribulation.js';
+import type { PlayerState } from '../shared/types.js';
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * 双界摸鱼台（工位道场 · 统一离线/挂机核心产区）
+ * 收编原本分散的「山野巡采 / 矿脉采集 / 星尘秘境 / 心境挂机」为唯一挂机入口：
+ * - 境界倍率直接绑定【破劫飞升】已破重数（0重 ×1.00 → 10重 ×4.00）
+ * - 统一产出五大核心基础资源：修为 + 灵石 + 淬灵石 + 装备碎片 + 悟道印（每满 2 时辰触发摸鱼奇闻）
+ * - 每日 3 次 0 体力「带薪小憩」即时结算 2 小时收益
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+
+export interface IdleDojoState {
+  quickDay?: string;
+  quickCount?: number;
+  recentAnecdotes?: string[];
+}
+
+export interface DojoRealmTier {
+  order: number;
+  title: string;
+  workstation: string;
+  multiplier: number;
+}
+
+export const DOJO_REALM_TIERS: readonly DojoRealmTier[] = [
+  { order: 0, title: '格子间 · 凡躯', workstation: '工位微末初觉灵气', multiplier: 1.0 },
+  { order: 1, title: '工位 · 炼气道场', workstation: '准点合盖，吐纳初成', multiplier: 1.15 },
+  { order: 2, title: '茶水间 · 筑基道场', workstation: '一盏清茶，看破杂务', multiplier: 1.32 },
+  { order: 3, title: '会议室 · 结丹道场', workstation: '神游会海，暗结金丹', multiplier: 1.52 },
+  { order: 4, title: '摸鱼 · 金丹道场', workstation: '键盘声起，灵石自来', multiplier: 1.75 },
+  { order: 5, title: '带薪 · 元婴道场', workstation: '身在工位，婴游山海', multiplier: 2.0 },
+  { order: 6, title: '神游 · 化神道场', workstation: '一目十行，神念御剑', multiplier: 2.3 },
+  { order: 7, title: '踏罡 · 炼虚道场', workstation: '日程如棋，进退自如', multiplier: 2.65 },
+  { order: 8, title: '归元 · 合体道场', workstation: '尘世修行，身心归一', multiplier: 3.05 },
+  { order: 9, title: '问道 · 大乘道场', workstation: '喧嚣城中，独辟洞天', multiplier: 3.5 },
+  { order: 10, title: '双界 · 飞升道场', workstation: '工位未改，已是真仙', multiplier: 4.0 },
+] as const;
+
+export const IDLE_DOJO_QUICK_LIMIT = 3;
+export const IDLE_DOJO_QUICK_HOURS = 2;
+
+const MOYU_ANECDOTES: readonly string[] = [
+  '带薪如厕半炷香，观水波涟漪忽悟一丝剑意。',
+  '周会神游天外，于 PPT 折线图中参透一道雷脉走向。',
+  '茶水间独饮半盏粗茶，心神澄明，气海自行运转一周天。',
+  '午休伏案小憩，神魂借风游历山海，顺手牵回几块灵矿。',
+  '改需求之余偷闲吐纳，杂念尽消，修为暗涨一截。',
+  '下班铃响前一息合上屏幕，道心稳固，偶得前人散落灵印。',
+  '通勤地铁人潮汹涌，独你闭目行气，竟抵得上半日苦修。',
+  '雨打写字楼玻璃，听声辨韵，隐约触及一丝水火相生之理。',
+  '清完待办清单长舒一口气，丹田灵气回流，淬炼器胚微光。',
+  '借午后咖啡提神，顺势运转吐纳诀，周身经脉畅通无阻。',
+];
+
+function todayKey(now = Date.now()): string {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
+  if (!raw || typeof raw !== 'object') return {};
+  const quickDay = typeof raw.quickDay === 'string' ? raw.quickDay : undefined;
+  const quickCount =
+    typeof raw.quickCount === 'number' && Number.isInteger(raw.quickCount) && raw.quickCount >= 0
+      ? Math.min(IDLE_DOJO_QUICK_LIMIT, raw.quickCount)
+      : 0;
+  const recentAnecdotes = Array.isArray(raw.recentAnecdotes)
+    ? raw.recentAnecdotes.filter((s): s is string => typeof s === 'string').slice(-6)
+    : [];
+  return { quickDay, quickCount, recentAnecdotes };
+}
+
+export function getDojoRealmTier(player: PlayerState): DojoRealmTier {
+  const cleared = Math.max(0, Math.min(10, ascensionTierCount(player)));
+  return DOJO_REALM_TIERS[cleared] ?? DOJO_REALM_TIERS[0]!;
+}
+
+export interface IdleDojoYield {
+  xiuwei: number;
+  gold: number;
+  enhanceStones: number;
+  fragments: number;
+  herbs: number;
+  daoSeals: number;
+}
+
+export function computeIdleDojoYield(hours: number, multiplier: number): IdleDojoYield {
+  const h = Math.max(0, Math.floor(hours));
+  if (h <= 0) {
+    return { xiuwei: 0, gold: 0, enhanceStones: 0, fragments: 0, herbs: 0, daoSeals: 0 };
+  }
+  return {
+    xiuwei: Math.max(1, Math.round(h * 18 * multiplier)),
+    gold: Math.max(1, Math.round(h * 26 * multiplier)),
+    enhanceStones: Math.max(0, Math.round(h * 0.85 * multiplier)),
+    fragments: Math.max(0, Math.round(h * 0.65 * multiplier)),
+    herbs: Math.max(0, Math.round(h * 1.1)),
+    daoSeals: Math.floor(h / 2) + (multiplier >= 2 ? Math.floor(h / 4) : 0),
+  };
+}
+
+export interface IdleDojoView {
+  tier: DojoRealmTier;
+  nextTier?: DojoRealmTier;
+  demonClears: number;
+  daoHeartMultiplier: number;
+  effectiveMultiplier: number;
+  active: boolean;
+  readyHours: number;
+  capHours: number;
+  nextMs: number;
+  hourlyYield: IdleDojoYield;
+  pendingYield: IdleDojoYield;
+  quickLeft: number;
+  quickLimit: number;
+  quickYield: IdleDojoYield;
+  recentAnecdotes: string[];
+}
+
+export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojoView {
+  const tier = getDojoRealmTier(player);
+  const nextTier = DOJO_REALM_TIERS[tier.order + 1];
+  const demonClears = normalizeKarmaState(player.karma).demonClears;
+  const daoHeartMultiplier = daoHeartDojoMultiplier(player);
+  const effectiveMultiplier = Number((tier.multiplier * daoHeartMultiplier).toFixed(2));
+  const job = normalizeGathering(player.gathering);
+  const elapsed = job && now >= job.since ? now - job.since : 0;
+  const readyHours = job ? Math.min(GATHER_CAP, Math.floor(elapsed / GATHER_HOUR)) : 0;
+  const nextMs = !job || readyHours >= GATHER_CAP ? 0 : GATHER_HOUR - (elapsed % GATHER_HOUR);
+
+  const dojo = normalizeIdleDojo(player.idleDojo);
+  const day = todayKey(now);
+  const usedToday = dojo.quickDay === day ? (dojo.quickCount ?? 0) : 0;
+
+  return {
+    tier,
+    nextTier,
+    demonClears,
+    daoHeartMultiplier,
+    effectiveMultiplier,
+    active: Boolean(job),
+    readyHours,
+    capHours: GATHER_CAP,
+    nextMs,
+    hourlyYield: computeIdleDojoYield(1, effectiveMultiplier),
+    pendingYield: computeIdleDojoYield(readyHours, effectiveMultiplier),
+    quickLeft: Math.max(0, IDLE_DOJO_QUICK_LIMIT - usedToday),
+    quickLimit: IDLE_DOJO_QUICK_LIMIT,
+    quickYield: computeIdleDojoYield(IDLE_DOJO_QUICK_HOURS, effectiveMultiplier),
+    recentAnecdotes: dojo.recentAnecdotes ?? [],
+  };
+}
+
+function applyDojoPayout(
+  player: PlayerState,
+  payout: IdleDojoYield,
+  anecdoteSeed: number,
+  extraMeta?: Partial<IdleDojoState>,
+  nextGathering?: PlayerState['gathering'],
+): { ok: boolean; state: PlayerState; message: string; anecdote: string } {
+  const gains = [
+    ...(payout.xiuwei > 0 ? [{ itemId: 'xiuwei', count: payout.xiuwei }] : []),
+    ...(payout.gold > 0 ? [{ itemId: 'gold', count: payout.gold }] : []),
+    ...(payout.enhanceStones > 0 ? [{ itemId: 'enhance_stone', count: payout.enhanceStones }] : []),
+    ...(payout.fragments > 0 ? [{ itemId: 'equipment_fragments', count: payout.fragments }] : []),
+    ...(payout.herbs > 0 ? [{ itemId: HERB_ID, count: payout.herbs }] : []),
+  ];
+  const tx = transactItems(player, { gain: gains });
+  if (!tx.ok) return { ok: false, state: player, message: tx.message, anecdote: '' };
+
+  let next = tx.state;
+  if (payout.daoSeals > 0) {
+    const meta = normalizeExpeditionMeta(next.expeditionMeta);
+    next = { ...next, expeditionMeta: { ...meta, seals: meta.seals + payout.daoSeals } };
+  }
+
+  const anecdoteBase = MOYU_ANECDOTES[Math.abs(anecdoteSeed) % MOYU_ANECDOTES.length]!;
+  const parts = [
+    `修为 +${payout.xiuwei}`,
+    `灵石 +${payout.gold}`,
+    ...(payout.enhanceStones > 0 ? [`淬灵石 +${payout.enhanceStones}`] : []),
+    ...(payout.fragments > 0 ? [`碎片 +${payout.fragments}`] : []),
+    ...(payout.daoSeals > 0 ? [`悟道印 +${payout.daoSeals}`] : []),
+  ];
+  const anecdote = `${anecdoteBase}（${parts.join(' · ')}）`;
+
+  const prevDojo = normalizeIdleDojo(next.idleDojo);
+  const nextDojo: IdleDojoState = {
+    ...prevDojo,
+    ...extraMeta,
+    recentAnecdotes: [...(prevDojo.recentAnecdotes ?? []), anecdote].slice(-6),
+  };
+
+  next = {
+    ...next,
+    idleDojo: nextDojo,
+    ...(nextGathering ? { gathering: nextGathering } : {}),
+  };
+
+  return {
+    ok: true,
+    state: next,
+    message: `✦ 摸鱼收获：${parts.join(' · ')}`,
+    anecdote,
+  };
+}
+
+/** 开启双界摸鱼台自动吐纳（若尚未开启） */
+export function startIdleDojo(player: PlayerState, now = Date.now()): PlayerState {
+  if (player.gathering) return player;
+  return { ...player, gathering: { since: now, hours: 0 } };
+}
+
+/** 一键收取双界摸鱼台已积累的离线/挂机收益 */
+export function collectIdleDojo(
+  player: PlayerState,
+  now = Date.now(),
+): { ok: boolean; state: PlayerState; message: string } {
+  if (player.battleSession) {
+    return { ok: false, state: player, message: '请先结束当前战斗再收取挂机收益。' };
+  }
+  const job = normalizeGathering(player.gathering);
+  if (!job) {
+    const started = startIdleDojo(player, now);
+    return { ok: true, state: started, message: '✦ 工位道场已开启自动吐纳，每满 1 小时可随时来收！' };
+  }
+  const view = getIdleDojoView(player, now);
+  if (view.readyHours <= 0) {
+    return { ok: false, state: player, message: '灵气尚在聚敛中，可点「带薪小憩」立即结算 2 小时收益。' };
+  }
+  const nextGathering = {
+    ...job,
+    since: view.readyHours >= GATHER_CAP ? now : job.since + view.readyHours * GATHER_HOUR,
+    hours: job.hours + view.readyHours,
+  };
+  const res = applyDojoPayout(player, view.pendingYield, player.seed + job.hours + view.readyHours, undefined, nextGathering);
+  return { ok: res.ok, state: res.state, message: res.message };
+}
+
+/** 0 体力「带薪小憩」（每日 3 次，立刻按当前工位道场倍率结算 2 小时收益 + 摸鱼奇闻） */
+export function quickIdleDojo(
+  player: PlayerState,
+  now = Date.now(),
+): { ok: boolean; state: PlayerState; message: string } {
+  if (player.battleSession) {
+    return { ok: false, state: player, message: '战斗中无法小憩。' };
+  }
+  const day = todayKey(now);
+  const dojo = normalizeIdleDojo(player.idleDojo);
+  const used = dojo.quickDay === day ? (dojo.quickCount ?? 0) : 0;
+  if (used >= IDLE_DOJO_QUICK_LIMIT) {
+    return { ok: false, state: player, message: '今日 3 次「带薪小憩」已用完，明日零点刷新。' };
+  }
+  const ensured = player.gathering ? player : startIdleDojo(player, now);
+  const view = getIdleDojoView(ensured, now);
+  const res = applyDojoPayout(
+    ensured,
+    view.quickYield,
+    ensured.seed + used * 17 + Math.floor(now / 60000),
+    { quickDay: day, quickCount: used + 1 },
+  );
+  return { ok: res.ok, state: res.state, message: res.message };
+}

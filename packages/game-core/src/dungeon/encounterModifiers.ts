@@ -2,16 +2,27 @@ import { rowOf } from '../formation/grid.js';
 import type { BattleState, DamageSchool, Row, UnitRuntime } from '../shared/types.js';
 import { createRng } from '../shared/rng.js';
 
+type Side = 'player' | 'enemy';
+
 export type ModifierEffect =
-  | { kind: 'damage_school_mult'; school: DamageSchool; mult: number }
-  | { kind: 'row_dot'; row: Row; pctPerTurn: number; side?: 'player' | 'enemy' }
-  | { kind: 'qi_regen_mult'; mult: number; side?: 'player' | 'enemy' };
+  | { kind: 'damage_school_mult'; school: DamageSchool; mult: number; side?: Side }
+  | { kind: 'incoming_hit_row_mult'; row: Row; mult: number; side: Side }
+  | { kind: 'heal_skill_mult'; mult: number; side: Side }
+  | { kind: 'row_dot'; row: Row; pctPerTurn: number; side?: Side }
+  | { kind: 'qi_regen_mult'; mult: number; side?: Side };
 
 export type EncounterModifierDef = {
   id: string;
   label: string;
   effects: ModifierEffect[];
 };
+
+export interface EncounterRuleBrief {
+  id: string;
+  label: string;
+  effect: string;
+  counter: string;
+}
 
 const REGISTRY = new Map<string, EncounterModifierDef>();
 
@@ -72,11 +83,28 @@ function activeDefs(state: BattleState): EncounterModifierDef[] {
   return resolveEncounterModifiers(state.encounterModifierIds ?? []);
 }
 
-export function encounterOutgoingSchoolMult(state: BattleState, school: DamageSchool): number {
+/** 直击修饰发生在破甲、暴击前。未指定阵营的旧词缀仍对双方生效。 */
+export function encounterOutgoingSchoolMult(
+  state: BattleState,
+  school: DamageSchool,
+  actorSide?: Side,
+  target?: { side: Side; row: Row },
+): number {
   let mult = 1;
   for (const def of activeDefs(state)) {
     for (const fx of def.effects) {
-      if (fx.kind === 'damage_school_mult' && fx.school === school) mult *= fx.mult;
+      if (fx.kind === 'damage_school_mult' && fx.school === school && (!fx.side || fx.side === actorSide)) mult *= fx.mult;
+      if (fx.kind === 'incoming_hit_row_mult' && target && actorSide !== target.side && fx.side === target.side && fx.row === target.row) mult *= fx.mult;
+    }
+  }
+  return mult;
+}
+
+export function encounterHealSkillMult(state: BattleState, side: Side): number {
+  let mult = 1;
+  for (const def of activeDefs(state)) {
+    for (const fx of def.effects) {
+      if (fx.kind === 'heal_skill_mult' && fx.side === side) mult *= fx.mult;
     }
   }
   return mult;

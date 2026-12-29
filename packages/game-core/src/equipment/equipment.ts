@@ -1,7 +1,9 @@
 import { EQUIP_SLOTS } from '../shared/types.js';
+import { assignedArts } from '../traits/shadows.js';
 import type { Equipment, EquipSlot, PlayerState } from '../shared/types.js';
-import { itemPower } from './power.js';
-import { canWearEquipment } from './wear.js';
+import { characterPower } from './power.js';
+import { canWearEquipment, unavailableEquipment } from './wear.js';
+import { activeEquipmentBuildKeys, equipmentContextState } from './buildSafety.js';
 
 export { generateEquipment, createEquipmentId } from './generate.js';
 export type { GenerateEquipmentOptions } from './generate.js';
@@ -23,7 +25,7 @@ export function equipItem(state: PlayerState, itemId: string, templateId: string
 
   const tier = state.roster?.[templateId]?.breakthroughTier ?? 0;
   if (!canWearEquipment(item, tier)) return state;
-  if (itemIdsWornByOthers(state, templateId).has(itemId)) return state;
+  if (unavailableEquipment(state, [templateId]).has(itemId)) return state;
   const charEquip = { ...(state.characterEquip ?? {}) };
   const slots = { ...(charEquip[templateId] ?? {}) };
   slots[item.slot] = item.id;
@@ -49,7 +51,7 @@ export function itemsForSlot(
 ): Equipment[] {
   const base = state.inventory.filter((e) => e.slot === slot);
   if (!templateId) return base;
-  const taken = itemIdsWornByOthers(state, templateId);
+  const taken = unavailableEquipment(state, [templateId]);
   return base.filter((e) => !taken.has(e.id));
 }
 
@@ -74,46 +76,48 @@ export function previewLoadout(
   };
 }
 
-function itemIdsWornByOthers(state: PlayerState, templateId: string): Set<string> {
-  const ids = new Set<string>();
-  for (const [tid, slots] of Object.entries(state.characterEquip ?? {})) {
-    if (tid === templateId) continue;
-    for (const id of Object.values(slots ?? {})) {
-      if (id) ids.add(id);
-    }
-  }
-  return ids;
-}
-
 export type AutoEquipBestResult = {
   state: PlayerState;
   changed: number;
 };
 
 /**
- * 当前角色 12 槽各穿可穿且战力最高的一件。
- * 不抢其他角色已穿的件；装等超过破境档的跳过。
+ * 逐槽比较当前角色全身参考分，不是全局最优或胜率预测。
+ * 不抢装、不破坏已生效器纹和套装；换打法请手动比较。
  */
-export function autoEquipBest(state: PlayerState, templateId: string): AutoEquipBestResult {
+export function autoEquipBest(state: PlayerState, templateId: string, candidatesOnly?: ReadonlySet<string>): AutoEquipBestResult {
+  if (!state.roster?.[templateId]?.owned) return { state, changed: 0 };
   const tier = state.roster?.[templateId]?.breakthroughTier ?? 0;
-  const taken = itemIdsWornByOthers(state, templateId);
+  const taken = unavailableEquipment(state, [templateId]);
   const mine: Partial<Record<EquipSlot, string>> = { ...(state.characterEquip?.[templateId] ?? {}) };
   let changed = 0;
+  const bound = new Set(assignedArts(state).map(a=>a.id));
 
   for (const slot of EQUIP_SLOTS) {
+    if (mine[slot]) {
+      if (bound.has(mine[slot])) continue;
+      const worn = state.inventory.find(item => item.id === mine[slot]);
+      if (worn && (worn.ruleId || worn.inheritance || candidatesOnly && (worn.favorite || worn.enhanceLevel > 0))) continue;
+    }
     const candidates = state.inventory.filter(
-      (e) => e.slot === slot && !taken.has(e.id) && canWearEquipment(e, tier),
+      (e) => e.slot === slot && !bound.has(e.id) &&
+        (!candidatesOnly || candidatesOnly.has(e.id)) && !taken.has(e.id) && canWearEquipment(e, tier),
     );
     if (candidates.length === 0) continue;
-    candidates.sort((a, b) => {
-      const d = itemPower(b) - itemPower(a);
-      if (d !== 0) return d;
-      return (b.itemLevel ?? 1) - (a.itemLevel ?? 1);
-    });
-    const best = candidates[0]!;
-    if (mine[slot] === best.id) continue;
-    mine[slot] = best.id;
-    changed += 1;
+    const current = equipmentContextState({ ...state, characterEquip: { ...state.characterEquip, [templateId]: mine } }, templateId);
+    const protectedKeys = activeEquipmentBuildKeys(current, templateId);
+    let bestId = mine[slot];
+    let bestScore = characterPower(current, templateId);
+    for (const item of candidates) {
+      if (item.id === mine[slot]) continue;
+      const candidate = previewLoadout({ ...current, inventory: [...current.inventory.filter(existing => existing.id !== item.id), item] },
+        templateId, { [slot]: item.id });
+      const candidateKeys = activeEquipmentBuildKeys(candidate, templateId);
+      if ([...protectedKeys].some(key => !candidateKeys.has(key))) continue;
+      const score = characterPower(candidate, templateId);
+      if (score > bestScore) { bestScore = score; bestId = item.id; }
+    }
+    if (bestId && mine[slot] !== bestId) { mine[slot] = bestId; changed++; }
   }
 
   if (changed === 0) return { state, changed: 0 };

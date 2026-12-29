@@ -131,6 +131,10 @@ const GEAR_NORMAL_TIER_BATTLE_SOFTEN = 0.75;
  * 按解锁章档 × 本种 pressure；普通档再乘 `GEAR_NORMAL_TIER_BATTLE_SOFTEN`。
  */
 export function gearDungeonBattlePressure(dungeonId: string): number {
+  // 首本在开局开放：按真实入门装 + 词缀校准，独立于后续普通本。
+  if (dungeonId === 'gear_break_wall') return 0.48;
+  // 入门双医：正面对磨容易拖延；同号点杀可以不靠稀有装备。
+  if (dungeonId === 'gear_oil_well') return 0.32;
   const def = getGearDungeon(dungeonId);
   const scale = gearDungeonScaleChapterCleared(dungeonId);
   const dungeonPressure = def?.pressure ?? 1;

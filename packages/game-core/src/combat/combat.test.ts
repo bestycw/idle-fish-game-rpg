@@ -1,3 +1,4 @@
+import './armor.test.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { BATTLE_START_QI, createBattle, runAutoBattle, stepBattle } from './combat.js';

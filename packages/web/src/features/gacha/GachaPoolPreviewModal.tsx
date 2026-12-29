@@ -10,6 +10,7 @@ import {
   type RiverEra,
 } from '@moyu/game-core';
 import { useMemo, useState } from 'react';
+import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
 import { cn } from '@/lib/utils';
 import { rarityNameTone } from '@/lib/tones';
 import { GachaSkillPanel } from './GachaSkillPanel';
@@ -33,6 +34,7 @@ export function GachaPoolPreviewModal({ player, open, onClose }: GachaPoolPrevie
     return map;
   }, [ids]);
   const [selected, setSelected] = useState<string | null>(null);
+  useDialogKeyboard(open, onClose);
 
   const activeId = selected ?? ids[0] ?? null;
   const active = activeId ? getTemplate(activeId) : undefined;
@@ -43,13 +45,17 @@ export function GachaPoolPreviewModal({ player, open, onClose }: GachaPoolPrevie
     <div className="fixed inset-0 z-[65] flex items-end justify-center sm:items-center sm:p-4">
       <button type="button" aria-label="关闭" className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div
-        className="relative flex max-h-[min(88vh,36rem)] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-primary/25 bg-[#0e1218] sm:rounded-2xl"
+        className="relative flex max-h-[min(88vh,36rem)] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-primary/25 bg-card sm:rounded-2xl"
         role="dialog"
         aria-modal
+        aria-label="寻访卷宗"
       >
         <header className="shrink-0 border-b border-border/50 px-4 py-3">
           <p className="font-mono text-[10px] tracking-[0.2em] text-primary/75">常驻池</p>
-          <h2 className="font-display text-lg">可召唤伙伴</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg">可召唤伙伴</h2>
+            <button type="button" onClick={onClose} className="px-2 py-1 text-sm text-primary">关闭</button>
+          </div>
           <p className="mt-0.5 text-[11px] text-muted-foreground">点选查看招牌技 · 已拥有会标注</p>
         </header>
 

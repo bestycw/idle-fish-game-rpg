@@ -37,7 +37,7 @@ describe('officialEnemyNames', () => {
 
   it('first gear dungeon uses elite wall (not full boss)', () => {
     const p = createInitialPlayer(42);
-    const idx = ENCOUNTERS.findIndex((e) => e.id === 'wall');
+    const idx = ENCOUNTERS.findIndex((e) => e.id === getGearDungeon('gear_break_wall')?.encounterPool[0]);
     const opts = createBattleDisplayOpts(p, idx, {
       dungeonId: 'gear_break_wall',
       battleSeed: 99,

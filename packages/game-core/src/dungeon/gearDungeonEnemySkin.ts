@@ -17,7 +17,7 @@ type GearEncounterSkin = {
 /** 猎装线主题皮：按 lineId × encounterId 扩行；小怪/精英名用 battleSeed 抽池，首领走 DUNGEON_BOSS_NAME */
 const LINE_ENCOUNTER_SKIN: Record<string, Partial<Record<string, GearEncounterSkin>>> = {
   line_wall: {
-    wall: {
+    hunt_wall_patrol: {
       title: '青石关·盾廊巡阵',
       elitePool: ['巡廊盾队长', '鸣锣盾伕', '关墙巡丁'],
       minionPool: ['青石关丁', '廊道伕役', '驿卒'],
@@ -46,6 +46,11 @@ const LINE_ENCOUNTER_SKIN: Record<string, Partial<Record<string, GearEncounterSk
     },
   },
   line_raider: {
+    boss_archers: {
+      title: '乱阵林蹊·交叉伏射',
+      elitePool: ['林哨弦手', '急袭弓客'],
+      minionPool: ['林道伕', '绊马丁'],
+    },
     boss_raiders: {
       title: '乱阵林蹊·劫道哨',
       elitePool: ['林哨客', '点穴客'],
@@ -70,6 +75,11 @@ const LINE_ENCOUNTER_SKIN: Record<string, Partial<Record<string, GearEncounterSk
     },
   },
   line_oil: {
+    boss_oil_furnace: {
+      title: '油火锻炉·双医阵',
+      elitePool: ['锻炉守将', '井口药伕'],
+      minionPool: ['炉场役', '丹火徒', '护炉侍'],
+    },
     boss_oil: {
       title: '油火井·丹烟口',
       elitePool: ['井口药伕', '抬火卒'],
@@ -126,7 +136,7 @@ const LINE_ENCOUNTER_SKIN: Record<string, Partial<Record<string, GearEncounterSk
 
 const DUNGEON_BOSS_NAME: Partial<Record<string, Partial<Record<string, string>>>> = {
   /** 普通第一本是精英盾墙，芯片用队长名（非首领） */
-  gear_break_wall: { wall: '巡廊盾队长·石鸣' },
+  gear_break_wall: { hunt_wall_patrol: '巡廊盾队长·石鸣' },
   gear_wall_hard: {
     boss_wall: '重关都尉·铁盘踞',
     boss_shield_stack: '叠盾监军·霍甲',
@@ -145,6 +155,7 @@ const DUNGEON_BOSS_NAME: Partial<Record<string, Partial<Record<string, string>>>
     boss_oil: '油火坞主·焦百草',
   },
   gear_raider_hard: {
+    boss_archers: '急袭伏弓·燕凌',
     boss_raiders: '急袭魁首·厉断山',
     boss_oil: '锻炉火主·赤燎',
   },
@@ -155,6 +166,7 @@ const DUNGEON_BOSS_NAME: Partial<Record<string, Partial<Record<string, string>>>
   },
   gear_oil_well: { boss_oil: '油火井监·温丹' },
   gear_oil_furnace: {
+    boss_oil_furnace: '锻炉医监·毕灼',
     boss_oil: '锻炉监军·毕灼',
     boss_raiders: '劫火客·乌啼',
   },
@@ -258,19 +270,21 @@ export function gearDungeonBattleDisplayOpts(
 ): Pick<CreateBattleOpts, 'encounterDisplayName' | 'enemyDisplayNames'> {
   const preset = narrativeWorldPreset(state);
   const line = getLineForGearDungeonId(dungeonId);
-  const lineSkin = line ? LINE_ENCOUNTER_SKIN[line.id]?.[encounter.id] : undefined;
+  const base = encounter.formationOf ?? encounter.id;
+  const lineSkin = line ? LINE_ENCOUNTER_SKIN[line.id]?.[base] : undefined;
 
   const title = resolveGearEncounterBattleTitle(
     dungeonId,
-    encounter.id,
+    base,
     preset,
     encounter.name,
   );
 
   return {
-    encounterDisplayName: title,
+    encounterDisplayName: encounter.formationName ? `${title} · ${encounter.formationName}` : title,
     enemyDisplayNames: encounter.enemies.map((spec, i) =>
-      nameForEnemy(spec, i, lineSkin, dungeonId, encounter.id, battleSeed, preset, spec.name),
+      encounter.formationOf && spec.rank !== 'boss' ? spec.name :
+        nameForEnemy(spec, i, lineSkin, dungeonId, base, battleSeed, preset, spec.name),
     ),
   };
 }

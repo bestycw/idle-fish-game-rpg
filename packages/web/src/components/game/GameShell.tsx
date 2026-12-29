@@ -1,14 +1,23 @@
+import { Backpack } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type GameShellProps = {
   brand?: string;
   subtitle?: string;
+  /** 玩家道号（替代顶栏静态游戏名，手机/桌面统一作为角色身份入口） */
+  playerName?: string;
+  /** 玩家当前境界（桌面端副行展示） */
+  playerRealm?: string;
+  /** 点击玩家道号入口（默认打开主角详情） */
+  onOpenProfile?: () => void;
   status?: React.ReactNode;
   notice?: string | null;
   /** 关闭居中提示（遮罩/卡片点击） */
   onDismissNotice?: () => void;
   /** 底栏导航等；战斗页可隐藏 */
   dock?: React.ReactNode;
+  /** 全局常驻新手引路条（位于顶栏之下、主舞台之上） */
+  guideBar?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
   /** 战斗等需要更宽主舞台 */
@@ -17,6 +26,8 @@ type GameShellProps = {
   hideBrand?: boolean;
   /** 主内容区整页滚动（Hub/召唤等）；战斗/战前由页内分区滚 */
   scrollMain?: boolean;
+  onBag?: () => void;
+  pageName?: string;
 };
 
 /**
@@ -28,57 +39,85 @@ type GameShellProps = {
 export function GameShell({
   brand = '摸鱼修仙',
   subtitle,
+  playerName,
+  playerRealm,
+  onOpenProfile,
   status,
   notice,
   onDismissNotice,
   dock,
+  guideBar,
   children,
   className,
-  layout = 'home',
+  layout: _layout = 'home',
   hideBrand = false,
   scrollMain = false,
+  onBag,
+  pageName,
 }: GameShellProps) {
   const showHeader = !hideBrand || Boolean(status);
+  const displayName = playerName?.trim() || '散修';
+  const sealGlyph = displayName.slice(0, 1) || '仙';
+  const desktopSub = playerRealm ? `${playerRealm} · ${brand}` : (subtitle ?? brand);
 
   return (
-    <div className="relative flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
+    <div className="game-stage-shell">
       <div
         className={cn(
-          'mx-auto flex w-full min-h-0 flex-1 flex-col px-3 sm:px-5',
-          hideBrand ? 'pt-2 sm:pt-3' : 'pt-4 sm:pt-6',
-          layout === 'home' ? 'max-w-6xl' : 'max-w-5xl',
-          dock ? 'pb-0' : 'pb-6',
+          'game-stage-frame',
           className,
         )}
       >
-        {showHeader ? (
+        {showHeader || onBag ? (
           <header
             className={cn(
-              'flex flex-wrap items-end justify-between gap-2',
-              hideBrand ? 'mb-2 sm:mb-2.5' : 'mb-3 sm:mb-4 sm:gap-3',
+              'game-stage-topbar',
             )}
           >
             {!hideBrand ? (
-              <div className="min-w-0">
-                <h1 className="font-display text-2xl tracking-wide text-foreground sm:text-3xl lg:text-4xl">
-                  {brand}
-                </h1>
-                {subtitle ? (
-                  <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">{subtitle}</p>
-                ) : null}
-              </div>
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                title={onOpenProfile ? `查看主角【${displayName}】详情` : displayName}
+                className="game-stage-brand group flex items-center text-left transition hover:brightness-110"
+              >
+                <span className="game-stage-seal shrink-0" aria-hidden="true">{sealGlyph}</span>
+                <div className="min-w-0">
+                  <div className="max-w-[64px] truncate font-display text-xs font-bold tracking-wide text-amber-100 md:max-w-[140px] md:text-base">
+                    {displayName}
+                  </div>
+                  <p className="hidden truncate text-[10px] text-muted-foreground md:block">{desktopSub}</p>
+                </div>
+              </button>
             ) : null}
             {status ? (
-              <div className={cn('min-w-0', hideBrand ? 'w-full' : 'w-full lg:w-auto lg:max-w-[65%]')}>
+              <div className="game-stage-resources">
                 {status}
               </div>
+            ) : null}
+            {onBag ? (
+              <button
+                type="button"
+                className="game-stage-bag inline-flex shrink-0 items-center justify-center gap-1"
+                onClick={onBag}
+                aria-label="打开行囊"
+                title="行囊"
+              >
+                <Backpack size={15} strokeWidth={1.8} aria-hidden="true" />
+                <span className="hidden md:inline">行囊</span>
+              </button>
             ) : null}
           </header>
         ) : null}
 
+        <div className={cn('game-stage-body', !dock && 'game-stage-body--focus')}>
+        {dock ? <aside className="game-stage-navigation">{dock}<p className="game-stage-world">双界独行<br /><b>修行在异界</b></p></aside> : null}
+        <div className="game-stage-workspace">
+        {guideBar}
         <main
+          key={pageName}
           className={cn(
-            'min-h-0 flex-1',
+            'game-stage-main min-h-0 flex-1',
             scrollMain
               ? 'app-main-scroll overflow-y-auto'
               : 'flex flex-col overflow-hidden',
@@ -86,35 +125,31 @@ export function GameShell({
         >
           {children}
         </main>
+        </div>
+        </div>
       </div>
 
       {notice ? (
-        <button
-          type="button"
-          aria-live="polite"
-          aria-label="关闭提示"
-          onClick={() => onDismissNotice?.()}
-          className={cn(
-            'pointer-events-auto fixed left-3 right-3 z-[55] mx-auto max-w-md',
-            dock ? 'bottom-[calc(3.75rem+env(safe-area-inset-bottom))]' : 'bottom-4',
-          )}
-        >
-          <div
-            role="status"
-            className="game-notice-pop cursor-pointer rounded-lg border border-border/80 bg-[#141a22]/96 px-3.5 py-2.5 text-left shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-sm"
+        <div className="pointer-events-none fixed inset-x-4 bottom-20 z-[55] flex justify-center lg:bottom-5">
+          <button
+            type="button"
+            aria-live="polite"
+            aria-label="关闭提示"
+            onClick={() => onDismissNotice?.()}
+            className="pointer-events-auto max-w-lg"
           >
-            <p className="line-clamp-3 text-sm leading-snug text-foreground/95">{notice}</p>
-          </div>
-        </button>
-      ) : null}
-
-      {dock ? (
-        <div className="z-20 w-full shrink-0 border-border/60 bg-background/95 backdrop-blur-md">
-          <div className={cn('mx-auto w-full', layout === 'home' ? 'max-w-6xl' : 'max-w-5xl')}>
-            {dock}
-          </div>
+            <div
+              role="status"
+              className="game-notice-pop flex cursor-pointer items-center gap-2.5 rounded-full border border-amber-400/50 bg-[#12262c]/95 px-4 py-2 text-left shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-md"
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
+              <p className="line-clamp-2 text-xs leading-snug text-amber-50/95">{notice}</p>
+              <span className="ml-1 shrink-0 text-[11px] text-stone-400" aria-hidden="true">×</span>
+            </div>
+          </button>
         </div>
       ) : null}
+
     </div>
   );
 }

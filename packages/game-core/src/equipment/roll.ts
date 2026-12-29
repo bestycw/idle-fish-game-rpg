@@ -6,6 +6,20 @@ export function pickFrom<T>(rng: Rng, items: T[]): T {
   return rng.pick(items);
 }
 
+/** 权重只控制抽取，不改变roll区间；缩放后累加避免大权重溢出。 */
+export function pickWeightedAffix(rng: Rng, items: readonly AffixDef[]): AffixDef | undefined {
+  const eligible = items.filter(def => Number.isFinite(def.weight) && def.weight > 0);
+  if (!eligible.length) return undefined;
+  const largest = Math.max(...eligible.map(def => def.weight));
+  const total = eligible.reduce((sum, def) => sum + def.weight / largest, 0);
+  let roll = rng.next() * total;
+  for (const def of eligible) {
+    roll -= def.weight / largest;
+    if (roll < 0) return def;
+  }
+  return eligible[eligible.length - 1];
+}
+
 export function rollInt(rng: Rng, min: number, max: number): number {
   return rng.int(min, max);
 }

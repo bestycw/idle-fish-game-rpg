@@ -1,11 +1,13 @@
-import { encounterDisplayTier } from '@moyu/game-core';
+import { encounterDisplayTier, type EncounterRuleBrief } from '@moyu/game-core';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { EncounterRuleBriefList } from './EncounterRuleBriefList';
 
 type BattlePrepBriefProps = {
   encounterId: string;
   encounterName: string;
   modifierLabels: string[];
+  rules?: readonly EncounterRuleBrief[];
   resonanceLabels: string[];
   prepHint?: string;
 };
@@ -16,12 +18,14 @@ function MetaIconButton({
   active,
   label,
   title,
+  expanded,
   onClick,
   className,
 }: {
   active: boolean;
   label: string;
   title: string;
+  expanded?: boolean;
   onClick: () => void;
   className?: string;
 }) {
@@ -30,6 +34,7 @@ function MetaIconButton({
       type="button"
       title={title}
       aria-label={title}
+      aria-expanded={expanded}
       onClick={onClick}
       className={cn(
         'flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full border px-1.5 font-mono text-[10px] font-semibold leading-none transition',
@@ -49,18 +54,20 @@ export function BattlePrepBrief({
   encounterId,
   encounterName,
   modifierLabels,
+  rules,
   resonanceLabels,
   prepHint,
 }: BattlePrepBriefProps) {
   const [panel, setPanel] = useState<PrepPanel>(null);
   const tier = encounterDisplayTier(encounterId);
+  const danger = !!rules?.length;
 
   const toggle = (next: PrepPanel) => {
     setPanel((cur) => (cur === next ? null : next));
   };
 
   useEffect(() => {
-    if (!prepHint) return;
+    if (!prepHint || danger) return;
     const key = `moyu_prep_hint_seen_${encounterId}`;
     try {
       if (!localStorage.getItem(key)) {
@@ -70,27 +77,27 @@ export function BattlePrepBrief({
     } catch {
       /* private mode */
     }
-  }, [encounterId, prepHint]);
+  }, [danger, encounterId, prepHint]);
 
   return (
     <div
       className={cn(
-        'shrink-0 space-y-1.5 rounded-lg border px-2 py-1.5',
+        'battle-prep-brief shrink-0 space-y-1.5 rounded-lg border px-2 py-1.5',
         tier === 'boss'
-          ? 'border-amber-400/40 bg-amber-950/20 shadow-[inset_0_1px_0_rgba(251,191,36,0.12)]'
+          ? 'border-amber-400/40 bg-amber-100/20 shadow-[inset_0_1px_0_rgba(251,191,36,0.12)]'
           : tier === 'elite'
-            ? 'border-rose-400/35 bg-rose-950/15 shadow-[inset_0_1px_0_rgba(244,63,94,0.08)]'
+            ? 'border-rose-400/35 bg-rose-100/15 shadow-[inset_0_1px_0_rgba(244,63,94,0.08)]'
             : 'border-transparent',
       )}
     >
       <div className="flex items-center gap-2">
         <h2 className="font-display flex min-w-0 flex-1 items-center gap-1.5 truncate text-lg leading-tight tracking-wide">
           {tier === 'boss' ? (
-            <span className="shrink-0 rounded border border-amber-400/50 bg-amber-950/55 px-1 py-0.5 font-mono text-[9px] font-semibold text-amber-200">
+            <span className="shrink-0 rounded border border-amber-400/50 bg-amber-100/55 px-1 py-0.5 font-mono text-[9px] font-semibold text-amber-800">
               首领
             </span>
           ) : tier === 'elite' ? (
-            <span className="shrink-0 rounded border border-rose-400/45 bg-rose-950/55 px-1 py-0.5 font-mono text-[9px] font-semibold text-rose-200">
+            <span className="shrink-0 rounded border border-rose-400/45 bg-rose-100/55 px-1 py-0.5 font-mono text-[9px] font-semibold text-rose-800">
               精锐
             </span>
           ) : null}
@@ -100,10 +107,11 @@ export function BattlePrepBrief({
           {modifierLabels.length > 0 ? (
             <MetaIconButton
               active={panel === 'mods'}
-              label={modifierLabels.length > 1 ? `缀${modifierLabels.length}` : '缀'}
-              title="遭遇词缀"
+              expanded={panel === 'mods'}
+              label={danger ? `规则 ${rules.length}` : modifierLabels.length > 1 ? `缀${modifierLabels.length}` : '缀'}
+              title={danger ? '险境规则' : '遭遇词缀'}
               onClick={() => toggle('mods')}
-              className="border-amber-500/40 text-amber-100/90"
+              className={danger ? 'h-11 px-2' : 'border-amber-500/40 text-amber-800/90'}
             />
           ) : null}
           {resonanceLabels.length > 0 ? (
@@ -112,7 +120,7 @@ export function BattlePrepBrief({
               label="鸣"
               title="阵型共鸣"
               onClick={() => toggle('res')}
-              className="border-teal-500/40 text-teal-100/90"
+              className="border-teal-500/40 text-teal-800/90"
             />
           ) : null}
           {prepHint ? (
@@ -126,10 +134,10 @@ export function BattlePrepBrief({
         </div>
       </div>
 
-      {panel === 'mods' ? (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 px-2.5 py-2">
-          <p className="mb-1 font-mono text-[9px] tracking-widest text-amber-200/70">遭遇词缀</p>
-          <ul className="space-y-0.5 font-mono text-[11px] leading-snug text-amber-100/90">
+      {panel === 'mods' ? danger ? <EncounterRuleBriefList rules={rules} /> : (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-100/20 px-2.5 py-2">
+          <p className="mb-1 font-mono text-[9px] tracking-widest text-amber-800/70">遭遇词缀</p>
+          <ul className="space-y-0.5 font-mono text-[11px] leading-snug text-amber-800/90">
             {modifierLabels.map((l) => (
               <li key={l}>· {l}</li>
             ))}
@@ -138,9 +146,9 @@ export function BattlePrepBrief({
       ) : null}
 
       {panel === 'res' ? (
-        <div className="rounded-lg border border-teal-500/30 bg-teal-950/15 px-2.5 py-2">
-          <p className="mb-1 font-mono text-[9px] tracking-widest text-teal-200/70">阵型共鸣</p>
-          <ul className="space-y-0.5 font-mono text-[11px] leading-snug text-teal-100/90">
+        <div className="rounded-lg border border-teal-500/30 bg-teal-100/15 px-2.5 py-2">
+          <p className="mb-1 font-mono text-[9px] tracking-widest text-teal-800/70">阵型共鸣</p>
+          <ul className="space-y-0.5 font-mono text-[11px] leading-snug text-teal-800/90">
             {resonanceLabels.map((l) => (
               <li key={l}>· {l}</li>
             ))}

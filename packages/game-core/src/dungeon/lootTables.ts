@@ -4,9 +4,11 @@ import {
 } from '../equipment/equipment.js';
 
 import { gearDungeonScaleChapterCleared } from '../chapter/powerSpine.js';
+import { RETURN_ARROW, rollArrowVariant } from './mixedHunt.js';
 import { getGearDungeon, itemLevelForGearTier, SOLUTION_T3_WEIGHTS } from './gearDungeons.js';
 import { resolveGearRarityWeights } from './gearRarityByTier.js';
 import { resolveEquipmentRollChances, rollEquipmentDropCount } from './gearEquipRolls.js';
+import { huntMutation, huntMutationReward, type HuntMutationId } from './huntMutation.js';
 
 /** @deprecated 用 SOLUTION_T3_WEIGHTS */
 export const ABYSS_SOLUTION_T3_WEIGHTS = SOLUTION_T3_WEIGHTS;
@@ -44,6 +46,9 @@ import { createRng } from '../shared/rng.js';
 import type { Equipment, PlayerState, Rng } from '../shared/types.js';
 import { ensureRoster, grantCurrency } from '../character/growth.js';
 import { grantDeployedBattleExp, type PartyExpGainRow } from '../reward/battleExp.js';
+import { recordRealityVictory, realityView } from '../reality/growth.js';
+import { generateSignature, generateSourceDrop, recordNamedLoot } from '../equipment/sourceLoot.js';
+import { scavengeChance, scavengeMisses } from '../session/scavenge.js';
 import { grantExpPillDrop, rollExpPillDrop } from '../reward/expPills.js';
 import { getDungeon, type DungeonId } from './defs.js';
 import { normalizeFormation } from '../formation/formation.js';
@@ -54,6 +59,9 @@ import {
   formatFortuneLootHint,
   partyFortuneRating,
 } from '../reward/fortuneLoot.js';
+
+/** 镜饵胜利时追加一次与普通本第二件同档的独立装备判定。 */
+export const MIRROR_BAIT_BONUS_DROP_CHANCE = 0.22;
 
 export interface LootTable {
   id: string;
@@ -76,11 +84,12 @@ export const LOOT_TABLES: Record<string, LootTable> = {
   loot_gear_normal: {
     id: 'loot_gear_normal',
     guaranteeEquipment: true,
-    setIdChance: 0.08,
+    setIdChance: 0.30,
     setIdWeights: [
       { id: 'set_pojun', weight: 2 },
       { id: 'set_tiebi', weight: 2 },
       { id: 'set_jishi', weight: 1 },
+      { id: 'set_suoxin', weight: 1 },
     ],
     gold: [5, 15],
     xiuwei: [0, 0],
@@ -91,11 +100,12 @@ export const LOOT_TABLES: Record<string, LootTable> = {
   loot_gear_hard: {
     id: 'loot_gear_hard',
     guaranteeEquipment: true,
-    setIdChance: 0.08,
+    setIdChance: 0.30,
     setIdWeights: [
       { id: 'set_pojun', weight: 2 },
       { id: 'set_tiebi', weight: 2 },
       { id: 'set_jishi', weight: 1 },
+      { id: 'set_suoxin', weight: 1 },
     ],
     gold: [7, 16],
     xiuwei: [0, 0],
@@ -105,11 +115,12 @@ export const LOOT_TABLES: Record<string, LootTable> = {
   loot_gear_hell: {
     id: 'loot_gear_hell',
     guaranteeEquipment: true,
-    setIdChance: 0.08,
+    setIdChance: 0.30,
     setIdWeights: [
       { id: 'set_pojun', weight: 1 },
       { id: 'set_tiebi', weight: 1 },
       { id: 'set_jishi', weight: 1 },
+      { id: 'set_suoxin', weight: 1 },
     ],
     gold: [8, 18],
     xiuwei: [0, 0],
@@ -119,11 +130,12 @@ export const LOOT_TABLES: Record<string, LootTable> = {
   loot_gear_rift: {
     id: 'loot_gear_rift',
     guaranteeEquipment: true,
-    setIdChance: 0.1,
+    setIdChance: 0.35,
     setIdWeights: [
       { id: 'set_pojun', weight: 1 },
       { id: 'set_tiebi', weight: 1 },
       { id: 'set_jishi', weight: 1 },
+      { id: 'set_suoxin', weight: 1 },
     ],
     gold: [10, 22],
     xiuwei: [0, 0],
@@ -134,11 +146,12 @@ export const LOOT_TABLES: Record<string, LootTable> = {
   loot_gear_trial: {
     id: 'loot_gear_trial',
     guaranteeEquipment: true,
-    setIdChance: 0.08,
+    setIdChance: 0.30,
     setIdWeights: [
       { id: 'set_pojun', weight: 2 },
       { id: 'set_tiebi', weight: 2 },
       { id: 'set_jishi', weight: 1 },
+      { id: 'set_suoxin', weight: 1 },
     ],
     gold: [5, 15],
     xiuwei: [0, 0],
@@ -149,11 +162,12 @@ export const LOOT_TABLES: Record<string, LootTable> = {
   loot_abyss_mirror: {
     id: 'loot_abyss_mirror',
     guaranteeEquipment: true,
-    setIdChance: 0.08,
+    setIdChance: 0.30,
     setIdWeights: [
       { id: 'set_pojun', weight: 1 },
       { id: 'set_tiebi', weight: 1 },
       { id: 'set_jishi', weight: 1 },
+      { id: 'set_suoxin', weight: 1 },
     ],
     gold: [8, 18],
     xiuwei: [0, 0],
@@ -197,6 +211,8 @@ function rangeRoll(rng: Rng, range: [number, number]): number {
 }
 
 export type DungeonRewardResult = {
+  mirrorAlternative?: Equipment;
+  mirrorBaitDrop?: boolean;
   state: PlayerState;
   /** 第 1 件（主展示） */
   loot: Equipment | null;
@@ -209,20 +225,32 @@ export type DungeonRewardResult = {
   fortuneLootHint?: string;
 };
 
-/**
- * 战斗本胜利结算：读本种 → 奖励表。
- * instant 本（塔）请走 climbTower，勿走本函数。
- */
+/** 新会话在开战时冻结；旧会话和离线模拟仍可在结算时计算。 */
+export function dungeonLootSeed(state: PlayerState, dungeonId: DungeonId): number {
+  return state.seed + state.wins * 13 + state.inventory.length * 7 + dungeonId.length;
+}
+
 export function grantDungeonReward(
   state: PlayerState,
   dungeonId: DungeonId,
+  scavenge = false,
+  mirror = false,
+  inheritance?: import('../traits/shadows.js').Legacy,
+  arrowSeed?: number,
+  arrowBattle?: import('../shared/types.js').BattleState,
+  mirrorBait = false,
+  seed = dungeonLootSeed(state, dungeonId),
+  mutation?: HuntMutationId,
 ): DungeonRewardResult {
+  if (dungeonId === 'tower') throw new Error('Tower rewards require a settled tower battle session.');
   const dungeon = getDungeon(dungeonId);
   if (dungeon.runMode !== 'battle') {
     throw new Error(`Dungeon ${dungeonId} is instant; use climbTower / runStardustRealm`);
   }
   const table = getLootTable(dungeon.lootTableId);
-  const rng = createRng(state.seed + state.wins * 13 + state.inventory.length * 7 + dungeonId.length);
+  const rng = createRng(seed);
+  // 器纹独立掷值，不挤占后续装备、金币、经验和丹药的随机序列。
+  const effectRng = createRng(seed ^ 0x6c8e9cf5);
 
   const fortuneRating = partyFortuneRating(state);
   const fortuneHint = formatFortuneLootHint(fortuneRating);
@@ -239,6 +267,21 @@ export function grantDungeonReward(
   }
   equipOpts.fortuneAffixDoubleRollChance = fortuneAffixDoubleRollChance(fortuneRating);
 
+  // 独立结算，不能先发常规奖励再扣回：场外器纹、经验丹与生活进度也必须隔离。
+  if (scavenge) {
+    if (getGearDungeon(dungeonId)?.tier !== 'normal') throw new Error('只有普通猎装可以拾遗');
+    const loot = rng.next() < scavengeChance(state) ? generateSourceDrop(dungeonId, rng, equipOpts, false) : null;
+    if (loot) {
+      loot.scavenged = true;
+      loot.id = `found_${state.wins}_${loot.id}`;
+    }
+    return { dungeonId, loot, bonusLoot: [], characterExpPerMember: 0, partyExpRows: [],
+      state: { ...state, wins: state.wins + 1, seed: state.seed + 1, encounterIndex: state.encounterIndex + 1,
+        scavengeMisses: loot ? 0 : scavengeMisses(state) + 1,
+        discoveredNamedGearIds: loot ? recordNamedLoot(state, [loot]) : state.discoveredNamedGearIds,
+        inventory: loot ? [...state.inventory, loot] : state.inventory } };
+  }
+
   const rollChances = applyFortuneToEquipRollChances(
     resolveEquipmentRollChances(table, dungeonId),
     fortuneRating,
@@ -246,16 +289,51 @@ export function grantDungeonReward(
   const dropCount = rollEquipmentDropCount(rng, rollChances);
   const drops: Equipment[] = [];
   for (let i = 0; i < dropCount; i++) {
-    drops.push(generateEquipment(rng, undefined, equipOpts));
+    drops.push(generateSourceDrop(dungeonId, rng, equipOpts, effectRng, drops.length===0 && inheritance ? 'chest':undefined));
   }
+  // 挑战款只替换首件，不改变常规抽取的随机序列、件数和其他收益。
+  const mutationReward = !mirror && !mirrorBait && !inheritance && huntMutation(mutation)?.dungeonId === dungeonId
+    ? huntMutationReward(mutation) : undefined;
+  if (drops.length && mutationReward) {
+    const special = createRng(seed ^ 0x5cf4a21d);
+    if (special.next() < mutationReward.chance) {
+      drops[0] = generateSignature(special, mutationReward.id, {...equipOpts,replaceDropId:drops[0]!.id}, true);
+    }
+  }
+  const mirrorBaitDrop = mirrorBait && getGearDungeon(dungeonId)?.tier === 'normal' &&
+    createRng(seed ^ 0x3c6ef372).next() < MIRROR_BAIT_BONUS_DROP_CHANCE;
+  const mirrorDrop = mirrorBaitDrop
+    ? generateSourceDrop(dungeonId, createRng(seed ^ 0x1bf5a9c7), equipOpts, createRng(seed ^ 0xa54ff53a))
+    : undefined;
+  if (mirrorDrop) mirrorDrop.id = `bait_${state.wins}_${mirrorDrop.id}`;
   const loot = drops[0] ?? null;
+  if (arrowSeed !== undefined && !inheritance && !mirror &&
+      createRng(arrowSeed ^ 0x61c88647).next() < RETURN_ARROW.chance) {
+    const weapon = drops.find(item => item.slot === 'weapon');
+    if (weapon) {
+      weapon.ruleId = 'return_arrow';
+      weapon.ruleSource = dungeonId;
+      weapon.favorite = true;
+      if (arrowBattle) weapon.arrowVariant = rollArrowVariant(arrowSeed,arrowBattle,state.inventory);
+    }
+  }
+  const mirrorAlternative = mirror && loot
+    ? generateSourceDrop(dungeonId, createRng(seed ^ 0xa8e934f1), equipOpts, createRng(seed ^ 0x5a12c310), inheritance ? 'chest':undefined)
+    : undefined;
+  if (mirrorAlternative) mirrorAlternative.id = `mirror_${state.wins}_${mirrorAlternative.id}`;
+  if (inheritance && loot) {
+    loot.inheritance=inheritance;
+    if (mirrorAlternative) mirrorAlternative.inheritance=inheritance;
+  }
   const bonusLoot = drops.slice(1);
 
   let next: PlayerState = {
     ...ensureRoster(state),
+    realityGrowth: realityView(state),
     wins: state.wins + 1,
     gold: state.gold + rangeRoll(rng, table.gold),
-    inventory: drops.length > 0 ? [...state.inventory, ...drops] : [...state.inventory],
+    discoveredNamedGearIds: drops.length || mirrorDrop ? recordNamedLoot(state, mirrorDrop ? [...drops, mirrorDrop] : drops) : state.discoveredNamedGearIds,
+    inventory: drops.length > 0 || mirrorDrop ? [...state.inventory, ...drops, ...(mirrorDrop ? [mirrorDrop] : [])] : [...state.inventory],
     seed: state.seed + 1,
     encounterIndex: state.encounterIndex + 1,
   };
@@ -282,14 +360,17 @@ export function grantDungeonReward(
   if (xiuwei > 0) next = grantCurrency(next, 'xiuwei', xiuwei);
   const stardust = rangeRoll(rng, table.stardust);
   if (stardust > 0) next = grantCurrency(next, 'stardust', stardust);
+  next = recordRealityVictory(next, `dungeon:${state.seed}:${state.wins}:${dungeonId}`);
 
   return {
     state: next,
     loot,
-    bonusLoot,
+    bonusLoot: [...bonusLoot, ...(mirrorDrop ? [mirrorDrop] : [])],
     dungeonId,
     characterExpPerMember,
     partyExpRows: expGrant.partyRows,
     fortuneLootHint: fortuneHint || undefined,
+    ...(mirrorBait && { mirrorBaitDrop }),
+    ...(mirrorAlternative && { mirrorAlternative }),
   };
 }

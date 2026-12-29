@@ -1,6 +1,7 @@
 import type { GridSlot, Role, UnitRank, UnitTemplate } from '../shared/types.js';
 import { MAINLINE_BIOME_ENCOUNTERS } from './mainlineBiomeEncounters.js';
 import { MAINLINE_CAP_BLEND_ENCOUNTERS } from './mainlineCapBlendEncounters.js';
+import { expandEnemyRanks } from './enemyRanks.js';
 
 export interface EnemySpec {
   name: string;
@@ -33,6 +34,8 @@ export const DEFAULT_BATTLE_MAX_TURNS = 25;
 
 export interface EncounterDef {
   id: string;
+  formationOf?: string;
+  formationName?: string;
   name: string;
   /** 战前一句：堆装/站位方向（不锁进门） */
   prepHint?: string;
@@ -748,7 +751,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
   {
     id: 'boss_oil',
     name: '油火首领',
-    prepHint: '前排门板、后排医魁首领：禁疗/穿透点后排',
+    prepHint: '双医在8、9号。输出可试同号点杀，或用禁疗压住前排。',
     enemies: [
       {
         name: '油火统领',
@@ -1819,4 +1822,38 @@ export const ENCOUNTERS: EncounterDef[] = [
   ...BASE_ENCOUNTERS,
   ...MAINLINE_BIOME_ENCOUNTERS,
   ...MAINLINE_CAP_BLEND_ENCOUNTERS,
+  {
+    ...BASE_ENCOUNTERS.find(e => e.id === 'boss_oil')!,
+    id: 'boss_oil_furnace',
+    name: '锻炉双医阵',
+    prepHint: '双医移到中排5、6号，刀手改在后排8号；检查同号对位，禁疗、沉默或点杀医士。',
+    enemies: BASE_ENCOUNTERS.find(e => e.id === 'boss_oil')!.enemies.map(enemy => ({
+      ...enemy, slot: enemy.slot === 8 ? 5 : enemy.slot === 9 ? 6 : enemy.slot === 5 ? 8 : enemy.slot,
+    })),
+  },
+  {
+    ...BASE_ENCOUNTERS.find(encounter => encounter.id === 'wall')!,
+    id: 'hunt_wall_patrol',
+    name: '盾廊巡阵',
+    prepHint: '两名盾手开场有护盾。驱散可以省回合，原阵也能靠持续输出打破。',
+    enemies: BASE_ENCOUNTERS.find(encounter => encounter.id === 'wall')!.enemies.map(enemy => ({
+      ...enemy, startShield: 112,
+    })),
+  },
 ];
+
+ENCOUNTERS.push(...expandEnemyRanks(ENCOUNTERS));
+
+export function gearHasEncounter(pool: string[], id: string): boolean {
+  return pool.includes(ENCOUNTERS.find(e => e.id === id)?.formationOf ?? id);
+}
+
+/** 先轮换已解锁首领，每轮换阵；失败不推进原有游标。 */
+export function poolEncounterIndex(pool: string[], cursor: number, rotateRanks: boolean): number {
+  if (!pool.length) return 0;
+  const n = Number.isSafeInteger(cursor) ? Math.abs(cursor) : 0;
+  const id = pool[n % pool.length]!;
+  const forms = ENCOUNTERS.filter(e => e.id === id || (rotateRanks && e.formationOf === id));
+  if (!forms.length) return 0;
+  return ENCOUNTERS.indexOf(forms[Math.floor(n / pool.length) % forms.length]!);
+}

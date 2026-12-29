@@ -1,4 +1,5 @@
 import type { Rarity } from '../shared/types.js';
+import { HERB_ID } from '../reward/alchemy.js';
 import type { GearDungeonDef } from './gearDungeons.js';
 import { getLootTable } from './lootTables.js';
 import { resolveEquipmentRollChances } from './gearEquipRolls.js';
@@ -51,5 +52,7 @@ export function buildGearLootPreview(def: GearDungeonDef): LootPreviewTile[] {
     tiles.push({ kind: 'item', itemId: 'character_exp' });
   }
 
+  tiles.push({ kind: 'item', itemId: HERB_ID });
+  tiles.push({ kind: 'item', itemId: 'equipment_fragments' });
   return tiles;
 }

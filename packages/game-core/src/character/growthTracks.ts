@@ -1,7 +1,7 @@
 import type { PlayerState } from '../shared/types.js';
 import {
   breakthroughCost,
-  CULTIVATION_NODE_MAIN_PCT,
+  cultivationNodeMainPct,
   CULTIVATION_NODES_PER_TIER,
   cultivationNodeCost,
   formatMainPct,
@@ -98,20 +98,11 @@ function cultivateTrack(): GrowthTrackDef {
       const progress = getProgress(state, templateId);
       const nodes = progress.cultivationNodes ?? 0;
       const xiuwei = state.currencies?.xiuwei ?? 0;
-      const atMaxTier = isMaxRealm(progress.breakthroughTier);
-      if (atMaxTier) {
-        return {
-          costLine: '已达当前最高境界',
-          effectLine: breakthroughLabel(progress.breakthroughTier),
-          current: 1,
-          need: 1,
-          ready: false,
-        };
-      }
       if (nodes >= CULTIVATION_NODES_PER_TIER) {
         return {
-          costLine: '小节点已满',
-          effectLine: `请破境 → ${nextBreakthroughLabel(progress.breakthroughTier) ?? '下一境'}`,
+          costLine: isMaxRealm(progress.breakthroughTier) ? '已达当前最高境界' : '小节点已满',
+          effectLine: isMaxRealm(progress.breakthroughTier) ? breakthroughLabel(progress.breakthroughTier)
+            : `请破境 → ${nextBreakthroughLabel(progress.breakthroughTier) ?? '下一境'}`,
           current: nodes,
           need: CULTIVATION_NODES_PER_TIER,
           ready: false,
@@ -120,10 +111,10 @@ function cultivateTrack(): GrowthTrackDef {
       const need = cultivationNodeCost(progress.breakthroughTier, nodes);
       return {
         costLine: `修为 ${xiuwei}/${need}（仅塔）`,
-        effectLine: `${breakthroughLabel(progress.breakthroughTier)} 第 ${nodes + 1}/${CULTIVATION_NODES_PER_TIER} 层 · ${formatMainPct(CULTIVATION_NODE_MAIN_PCT)}`,
+        effectLine: `${breakthroughLabel(progress.breakthroughTier)} 第 ${nodes + 1}/${CULTIVATION_NODES_PER_TIER} 层 · ${formatMainPct(cultivationNodeMainPct(progress.breakthroughTier))}`,
         current: xiuwei,
         need,
-        ready: xiuwei >= need,
+        ready: isOwned(state, templateId) && xiuwei >= need,
       };
     },
     apply: tryCultivateNode,
@@ -160,7 +151,7 @@ function breakthroughTrack(): GrowthTrackDef {
             (step?.perkLine ? ` · ${step.perkLabel}（${step.perkLine}）` : ''),
         current: xiuwei,
         need,
-        ready: !atMax && nodesOk && xiuwei >= need,
+        ready: isOwned(state, templateId) && !atMax && nodesOk && xiuwei >= need,
       };
     },
     apply: tryBreakthrough,

@@ -1,0 +1,64 @@
+import type { BattleState, PlayerState } from '../shared/types.js';
+import { createBattle } from '../combat/combat.js';
+import { buildPlayerParty } from '../formation/formation.js';
+import { grantDeployedBattleExp } from '../reward/battleExp.js';
+import { isContentUnlocked } from '../chapter/progress.js';
+import { trySpendStamina } from '../stamina/stamina.js';
+import { grantCurrency } from '../character/growth.js';
+import { deployedHasT3 } from '../equipment/loadout.js';
+import { ENCOUNTERS } from './encounters.js';
+import { climbTower, getTowerFloor, isTowerMilestone, xiuweiForFloor } from './tower.js';
+
+const PATTERNS = [
+  { encounterId: 'gate_skirmish', title: '守门试锋', hint: '前锋练手；先让输出有机会完整出手。' },
+  { encounterId: 'wall', title: '坚盾关', hint: '盾手承伤，破甲与集中输出更有效。' },
+  { encounterId: 'archers', title: '落矢关', hint: '箭手威胁脆弱成员，检查同列与站位。' },
+  { encounterId: 'raiders', title: '疾袭关', hint: '速攻与控场；不要让脆弱成员集中吃同一形状攻击。' },
+  { encounterId: 'boss_wall', title: '守关试炼', hint: '五层守关：护盾与厚甲，需要持续输出或破盾解法。' },
+] as const;
+
+export function towerStage(floor: number) {
+  if (!Number.isSafeInteger(floor) || floor < 1 || floor >= Number.MAX_SAFE_INTEGER) {
+    throw new RangeError('修炼塔层数无效。');
+  }
+  const pattern = PATTERNS[(floor - 1) % PATTERNS.length]!;
+  const encounterIndex = ENCOUNTERS.findIndex(e => e.id === pattern.encounterId);
+  return { ...pattern, floor, encounterIndex, milestone: isTowerMilestone(floor),
+    pressure: .38 + floor * .038, xiuwei: xiuweiForFloor(floor),
+    modifierIds: floor <= 5 ? [] : [(['spirit_surge', 'frontline_pressure', 'qi_overflow'] as const)[floor % 3]!] };
+}
+
+/** 敌人强度只跟层数；不跟玩家战力、地区或装备漂移。 */
+export function buildTowerBattle(state: PlayerState): BattleState {
+  const stage = towerStage(getTowerFloor(state));
+  return { ...createBattle(buildPlayerParty(state), state.seed + state.wins + stage.floor * 71, stage.encounterIndex,
+    { pressure: stage.pressure, encounterModifierIds: stage.modifierIds,
+      encounterDisplayName: `修炼塔 · 第${stage.floor}层 · ${stage.title}` }), towerFloor: stage.floor };
+}
+
+/** 只结算本次尚未通关层。重复发奖由战斗会话的settled标记阻止。 */
+export function grantTowerVictory(state: PlayerState, floor: number) {
+  if (floor !== getTowerFloor(state) || !Number.isSafeInteger(floor)) return null;
+  const reward = climbTower(state);
+  const experience = grantDeployedBattleExp({ ...reward.state, wins: state.wins + 1 }, 3 + Math.min(floor, 30));
+  return { ...reward, state: experience.state, perMember: 3 + Math.min(floor, 30), partyRows: experience.partyRows };
+}
+
+export function towerRevisitReward(state: PlayerState): number {
+  const cleared = getTowerFloor(state) - 1;
+  return cleared > 0 ? Math.round(xiuweiForFloor(cleared) * .65 * (deployedHasT3(state, 'fx_tower_xp') ? 1.1 : 1)) : 0;
+}
+
+/** 已通关层的主动补给；不推进纪录、不再发守关星尘或装备。 */
+export function revisitTower(state: PlayerState): { ok: boolean; state: PlayerState; message: string; gainedXiuwei: number } {
+  if (!isContentUnlocked(state, 'dungeon', 'tower') || getTowerFloor(state) <= 1) {
+    return { ok: false, state, message: '先击败第一层守敌，再开启复修。', gainedXiuwei: 0 };
+  }
+  if (state.battleSession?.phase === 'running') return { ok: false, state, message: '请先完成当前战斗。', gainedXiuwei: 0 };
+  const spend = trySpendStamina(state, 5);
+  if (!spend.ok) return { ...spend, gainedXiuwei: 0 };
+  const amount = towerRevisitReward(spend.state);
+  const next = grantCurrency(spend.state, 'xiuwei', amount);
+  return { ok: true, state: { ...next, seed: next.seed + 1 },
+    message: `复修第${getTowerFloor(state) - 1}层，修为 +${amount}；通层纪录不变。`, gainedXiuwei: amount };
+}

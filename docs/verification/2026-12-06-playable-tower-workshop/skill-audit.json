@@ -1,0 +1,42 @@
+{
+  "mechanicalFamilies": 98,
+  "roleCounts": {
+    "flex": 4,
+    "tank": 14,
+    "st_burst": 21,
+    "aoe_dps": 14,
+    "st_heal": 5,
+    "group_amp": 19,
+    "aoe_ctrl": 9,
+    "aoe_heal": 7,
+    "st_ctrl": 7
+  },
+  "largestFamilies": [
+    [
+      "dianwei",
+      "shaseng"
+    ],
+    [
+      "simayi",
+      "zhaogongming"
+    ],
+    [
+      "hero"
+    ],
+    [
+      "zhangfei"
+    ],
+    [
+      "zhaoyun"
+    ],
+    [
+      "wukong"
+    ],
+    [
+      "huatuo"
+    ],
+    [
+      "houyi"
+    ]
+  ]
+}

@@ -1,6 +1,6 @@
 /**
  * 第一章教学门：同阵「两小怪 → 阵末精锐」。
- * 卡点放在 **第一阵精锐**（waveInUnit===2）：战败发券 → 保蓝抽 → 再打可过。
+ * 第一阵精锐固定难度：战败发券 → 保蓝抽 → 新伙伴增加解法，但不改敌人属性。
  * 小怪波保持双人可过；不必凑满 5 人。
  */
 import { isOwned } from '../character/growth.js';
@@ -17,6 +17,7 @@ import { getChapterByOrder } from './defs.js';
 export const CH1_TEACH_RARE_POOL = ['xushu', 'weiyan', 'zhurong', 'bailongma'] as const;
 
 function playingChapterOrder(state: PlayerState): number {
+  if (state.regionChallenge) return state.regionChallenge.regionOrder;
   const cleared = Math.max(0, state.chapterCleared ?? 0);
   return getChapterByOrder(cleared + 1)?.order ?? cleared + 1;
 }
@@ -32,6 +33,7 @@ export function hasOwnedRareCompanion(state: PlayerState): boolean {
 
 /** 是否正处于第一章第一阵阵末精锐 */
 export function isCh1FirstUnitElite(state: PlayerState): boolean {
+  if (state.regionChallenge && (state.chapterCleared >= 1 || (state.regionChallenge.dangerLevel ?? 0) > 0)) return false;
   if (playingChapterOrder(state) !== 1) return false;
   const ctx = currentChapterBattleContext(state);
   if (!ctx) return false;
@@ -44,11 +46,11 @@ export function ch1EliteGateActive(state: PlayerState): boolean {
 }
 
 /**
- * 主线本场压力：第一章小怪压低；第一阵精锐在拿到蓝之前抬高。
+ * 主线本场压力仅由关卡决定，与获取/上阵良品无关。
  */
 export function chapterBattlePressure(state: PlayerState): number {
   const order = playingChapterOrder(state);
-  const cleared = state.chapterCleared ?? 0;
+  const cleared = state.regionChallenge ? order - 1 : state.chapterCleared ?? 0;
   const base = mainlineStoryPressure(cleared, order);
   const ctx = currentChapterBattleContext(state);
   if (!ctx || order !== 1) return base;
@@ -56,21 +58,9 @@ export function chapterBattlePressure(state: PlayerState): number {
   // 阵内前两波小怪：教学可过
   if (ctx.waveInUnit < 2) return base * 0.68;
 
-  const rareOnField = hasRareCompanionOnField(state);
-
-  // 第一阵精锐：未出蓝前做硬墙
-  if (ctx.unitIndex === 0 && ctx.waveInUnit === 2 && !hasOwnedRareCompanion(state)) {
-    return base * 1.9;
-  }
-
-  // 蓝卡已上阵：明确可过（坦克开局紫也要能破门）
-  if (ctx.unitIndex === 0 && ctx.waveInUnit === 2 && rareOnField) {
-    return base * 0.62;
-  }
-
-  // 有蓝但没上阵：别当硬墙，战前会拦/提示上阵
-  if (ctx.unitIndex === 0 && ctx.waveInUnit === 2 && hasOwnedRareCompanion(state)) {
-    return base * 0.85;
+  // 招募只影响队伍，同一精锐的攻防血不变。
+  if (ctx.unitIndex === 0 && ctx.waveInUnit === 2) {
+    return base * 1.1;
   }
 
   return base * 0.9;
@@ -112,7 +102,7 @@ export function ch1EliteDefeatDialogueBeats(): Ch1TeachDialogueBeat[] {
   return [
     {
       speaker: '系统',
-      text: '……就这？两人硬凿精锐。你是把说明书当壁纸了，还是工位加班加出幻觉了？',
+      text: '精锐比前面的守军更难对付。先检查站位、技能和装备，不必硬凿。',
     },
     {
       speaker: '你',
@@ -120,15 +110,15 @@ export function ch1EliteDefeatDialogueBeats(): Ch1TeachDialogueBeat[] {
     },
     {
       speaker: '系统',
-      text: '小怪是教学。精锐才是门槛——这就是「卡关」的味道，记住了。',
+      text: '精锐的属性不会因为你招募了谁而改变。换人、破甲或调整站位，才是真正的解法。',
     },
     {
       speaker: '系统',
-      text: '行吧，新人福利到账：寻访帖 ×1。去召唤补一位良品（蓝），上阵再回来破这一阵。',
+      text: '支援到账：寻访帖 ×1。可以去寻访补一位良品（蓝），也可以先调整现有队伍。',
     },
     {
       speaker: '系统',
-      text: '两人开局够学流程，凑满五人是以后的事。别站着挨打——去抽。',
+      text: '新伙伴能增加选择，但不是通关许可证。敌情保持不变，带上合适的人再试。',
     },
   ];
 }
@@ -157,10 +147,6 @@ export function applyCh1EliteDefeatReward(state: PlayerState): Ch1EliteDefeatRes
         : '寻访帖还在。去召唤抽良品（蓝），再回来破阵。',
     };
   }
-  if (hasOwnedRareCompanion(state)) {
-    return { state, grantedTicket: false, showDialogue: false, systemLine: null };
-  }
-
   const next: PlayerState = {
     ...grantFreeTicket(state, 1, 'teach_ch1_elite'),
     tutorialFlags: {
@@ -223,4 +209,15 @@ export function shouldForceCh1TeachRare(state: PlayerState): boolean {
 export function clearPendingTutorialLine(state: PlayerState): PlayerState {
   if (state.pendingTutorialLine == null) return state;
   return { ...state, pendingTutorialLine: undefined };
+}
+
+/** 首次精锐胜利也给予一次支援；输赢共用同一领取标记，不鼓励故意战败。 */
+export function grantCh1EliteVictorySupport(state: PlayerState): PlayerState {
+  if (!isCh1FirstUnitElite(state) || state.tutorialFlags?.ch1EliteTicketGranted) return state;
+  const next = grantFreeTicket(state, 1, 'teach_ch1_elite');
+  return {
+    ...next,
+    tutorialFlags: { ...next.tutorialFlags, ch1EliteTicketGranted: true },
+    pendingTutorialLine: '首次精锐挑战完成：寻访帖 ×1。新伙伴增加搭配选择，不是通关许可证。',
+  };
 }

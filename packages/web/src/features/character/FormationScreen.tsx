@@ -1,5 +1,7 @@
 import type { PlayerState } from '@moyu/game-core';
 import { FormationEditor } from './FormationEditor';
+import { TeamPresetBar } from './TeamPresetBar';
+import { TwinPanel } from '@/components/game/TwinPanel';
 
 type FormationScreenProps = {
   player: PlayerState;
@@ -38,9 +40,12 @@ export function FormationScreen({
           完成
         </button>
       </header>
+      <TeamPresetBar player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
 
       <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <TwinPanel player={player} setPlayer={setPlayer} />
         <FormationEditor
+          showTwin
           player={player}
           setPlayer={setPlayer}
           pushNotice={pushNotice}

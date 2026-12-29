@@ -43,7 +43,7 @@ const NEUTRAL: GearDungeonLocaleTable = {
   },
   gear_raider_hard: {
     name: '急袭段',
-    blurb: '困难：速攻油火加压，控场器纹权重升。',
+    blurb: '困难：速攻与伏弓轮换，检查站位、控制和保护。',
     lootLine: '困难 · 控场、续航',
   },
   gear_chaos_hell: {
@@ -83,7 +83,7 @@ const NEUTRAL: GearDungeonLocaleTable = {
   },
   gear_oil_furnace: {
     name: '油火锻炉',
-    blurb: '困难：油火与速攻首领轮换，控场与斩杀向。',
+    blurb: '困难：双医在中排或后排轮换，重新检查对位与治疗压制。',
     lootLine: '困难 · 禁疗、控场',
   },
   gear_shield_vault: {
@@ -181,7 +181,7 @@ const XIANXIA: GearDungeonLocaleTable = {
   },
   gear_raider_hard: {
     name: '急袭段',
-    blurb: '困难：速攻油火加压，控场器纹权重升。',
+    blurb: '困难：速攻与伏弓轮换，检查站位、控制和保护。',
     lootLine: '困难 · 控场、续航',
   },
   gear_chaos_hell: {
@@ -221,7 +221,7 @@ const XIANXIA: GearDungeonLocaleTable = {
   },
   gear_oil_furnace: {
     name: '油火锻炉',
-    blurb: '困难：油火与速攻首领轮换。',
+    blurb: '困难：双医在中排或后排轮换，重新检查对位与治疗压制。',
     lootLine: '困难 · 禁疗、控场',
   },
   gear_shield_vault: {
@@ -309,10 +309,10 @@ const PRESET_TABLES: Record<WorldPreset, GearDungeonLocaleTable> = {
 };
 
 export const GEAR_DUNGEON_UNLOCK_HINT: Record<string, string> = {
-  gear_break_wall: '通关第一章',
+  gear_break_wall: '开局开放',
   gear_arrow_lane: '通关第二章',
-  gear_raider_trail: '通关第二章',
-  gear_oil_well: '通关第二章',
+  gear_raider_trail: '击败首个区域首领',
+  gear_oil_well: '开局开放',
   gear_spirit_gate: '通关第二章',
   gear_shield_vault: '通关第二章',
   gear_wall_hard: '通关第三章',

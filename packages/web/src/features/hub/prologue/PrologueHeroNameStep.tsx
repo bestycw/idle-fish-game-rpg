@@ -10,7 +10,7 @@ export function PrologueHeroNameStep({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-300/85">序章终幕 · 你是谁</p>
+      <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-800/85">序章终幕 · 你是谁</p>
       <h2 className="font-display mt-1 text-xl tracking-wide sm:text-2xl">裂隙里，名字是锚点</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         输入你在本位面的称呼。原世界工位档案仍用真名，这里可以用外号或化名。

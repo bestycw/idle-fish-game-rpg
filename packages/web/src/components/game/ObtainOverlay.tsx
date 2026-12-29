@@ -21,11 +21,11 @@ export function ObtainOverlay({ lines }: ObtainOverlayProps) {
         {lines.map((line, i) => (
           <p
             key={`${line}-${i}`}
-            className="game-obtain-float-line m-0 inline-flex items-center whitespace-nowrap rounded-md border border-amber-500/25 bg-[rgba(10,14,22,0.88)] px-4 py-1.5 font-display text-[15px] shadow-[0_4px_20px_rgba(0,0,0,0.45)] sm:text-base"
+            className="game-obtain-float-line m-0 inline-flex max-w-[calc(100vw-2rem)] items-center rounded-md border border-primary/25 bg-card px-4 py-1.5 font-display text-[15px] sm:text-base"
             style={{ animationDelay: `${i * (OBTAIN_FLOAT_STAGGER_MS / 1000)}s` }}
           >
-            <span className="text-amber-300/95">获得</span>
-            <span className="ml-2 text-[#fff8ec]">{line}</span>
+            <span className="text-amber-800/95">获得</span>
+            <span className="ml-2 break-words text-foreground">{line}</span>
           </p>
         ))}
       </div>

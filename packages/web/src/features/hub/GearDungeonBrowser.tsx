@@ -1,290 +1,239 @@
 import {
-  GEAR_TIER_LABELS,
-  GEAR_TIER_TAB_ORDER,
-  buildGearLineCatalog,
-  resolveWorldPreset,
-  type DungeonId,
-  type GearDungeonTier,
-  type GearLineTierSlot,
-  type PlayerState,
-  type WorldPreset,
+  GEAR_TIER_LABELS, buildGearLineCatalog, resolveWorldPreset, canScavenge,
+  signatureGearForDungeon, signatureDescription, naturalSignatureChance, getSourceDropProfile, SLOT_NAMES,
+  type DungeonId, type GearDungeonTier, type PlayerState,
+  maxRarityForGearTier,
+  gearDungeonTactics,
+  gearDungeonChoiceBrief,
+  ENCOUNTERS, pickUnlockedEncounterIndex, huntOpening, RETURN_ARROW,
+  huntMutation, huntMutationForDungeon, readHuntRetry, type HuntMutationId,
+  getAdvancedGear, huntMutationReward,
+  DISCOVERY, WILD, localWild, knowsTwin, rememberMirror, availableField, activeField, FIELDS,
+  gearDungeonGrowthReadout,
+  getStaminaView, getTemplate, huntClue, tGearDungeonLootLine, tRarityEquip, TWIN,
 } from '@moyu/game-core';
-import { useEffect, useMemo, useState } from 'react';
-import { cn } from '@/lib/utils';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Shield, BowArrow, Trees, Landmark, Flame, ShieldPlus, Wind, Swords, LockKeyhole, ChevronLeft, ChevronRight } from 'lucide-react';
 import { LootPreviewStrip } from '@/components/game/LootPreviewStrip';
+import { EquipmentArt } from '@/components/game/EquipmentArt';
+import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
+import { cn } from '@/lib/utils';
+import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
+import { equipmentRarityStyle } from '@/lib/equipmentRarity';
+import { GearGrowthPanel } from './GearGrowthPanel';
+import { ScavengeInfo } from '@/components/game/ScavengeInfo';
+import { MirrorSwitch, FieldSwitch, HuntMutationSwitch } from '@/components/game/MirrorHunt';
+import { MasterPanel } from '@/components/game/MasterPanel';
 
-type GearDungeonBrowserProps = {
-  player: PlayerState;
-  recommendedPower: number;
-  deployedPower: number;
-  onEnter: (dungeonId: DungeonId) => void;
-  className?: string;
+const marks: Record<string, typeof Shield> = {
+  line_wall: Shield, line_archer: BowArrow, line_raider: Trees, line_spirit: Landmark,
+  line_oil: Flame, line_shield: ShieldPlus, line_chaos: Wind, line_warden: Swords,
 };
 
-function tierAccent(tier: GearDungeonTier): string {
-  if (tier === 'hell') return 'border-rose-500/45 bg-rose-500/12 text-rose-100/95';
-  if (tier === 'hard') return 'border-teal-500/40 bg-teal-500/12 text-teal-100/95';
-  if (tier === 'rift') return 'border-violet-500/40 bg-violet-500/12 text-violet-100/95';
-  return 'border-primary/35 bg-primary/12 text-foreground/90';
-}
-
-function pickDefaultTier(slots: GearLineTierSlot[]): GearDungeonTier {
-  const unlocked = slots.find((s) => s.unlocked);
-  if (unlocked) return unlocked.tier;
-  return slots[0]?.tier ?? 'normal';
-}
-
-function DungeonDetailPanel({
-  lineName,
-  slot,
-  recPower,
-  deployedPower,
-  powerOk,
-  tierSlots,
-  selectedTier,
-  onSelectTier,
-  onEnter,
-  worldPreset,
-}: {
-  lineName: string;
-  slot: GearLineTierSlot;
-  recPower: number;
+export type StartHunt = (id: DungeonId, count: number, scavenge: boolean, mirror?: boolean, challenge?: true, mutation?: HuntMutationId) => void;
+export type EnterHunt = (id: DungeonId, mirror?: boolean, mutation?: HuntMutationId) => void;
+type Props = {
+  player: PlayerState;
+  setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
+  recommendedPower: number;
   deployedPower: number;
-  powerOk: boolean;
-  tierSlots: GearLineTierSlot[];
-  selectedTier: GearDungeonTier;
-  onSelectTier: (tier: GearDungeonTier) => void;
-  onEnter: () => void;
-  worldPreset: WorldPreset;
-}) {
-  const selected = slot.view;
-  return (
-    <div className="flex min-h-0 flex-1 flex-col bg-black/20">
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-4 sm:py-4">
-        <p className="font-display text-lg leading-tight text-foreground sm:text-xl">{lineName}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{selected.name}</p>
+  onEnter: EnterHunt;
+  onHunt: StartHunt;
+  children?: ReactNode;
+  className?: string;
+  initialDungeonId?: string;
+};
 
-        <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="难度">
-          {GEAR_TIER_TAB_ORDER.map((tier) => {
-            const offer = tierSlots.find((s) => s.tier === tier);
-            if (!offer) {
-              return (
-                <span
-                  key={tier}
-                  className="rounded border border-border/25 px-2 py-1 text-[10px] text-muted-foreground/40"
-                >
-                  {GEAR_TIER_LABELS[tier]}
-                </span>
-              );
-            }
-            const active = tier === selectedTier;
-            return (
-              <button
-                key={tier}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onSelectTier(tier)}
-                className={cn(
-                  'rounded border px-2.5 py-1 text-[11px] transition-colors',
-                  active
-                    ? tierAccent(tier)
-                    : 'border-border/40 text-foreground/65 hover:bg-white/[0.04]',
-                  !offer.unlocked && 'opacity-55',
-                )}
-              >
-                {GEAR_TIER_LABELS[tier]}
-              </button>
-            );
-          })}
-        </div>
-
-        <dl className="mt-4 grid grid-cols-3 gap-2 border-y border-border/30 py-3 text-center text-[11px] tabular-nums">
-          <div>
-            <dt className="text-muted-foreground">体力</dt>
-            <dd className="mt-0.5 font-medium text-foreground/90">{selected.staminaCost}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">建议战力</dt>
-            <dd
-              className={cn(
-                'mt-0.5 font-medium',
-                powerOk ? 'text-teal-300/95' : 'text-amber-200/90',
-              )}
-            >
-              {recPower}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">当前</dt>
-            <dd className="mt-0.5 text-foreground/85">{deployedPower}</dd>
-          </div>
-        </dl>
-
-        <p className="mt-3 text-sm leading-relaxed text-foreground/78">{selected.blurb}</p>
-
-        <div className="mt-3">
-          <p className="text-[11px] text-muted-foreground">
-            {selected.encounters.some((e) => e.isBoss) ? '首领轮换' : '本场遭遇'}
-          </p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {selected.encounters.map((enc) => (
-              <span
-                key={enc.id}
-                className={cn(
-                  'rounded border px-2 py-1 text-[11px] leading-tight',
-                  enc.isBoss
-                    ? 'border-amber-400/55 bg-amber-950/30 text-amber-100/95 shadow-[inset_0_1px_0_rgba(251,191,36,0.15)]'
-                    : 'border-border/45 bg-black/25 text-foreground/80',
-                )}
-              >
-                {enc.label}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <LootPreviewStrip
-          tiles={selected.lootPreview}
-          preset={worldPreset}
-          rarityMix={selected.lootRarityMix}
-        />
-
-        {!selected.unlocked ? (
-          <p className="mt-3 text-xs text-amber-200/85">解锁：{selected.unlockHint}</p>
-        ) : null}
-      </div>
-
-      <div className="shrink-0 border-t border-border/45 bg-black/35 px-3 py-3 sm:px-4">
-        <button
-          type="button"
-          disabled={!selected.unlocked}
-          onClick={onEnter}
-          className={cn(
-            'w-full rounded-lg py-3 text-sm font-medium',
-            selected.unlocked
-              ? 'bg-primary text-primary-foreground hover:bg-primary/92'
-              : 'cursor-not-allowed bg-muted/70 text-muted-foreground',
-          )}
-        >
-          {selected.unlocked ? '进入' : '未解锁'}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function GearDungeonBrowser({
-  player,
-  recommendedPower,
-  deployedPower,
-  onEnter,
-  className,
-}: GearDungeonBrowserProps) {
+export function GearDungeonBrowser({ player, setPlayer, recommendedPower, deployedPower, onEnter, onHunt, children, className, initialDungeonId }: Props) {
   const preset = resolveWorldPreset(player);
   const lines = useMemo(() => buildGearLineCatalog(player, preset), [player, preset]);
-
-  const defaultLineId =
-    lines.find((l) => l.tiers.some((t) => t.unlocked))?.lineId ?? lines[0]?.lineId ?? 'line_wall';
-  const [selectedLineId, setSelectedLineId] = useState(defaultLineId);
-  const [selectedTier, setSelectedTier] = useState<GearDungeonTier>('normal');
-
-  const activeLine = lines.find((l) => l.lineId === selectedLineId) ?? lines[0];
-  const activeSlot =
-    activeLine?.tiers.find((t) => t.tier === selectedTier) ??
-    activeLine?.tiers[0];
-
-  useEffect(() => {
-    if (!lines.some((l) => l.lineId === selectedLineId)) {
-      setSelectedLineId(defaultLineId);
-    }
-  }, [lines, defaultLineId, selectedLineId]);
-
-  useEffect(() => {
-    if (!activeLine) return;
-    if (!activeLine.tiers.some((t) => t.tier === selectedTier)) {
-      setSelectedTier(pickDefaultTier(activeLine.tiers));
-    }
-  }, [activeLine, selectedTier]);
-
-  if (!activeLine || !activeSlot) {
-    return <p className="text-xs text-muted-foreground">猎装秘境数据未就绪。</p>;
+  const [lineId, setLineId] = useState(() => lines.find(line => line.tiers.some(tier => tier.dungeonId === initialDungeonId))?.lineId ?? '');
+  const [tier, setTier] = useState<GearDungeonTier>(() => lines.flatMap(line => line.tiers)
+    .find(tier => tier.dungeonId === initialDungeonId)?.tier ?? 'normal');
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'open'>('all');
+  const [inspectingId, setInspectingId] = useState<string | null>(null);
+  const [mutationSelection, setMutationSelection] = useState<HuntMutationId>();
+  useDialogKeyboard(Boolean(inspectingId), () => setInspectingId(null));
+  const visible = lines.filter(line => (filter === 'all' || line.tiers.some(slot => slot.unlocked))
+    && `${line.lineName} ${line.tiers.map(slot => slot.view.name).join(' ')}`.includes(search.trim()));
+  const active = visible.find(line => line.lineId === lineId) ?? visible[0];
+  const slot = active?.tiers.find(slot => slot.tier === tier) ?? active?.tiers[0];
+  const selected = slot?.view;
+  const scavenge = !!slot && canScavenge(player, slot.dungeonId);
+  const normalSlot = active?.tiers.find(slot => slot.tier === 'normal');
+  const signatures = signatureGearForDungeon(slot?.dungeonId ?? '');
+  const inspecting = signatures.find(def => def.id === inspectingId);
+  /** 来源件卡片的品级：普通档固定精良；困难专属固定稀有；其余显示该档品级上限。 */
+  const signatureRarity = (def: { hardExclusive: boolean }) => slot?.tier === 'normal' ? 'uncommon' as const : def.hardExclusive ? 'rare' as const : maxRarityForGearTier(slot?.tier ?? 'normal');
+  const previewRarity = inspecting ? signatureRarity(inspecting) : maxRarityForGearTier(slot?.tier ?? 'normal');
+  const profile = getSourceDropProfile(slot?.dungeonId ?? '');
+  const tactics = gearDungeonTactics(slot?.dungeonId ?? '');
+  const choiceBrief = gearDungeonChoiceBrief(player, slot?.dungeonId ?? '');
+  const growth = gearDungeonGrowthReadout(player, slot?.dungeonId ?? '');
+  const poolChance = naturalSignatureChance(slot?.dungeonId ?? '');
+  const inspectingChance = inspecting?.chance ?? 0;
+  const percentage = (chance: number) => Math.round(chance * 10000) / 100;
+  const rec = selected ? selected.playerTargetPower > 0 ? selected.playerTargetPower
+    : Math.round(recommendedPower * selected.pressure) : 0;
+  const rail = useRef<HTMLElement>(null);
+  const index = visible.indexOf(active);
+  function choose(i: number) {
+    const line = visible[i];
+    if (!line || line === active) return;
+    setLineId(line.lineId);
+    setTier(line.tiers.find(t => t.unlocked)?.tier ?? line.tiers[0].tier);
+    setMutationSelection(undefined);
   }
-
-  const recPower =
-    activeSlot.view.playerTargetPower > 0
-      ? activeSlot.view.playerTargetPower
-      : Math.round(recommendedPower * activeSlot.view.pressure);
-  /** 普通第一本：739 对 694 应算够用，别按主线 85% 卡成「永远不够」 */
-  const powerOk = deployedPower >= recPower * 0.92;
-
-  return (
-    <div
-      className={cn(
-        'flex min-h-0 flex-1 flex-row overflow-hidden rounded-lg border border-border/60 bg-card/25',
-        className,
-      )}
-      aria-label="猎装秘境"
-    >
-      <aside
-        className="flex w-[38%] min-w-[7.5rem] max-w-[10.5rem] shrink-0 flex-col border-r border-border/50 bg-black/30 sm:max-w-[12rem]"
-        aria-label="副本列表"
-      >
-        <div className="shrink-0 border-b border-border/40 px-2 py-2">
-          <p className="text-[11px] text-foreground/80">副本</p>
-        </div>
-        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <ul>
-            {lines.map((line) => {
-              const active = line.lineId === selectedLineId;
-              const anyUnlocked = line.tiers.some((t) => t.unlocked);
-              return (
-                <li key={line.lineId} className="border-b border-border/20 last:border-b-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedLineId(line.lineId);
-                      setSelectedTier(pickDefaultTier(line.tiers));
-                    }}
-                    className={cn(
-                      'flex w-full items-stretch text-left',
-                      active ? 'bg-primary/15' : 'hover:bg-white/[0.03]',
-                    )}
-                  >
-                    <span
-                      className={cn('w-0.5 shrink-0', active ? 'bg-primary' : 'bg-transparent')}
-                    />
-                    <span
-                      className={cn(
-                        'px-2.5 py-2.5 text-[13px] leading-snug sm:px-3',
-                        active ? 'font-medium text-foreground' : 'text-foreground/75',
-                        !anyUnlocked && 'text-foreground/45',
-                      )}
-                    >
-                      {line.lineName}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col" aria-label="副本详情">
-        <DungeonDetailPanel
-          lineName={activeLine.lineName}
-          slot={activeSlot}
-          recPower={recPower}
-          deployedPower={deployedPower}
-          powerOk={powerOk}
-          tierSlots={activeLine.tiers}
-          selectedTier={activeSlot.tier}
-          onSelectTier={setSelectedTier}
-          onEnter={() => onEnter(activeSlot.dungeonId)}
-          worldPreset={preset}
-        />
+  useLayoutEffect(() => {
+    const nav = rail.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (!nav || !current) return;
+    const center = () => { nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2; };
+    const observer = new ResizeObserver(center);
+    observer.observe(nav);
+    center();
+    return () => observer.disconnect();
+  }, [active?.lineId, index, visible.length]);
+  const clue = selected?.unlocked && !scavenge ? huntClue(player, selected.id) : undefined;
+  const canMirror = Boolean(knowsTwin(player) && selected?.unlocked && selected.id === TWIN.source && !scavenge);
+  const mirror = canMirror && !!player.twin?.mirrorPreferred;
+  const mutationOption = selected?.unlocked ? huntMutationForDungeon(selected.id) : undefined;
+  const mutationRetry = mutationOption && Boolean(readHuntRetry(player, selected!.id, mutationOption));
+  const mutation = mutationOption && mutationOption === mutationSelection ? mutationOption : undefined;
+  const mutationReward = huntMutationReward(mutation);
+  const mutationGear = mutationReward && getAdvancedGear(mutationReward.id);
+  const salvage = scavenge && !mutation;
+  const opening = selected?.unlocked ? huntOpening(player, selected.id, {mirror,scavenge:salvage,huntMutation:mutation}) : undefined;
+  const mixed = opening?.mixed;
+  const next = mixed ?? (selected?.unlocked
+    ? ENCOUNTERS[opening?.retryIndex ?? pickUnlockedEncounterIndex(player, selected.id, player.encounterIndex)] : undefined);
+  const local = selected && localWild(selected.id);
+  const wild = selected?.unlocked && selected.tier === 'normal' && !scavenge && !mutation;
+  const field = wild && activeField(player,selected.id);
+  const mode = mutation ? huntMutation(mutation)?.name : field ? FIELDS[field].name : mirror ? '镜界' : '';
+  const rolls = selected?.lootPreview.filter(tile => tile.kind === 'equip_random') ?? [];
+  const minimum = rolls.filter(roll => roll.dropChance >= 1).length;
+  const names = selected?.name.split('·') ?? [];
+  const stamina = getStaminaView(player);
+  const count = salvage ? 5 : selected ? Math.min(5, Math.floor(stamina.current / selected.staminaCost)) : 0;
+  const party = Object.keys(player.formation).sort((a,b) => player.formation[a]! - player.formation[b]!);
+  const direction = selected && tGearDungeonLootLine(selected.id, preset);
+  return <div className={cn('night-pass night-browser', className)} aria-label="猎装秘境">
+    <div className="night-scroll">
+    {selected && <header className="night-view">
+      <small>{names.length > 1 ? names[0] : '猎装秘境'}　/　{GEAR_TIER_LABELS[selected.tier]}
+        {next?.formationName && <span className="night-next-rank">下场 · {next.formationName} {next.enemies.length}人{mirror && ` + ${9-next.enemies.length}影`}</span>}
+      </small>
+      <h2>{names.at(-1)}</h2>
+      <p>{!selected.unlocked ? selected.unlockHint : mutation ? mixed?.prepHint ?? huntMutation(mutation)?.counter : salvage ? '拾遗只掉装备，不消耗体力。' :
+        mixed?.archer ? `${mixed.archer}号弓手 · 同列破盾会回射，武器可能带应弦` : mixed?.prepHint ?? clue ?? tactics?.problem ?? selected.blurb.split(/[。；]/)[0]}</p>
+    </header>}
+    <section className="night-route" aria-label="副本列表">
+      <button type="button" aria-label="上一处副本" disabled={index <= 0} onClick={() => choose(index-1)}><ChevronLeft /></button>
+      <nav ref={rail} aria-label="秘境路线">{visible.map((line, i) => {
+        const opened = line.tiers.some(slot => slot.unlocked);
+        const Mark = marks[line.lineId] ?? Swords;
+        const label = preset === 'xianxia' && line.lineId === 'line_wall' ? '盾鸣廊' : line.lineName;
+        return <button type="button" key={line.lineId} className={cn('stage-dungeon-row', !opened && 'locked')}
+          aria-pressed={active?.lineId === line.lineId} onClick={() => choose(i)}>
+          <span className="night-mark"><Mark size={20} strokeWidth={1.6} aria-hidden />{!opened && <LockKeyhole size={13} aria-label="未开放" />}</span>
+          {label !== line.lineName && <span className="sr-only">{line.lineName}·</span>}{label}
+        </button>;
+      })}</nav>
+      <button type="button" aria-label="下一处副本" disabled={index < 0 || index === visible.length-1} onClick={() => choose(index+1)}><ChevronRight /></button>
+    </section>
+      {!visible.length ? <p className="stage-empty">没有匹配副本。<button type="button" onClick={() => { setSearch(''); setFilter('all'); }}>清除筛选</button></p> : null}
+    {active && slot && selected && <section className="stage-dungeon-detail" aria-label="副本详情">
+      <div className="stage-difficulty-tabs" role="tablist" aria-label="难度">{active.tiers.map(offer =>
+        <button key={offer.tier} type="button" role="tab" aria-selected={slot.tier === offer.tier} onClick={() => { setTier(offer.tier); setMutationSelection(undefined); }}>
+          {GEAR_TIER_LABELS[offer.tier]}{!offer.unlocked ? ' ·锁' : ''}</button>)}</div>
+      {wild && !canMirror && (availableField(player,selected.id)
+        ? <FieldSwitch player={player} setPlayer={setPlayer} id={selected.id}/>
+        : <p className="night-clue"><strong>异种 {percentage(DISCOVERY.encounter)}%</strong>　{local ? `${WILD[local].enemy}较常见` : '三种随机出没'} · 可悟特性</p>)}
+      {canMirror && <MirrorSwitch active={mirror} onChange={on => setPlayer(p => rememberMirror(p, on))} />}
+      {mutationOption && (!scavenge || mutationRetry || mutation) && <HuntMutationSwitch id={mutationOption} active={!!mutation}
+        retry={!!mutationRetry} onChange={on => setMutationSelection(on ? mutationOption : undefined)} />}
+      {selected.unlocked && selected.id === TWIN.source && <MasterPanel player={player} setPlayer={setPlayer} cost={selected.staminaCost}
+        mirror={mirror} tired={scavenge} challenge={()=>onHunt(selected.id,1,false,mirror,true)} />}
+      {salvage && <ScavengeInfo player={player} />}
+      {choiceBrief && selected.unlocked && <dl className="night-purpose" aria-label="刷本取舍">
+        <div><dt>可能出</dt><dd>{choiceBrief.reward}</dd></div>
+        {!salvage && !mutation && <div><dt>本队手段</dt><dd>{choiceBrief.advice}</dd></div>}
+      </dl>}
+      <div className="night-crew">
+        <strong>出战</strong><div>{party.map(id => <span key={id}>{getTemplate(id)?.name} <small>Lv.{player.roster[id]?.level ?? 1}</small></span>)}</div>
+        <button type="button" disabled={!selected.unlocked} onClick={() => onEnter(slot.dungeonId, mirror, mutation)}>{salvage ? '拾遗布阵' : '布阵'} ›</button>
       </div>
+      <details className="night-drops" key={slot.dungeonId}>
+        <summary>
+          <span className="night-heading"><b>可能掉落</b><span>概率与装备详情 ›</span></span>
+          <span className="night-preview">
+            {profile?.preferredSlots.slice(0, 3).map(part => <i key={part}><EquipmentArt slot={part} preset={preset} /></i>)}
+            <span>{salvage ? '拾遗 · 仅装备' : `随机 ${minimum === rolls.length ? minimum : `${minimum}–${rolls.length}`} 件 · 最高${tRarityEquip(previewRarity)}`}
+              <small>{direction}</small></span>
+          </span>
+        </summary>
+        <div className="night-info">
+      {mixed?.archer && <p>首把掉落武器有 {percentage(RETURN_ARROW.chance)}% 继承应弦。分身打弓手偏千影、暴击偏惊鸿、治疗偏渡生、减员偏殉爆。</p>}
+      {mutationReward && mutationGear && <p><b>{mutationGear.name}</b> · 出装备时首件有 {percentage(mutationReward.chance)}% 被替换，不增加件数。{mutationGear.hint}</p>}
+      {field && <p>{FIELDS[field].reward}，不增加装备件数。关闭后恢复自然异种。</p>}
+      {wild && !field && <p>{mirror ? '击败镜像 · 两件候选共享异纹' :
+        `异种遇率 ${percentage(DISCOVERY.encounter)}%${local ? `，其中 ${percentage(DISCOVERY.local)}% 为${WILD[local].enemy}` : ''}。击败后 ${percentage(DISCOVERY.learn)}% 领悟，已学则悟变招，已学系集齐后加掷一次异纹`} · {percentage(DISCOVERY.gear)}% 首件附异纹 · {percentage(DISCOVERY.relic)}% 折叠空间石（仅一次）</p>}
+      <GearGrowthPanel player={player} dungeonId={slot.dungeonId} dungeonIds={active.tiers.map(offer => offer.dungeonId)} />
+      <div className="stage-enemy-preview"><span>敌情</span><p>{selected.blurb}</p>
+        <div>{selected.encounters.map(enc => <span className={enc.isBoss ? 'boss' : ''} key={enc.id}>{enc.label}</span>)}</div></div>
+      {tactics ? <section className="stage-source-tactics" aria-label="副本应对">
+        <p><span>核心问题</span>{tactics.problem}</p>
+        <div><span>可尝试</span>{tactics.approaches.map(approach => <b key={approach}>{approach}</b>)}</div>
+      </section> : null}
+      {!salvage && <LootPreviewStrip tiles={selected.lootPreview} preset={preset} rarityMix={selected.lootRarityMix}
+        extraLabel={signatures.length ? `${percentage(poolChance)}%/件进入特色池${signatures.some(def => def.advanced) ? ' · 含高阶器纹' : ''}${signatures.some(def => def.hardExclusive) ? ' · 含困难专属' : ''}${slot.tier !== 'normal' && !signatures.some(def => def.advanced) ? ' · 品级随机' : ''}` : undefined}
+        extra={signatures.length ? signatures.map(def =>
+          <button type="button" key={def.id} aria-label={`检视来源装备${def.name}`}
+            className="stage-signature-tile equip-rarity-surface"
+            style={equipmentRarityStyle(signatureRarity(def))} data-rarity={signatureRarity(def)}
+            aria-haspopup="dialog" onClick={() => setInspectingId(def.id)}>
+            <EquipmentRarityBadge rarity={signatureRarity(def)} short /><EquipmentArt slot={def.slot} preset={preset} itemName={def.name} className="equip-rarity-art" />
+            <span className="stage-signature-probability">{percentage(def.chance)}%</span>
+            {def.advanced ? <span className="equipment-advanced-tag">高阶</span> : null}
+            {def.hardExclusive ? <span className="equipment-advanced-tag">困难</span> : null}
+            <span className="equip-signature-name">{def.name.split('·')[1]}</span>
+          </button>) : undefined} />}
+      <p className="stage-loot-direction">来源倾向：{profile?.label ?? '全槽位随机'}。仍可能掉落其他槽位和套装。</p>
+        </div>
+      </details>
+      <p className="night-power">战力 {deployedPower}　/　建议 {rec}<span>{index+1} / {visible.length} 处</span></p>
+      {children}
+    </section>}
+    <div className="stage-directory-tools">
+      <input type="search" aria-label="搜索副本" placeholder="搜索副本…" value={search} onChange={event => setSearch(event.target.value)} />
+      <select aria-label="副本开放筛选" value={filter} onChange={event => setFilter(event.target.value as 'all' | 'open')}><option value="all">全部</option><option value="open">已开放</option></select>
     </div>
-  );
+    </div>
+    {selected && <footer className="night-actions">
+      {!selected.unlocked ? <span>{selected.unlockHint}</span> : <>
+        <button type="button" disabled={!count || !party.length} className={count === 1 ? 'night-primary' : ''}
+          onClick={() => onHunt(selected.id, 1, salvage, mirror, undefined, mutation)}>
+          {mode && `${mode} · `}
+          {!party.length ? '请先布阵' : !count ? '体力不足' : salvage ? '拾遗 · 0体力' : `单刷 · ${selected.staminaCost}体力`}</button>
+        {count >= 2 && <button className="night-primary" type="button" disabled={!party.length}
+          onClick={() => onHunt(selected.id, count, salvage, mirror, undefined, mutation)}>{salvage ? '拾遗' : `${mode ?? ''}连刷`} {count} 场　<small>{salvage ? 0 : count * selected.staminaCost} 体力</small></button>}
+      </>}
+    </footer>}
+    {inspecting ? <div className="battle-log-backdrop" role="presentation" onClick={() => setInspectingId(null)}>
+      <section className="stage-signature-dialog" style={equipmentRarityStyle(previewRarity)} role="dialog" aria-modal="true" aria-label={inspecting.name} onClick={event => event.stopPropagation()}>
+        <header><h3>{inspecting.name}</h3><button type="button" onClick={() => setInspectingId(null)}>关闭</button></header>
+        <EquipmentArt slot={inspecting.slot} preset={preset} itemName={inspecting.name} size="detail" className="equip-rarity-art" /><p><EquipmentRarityBadge rarity={previewRarity} /> {inspecting.hardExclusive ? '固定稀有' : slot?.tier === 'normal' ? '固定精良' : '品级上限，非必出'} · {SLOT_NAMES[inspecting.slot]}</p>
+        {growth ? <p className="gear-wear-facts">装等 {growth.itemLevel} · 需{growth.wearLabel} · 出战 {growth.eligibleCount}/{growth.partyCount} 满足境界</p> : null}
+        {inspecting.advanced ? <p className="equipment-advanced-tag">高阶器纹 · 来源限定</p> : null}
+        {inspecting.hardExclusive ? <p className="equipment-advanced-tag">困难专属 · 仅本困难档掉落</p> : null}
+        <p>{signatureDescription(inspecting.id)}</p><p className="stage-help">{inspecting.hint}</p>
+        <p className="stage-help">当前难度自然随机掉落：特色池合计 {percentage(poolChance)}%，本件约 {percentage(inspectingChance)}%/件。固定特技，{inspecting.hardExclusive ? '固定稀有' : slot?.tier === 'normal' ? '固定精良' : '品级使用当前难度池'}；基础值与词缀按来源装等生成，不保证满词缀。</p>
+        <p className="stage-help">{inspecting.hardExclusive ? '仅从本副本的困难档随机获得，普通、地狱和秘境不掉落；通用重铸和定向锻造不能获取。需要搭配伙伴、其他装备和站位，不是无条件更强。'
+          : inspecting.advanced ? '仅从对应高阶来源随机获得，通用重铸和低级定向锻造不能获取或替换此器纹；需要搭配伙伴、其他装备和站位，不是无条件更强。'
+          : normalSlot?.unlocked ? '也可在工坊用碎片制作精良过渡件；制作不设置掉落目标，不改变副本基础掉落池。' : '来源尚未开放，需先满足地区解锁条件。'}</p>
+      </section>
+    </div> : null}
+  </div>;
 }

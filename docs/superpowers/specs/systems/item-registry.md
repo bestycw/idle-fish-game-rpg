@@ -68,7 +68,7 @@ tItem(itemId: string, preset: SkinPreset): string;
 | **装备本体** | 圣遗物/装备实例 | `Equipment` 实例 + `equipment_roll` / `blueprint` |
 | **技能/形态特殊件** | 武器突破素材 | `morph_*`（T4 形态石，[equipment §12](./equipment.md)） |
 | **消耗品** | 血瓶、战斗料理、复活 | **未开放**；id 先在表登记，`enabled: false` |
-| **生活/制造** | 草药、矿石、图纸、成品药 | **未开放**；见 §6，只预留 `mat_*` / `recipe_*` |
+| **生活/制造** | 草药、装备碎片、成品药 | 已开雾露灵草、阅历散、碎片锻造；其他原料/战前药仍预留 |
 | **任务/剧情** | 信物、钥匙、不可丢弃 | `quest_token_*`，无战力，`tags: quest` |
 | **收集/外观** | 头像框、称号 | 平行线 **flavor 称号**无数值；外观后置 `cosmetic_*` |
 | **抽卡副产物** | 碎片、万能券 | `cardShards`（按角色 id，走 gacha 而非通用背包） |
@@ -108,7 +108,7 @@ tItem(itemId: string, preset: SkinPreset): string;
 
 `currency` · `equip_upgrade` · `equip_craft` · `character_growth` · `gacha` · `consumable` · `lifestyle` · `quest` · `dungeon_key` · `cosmetic`
 
-例：`enhance_stone` → kind `material`，category `equip_upgrade`；`herb_mist_common` → kind `material`，category `lifestyle`（未开放）。
+例：`enhance_stone` → kind `material`，category `equip_upgrade`；`mat_herb_mist` → kind `material`，categories `lifestyle`、`character_growth`。
 
 ### 4.3 `ItemDef` 主表（Spine）
 
@@ -180,13 +180,13 @@ export interface ItemDef {
 
 开放时：`useItem(id)` → 注册表钩子，**不**在战斗主循环写死 id。
 
-### 5.5 生活 / 炼药 / 锻造（未开放 · **必须在设计内**）
+### 5.5 生活 / 炼药 / 锻造（基础配方已开，扩展规划如下）
 
 采用 **「材料 id + 配方 recipe id」**，对标原神「采药→合成」、魔兽「矿石→锭→装备」的**前半段**；本游戏**成品装备仍主要来自刷本 roll**，生活系统做 **缓冲、定向、副业**，不替代猎装核。
 
 | 层级 | id 约定 | 状态 | 说明 |
 |------|---------|------|------|
-| 采集原料 | `mat_herb_*`、`mat_ore_*`、`mat_beast_*` | planned | 挖矿可部分复用为 `mat_ore_iron`；新地图解锁新 mat |
+| 采集原料 | `mat_herb_*`、`mat_ore_*`、`mat_beast_*` | 仅 `mat_herb_mist` 已开 | 体力猎装胜利时随战采集 |
 | 加工半成品 | `mat_refined_*` | planned | 锻造锭、炼药液基 |
 | 炼药成品 | `cons_potion_*` | disabled | 战斗外 buff 或战前一次性 |
 | 锻造图纸 | `recipe_schematic_*` | planned | 解锁 `craft_forge` 配方，非装备实例 |
@@ -221,7 +221,7 @@ export interface ItemDef {
 
 ---
 
-## 6. 生活技能与合成（架构占位）
+## 6. 生活技能与合成（下图为扩展方向，当前实现见表）
 
 ```text
          mat_ore ──forge──► mat_ingot ──(可选)──► craft_kit / 商店
@@ -233,8 +233,9 @@ export interface ItemDef {
 | 系统 | 职责 | 与 Item Registry |
 |------|------|------------------|
 | **挖矿** | 已 live | 产出应逐步改为 `grant('enhance_stone')` / `grant('gem_atk')` |
-| **炼药** | disabled | `RecipeDef.station=alchemy`；UI 后置 |
-| **锻造** | disabled | 半成品 + 可选定向 kit；**不**与 `generateEquipment` 抢主循环 |
+| **托管采集** | live | 离线最多 12 小时，产 `mat_herb_mist`、`enhance_stone`、`equipment_fragments`；主动挖矿独立计次 |
+| **炼药** | live | `mat_herb_mist` ×2 → `exp_pill_1` ×1；熟练度 24 后 ×6 → `exp_pill_2` ×1，均在 `materials`，无战前药 |
+| **锻造** | live | `equipment_fragments` 对应现有 `equipmentFragments`，不另建材料堆叠；12 补套装、16 做来源特色 |
 | **分解** | live | 产出映射到已有 itemId（见 disassemble） |
 | **洗练/封存/重铸 T3** | live | 消耗 `gold`、`enhance_stone`、`reroll_dust` |
 

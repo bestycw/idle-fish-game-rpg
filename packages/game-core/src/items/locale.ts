@@ -11,7 +11,9 @@ export const LOCALE_NEUTRAL: ItemLocaleTable = {
   stardust: { name: '星尘', desc: '慢速积累的兑换资源' },
   xiuwei: { name: '修为', desc: '破境与修行用' },
   ticket: { name: '寻访券', desc: '召唤消耗' },
+  fate_token: { name: '命缘币', desc: '核心寻访、唤醒名宿法相与法相升阶的统一通货' },
   stamina: { name: '体力', desc: '历练与副本消耗' },
+  equipment_fragments: { name: '装备碎片', desc: '工坊定向锻造套装或特色装备' },
   enhance_stone: { name: '强化石', desc: '装备强化与封存' },
   reroll_dust: { name: '洗练尘', desc: '重铸装备随机词' },
   character_exp: { name: '经验', desc: '伙伴升级' },
@@ -35,10 +37,13 @@ export const LOCALE_NEUTRAL: ItemLocaleTable = {
   morph_guard_up: { name: '坚壁形态石' },
   morph_echo_strike: { name: '回音形态石' },
   morph_cleanse_heal: { name: '净化形态石' },
-  cons_battle_rations: { name: '战粮' },
+  cons_battle_rations: { name: '调息丹', desc: '秘境战间服用，全队回复35%生命' },
+  cons_encounter_charm: { name: '引魔香', desc: '秘境投入后奇物掉率额外+25%' },
+  cons_wudao_tea: { name: '悟道茶', desc: '秘境重窥岔路并增加2点心境值' },
   cons_stamina_elixir: { name: '体力药' },
   mat_herb_mist: { name: '雾露草' },
   mat_ore_iron: { name: '铁矿石' },
+  mat_ore_spirit: { name: '灵矿砂', desc: '炼器与炼丹用的特殊素材' },
 };
 
 export const LOCALE_XIANXIA: ItemLocaleTable = {
@@ -46,6 +51,7 @@ export const LOCALE_XIANXIA: ItemLocaleTable = {
   stardust: { name: '星尘', desc: '界隙沉淀的微尘' },
   xiuwei: { name: '修为', desc: '破境参悟所积' },
   ticket: { name: '寻访帖', desc: '叩问命格的凭引' },
+  fate_token: { name: '命缘币', desc: '叩问核心道友、唤醒名宿法相与法相升阶的统一缘币' },
   stamina: { name: '体力', desc: '历练与副本消耗' },
   enhance_stone: { name: '淬灵石', desc: '温养器纹的粗坯' },
   reroll_dust: { name: '洗练砂', desc: '重淬器纹余屑' },
@@ -71,11 +77,13 @@ export const LOCALE_XIANXIA: ItemLocaleTable = {
   morph_guard_up: { name: '坚壁形胚' },
   morph_echo_strike: { name: '回音形胚' },
   morph_cleanse_heal: { name: '净愈形胚' },
-  cons_battle_rations: { name: '行军干粮' },
+  cons_battle_rations: { name: '调息丹', desc: '秘境战间服用，全队（含候补）回血35%' },
+  cons_encounter_charm: { name: '引魔香', desc: '秘境燃香引异象，奇物掉率+25%' },
+  cons_wudao_tea: { name: '悟道茶', desc: '重窥秘境当前层岔路并增益心境' },
   cons_stamina_elixir: { name: '回气丹' },
   mat_herb_mist: { name: '雾露灵草' },
   mat_ore_iron: { name: '玄铁矿' },
-  mat_ore_spirit: { name: '灵矿砂' },
+  mat_ore_spirit: { name: '留影矿', desc: '可锻成占位剑灵；影铸后可复用其规则炼成镜饵。' },
 };
 
 /** 武侠皮：练手精进，不跟修为混 */
@@ -86,6 +94,7 @@ export const LOCALE_WUXIA: ItemLocaleTable = {
   ticket: { name: '英雄帖', desc: '寻访豪杰的凭引' },
   character_exp: { name: '经验', desc: '伙伴练手' },
   exp_pill_1: { name: '入门练手丹', desc: '初入江湖的薄功' },
+  mat_herb_mist: { name: '雾露草' },
   exp_pill_2: { name: '小成丹', desc: '小有所成的体悟' },
   exp_pill_3: { name: '大成丹', desc: '大成前的精进' },
   exp_pill_4: { name: '宗师感悟丹', desc: '近乎宗师的一缕感悟' },
@@ -116,6 +125,7 @@ export const LOCALE_CYBERPUNK: ItemLocaleTable = {
   cons_battle_rations: { name: '压缩口粮' },
   cons_stamina_elixir: { name: '兴奋剂胶囊' },
   mat_herb_mist: { name: '冷却凝胶原料' },
+  mat_ore_spirit: { name: '记忆矿芯', desc: '武装化形或配置敌情用的特殊素材' },
   mat_ore_iron: { name: '工业铁矿' },
 };
 

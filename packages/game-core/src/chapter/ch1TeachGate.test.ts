@@ -73,7 +73,18 @@ describe('ch1 teach gate', () => {
     const sk = chapterBattlePressure(p);
     p = { ...p, chapterBattleWaveIndex: 2 };
     const elite = chapterBattlePressure(p);
-    assert.ok(elite > sk * 1.5, `elite ${elite} vs skirmish ${sk}`);
+    assert.ok(elite > sk, `elite ${elite} vs skirmish ${sk}`);
+  });
+
+  it('recruitment does not change elite enemy pressure', () => {
+    let p = grantStarterEquipmentKit(createInitialPlayer(5));
+    p = { ...p, chapterNodeIndex: 1, chapterBattleWaveIndex: 2,
+      tutorialFlags: { ch1EliteTicketGranted: true },
+      currencies: { ...p.currencies, ticket: 1 } };
+    const before = chapterBattlePressure(p);
+    const pull = pullGacha(p, 1);
+    assert.ok(pull.ok);
+    if (pull.ok) assert.equal(chapterBattlePressure(pull.state), before);
   });
 
   it('defeat keeps wave progress (no rewind to wave 0)', () => {

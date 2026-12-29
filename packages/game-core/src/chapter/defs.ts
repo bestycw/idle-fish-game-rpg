@@ -73,8 +73,10 @@ export function isChapterFinaleBattleNode(
  * 开局即解锁。调开局内容池只改这里。
  * 注意：未列入的 encounter / dungeon 默认锁定，直到某章 unlocksOnClear。寻访池与通关无关。
  */
-/** 开局无猎装；通第一章才开第一本（见 ch1.unlocksOnClear） */
+/** 开局开放入门刷装与培养；区域首通增加不同机制的来源。 */
 export const START_UNLOCKS: ContentUnlock[] = [
+  { kind: 'dungeon', id: 'gear_break_wall' },
+  { kind: 'dungeon', id: 'gear_oil_well' },
   { kind: 'dungeon', id: 'tower' },
   { kind: 'dungeon', id: 'stardust_realm' },
   { kind: 'encounter', id: 'wall' },
@@ -131,8 +133,8 @@ export const CHAPTERS: ChapterDef[] = [
       },
     ],
     unlocksOnClear: [
-      /** 卷一第一本猎装：通关第一章才开 */
-      { kind: 'dungeon', id: 'gear_break_wall' },
+      /** 入门盾鸣廊开局已开放；首次首通增加乱阵路线，不重复声称解锁。 */
+      { kind: 'dungeon', id: 'gear_raider_trail' },
       { kind: 'encounter', id: 'raiders' },
     ],
   },
@@ -191,8 +193,6 @@ export const CHAPTERS: ChapterDef[] = [
     unlocksOnClear: [
       /** 第二章只开更多普通本；困难/地狱按后续章递进，避免建议战力全挤在 ~2000 */
       { kind: 'dungeon', id: 'gear_arrow_lane' },
-      { kind: 'dungeon', id: 'gear_raider_trail' },
-      { kind: 'dungeon', id: 'gear_oil_well' },
       { kind: 'dungeon', id: 'gear_spirit_gate' },
       { kind: 'dungeon', id: 'gear_shield_vault' },
       { kind: 'encounter', id: 'chaos_rite' },

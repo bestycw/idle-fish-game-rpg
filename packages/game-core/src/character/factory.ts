@@ -14,12 +14,13 @@ export function createUnitFromTemplate(
   slot: GridSlot,
   progress?: CharacterProgress,
   composeCtx?: SkillComposeContext,
+  preview = false,
 ): UnitRuntime {
-  uidSeq += 1;
+  if (!preview) uidSeq += 1;
   const prog = progress ?? defaultProgress(template.id);
   const g = deriveGrowthStats(template, prog);
   return {
-    uid: `${template.id}_${uidSeq}`,
+    uid: `${template.id}_${preview ? 'preview' : uidSeq}`,
     templateId: template.id,
     name: template.name,
     role: template.role,

@@ -1,25 +1,43 @@
 import {
   EMPTY_SETTLEMENT,
+  battleRecovery,
+  realityView,
   hasOwnedRareCompanion,
+  isDangerEntryBoss,
   markCh1EliteDialogueSeen,
   markCh2GearGuideSeen,
   resolveWorldPreset,
   tItem,
-  wearLoot,
+  huntBattleReadout,
+  huntMutation, huntMutationReadout,
+  summarizeBattle,
+  twinReport, FIELDS,
+  TWIN, huntEcho, isGearDungeonId, getGearDungeon, foldChange, toggleFoldStone, knowsTwin, WILD,
+  huntReceipt, staminaCostForDungeon, getStaminaView, equipHuntBatch, deployedPartyPower, canScavenge, canRehearseHunt,
   type BattleSettlement,
   type BattleState,
-  type Equipment,
   type PlayerState,
+  type RecoveryAction,
 } from '@moyu/game-core';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
 import { BattleLog } from '../shared/battleLog';
 import { cn } from '@/lib/utils';
 import {
-  BattleSettlementPanel,
   settlementShowsRewardBlock,
 } from './BattleSettlementPanel';
 import { Ch2GearGuideDialogue } from './Ch2GearGuideDialogue';
 import { TeachGateDialogue } from './TeachGateDialogue';
+import { RealityEquipmentSummary } from '../inventory/RealityEquipmentSummary';
+import { LootStage } from './LootStage';
+import { BattleLinkHighlight, BattleSummaryPanel } from '../battle/BattleSummaryPanel';
+import { RegionUnlockPanel } from './RegionUnlockPanel';
+import { BattleRecoveryPanel } from './BattleRecoveryPanel';
+import { ScavengeInfo } from '@/components/game/ScavengeInfo';
+import { TwinPanel } from '@/components/game/TwinPanel';
+import { MedicChoice } from '@/components/game/MedicChoice';
+import { MirrorLoot } from '@/components/game/MirrorHunt';
+import { LEGACIES, ARTS } from '@moyu/game-core';
 
 type ResultScreenProps = {
   player: PlayerState;
@@ -30,10 +48,18 @@ type ResultScreenProps = {
   chapterNextBattleHint?: string | null;
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   onRestartBattle: () => void;
+  onRepeatBattle?: (scavenge: boolean) => void;
+  actionNotice?: string | null;
+  repeatRemaining?: number;
+  autoContinuing?: boolean;
+  onStartBatch?: (count: number, scavenge: boolean) => void;
+  onContinueBatch?: () => void;
+  onStopBatch?: () => void;
   onBackToHub: () => void;
-  onGoGacha?: () => void;
-  onGoGear?: () => void;
-  pushNotice: (msg: string) => void;
+  onGoGacha?: (updated?: PlayerState) => void;
+  onGoGear?: (updated?: PlayerState) => void;
+  onCultivate?: () => void;
+  onRecoverAction?: (action: RecoveryAction) => void;
 };
 
 export function ResultScreen({
@@ -45,19 +71,41 @@ export function ResultScreen({
   chapterNextBattleHint,
   setPlayer,
   onRestartBattle,
+  onRepeatBattle,
+  actionNotice,
+  repeatRemaining = 0,
+  autoContinuing = false,
+  onStartBatch,
+  onContinueBatch,
+  onStopBatch,
   onBackToHub,
   onGoGacha,
   onGoGear,
-  pushNotice,
+  onCultivate,
+  onRecoverAction,
 }: ResultScreenProps) {
   const won = battle.status === 'won';
+  const summary = useMemo(() => summarizeBattle(battle), [battle]);
+  const recovery = onRecoverAction ? battleRecovery(player, battle) : null;
+  const session = player.battleSession;
+  const sourceId = session?.dungeonId ?? '';
+  const mutation = huntMutation(session?.huntMutation);
+  const mutationResult = session?.huntMutation && huntMutationReadout(battle, session.huntMutation);
+  const retryHint = !won && session?.source === 'dungeon' && recovery && canRehearseHunt(player,battle,sourceId,session)
+    ? mutation?.counter ?? recovery.actions.find(action => action.kind === 'formation')?.detail ?? '调整阵容后，先免费试打这一阵。' : undefined;
+  const retryFree = retryHint && !mutation && canScavenge(player,sourceId);
+  const dangerEntry = battleSource === 'chapter' && isDangerEntryBoss(player.battleSession?.regionChallenge);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
+  const canViewRealityFeedback = won && battleSource === 'dungeon' && Boolean(realityView(player).comparison);
   const [logOpen, setLogOpen] = useState(false);
+  const [equipped, setEquipped] = useState<{ count: number; gain: number }>();
   const [teachDialogueOpen, setTeachDialogueOpen] = useState(
-    () => !won && Boolean(player.tutorialFlags?.ch1EliteDialoguePending),
+    () => !won && !retryHint && Boolean(player.tutorialFlags?.ch1EliteDialoguePending),
   );
   const [gearGuideOpen, setGearGuideOpen] = useState(
     () =>
       !won &&
+      !retryHint &&
       !player.tutorialFlags?.ch1EliteDialoguePending &&
       Boolean(player.tutorialFlags?.ch2GearGuidePending),
   );
@@ -77,64 +125,113 @@ export function ResultScreen({
   const chapterMidWave =
     battleSource === 'chapter' && won && Boolean(chapterNextBattleHint);
   const dungeonCleared = battleSource === 'dungeon' && won;
+  const towerRun = player.battleSession?.dungeonId === 'tower';
   const restartLabel = chapterMidWave
     ? '下一场战斗'
     : dungeonCleared
       ? '再刷一把'
       : won
-        ? '继续冒险'
+        ? player.battleSession?.regionChallenge ? '再战此遭遇' : '继续冒险'
         : battleSource === 'chapter'
           ? '重打本场'
-          : '重整再战';
+          : retryHint ? retryFree ? '去拾遗 · 0体力' : '布阵试一试' : '重整再战';
 
-  const showRewardBlock = won && settlementShowsRewardBlock(settlement);
+  const receipt = huntReceipt(player);
+  const rewards = receipt ?? player.battleSession?.settlement ?? settlement;
+  const twin = twinReport(battle);
+  const fold = rewards.foundFoldStone && foldChange(player);
+  const night = battleSource === 'dungeon' && isGearDungeonId(sourceId);
+  const showRewardBlock = (won || !!receipt) && settlementShowsRewardBlock(rewards);
+  const huntClear = dungeonCleared && !towerRun;
+  const batch = player.battleSession?.huntBatch;
+  const wasFree = Boolean(player.battleSession?.scavenge);
+  const echo = night && !repeatRemaining && !wasFree && (rewards.learnedTwin || rewards.huntStoryId === sourceId)
+    ? huntEcho(player, sourceId) : undefined;
+  const outfit = useMemo(() => equipHuntBatch(player), [player]);
+  const price = huntClear ? staminaCostForDungeon(player.battleSession!.dungeonId) : 0;
+  const affordable = price > 0 ? Math.floor(getStaminaView(player).current / price) : 5;
+  const scavenge = huntClear && !mutation && canScavenge(player, player.battleSession!.dungeonId);
+  const batchSize = scavenge ? 5 : Math.min(5, affordable);
+  const mirror = player.battleSession?.mirror && !scavenge;
+  const mode = mutation?.name ?? (battle.field ? FIELDS[battle.field.key].name : mirror ? '镜界' : '');
+  const repeatLabel = scavenge ? '拾遗 · 0体力' : wasFree && huntClear ? `常规猎装 · ${price}体力` : mode && huntClear ? `再战${mode}` : restartLabel;
+  const fromHub = player.battleSession?.returnTo === 'hub';
   const worldPreset = resolveWorldPreset(player);
+  const hunt = battleSource === 'dungeon' ? huntBattleReadout(battle, player.battleSession?.dungeonId ?? '') : null;
   const ticketName = tItem('ticket', worldPreset);
 
   const closeTeachDialogue = (goGacha: boolean) => {
     setTeachDialogueOpen(false);
-    setPlayer((p) => markCh1EliteDialogueSeen(p));
-    if (goGacha) onGoGacha?.();
+    const next = markCh1EliteDialogueSeen(player);
+    if (goGacha) onGoGacha?.(next);
+    else setPlayer(next);
   };
 
   const closeGearGuide = (goGear: boolean) => {
     setGearGuideOpen(false);
-    setPlayer((p) => markCh2GearGuideSeen(p));
-    if (goGear) onGoGear?.();
+    const next = markCh2GearGuideSeen(player);
+    if (goGear) onGoGear?.(next);
+    else setPlayer(next);
   };
 
-  useEffect(() => {
-    if (!logOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLogOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [logOpen]);
+  useDialogKeyboard(logOpen, () => setLogOpen(false));
 
-  const wearLootItem = (item: Equipment) => {
-    setPlayer((p) => {
-      const result = wearLoot(p, item.id);
-      if (!result.ok) {
-        pushNotice(result.message ?? '无法穿戴');
-        return p;
-      }
-      return result.state;
-    });
-  };
+  const showSecondaryRestart = chapterMidWave || !won || dungeonCleared || Boolean(player.battleSession?.regionChallenge);
 
-  const showSecondaryRestart = chapterMidWave || !won || dungeonCleared;
+  if (autoContinuing && repeatRemaining > 0) {
+    return <div className="result-stage hunt-intermission" role="status">
+      <p>{dungeonName}</p><strong>{batch ? `${wasFree ? '拾遗' : '连刷'} · 已胜 ${batch.wins} 场` : '本场胜利'}</strong>
+      <p>{batch ? `已入袋 ${batch.itemIds.length} 件装备 · ` : ''}余 {repeatRemaining} 场</p>
+      <button type="button" className="stage-ghost" onClick={onStopBatch}>停止连刷</button>
+    </div>;
+  }
+
+  const compact = night && won;
+  const gain = outfit.changed ? deployedPartyPower(outfit.state) - deployedPartyPower(player) : 0;
+  const autoEquip = compact && outfit.changed > 0 ? (
+    <button type="button" className="loot-outfit" onClick={() => {
+      setPlayer(p => equipHuntBatch(p).state);
+      setEquipped({ count: outfit.changed, gain });
+    }}>
+      <span>{batch ? '本批配装' : '一键配装'} {outfit.changed} 件</span>
+      <b>全队战力 +{gain}</b>
+    </button>
+  ) : equipped ? <p className="loot-equipped" role="status">已换上 {equipped.count} 件 · 全队战力 +{equipped.gain}</p> : null;
+  const loot = showRewardBlock ? <div className="stage-result-rewards">
+    <LootStage settlement={rewards} player={player} setPlayer={setPlayer}
+      suggestedGear={compact ? outfit.state.characterEquip : undefined}
+      outfitAction={autoEquip}
+      onRecruit={compact && onGoGacha ? () => onGoGacha() : undefined}
+      onTrySource={onRecoverAction ? dungeonId => onRecoverAction({ kind: 'gear', dungeonId, title: '', button: '', detail: '' }) : undefined} />
+  </div> : won && !wasFree ? <p className="stage-empty">本战无额外掉落</p> : null;
+
+  const report = <>
+    <BattleLinkHighlight summary={summary} batch={Boolean(batch)} />
+    {battle.events.filter(e => e.payload.source === 'return_arrow').map(({payload:p},i) =>
+      <p key={i} className="night-clue">{p.report ? String(p.report) : <>{String(p.owner)}盾破 · {String(p.actor)}应弦回射{String(p.target)} {Number(p.amount)}</>}</p>)}
+    {hunt && (!retryHint || hunt.notices.length > 0) && <section className="hunt-readout" aria-label="本场打法反馈">
+      <strong>本场 · {hunt.label}</strong>
+      {hunt.notices.map(message => <p key={message}>{message}</p>)}
+      {hunt.next && !retryHint && <><p>{hunt.next}</p><button type="button" className="stage-text-link" onClick={onRestartBattle}>回备战调整对位 ›</button></>}
+    </section>}
+    {batch && <p className="stage-help">复盘与战报仅显示最后一战</p>}
+    <BattleSummaryPanel summary={summary} />
+  </>;
+  const batchButton = batchSize >= 2 && onStartBatch ? <button type="button" onClick={() => onStartBatch(batchSize, scavenge)}>
+    {scavenge ? '拾遗' : `${mode}连刷`} {batchSize} 场</button> : null;
 
   return (
-    <div className="result-stage relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-      {teachDialogueOpen && onGoGacha ? (
+    <div className={cn('result-stage relative flex min-h-0 w-full flex-1 flex-col overflow-hidden', huntClear && 'hunt-result', night && 'night-pass night-result')}>
+      {comparisonOpen ? <RealityEquipmentSummary player={player} setPlayer={setPlayer}
+        onClose={() => setComparisonOpen(false)} /> : null}
+      {!dangerEntry && teachDialogueOpen && onGoGacha ? (
         <TeachGateDialogue
           ticketName={ticketName}
           onGoGacha={() => closeTeachDialogue(true)}
           onDismiss={() => closeTeachDialogue(false)}
         />
       ) : null}
-      {gearGuideOpen && onGoGear ? (
+      {!dangerEntry && gearGuideOpen && onGoGear ? (
         <Ch2GearGuideDialogue
           onGoGear={() => closeGearGuide(true)}
           onDismiss={() => closeGearGuide(false)}
@@ -154,21 +251,55 @@ export function ResultScreen({
         aria-hidden
       />
 
-      <div className="relative z-[1] flex min-h-0 flex-1 flex-col px-1 sm:px-2">
-        <div className="flex flex-1 flex-col items-center justify-center px-4 pb-6 pt-6 sm:px-8 sm:pt-10">
-          <p className="text-xs tracking-[0.25em] text-muted-foreground/90">{dungeonName}</p>
+      <div className={cn('relative z-[1] flex min-h-0 flex-1 flex-col px-1 sm:px-2', (compact || retryHint) && 'hunt-receipt')}>
+        <div className="stage-result-scroll">
+          {retryHint && recovery ? <section className="night-setback">
+            <header><h2>惜败</h2><span>{battle.mixed ? `${dungeonName} · ${battle.mixed.name}` : mutation ? `${dungeonName} · ${mutation.name}` : dungeonName}</span></header>
+            <p>第 {recovery.turns} 回合 · 敌方剩余血量 {recovery.enemyHpPercent}%</p>
+            <p>{recovery.fact}</p>
+            <strong>{retryHint}</strong>
+            <small>{retryFree ? '体力不足，拾遗另有敌阵。恢复体力后可再试此阵。' : '敌阵已保留 · 换位后可免费试阵'}</small>
+            {onRecoverAction && <details className="night-recover">
+              <summary>其他提升途径</summary>
+              {[...recovery.actions, recovery.gearRoute].map((action, index, all) =>
+                action && action.kind !== 'formation' && all.indexOf(action) === index &&
+                <div key={action.kind}><span>{action.title} · {action.detail}</span>
+                  <button type="button" onClick={() => onRecoverAction(action)}>{action.button} ›</button></div>)}
+            </details>}
+          </section> : compact ? <header className="night-win"><h2>大捷</h2><p>{dungeonName}{wasFree && ' · 拾遗'}{batch && ` · ${batch.wins} 胜`}</p>
+            <button type="button" onClick={() => setLogOpen(true)}>{batch ? '末场战报' : '本场战报'} ›</button></header>
+            : <p className="text-xs tracking-[0.25em] text-muted-foreground/90">{dungeonName}</p>}
 
-          <div className="result-victory-seal mt-10 sm:mt-14">
+          {compact && !batch && <BattleLinkHighlight summary={summary} batch={false} trialOnly />}
+          {won && mutationResult && <p className="night-clue" aria-label={`${mutation?.name}战果`}>
+            {batch ? '末战' : '本场'} · {mutationResult.target.slot}号主医 ·
+            {mutationResult.shields ? `转盾 ${mutationResult.shields} 次（${mutationResult.amount} 点）` : '未转盾'}
+            {mutationResult.denied > 0 && ` · ${mutationResult.denied} 次治疗被禁疗拦下`}
+          </p>}
+          {!!summary.shadow.count && <div className="shade-strip" data-ranked={summary.shadow.shattered > 0} aria-label="影阵战果">
+            <b>{batch ? '末战 · ' : ''}{summary.shadow.shattered ? '夺盾阵' : `${summary.shadow.count} 影`}</b>
+            <span>{[
+              summary.shadow.shattered && `夺盾 ${summary.shadow.shattered}`,
+              summary.shadow.damage && `含盾伤害 ${Number(summary.shadow.damage.toFixed(1))}`,
+              summary.shadow.healing && `治疗 ${summary.shadow.healing}`,
+              summary.shadow.saves && `替死 ${summary.shadow.saves} 次`,
+              summary.shadow.raised && `复影 ${summary.shadow.raised} 次`,
+            ].filter(Boolean).join(' · ') || '未触发追击或治疗'}</span>
+          </div>}
+          {!retryHint && (!night || !won) && <div className="result-victory-seal">
             {won ? (
               <>
-                <p className="text-center font-display text-5xl tracking-[0.35em] text-foreground sm:text-6xl">
-                  胜利
+                <p className="stage-result-title">
+                  {receipt ? `${wasFree ? '拾遗' : '连刷'} ${batch!.wins} 胜 · ${batch!.itemIds.length} 件入袋`
+                    : wasFree ? rewards.equipment ? '拾遗 · 装备入袋' : '拾遗 · 本场未出装备' : '战利品入袋'}
                 </p>
-                <div
-                  className="mx-auto mt-6 h-px w-16 bg-gradient-to-r from-transparent via-primary/70 to-transparent sm:mt-8 sm:w-24"
-                  aria-hidden
-                />
               </>
+            ) : recovery ? (
+              <div className="battle-defeat-heading">
+                <span className="battle-defeat-mark" aria-hidden>败</span>
+                <div><h2>本场未突破</h2><p>阵容与成长仍有调整空间</p></div>
+                <span>第{recovery.turns}回合<br />敌方剩余血量 {recovery.enemyHpPercent}%</span>
+              </div>
             ) : (
               <>
                 <p className="text-center font-display text-5xl tracking-[0.28em] text-foreground/90 sm:text-6xl">
@@ -181,12 +312,62 @@ export function ResultScreen({
                         !hasOwnedRareCompanion(player)
                       ? `${ticketName}已到账。去召唤补蓝，再回来破这一阵精锐。`
                       : player.tutorialFlags?.ch2GearGuideSeen
-                        ? '装没跟上。去猎装刷两件破甲，再回来推主线。'
+                        ? '可先刷装、培养或调整队伍，再回来挑战。具体缺少的手段可结合战报判断。'
                         : '阵脚已散。需要时可翻开战报，自己琢磨下一手。'}
                 </p>
               </>
             )}
-          </div>
+          </div>}
+          {player.battleSession?.master ? <div className="night-reveal" role="status">
+            {won ? rewards.equipment?.inheritance ? <div>
+              <strong>传承 · {LEGACIES[rewards.equipment.inheritance].name}</strong>　{rewards.equipment.name}
+              <p>{LEGACIES[rewards.equipment.inheritance].hint}</p>
+            </div> : '首领伏诛 · 本次未出传承，可重新教招' : '首领仍在盾鸣廊 · 调整队伍后可再挑战'}
+          </div> : sourceId===TWIN.source && !repeatRemaining && !wasFree && player.twin?.disciple && <p className="night-clue">
+            放养 · {player.twin.disciple.skills.map(s=>ARTS[s].name).join('、')} · {player.twin.disciple.skills.length===3?'三招已成':
+              player.twin.disciple.skills.length===2 && !player.twin.disciple.wins?'双招已成':`${player.twin.disciple.wins}/5 胜`}
+            {player.twin.disciple.observed && ` · 已见${ARTS[player.twin.disciple.observed].name}`}
+          </p>}
+          <MirrorLoot key={player.battleSession?.id} player={player} setPlayer={setPlayer} />
+          {compact && loot}
+          {compact && wasFree && !showRewardBlock && <p className="stage-empty">这次拾遗未掉落装备</p>}
+          {battle.field && !repeatRemaining && <p className="night-clue">{FIELDS[battle.field.key].name} · {rewards.fieldUpgrades
+            ? `${battle.field.key==='regen'?'词缀提升':'追加套装'} ${rewards.fieldUpgrades} 件`
+            : battle.status==='won' ? '首件保留原样' : '本场未通关'}</p>}
+          {echo && !battle.field && sourceId !== TWIN.source && !rewards.learnedVariant && !rewards.learnedTwin && !rewards.learnedTwists?.length && <p className="night-clue">{echo}</p>}
+          {!repeatRemaining && rewards.wildId && !rewards.learnedTwin && !rewards.learnedVariant &&
+            !(rewards.wildId === 'twin' ? knowsTwin(player) : player.twin?.learned?.includes(rewards.wildId)) &&
+            <p className="night-clue">击败{WILD[rewards.wildId].enemy} · 本次未领悟</p>}
+          {!repeatRemaining && rewards.foundFoldStone && <div className="night-reveal" role="status">
+            <div><strong>奇物入手 · 折叠空间石</strong>
+              {!knowsTwin(player) ? <p>已收好 · 领悟双生后可开启折阵。</p> : fold ? <button type="button" className="stage-text-link" onClick={() => setPlayer(toggleFoldStone)}>
+                {fold.text} · {fold.active ? '收起折阵' : '开启折阵'} ›</button>
+                : <p>{player.twin?.foldStone === 'active' ? '已开启折阵' : '布阵 → 赋予 → 折阵'} · 让同列前后排接应。</p>}</div>
+          </div>}
+          {night && getGearDungeon(sourceId)?.tier === 'normal' && !repeatRemaining && !wasFree && !player.battleSession?.mirror &&
+            <MedicChoice key={player.battleSession?.id} player={player} setPlayer={setPlayer} />}
+          {!repeatRemaining && (rewards.learnedTwin || rewards.learnedVariant || !!rewards.learnedTwists?.length || twin) && <TwinPanel key={player.battleSession?.id}
+            player={player} setPlayer={setPlayer} learned={rewards.learnedTwin}
+            discovery={rewards.learnedVariant}
+            discoveries={rewards.learnedTraits}
+            newTwists={rewards.learnedTwists}
+            echo={rewards.learnedTwin && sourceId === TWIN.source ? echo : undefined}
+            report={twin && `${batch ? '末战' : '本场'} · ${twin}`} />}
+          {!compact && (night || huntClear) && loot}
+          {receipt && !won ? <p>此前 {batch!.wins} 胜的收获已入袋，以下为最后一战。</p> : null}
+          {recovery && onRecoverAction && !retryHint ? <BattleRecoveryPanel recovery={recovery} onAction={onRecoverAction} /> : null}
+          {!compact && report}
+          {compact && canViewRealityFeedback && <div className="result-tools">
+            <button type="button" onClick={() => setComparisonOpen(true)}>查看主角现实反馈 ›</button>
+          </div>}
+          {towerRun ? <section className="stage-tower-result" aria-label="塔层结果">
+            <div><strong>第 {player.battleSession?.towerFloor} 层 · {won ? '已突破' : '未突破'}</strong>
+              <p>{won ? '下一层开放；已通层可以复修补给。' : '层数保留。可调整布阵，或复修已通层取得修为。'}</p></div>
+            {onCultivate ? <button type="button" className="stage-ghost" onClick={onCultivate}>查看伙伴培养 ›</button> : null}
+          </section> : null}
+          {won && settlement.firstClearChapter ? <RegionUnlockPanel player={player}
+            order={settlement.firstClearChapter.order}
+            onView={onGoGear ? () => onGoGear() : undefined} /> : null}
 
           {chapterMidWave ? (
             <p className="mt-8 text-center text-sm text-muted-foreground">
@@ -199,39 +380,37 @@ export function ResultScreen({
             </p>
           ) : null}
 
-          {showRewardBlock ? (
-            <div className="mt-12 w-full max-w-lg sm:mt-16">
-              <BattleSettlementPanel
-                variant="stage"
-                settlement={settlement}
-                player={player}
-                worldPreset={worldPreset}
-                onWearLoot={
-                  settlement.equipment || settlement.bonusEquipment.length > 0
-                    ? wearLootItem
-                    : undefined
-                }
-              />
-            </div>
-          ) : won ? (
-            <p className="mt-12 text-center text-sm text-muted-foreground/80">本战无额外掉落</p>
-          ) : null}
+          {!night && !huntClear ? loot : null}
         </div>
 
-        <footer className="shrink-0 space-y-4 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">
-          {showTeachGacha ? (
+        <footer className="pass-footer shrink-0 space-y-2 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">
+          {actionNotice ? <p className="stage-action-result" role="status">{actionNotice}</p> : null}
+          {huntClear && !compact && rewards.ticket > 0 && onGoGacha && <div className="hunt-upgrades">
+            <button type="button" className="hunt-ticket" onClick={() => onGoGacha()}>{ticketName} +{rewards.ticket} · 去寻访 ›</button>
+          </div>}
+          {scavenge && !repeatRemaining && <ScavengeInfo player={player} />}
+          {dungeonCleared ? <div className="stage-repeat-controls">
+            {repeatRemaining > 0 ? <>
+              <span>待刷 {repeatRemaining} 场 · {wasFree ? '拾遗 0体力' : `每场 ${price} 体力`}</span>
+              <button type="button" onClick={onContinueBatch}>继续连刷</button>
+              <button type="button" onClick={onStopBatch}>停止连刷</button>
+            </> : !compact && batchButton}
+            {huntClear && !repeatRemaining ? <span>{scavenge ? '0 体力 · 不计寻访' : `每场 ${price} 体力 · 还能刷 ${affordable} 场`}</span> : null}
+            {compact && <button type="button" className="loot-formation" onClick={onRestartBattle}>调整队伍再战 ›</button>}
+          </div> : null}
+          {showTeachGacha && !recovery ? (
             <button
               type="button"
-              onClick={onGoGacha}
+              onClick={() => onGoGacha?.()}
               className="w-full rounded-2xl bg-teal-600/90 py-4 text-sm font-medium text-white shadow-[0_8px_28px_rgba(13,148,136,0.28)] transition hover:brightness-110"
             >
               {`去召唤（教学${ticketName}已到账）`}
             </button>
           ) : null}
-          {showGearCta ? (
+          {showGearCta && !recovery ? (
             <button
               type="button"
-              onClick={onGoGear}
+              onClick={() => onGoGear?.()}
               className="w-full rounded-2xl bg-amber-600/90 py-4 text-sm font-medium text-white shadow-[0_8px_28px_rgba(217,119,6,0.28)] transition hover:brightness-110"
             >
               去猎装试炼
@@ -240,21 +419,24 @@ export function ResultScreen({
           <div
             className={cn(
               'grid gap-3',
-              showSecondaryRestart ? 'grid-cols-2' : 'grid-cols-1',
+              compact && !repeatRemaining && batchButton ? 'grid-cols-3' : showSecondaryRestart ? 'grid-cols-2' : 'grid-cols-1',
             )}
           >
             {showSecondaryRestart ? (
               <button
                 type="button"
-                onClick={onRestartBattle}
-                className="rounded-2xl border border-border/60 bg-card/30 py-4 text-sm font-medium text-foreground/85 backdrop-blur-sm transition hover:bg-card/50"
+                onClick={dungeonCleared && onRepeatBattle ? () => onRepeatBattle(scavenge) : onRestartBattle}
+                disabled={huntClear && !scavenge && affordable < 1}
+                className={retryHint ? 'gold' : huntClear ? 'stage-primary' : 'rounded-2xl border border-border/60 bg-card/30 py-4 text-sm font-medium text-foreground/85 backdrop-blur-sm transition hover:bg-card/50'}
               >
-                {restartLabel}
+                {towerRun && won ? '原阵冲下一层' : repeatLabel}
               </button>
             ) : null}
+            {compact && !repeatRemaining && batchButton}
             <button
               type="button"
               onClick={onBackToHub}
+              aria-label={compact && !fromHub ? '收下 · 返回副本' : undefined}
               className={cn(
                 'rounded-2xl py-4 text-sm font-medium transition',
                 showSecondaryRestart
@@ -262,9 +444,13 @@ export function ResultScreen({
                   : 'bg-primary py-[1.125rem] text-base text-primary-foreground shadow-[0_8px_32px_rgba(226,160,74,0.22)] hover:brightness-110',
               )}
             >
-              {chapterMidWave ? '稍后继续' : '返回冒险'}
+              {towerRun ? '返回修炼塔' : chapterMidWave ? '稍后继续' : battleSource === 'dungeon' && !fromHub ? compact || retryHint ? '返回副本' : '收下 · 返回副本' : '返回冒险'}
             </button>
           </div>
+          {!compact && <div className={night ? 'result-tools' : 'contents'}>
+          {dungeonCleared ? <button type="button" className="stage-text-link block w-full py-1" onClick={onRestartBattle}>
+            调整队伍再战 ›
+          </button> : null}
 
           <button
             type="button"
@@ -273,6 +459,10 @@ export function ResultScreen({
           >
             本场战报
           </button>
+          </div>}
+          {!compact && canViewRealityFeedback ? <button type="button" className="stage-text-link" onClick={() => setComparisonOpen(true)}>
+            查看主角现实反馈 ›
+          </button> : null}
         </footer>
       </div>
 
@@ -285,11 +475,11 @@ export function ResultScreen({
           onClick={() => setLogOpen(false)}
         >
           <div
-            className="result-log-sheet mx-auto flex max-h-[min(78vh,32rem)] w-full max-w-lg flex-col rounded-t-3xl border border-border/50 bg-[#0a0e14]/98 shadow-[0_-16px_64px_rgba(0,0,0,0.5)]"
+            className="result-log-sheet mx-auto flex max-h-[min(78vh,32rem)] w-full max-w-lg flex-col rounded-t-3xl border border-border/50 bg-card shadow-[0_-16px_64px_rgba(0,0,0,0.5)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border/40 px-5 py-4">
-              <span className="font-display text-sm tracking-[0.2em] text-foreground/90">战报</span>
+              <span className="font-display text-sm tracking-[0.2em] text-foreground/90">{batch ? '末场战报' : '本场战报'}</span>
               <button
                 type="button"
                 className="rounded-lg px-3 py-1 text-xs text-muted-foreground hover:text-foreground"
@@ -299,6 +489,7 @@ export function ResultScreen({
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
+              {compact && <div className="loot-report">{report}</div>}
               <BattleLog battle={battle} />
             </div>
           </div>

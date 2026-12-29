@@ -3,7 +3,8 @@ import {
   pickCh1TeachRareId,
   shouldForceCh1TeachRare,
 } from '../chapter/ch1TeachGate.js';
-import { ensureRoster, getProgress, isOwned } from '../character/growth.js';
+import { ensureRoster, getProgress, isOwned, maxStarForTemplate } from '../character/growth.js';
+import { MAX_STAR_DUPLICATE_DUST } from './duplicateConversion.js';
 import { getTemplate, UNIT_TEMPLATES } from '../character/templates.js';
 import { createRng } from '../shared/rng.js';
 import type { Rng } from '../shared/types.js';
@@ -38,6 +39,8 @@ export interface GachaPullItem {
   kind: GachaPullKind;
   /** 重复时增加的碎片数 */
   shardsGained: number;
+  /** 满星重复直接转为星尘；旧揭晓记录缺此字段按0显示。 */
+  stardustGained?: number;
 }
 
 export type GachaPullResult =
@@ -135,13 +138,15 @@ function applyOnePull(state: PlayerState, templateId: string): { state: PlayerSt
       item: { templateId, name: t.name, rarity: t.rarity, kind: 'new', shardsGained: 0 },
     };
   }
-  progress.cardShards = (progress.cardShards ?? 0) + 1;
+  const stardustGained = progress.star >= maxStarForTemplate(templateId) ? MAX_STAR_DUPLICATE_DUST[t.rarity] : 0;
+  progress.cardShards = (progress.cardShards ?? 0) + (stardustGained ? 0 : 1);
   return {
     state: {
       ...state,
       roster: { ...state.roster, [templateId]: progress },
+      currencies: { ...state.currencies, stardust: state.currencies.stardust + stardustGained },
     },
-    item: { templateId, name: t.name, rarity: t.rarity, kind: 'duplicate', shardsGained: 1 },
+    item: { templateId, name: t.name, rarity: t.rarity, kind: 'duplicate', shardsGained: stardustGained ? 0 : 1, stardustGained },
   };
 }
 
@@ -207,11 +212,11 @@ export function pullGacha(state: PlayerState, times = 1): GachaPullResult {
   const summary = items
     .map((it) => {
       const tag = RARITY_LABELS[it.rarity];
-      return it.kind === 'new' ? `新·${tag}${it.name}` : `重复·${tag}${it.name}+碎片`;
+      return it.kind === 'new' ? `新·${tag}${it.name}` : `重复·${tag}${it.name}+${it.stardustGained ? `${it.stardustGained}星尘` : '碎片'}`;
     })
     .join('、');
   const deployHint = teachAutoDeployed
-    ? `已自动上阵「${teachAutoDeployed}」，回去重打精锐即可。`
+    ? `已自动上阵「${teachAutoDeployed}」，可在布阵页调整，并用经验丹培养新伙伴。`
     : '';
   return {
     ok: true,

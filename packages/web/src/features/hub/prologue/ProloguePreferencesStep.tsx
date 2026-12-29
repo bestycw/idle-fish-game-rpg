@@ -69,7 +69,7 @@ export function ProloguePreferencesStep({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-300/85">序章终幕 · 定参</p>
+      <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-800/85">序章终幕 · 定参</p>
       <h2 className="font-display mt-1 text-xl tracking-wide sm:text-2xl">{heroName}，这趟什么质感？</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         只影响<strong className="font-normal text-foreground/85">剧情填充</strong>；不选也可一键用推荐默认（与 Skill 官方包一致）。

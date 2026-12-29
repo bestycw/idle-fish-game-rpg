@@ -27,11 +27,17 @@ export type ItemStorage =
   | { type: 'gold' }
   | { type: 'currency'; key: string }
   | { type: 'enhance_stones' }
+  | { type: 'equipment_fragments' }
   | { type: 'reroll_dust' }
   | { type: 'gem'; gemId: string }
   | { type: 'morph_stone' }
   | { type: 'character_exp' }
   | { type: 'materials' };
+
+export interface ItemFlow {
+  sources: string[];
+  uses: string[];
+}
 
 export interface ItemDef {
   id: string;
@@ -40,6 +46,8 @@ export interface ItemDef {
   stackable: boolean;
   enabled: boolean;
   storage: ItemStorage;
+  /** Player-facing source/use hints; system rules remain in their owning modules. */
+  flow?: ItemFlow;
   tags?: ('trade_ban' | 'show_in_codex' | 'discard_ban')[];
 }
 
@@ -50,8 +58,9 @@ function def(
   storage: ItemStorage,
   enabled: boolean,
   tags?: ItemDef['tags'],
+  flow?: ItemFlow,
 ): ItemDef {
-  return { id, kind, categories, stackable: true, enabled, storage, tags };
+  return { id, kind, categories, stackable: true, enabled, storage, tags, flow };
 }
 
 const LIVE_CURRENCY: ItemDef[] = [
@@ -59,44 +68,64 @@ const LIVE_CURRENCY: ItemDef[] = [
   def('stardust', 'currency', ['currency', 'gacha'], { type: 'currency', key: 'stardust' }, true),
   def('xiuwei', 'currency', ['currency', 'character_growth'], { type: 'currency', key: 'xiuwei' }, true),
   def('ticket', 'ticket', ['currency', 'gacha'], { type: 'currency', key: 'ticket' }, true),
+  def('fate_token', 'currency', ['currency', 'gacha'], { type: 'currency', key: 'fateToken' }, true),
 ];
 
 const LIVE_MATERIALS: ItemDef[] = [
-  def('enhance_stone', 'material', ['equip_upgrade'], { type: 'enhance_stones' }, true),
-  def('reroll_dust', 'material', ['equip_upgrade'], { type: 'reroll_dust' }, true),
+  def('equipment_fragments', 'material', ['equip_craft'], { type: 'equipment_fragments' }, true, undefined,
+    { sources: ['装备分解', '托管拾荒'], uses: ['锻造补缺'] }),
+  def('mat_herb_mist', 'material', ['lifestyle', 'character_growth'], { type: 'materials' }, true, undefined,
+    { sources: ['托管采集', '猎装随采'], uses: ['炼丹', '伙伴培养'] }),
+  def('mat_ore_spirit', 'material', ['lifestyle', 'equip_craft'], { type: 'materials' }, true, ['show_in_codex'],
+    { sources: ['灵矿采集'], uses: ['影铸兵器', '镜饵'] }),
+  def('enhance_stone', 'material', ['equip_upgrade'], { type: 'enhance_stones' }, true, undefined,
+    { sources: ['采矿', '装备分解', '托管采集'], uses: ['装备强化', '装备封存'] }),
+  def('reroll_dust', 'material', ['equip_upgrade'], { type: 'reroll_dust' }, true, undefined,
+    { sources: ['精良以上装备分解'], uses: ['装备洗练'] }),
 ];
 
 const LIVE_GEMS: ItemDef[] = GEM_DEFS.map((g) =>
-  def(g.id, 'gem', ['equip_upgrade'], { type: 'gem', gemId: g.id }, true),
+  def(g.id, 'gem', ['equip_upgrade'], { type: 'gem', gemId: g.id }, true, undefined,
+    { sources: ['采矿', '高品装备分解'], uses: ['装备镶嵌'] }),
 );
 
 const LIVE_MORPH: ItemDef[] = MORPH_STONE_DEFS.map((m) =>
   def(m.id, 'material', ['equip_upgrade', 'character_growth'], { type: 'morph_stone' }, true, [
     'show_in_codex',
-  ]),
+  ], { sources: ['传说装备分解'], uses: ['伙伴形态绑定'] }),
 );
 
 const LIVE_OTHER: ItemDef[] = [
   def('character_exp', 'material', ['character_growth'], { type: 'character_exp' }, true),
-  def('exp_pill_1', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true),
-  def('exp_pill_2', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true),
-  def('exp_pill_3', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true),
-  def('exp_pill_4', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true),
+  def('exp_pill_1', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
+    { sources: ['炼丹'], uses: ['伙伴培养'] }),
+  def('exp_pill_2', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
+    { sources: ['炼丹熟练度解锁'], uses: ['伙伴培养'] }),
+  def('exp_pill_3', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
+    { sources: ['成长奖励'], uses: ['伙伴培养'] }),
+  def('exp_pill_4', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
+    { sources: ['成长奖励'], uses: ['伙伴培养'] }),
+];
+
+/** 秘境策略消耗品（已开放：作为经济软泄洪口，直接转化灵石与灵草为秘境续航/奇遇筹码） */
+const LIVE_EXPEDITION_CONSUMABLES: ItemDef[] = [
+  def('cons_battle_rations', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
+    { sources: ['秘境行脚商', '古碑奇遇', '洞府炼丹'], uses: ['秘境全队回血35%'] }),
+  def('cons_encounter_charm', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
+    { sources: ['秘境行脚商', '洞府炼丹'], uses: ['秘境奇物掉率+25%'] }),
+  def('cons_wudao_tea', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
+    { sources: ['秘境奇遇', '洞府炼丹'], uses: ['重置秘境岔路与+2心境'] }),
 ];
 
 /** 未开放玩法：id 占位，enabled false */
 const PLANNED_CONSUMABLES: ItemDef[] = [
-  def('cons_battle_rations', 'consumable', ['consumable'], { type: 'materials' }, false),
   def('cons_stamina_elixir', 'consumable', ['consumable'], { type: 'materials' }, false),
-  def('cons_encounter_charm', 'consumable', ['consumable'], { type: 'materials' }, false),
   def('cons_potion_atk_small', 'consumable', ['consumable', 'lifestyle'], { type: 'materials' }, false),
 ];
 
 const PLANNED_LIFESTYLE: ItemDef[] = [
-  def('mat_herb_mist', 'material', ['lifestyle'], { type: 'materials' }, false),
   def('mat_herb_fire', 'material', ['lifestyle'], { type: 'materials' }, false),
   def('mat_ore_iron', 'material', ['lifestyle', 'equip_craft'], { type: 'materials' }, false),
-  def('mat_ore_spirit', 'material', ['lifestyle', 'equip_craft'], { type: 'materials' }, false),
   def('mat_refined_spirit_ingot', 'material', ['lifestyle', 'equip_craft'], { type: 'materials' }, false),
   def('craft_kit_set_pojun', 'material', ['equip_craft'], { type: 'materials' }, false),
 ];
@@ -116,6 +145,7 @@ export const ITEM_REGISTRY: Record<string, ItemDef> = Object.fromEntries(
     ...LIVE_GEMS,
     ...LIVE_MORPH,
     ...LIVE_OTHER,
+    ...LIVE_EXPEDITION_CONSUMABLES,
     ...PLANNED_CONSUMABLES,
     ...PLANNED_LIFESTYLE,
     ...PLANNED_QUEST,

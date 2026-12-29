@@ -1,10 +1,11 @@
 import {
   BREAKTHROUGH_LABELS,
-  CULTIVATION_NODE_MAIN_PCT,
+  cultivationNodeMainPct,
   CULTIVATION_NODES_PER_TIER,
   cultivationGainLine,
   formatMainPct,
   previewBreakthroughStep,
+  type CultivationStepPreview,
 } from '@moyu/game-core';
 import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
@@ -29,6 +30,7 @@ export function RealmMeridian({
   breakthroughReady,
   hint,
   xiuwei,
+  preview,
   unlockedPerks,
   nextPerk: _nextPerk,
   owned,
@@ -43,6 +45,7 @@ export function RealmMeridian({
   breakthroughReady: boolean;
   hint: string;
   xiuwei: number;
+  preview: CultivationStepPreview;
   unlockedPerks: PerkChip[];
   nextPerk: PerkChip | null;
   owned: boolean;
@@ -60,8 +63,8 @@ export function RealmMeridian({
   const nodesFull = filled >= CULTIVATION_NODES_PER_TIER;
   const perkHere = unlockedPerks.filter((p) => p.tier === currentTier);
   const nextLayer = LAYER_LABELS[Math.min(filled, LAYER_LABELS.length - 1)] ?? '一';
-  const layerGain = cultivationGainLine();
-  const stackedHere = filled > 0 ? formatMainPct(filled * CULTIVATION_NODE_MAIN_PCT) : null;
+  const layerGain = cultivationGainLine(currentTier);
+  const stackedHere = filled > 0 ? formatMainPct(filled * cultivationNodeMainPct(currentTier)) : null;
   const nextBreak = previewBreakthroughStep(templateId, currentTier);
   const canCultivate = owned && !nodesFull;
   const canBreak = owned && nodesFull && !atMax;
@@ -73,7 +76,7 @@ export function RealmMeridian({
   }, [currentTier]);
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden rounded-xl border border-border/70 bg-[#0a0d12]">
+    <div className="realm-panel flex h-full min-h-0 overflow-hidden rounded-xl border border-border/70 bg-card">
       <ol className="realm-rail flex w-[4.6rem] shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-primary/15 px-1.5 py-2">
         {BREAKTHROUGH_LABELS.map((name, tier) => {
           const here = tier === currentTier;
@@ -112,7 +115,7 @@ export function RealmMeridian({
         })}
       </ol>
 
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
         <div
           className="pointer-events-none absolute inset-0"
           style={{
@@ -124,7 +127,7 @@ export function RealmMeridian({
         />
 
         <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-2 pt-3">
-          <div className="relative aspect-square w-full max-w-[17.5rem]">
+          <div className="realm-orbit relative aspect-square w-full max-w-[13rem] shrink-0">
             <svg className="absolute inset-0 h-full w-full text-primary/25" viewBox="0 0 100 100" aria-hidden>
               <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="0.28" />
               <circle
@@ -151,7 +154,7 @@ export function RealmMeridian({
                 <button
                   key={label}
                   type="button"
-                  disabled={!owned || !next}
+                  disabled={!owned || !next || !cultivateReady}
                   onClick={onCultivate}
                   aria-label={`${realm}${label}层 · ${layerGain}`}
                   title={`${realm}${label}层 · ${layerGain}`}
@@ -164,8 +167,8 @@ export function RealmMeridian({
                       lit
                         ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_10px_rgba(226,160,74,0.35)]'
                         : next
-                          ? 'border-primary bg-[#16110a] text-primary realm-breathe'
-                          : 'border-border/70 bg-[#0b0e13] text-muted-foreground/35',
+                          ? 'border-primary bg-card text-primary realm-breathe'
+                          : 'border-border/70 bg-card text-muted-foreground/35',
                     )}
                   >
                     {label}
@@ -202,6 +205,24 @@ export function RealmMeridian({
         </div>
 
         <div className="relative shrink-0 px-3 pb-3 pt-1">
+          {owned && preview.stats.length ? (
+            <section className="realm-preview" aria-label="修炼属性预览">
+              <header><strong>{nodesFull ? atMax ? '当前属性' : '本次破境收益' : '下一层收益'}</strong>
+                <span>角色面板属性</span></header>
+              <div className="realm-preview-stats">
+                {preview.stats.map(row => <div key={row.key} data-cultivation-stat={row.key}>
+                  <span>{row.label}</span>
+                  <p><b>{row.before}</b><i aria-hidden="true">→</i><b>{row.after}</b></p>
+                  <small className={row.after > row.before ? 'stage-positive' : ''}>
+                    {row.after > row.before ? `+${row.after - row.before}` : '本层不变'}
+                  </small>
+                </div>)}
+              </div>
+              <p className="realm-cost-line">消耗 <b>{preview.cost}</b> 修为 · 持有 <b>{xiuwei}</b>
+                {preview.ready ? ` · 余 ${preview.resourceAfter}` : preview.resourceAfter < 0 ? ` · 缺 ${-preview.resourceAfter}` : ''}</p>
+              <p className="realm-preview-note">含装备基础加成，不含强化连锁与战斗临时效果。</p>
+            </section>
+          ) : null}
           {perkHere.length ? (
             <p className="mb-1.5 text-center font-display text-[11px] leading-snug text-foreground/70">
               {perkHere.map((p) => `${p.label} · ${p.effectLine}`).join('  ')}
@@ -222,7 +243,7 @@ export function RealmMeridian({
           ) : (
             <button
               type="button"
-              disabled={nodesFull ? !canBreak : !canCultivate}
+              disabled={!preview.ready || (nodesFull ? !canBreak : !canCultivate)}
               onClick={() => (nodesFull ? onBreakthrough() : onCultivate())}
               className={cn(
                 'flex h-11 w-full flex-col items-center justify-center rounded-md border transition',
@@ -248,8 +269,7 @@ export function RealmMeridian({
             </button>
           )}
           <p className="mt-1.5 text-center font-mono text-[10px] leading-snug tabular-nums text-muted-foreground">
-            修为 {xiuwei}
-            {hint && nodesFull ? ` · ${hint}` : ''}
+            {!preview.ready ? preview.reason : nodesFull ? hint : '只提升角色底子；装备属性保持不变'}
           </p>
           {nextBreak && nextRealm ? (
             <p className="mt-1 text-center font-mono text-[10px] leading-snug text-primary/80">

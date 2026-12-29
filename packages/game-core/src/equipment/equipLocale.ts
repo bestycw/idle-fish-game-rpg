@@ -4,7 +4,6 @@ import { SLOT_NAMES } from './catalog/slots.js';
 import { getSetDef } from './sets.js';
 
 type SlotTable = Record<EquipSlot, string>;
-type RarityTable = Record<Rarity, string>;
 
 const SLOT_NEUTRAL = SLOT_NAMES;
 
@@ -53,41 +52,24 @@ const SLOT_CYBER: SlotTable = {
   trinket2: '插件',
 };
 
-const RARITY_NEUTRAL = RARITY_LABELS_EQUIP;
-
-const RARITY_XIANXIA: RarityTable = {
-  common: '凡品',
-  uncommon: '精良',
-  rare: '良品',
-  epic: '珍品',
-  legendary: '绝品',
-};
-
-const RARITY_WUXIA: RarityTable = { ...RARITY_XIANXIA };
-
-const RARITY_CYBER: RarityTable = {
-  common: '民用',
-  uncommon: '改装',
-  rare: '军用',
-  epic: '精英',
-  legendary: '原型',
-};
-
 const SET_SKIN: Record<WorldPreset, Record<string, string>> = {
   xianxia: {
     set_pojun: '破军',
     set_tiebi: '铁壁',
     set_jishi: '济世',
+    set_suoxin: '锁心',
   },
   wuxia: {
     set_pojun: '破军',
     set_tiebi: '铁壁',
     set_jishi: '济世',
+    set_suoxin: '锁心',
   },
   cyberpunk: {
     set_pojun: '突击协议',
     set_tiebi: '堡垒协议',
     set_jishi: '续行协议',
+    set_suoxin: '静默协议',
   },
 };
 
@@ -97,20 +79,14 @@ const SLOT_BY_PRESET: Record<WorldPreset, SlotTable> = {
   cyberpunk: SLOT_CYBER,
 };
 
-const RARITY_BY_PRESET: Record<WorldPreset, RarityTable> = {
-  xianxia: RARITY_XIANXIA,
-  wuxia: RARITY_WUXIA,
-  cyberpunk: RARITY_CYBER,
-};
-
 export function tEquipSlot(slot: EquipSlot, preset: WorldPreset = 'xianxia'): string {
   const table = SLOT_BY_PRESET[preset] ?? SLOT_XIANXIA;
   return table[slot] ?? SLOT_NEUTRAL[slot] ?? slot;
 }
 
-export function tRarityEquip(rarity: Rarity, preset: WorldPreset = 'xianxia'): string {
-  const table = RARITY_BY_PRESET[preset] ?? RARITY_XIANXIA;
-  return table[rarity] ?? RARITY_NEUTRAL[rarity] ?? rarity;
+/** 装备品级名：只有一套通用五档，不随世界皮变化，避免同一件装备在不同页面叫法不同。 */
+export function tRarityEquip(rarity: Rarity, _preset: WorldPreset = 'xianxia'): string {
+  return RARITY_LABELS_EQUIP[rarity] ?? rarity;
 }
 
 export function tSetName(setId: string, preset: WorldPreset = 'xianxia'): string {

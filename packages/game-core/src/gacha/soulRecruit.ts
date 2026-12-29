@@ -1,0 +1,247 @@
+import { ensureRoster, getProgress, isOwned, maxStarForTemplate } from '../character/growth.js';
+import { getTemplate } from '../character/templates.js';
+import {
+  CORE_BODY_IDS,
+  SOUL_ASPECT_REGISTRY,
+  normalizeSoulAspects,
+  unlockSoulAspect,
+  type SoulAspectDef,
+} from '../character/soulAspects.js';
+import { MAX_STAR_DUPLICATE_DUST } from './duplicateConversion.js';
+import { getItemCount, transactItems } from '../items/ledger.js';
+import { createRng } from '../shared/rng.js';
+import { RARITY_LABELS, type PlayerState, type Rarity, type Rng } from '../shared/types.js';
+import type { GachaPullItem } from './gacha.js';
+
+/** 统一命缘币换算率 */
+export const TICKET_TO_FATE_TOKEN = 100;
+export const STARDUST_TO_FATE_TOKEN = 1;
+
+/** 核心本体寻访：38 位非主角核心本体，0 凑数白卡，2.5% 绝品，30 抽必出绝品 */
+export const CORE_PULL_FATE_COST = 100;
+export const CORE_PULL_TICKET_COST = 1;
+export const CORE_LEGENDARY_PITY = 30;
+
+/** 名宿法相唤醒：69 尊法相，高发现率，重复化残魂升 1–3 阶，满阶返命缘币 */
+export const ASPECT_PULL_FATE_COST = 80;
+export const ASPECT_PULL_TICKET_COST = 1;
+
+export type SoulRecruitCurrency = 'fate_token' | 'ticket';
+
+export interface AspectPullItem {
+  aspectId: string;
+  name: string;
+  shortTitle: string;
+  rarity: Rarity;
+  archetypeLabel: string;
+  kind: 'new' | 'shard' | 'max_refund';
+  fateTokenGained: number;
+}
+
+export type CorePullResult =
+  | { ok: true; state: PlayerState; items: GachaPullItem[]; message: string }
+  | { ok: false; message: string };
+
+export type AspectPullResult =
+  | { ok: true; state: PlayerState; items: AspectPullItem[]; message: string }
+  | { ok: false; message: string };
+
+export function coreBodyPoolIds(): string[] {
+  return CORE_BODY_IDS.filter((id) => id !== 'hero' && Boolean(getTemplate(id)));
+}
+
+/** 将历史寻访帖或星尘原子兑换为统一命缘币 */
+export function exchangeLegacyToFateTokens(
+  state: PlayerState,
+  source: 'ticket' | 'stardust',
+  amount: number,
+): { ok: boolean; state: PlayerState; gained: number; message: string } {
+  const n = Math.floor(amount);
+  if (!Number.isSafeInteger(n) || n <= 0) {
+    return { ok: false, state, gained: 0, message: '兑换数量需为正整数。' };
+  }
+  const rate = source === 'ticket' ? TICKET_TO_FATE_TOKEN : STARDUST_TO_FATE_TOKEN;
+  const gained = n * rate;
+  const tx = transactItems(state, {
+    cost: [{ itemId: source, count: n }],
+    gain: [{ itemId: 'fate_token', count: gained }],
+  });
+  if (!tx.ok) {
+    const label = source === 'ticket' ? '寻访帖' : '星尘';
+    return { ok: false, state, gained: 0, message: `${label}不足，无法兑换。` };
+  }
+  return {
+    ok: true,
+    state: tx.state,
+    gained,
+    message: `已兑换 ${gained} 命缘币。`,
+  };
+}
+
+function rollCoreRarity(rng: Rng): Rarity {
+  const roll = rng.int(1, 1000);
+  if (roll <= 25) return 'legendary'; // 2.5%
+  if (roll <= 250) return 'epic';     // 22.5%
+  return 'rare';                      // 75%
+}
+
+function rollAspectRarity(rng: Rng): Rarity {
+  const roll = rng.int(1, 1000);
+  if (roll <= 80) return 'legendary'; // 8%
+  if (roll <= 400) return 'epic';     // 32%
+  if (roll <= 750) return 'rare';     // 35%
+  return 'common';                    // 25%
+}
+
+function applyCoreOnePull(
+  state: PlayerState,
+  templateId: string,
+): { state: PlayerState; item: GachaPullItem } {
+  const t = getTemplate(templateId)!;
+  const progress = { ...getProgress(state, templateId) };
+  if (!progress.owned) {
+    progress.owned = true;
+    progress.cardShards = progress.cardShards ?? 0;
+    return {
+      state: { ...state, roster: { ...state.roster, [templateId]: progress } },
+      item: { templateId, name: t.name, rarity: t.rarity, kind: 'new', shardsGained: 0 },
+    };
+  }
+  const atMax = progress.star >= maxStarForTemplate(templateId);
+  const dust = atMax ? MAX_STAR_DUPLICATE_DUST[t.rarity] : 0;
+  progress.cardShards = (progress.cardShards ?? 0) + (atMax ? 0 : 1);
+  let next: PlayerState = { ...state, roster: { ...state.roster, [templateId]: progress } };
+  if (dust > 0) {
+    const tx = transactItems(next, { gain: [{ itemId: 'fate_token', count: dust }] });
+    if (tx.ok) next = tx.state;
+  }
+  return {
+    state: next,
+    item: {
+      templateId,
+      name: t.name,
+      rarity: t.rarity,
+      kind: 'duplicate',
+      shardsGained: atMax ? 0 : 1,
+      stardustGained: dust,
+    },
+  };
+}
+
+/**
+ * 核心本体池寻访：只出 38 位核心深做/开局本体（绝无凑数白板角色）。
+ * 可选扣 `fate_token` 或 `ticket`。
+ */
+export function pullCoreBodies(
+  state: PlayerState,
+  times = 1,
+  payWith: SoulRecruitCurrency = 'fate_token',
+): CorePullResult {
+  let s = ensureRoster(state);
+  const n = Math.max(1, Math.min(10, Math.floor(times)));
+  const unitCost = payWith === 'fate_token' ? CORE_PULL_FATE_COST : CORE_PULL_TICKET_COST;
+  const totalCost = unitCost * n;
+  const have = getItemCount(s, payWith);
+  if (have < totalCost) {
+    const label = payWith === 'fate_token' ? '命缘币' : '寻访帖';
+    return { ok: false, message: `${label}不足（${have}/${totalCost}）。` };
+  }
+
+  const paid = transactItems(s, { cost: [{ itemId: payWith, count: totalCost }] });
+  if (!paid.ok) return { ok: false, message: paid.message };
+  s = { ...paid.state, seed: s.seed + 1 };
+
+  const pool = coreBodyPoolIds();
+  const legPool = pool.filter((id) => getTemplate(id)?.rarity === 'legendary');
+  let legPity = Math.max(0, s.gachaLegendaryPity ?? 0);
+  const rng = createRng(s.seed * 31 + legPity * 19 + n * 73 + 503);
+  const items: GachaPullItem[] = [];
+
+  for (let i = 0; i < n; i += 1) {
+    let pickId: string;
+    if (legPool.length > 0 && legPity + 1 >= CORE_LEGENDARY_PITY) {
+      const missingLeg = legPool.filter((id) => !isOwned(s, id));
+      pickId = rng.pick(missingLeg.length > 0 ? missingLeg : legPool);
+    } else {
+      const rarity = rollCoreRarity(rng);
+      const tierPool = pool.filter((id) => getTemplate(id)?.rarity === rarity);
+      const candidates = tierPool.length > 0 ? tierPool : pool;
+      const missing = candidates.filter((id) => !isOwned(s, id));
+      pickId = rng.pick(missing.length > 0 && rng.next() < 0.72 ? missing : candidates);
+    }
+    const applied = applyCoreOnePull(s, pickId);
+    s = applied.state;
+    items.push(applied.item);
+    if (applied.item.rarity === 'legendary') legPity = 0;
+    else legPity += 1;
+  }
+
+  s = { ...s, gachaLegendaryPity: legPity };
+  const summary = items
+    .map((it) => {
+      const tag = RARITY_LABELS[it.rarity];
+      return it.kind === 'new'
+        ? `新·${tag}${it.name}`
+        : `重复·${tag}${it.name}${it.stardustGained ? `+${it.stardustGained}命缘币` : '+碎片'}`;
+    })
+    .join('、');
+
+  return { ok: true, state: s, items, message: summary };
+}
+
+/**
+ * 名宿法相池唤醒：从 69 尊历史名宿法相与古器残魂中抽取（零养成即刻附体，与本体共鸣羁绊）。
+ */
+export function pullSoulAspects(
+  state: PlayerState,
+  times = 1,
+  payWith: SoulRecruitCurrency = 'fate_token',
+): AspectPullResult {
+  let s: PlayerState = { ...state, soulAspects: normalizeSoulAspects(state) };
+  const n = Math.max(1, Math.min(10, Math.floor(times)));
+  const unitCost = payWith === 'fate_token' ? ASPECT_PULL_FATE_COST : ASPECT_PULL_TICKET_COST;
+  const totalCost = unitCost * n;
+  const have = getItemCount(s, payWith);
+  if (have < totalCost) {
+    const label = payWith === 'fate_token' ? '命缘币' : '寻访帖';
+    return { ok: false, message: `${label}不足（${have}/${totalCost}）。` };
+  }
+
+  const paid = transactItems(s, { cost: [{ itemId: payWith, count: totalCost }] });
+  if (!paid.ok) return { ok: false, message: paid.message };
+  s = { ...paid.state, seed: s.seed + 1 };
+
+  const rng = createRng(s.seed * 47 + Object.keys(s.soulAspects?.owned ?? {}).length * 13 + n * 89 + 911);
+  const items: AspectPullItem[] = [];
+
+  for (let i = 0; i < n; i += 1) {
+    const rarity = rollAspectRarity(rng);
+    const tierPool = SOUL_ASPECT_REGISTRY.filter((a) => a.rarity === rarity);
+    const candidates: readonly SoulAspectDef[] = tierPool.length > 0 ? tierPool : SOUL_ASPECT_REGISTRY;
+    const unowned = candidates.filter((a) => !s.soulAspects?.owned[a.id]);
+    const picked = rng.pick(unowned.length > 0 && rng.next() < 0.78 ? unowned : candidates);
+    const res = unlockSoulAspect(s, picked.id);
+    s = res.state;
+    items.push({
+      aspectId: picked.id,
+      name: picked.name,
+      shortTitle: picked.shortTitle,
+      rarity: picked.rarity,
+      archetypeLabel: picked.archetypeLabel,
+      kind: res.kind,
+      fateTokenGained: res.fateTokenGained,
+    });
+  }
+
+  const summary = items
+    .map((it) =>
+      it.kind === 'new'
+        ? `唤醒·${it.shortTitle}`
+        : it.kind === 'max_refund'
+          ? `证道返还·${it.shortTitle}+${it.fateTokenGained}命缘币`
+          : `残魂·${it.shortTitle}+1`,
+    )
+    .join('、');
+
+  return { ok: true, state: s, items, message: summary };
+}

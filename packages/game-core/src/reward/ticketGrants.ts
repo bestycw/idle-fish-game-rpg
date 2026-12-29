@@ -1,19 +1,15 @@
 import { canClaimDaily } from '../dungeon/dailyClaim.js';
-import { grantCurrency } from '../character/growth.js';
+import { recruitProgress, RECRUIT_PROGRESS_PER_TICKET } from './recruitProgress.js';
+import type { FreeTicketGrantSource } from './grantFreeTicket.js';
+export { grantFreeTicket, type FreeTicketGrantSource } from './grantFreeTicket.js';
 import type { PlayerState } from '../shared/types.js';
 import {
   chapterFirstClearReward,
   hasClaimedChapterFirstClear,
 } from './chapterFirstClear.js';
 
-/** 免费寻访帖来源（付费/活动后置，勿在此表扩） */
-export type FreeTicketGrantSource =
-  | 'teach_ch1_elite'
-  | 'first_clear_chapter'
-  | 'daily_moyu';
-
 export const FREE_TICKET_GRANT_LABELS: Record<FreeTicketGrantSource, string> = {
-  teach_ch1_elite: '第一章精锐首次战败',
+  teach_ch1_elite: '首次精锐挑战',
   first_clear_chapter: '章节首通封赏',
   daily_moyu: '摸鱼补给',
 };
@@ -53,12 +49,12 @@ export function freeTicketSourceRows(
   const cleared = state.chapterCleared ?? 0;
 
   const teachDone = Boolean(state.tutorialFlags?.ch1EliteTicketGranted);
-  rows.push({
+  if (cleared === 0 || teachDone) rows.push({
     key: 'teach_ch1_elite',
     label: FREE_TICKET_GRANT_LABELS.teach_ch1_elite,
     rewardLabel: ticketRewardLabel(ticketItemName, 1),
     status: teachDone ? 'done' : 'progress',
-    where: '冒险 · 主线开战，第一章精锐节点战败',
+    where: '冒险 · 首次精锐挑战，胜败均可，只领一次',
   });
 
   const dailyReady = canClaimDaily(state, now);
@@ -87,17 +83,10 @@ export function freeTicketSourceRows(
       where: '主线章节首通自动发放',
     });
   }
+  rows.push({ key: 'challenge_recruit', label: '挑战招募', rewardLabel: ticketRewardLabel(ticketItemName, 1),
+    status: 'progress', where: `历练 · 付体力战斗胜利积累 ${recruitProgress(state)}/${RECRUIT_PROGRESS_PER_TICKET}，可重复获得` });
 
   return rows;
-}
-
-export function grantFreeTicket(
-  state: PlayerState,
-  amount: number,
-  _source?: FreeTicketGrantSource,
-): PlayerState {
-  if (amount <= 0) return state;
-  return grantCurrency(state, 'ticket', amount);
 }
 
 /**
@@ -115,7 +104,7 @@ export function primaryFreeTicketFocus(
   if (!pick) return null;
   const headline =
     pick.key === 'teach_ch1_elite'
-      ? '主线精锐节点战败'
+      ? '首次精锐挑战'
       : pick.key === 'daily_moyu'
         ? '摸鱼补给'
         : pick.label.replace(/^通关\s*/, '通');
@@ -151,5 +140,5 @@ export function nextFreeTicketHint(
     }
   }
 
-  return null;
+  return `挑战招募 ${recruitProgress(state)}/${RECRUIT_PROGRESS_PER_TICKET}：历练战斗胜利继续积累${ticketItemName}`;
 }

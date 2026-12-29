@@ -1,0 +1,143 @@
+import {
+  CORE_EQUIP_SLOTS, SLOT_NAMES, SET_DEFS, listUnlockedGearDungeons,
+  equipItem, getTemplate, medicWearerHint, equipmentFitPreview, setForgePlan,
+  SIGNATURE_GEAR, signatureDescription, signatureGearForDungeon, forgeSourceEquipment,
+  SIGNATURE_FORGE_COST, SET_FORGE_COST, tGearDungeonName, resolveWorldPreset, type Equipment, type EquipSlot, type PlayerState,
+} from '@moyu/game-core';
+import { useState } from 'react';
+import { EquipmentArt } from '@/components/game/EquipmentArt';
+import { ResourceArt } from '@/components/game/ItemArt';
+import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
+import { equipmentDisplayName, equipmentRarityStyle } from '@/lib/equipmentRarity';
+import { EquipmentFitPanel } from '@/components/game/EquipmentFitPanel';
+import { equipmentWearReason } from '@/lib/equipmentComparison';
+
+function defaultTarget(source: string): string {
+  return signatureGearForDungeon(source)[0]?.id ?? SET_DEFS[0]?.id ?? '';
+}
+
+/** 工坊只决定制作成品，不设置或改变任何战斗掉落目标。 */
+export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
+  player: PlayerState;
+  setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
+  pushNotice: (message: string) => void;
+}) {
+  const preset = resolveWorldPreset(player);
+  const sources = listUnlockedGearDungeons(player).filter(def => def.tier === 'normal');
+  const [draftSource, setSource] = useState(sources[0]?.id ?? '');
+  const source = sources.some(def => def.id === draftSource) ? draftSource : sources[0]?.id ?? '';
+  const [slot, setSlot] = useState<EquipSlot>('weapon');
+  const [draftTarget, setTarget] = useState(() => defaultTarget(source));
+  const signatures = signatureGearForDungeon(source);
+  const target = signatures.some(def => def.id === draftTarget) || SET_DEFS.some(def => def.id === draftTarget)
+    ? draftTarget : defaultTarget(source);
+  const [craftedId, setCraftedId] = useState<string>();
+  const craftedItem = player.inventory.find(item => item.id === craftedId);
+  const signature = SIGNATURE_GEAR.find(def => def.id === target && def.dungeonId === source);
+  const set = SET_DEFS.find(def => def.id === target);
+  const collected = new Map<string, Set<EquipSlot>>();
+  for (const item of player.inventory) {
+    if (!item.setId) continue;
+    const slots = collected.get(item.setId) ?? new Set<EquipSlot>();
+    slots.add(item.slot);
+    collected.set(item.setId, slots);
+  }
+  const owned = collected.get(target);
+  const party = Object.keys(player.formation).filter(id => player.roster[id]?.owned);
+  const [draftRecipient, setRecipient] = useState(party[0] ?? 'hero');
+  const recipient = party.includes(draftRecipient) ? draftRecipient : party[0] ?? 'hero';
+  const plan = set ? setForgePlan(player, recipient, set.id) : undefined;
+  const selectedSlot = plan?.slots.find(row => row.slot === slot);
+  const cost = signature ? SIGNATURE_FORGE_COST : SET_FORGE_COST;
+  const fragments = player.equipmentFragments ?? 0;
+  const reason = player.battleSession ? '请先完成战斗与结算。' : !signature && !set ? '请选择可制作的套装或来源特色件。'
+    : fragments < cost ? `差 ${cost - fragments} 碎片 · 消耗体力猎装每胜 +1，也可分解常规装备。` : '';
+  if (!sources.length) return <p className="stage-empty">当前还没有开放的锻造来源。</p>;
+  return <section className="equipment-forge-panel">
+    <header><strong>精良锻造 · 基础补缺</strong><span className="resource-with-label"><ResourceArt itemId="equipment_fragments" preset={preset} />装备碎片 {fragments}</span></header>
+    <div className="forge-workspace">
+    <div className="forge-catalog">
+    <div className="forge-catalog-heading"><strong>配方目录</strong><span>来源特色 · 套装补缺</span></div>
+    <div className="forge-recipe-browser">
+      <div className="forge-source-tabs" aria-label="锻造来源">{sources.map(def => <button type="button" key={def.id}
+        aria-pressed={source === def.id} onClick={() => { setSource(def.id); setTarget(defaultTarget(def.id)); setCraftedId(undefined); }}>{tGearDungeonName(def.id, preset)}</button>)}</div>
+      <div className="forge-recipe-grid" aria-label="锻造配方">
+        {signatures.map(def => <button type="button" key={def.id} aria-pressed={target === def.id} onClick={() => { setTarget(def.id); setCraftedId(undefined); }}>
+          <EquipmentArt slot={def.slot} preset={preset} itemName={def.name} /><strong>{def.name}</strong><small>固定特技 · {SIGNATURE_FORGE_COST}碎片</small></button>)}
+        {SET_DEFS.map(def => <button type="button" key={def.id} aria-pressed={target === def.id} onClick={() => {
+          setTarget(def.id);
+          setCraftedId(undefined);
+          setSlot(setForgePlan(player, recipient, def.id)?.suggestedSlot ?? 'weapon');
+        }}>
+          <EquipmentArt slot="chest" preset={preset} /><strong>{def.name}套装</strong><small>本人穿戴 {setForgePlan(player, recipient, def.id)?.count ?? 0} 件 · {SET_FORGE_COST}碎片</small></button>)}
+      </div>
+    </div>
+    </div>
+    <div className="forge-outcome" aria-label="锻造成品预览">
+    <header className="forge-outcome-heading">
+      <div className="forge-outcome-icon"><EquipmentArt slot={signature?.slot ?? slot} preset={preset} itemName={signature?.name} size="detail" /></div>
+      <div><span>{craftedItem ? '成品已入囊' : '成品预览 · 未制作'}</span><h3>{signature?.name ?? `${set?.name ?? ''} · ${SLOT_NAMES[slot]}`}</h3>
+        <p><EquipmentRarityBadge rarity="uncommon" /> <span>{SLOT_NAMES[signature?.slot ?? slot]} · 副属性随机</span></p></div>
+    </header>
+    <label className="forge-recipient">为谁补缺<select aria-label="锻造补缺角色" value={recipient} onChange={event => {
+      setRecipient(event.target.value); setCraftedId(undefined);
+      if (set) setSlot(setForgePlan(player, event.target.value, set.id)?.suggestedSlot ?? 'weapon');
+    }}>{party.map(id => <option key={id} value={id}>{getTemplate(id)?.name}</option>)}</select></label>
+      {set ? <p className="forge-slot-legend">部位选择 <span>✓ 已穿 · 囊 行囊可用</span></p> : null}
+      <div className="forge-slot-grid" aria-label="锻造槽位">{(signature ? [signature.slot] : CORE_EQUIP_SLOTS).map(id =>
+        <button type="button" key={id} aria-pressed={(signature?.slot ?? slot) === id} disabled={Boolean(signature)}
+          onClick={() => { setSlot(id); setCraftedId(undefined); }}>{SLOT_NAMES[id]}{signature ? ' · 固定'
+            : plan?.slots.find(row => row.slot === id)?.equipped ? <span aria-hidden="true"> ✓</span>
+            : plan?.slots.find(row => row.slot === id)?.availableId ? <span aria-hidden="true"> 囊</span> : null}</button>)}</div>
+    <p className="forge-outcome-effect">{signature ? `${signature.hint} ${signatureDescription(signature.id)}`
+      : set ? `${set.blurb}：${set.bonuses.map(bonus => bonus.label).join(' / ')}` : ''}</p>
+    {plan && selectedSlot ? <div className="forge-set-plan" aria-label="本人套装补缺预览">
+      <strong>{getTemplate(recipient)?.name} · {set!.name} {plan.count} → {selectedSlot.countAfter} 件</strong>
+      <p>{selectedSlot.equipped ? '这个部位已穿同套装，再做不会增加件数。'
+        : selectedSlot.gainedBonuses.length ? `穿上后激活 ${selectedSlot.gainedBonuses.join('、')}` : '尚未跨过套装门槛；2件、4件分别生效。'}</p>
+      {selectedSlot.lostBonuses.length ? <p className="forge-loss">替换将失去 {selectedSlot.lostBonuses.join('、')}</p> : null}
+      {selectedSlot.availableId ? <button type="button" className="stage-text-link" onClick={() => setCraftedId(selectedSlot.availableId)}>行囊已有此部位 · 查看比较</button> : null}
+    </div> : null}
+    <p className="equipment-forge-rules">{set && owned?.has(slot) && !selectedSlot?.equipped && !selectedSlot?.availableId
+      ? '该部位已有队友穿戴或暂不能穿戴，未计入可用行囊。' : '精良成品，副属性随机；换装可能损失面板或器纹，不改变副本掉落。'}</p>
+    <div className="forge-cost-line"><span>本次消耗</span><b>装备碎片 {cost}</b><small>持有 {fragments}</small></div>
+    <div className="equipment-forge-actions"><button type="button" disabled={Boolean(reason)} onClick={() => {
+      const result = forgeSourceEquipment(player, source, signature?.slot ?? slot,
+        signature ? { signatureId: signature.id } : set ? { setId: set.id } : {});
+      setPlayer(result.state);
+      pushNotice(result.message);
+      if (result.ok && result.item) setCraftedId(result.item.id);
+    }}>锻造 · {cost}碎片</button></div>
+    {reason ? <p role="status" className="equipment-forge-rules">{reason}</p> : null}
+    {craftedItem && <ForgeResult key={`${craftedItem.id}-${recipient}`} player={player} item={craftedItem} setPlayer={setPlayer} preferredTarget={recipient} />}
+    </div>
+    </div>
+  </section>;
+}
+
+function ForgeResult({ player, item, setPlayer, preferredTarget }: { player: PlayerState; item: Equipment;
+  setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>; preferredTarget: string }) {
+  const party = Object.keys(player.formation);
+  const [member, setMember] = useState(() => party.includes(preferredTarget) ? preferredTarget : medicWearerHint(player, item) ?? party.find(id =>
+    equipmentFitPreview(player, id, item.id)?.safeReferenceUpgrade) ?? party[0]);
+  const worn = party.find(id => player.characterEquip?.[id]?.[item.slot] === item.id);
+  const blocked = member && equipmentWearReason(player, item, member);
+  return <div className="forge-ready">
+    <div className="stage-forge-result equip-rarity-surface" style={equipmentRarityStyle(item.rarity)} data-rarity={item.rarity} role="status">
+      <EquipmentArt slot={item.slot} preset={resolveWorldPreset(player)} itemName={item.name} size="detail" className="equip-rarity-art" />
+      <div><EquipmentRarityBadge rarity={item.rarity} /><p>成品比较 · {equipmentDisplayName(item)}<small>{worn ? `${getTemplate(worn)?.name}已穿戴` : '已存入行囊 · 比较后再决定是否装备'}</small></p></div>
+    </div>
+    {!worn && member && <>
+      <EquipmentFitPanel player={player} item={item} target={member} />
+      <div className="forge-wear">
+        <select aria-label="成品比较角色" value={member} onChange={e => setMember(e.target.value)}>
+          {party.map(id => <option key={id} value={id}>{getTemplate(id)?.name}</option>)}
+        </select>
+        <button type="button" disabled={!!blocked} onClick={() => setPlayer(p =>
+          equipmentWearReason(p, item, member) ? p : equipItem(p, item.id, member))}>
+          {blocked || `装备给${getTemplate(member)?.name}`}
+        </button>
+      </div>
+    </>}
+  </div>;
+}

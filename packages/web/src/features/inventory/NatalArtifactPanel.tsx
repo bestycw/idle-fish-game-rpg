@@ -1,0 +1,730 @@
+import {
+  ARTIFACT_AFFINITIES,
+  HEAVENLY_TREASURES,
+  HEAVENLY_TREASURE_MAP,
+  NATAL_ARTIFACT_FORM_MAP,
+  NATAL_ARTIFACT_FORMS,
+  NATAL_ARTIFACT_MAX_LEVEL,
+  NATAL_ARTIFACT_TIERS,
+  SPIRIT_ORE_ID,
+  TREASURE_AUCTION_FATE,
+  TREASURE_AUCTION_GOLD,
+  TREASURE_CONSUME_SEALS,
+  TREASURE_CONSUME_XIUWEI,
+  absorbLegacySpiritOre,
+  affinityScaleBonus,
+  artifactFeedableByAffinity,
+  artifactFeedableEquipment,
+  artifactPowerSlotCount,
+  awakenNatalArtifact,
+  emptyAffinities,
+  equipmentFeedExp,
+  expForArtifactLevel,
+  feedEquipmentToArtifact,
+  feedGearMatsToArtifact,
+  getNatalArtifactTier,
+  getTemplate,
+  listOwnedTreasures,
+  normalizeNatalArtifact,
+  rebindNatalArtifact,
+  renameNatalArtifact,
+  resolveArtifactTemperament,
+  switchArtifactForm,
+  toggleArtifactPower,
+  useHeavenlyTreasure,
+  type ArtifactAffinityKey,
+  type HeavenlyTreasureDef,
+  type NatalArtifactForm,
+  type PlayerState,
+  type TreasureId,
+  type TreasureUseMode,
+} from '@moyu/game-core';
+import { useMemo, useState } from 'react';
+import { InfoTip } from '@/components/game/InfoTip';
+import { playSfx } from '@/lib/sfx';
+
+const TIER_SEAL_CLS: Record<string, string> = {
+  mortal: 'border border-stone-400/45 bg-stone-800/80 text-stone-200',
+  spirit: 'border border-emerald-400/55 bg-emerald-950/75 text-emerald-200',
+  immortal: 'border border-amber-400/65 bg-amber-950/75 text-amber-200',
+  primordial: 'vermilion-seal',
+};
+
+const VEIN_BAR_CLS: Record<ArtifactAffinityKey, { text: string; bar: string; tipTone: 'amber' | 'emerald' | 'sky' | 'rose' }> = {
+  feng: { text: 'text-amber-200', bar: 'from-amber-600 to-amber-300', tipTone: 'amber' },
+  gang: { text: 'text-emerald-200', bar: 'from-emerald-600 to-emerald-300', tipTone: 'emerald' },
+  ling: { text: 'text-sky-200', bar: 'from-sky-600 to-sky-300', tipTone: 'sky' },
+  sha: { text: 'text-rose-200', bar: 'from-rose-600 to-rose-300', tipTone: 'rose' },
+};
+
+const VEIN_FEED_LABEL: Record<'all' | ArtifactAffinityKey, string> = {
+  all: '全脉',
+  feng: '兵刃·锋芒',
+  gang: '甲胄·罡壁',
+  ling: '饰品·灵枢',
+  sha: '器纹·煞蚀',
+};
+
+function treasureConsumeReward(def: HeavenlyTreasureDef) {
+  const mult = def.rarity === 'legendary' ? 1.35 : 1;
+  return {
+    xiuwei: Math.round(TREASURE_CONSUME_XIUWEI * mult),
+    seals: Math.round(TREASURE_CONSUME_SEALS * mult),
+  };
+}
+
+function treasureAuctionReward(def: HeavenlyTreasureDef) {
+  const mult = def.rarity === 'legendary' ? 1.4 : 1;
+  return {
+    gold: Math.round(TREASURE_AUCTION_GOLD * mult),
+    fate: Math.round(TREASURE_AUCTION_FATE * mult),
+  };
+}
+
+export function NatalArtifactPanel({
+  player,
+  setPlayer,
+  pushNotice,
+}: {
+  player: PlayerState;
+  setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
+  pushNotice: (msg: string) => void;
+}) {
+  const art = useMemo(() => normalizeNatalArtifact(player.natalArtifact), [player.natalArtifact]);
+  const deployed = useMemo(
+    () => Object.keys(player.formation).filter((id) => player.roster[id]?.owned),
+    [player.formation, player.roster],
+  );
+  const ownedTreasures = useMemo(() => listOwnedTreasures(player), [player]);
+  const ownedIds = useMemo(() => new Set(ownedTreasures.map((t) => t.def.id)), [ownedTreasures]);
+  const legacyOre = player.materials?.[SPIRIT_ORE_ID] ?? 0;
+
+  const [awakenOwner, setAwakenOwner] = useState(deployed[0] ?? 'hero');
+  const [awakenForm, setAwakenForm] = useState<NatalArtifactForm>('sword');
+  const [awakenName, setAwakenName] = useState('青竹本命剑');
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState('');
+  const [feedFocus, setFeedFocus] = useState<'all' | ArtifactAffinityKey>('all');
+
+  const feedPool = useMemo(
+    () => (feedFocus === 'all' ? artifactFeedableEquipment(player) : artifactFeedableByAffinity(player, feedFocus)),
+    [player, feedFocus],
+  );
+  const feedPoolExp = useMemo(() => feedPool.reduce((s, e) => s + equipmentFeedExp(e), 0), [feedPool]);
+
+  const handleAwaken = () => {
+    const res = awakenNatalArtifact(player, awakenOwner, awakenName, awakenForm);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('coin');
+    }
+    pushNotice(res.message);
+  };
+
+  const handleSwitchForm = (form: NatalArtifactForm) => {
+    const res = switchArtifactForm(player, form);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('click');
+    }
+    pushNotice(res.message);
+  };
+
+  const handleRebind = (ownerId: string) => {
+    const res = rebindNatalArtifact(player, ownerId);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('click');
+    }
+    pushNotice(res.message);
+  };
+
+  const handleSaveName = () => {
+    const res = renameNatalArtifact(player, draftName);
+    if (res.ok) {
+      setPlayer(res.state);
+      setEditingName(false);
+      playSfx('click');
+    }
+    pushNotice(res.message);
+  };
+
+  const handleFeedEquip = () => {
+    const res = feedEquipmentToArtifact(
+      player,
+      feedPool.map((i) => i.id),
+    );
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('coin');
+    }
+    pushNotice(res.message);
+  };
+
+  const handleFeedStones = () => {
+    const res = feedGearMatsToArtifact(player, 5, feedFocus === 'all' ? undefined : feedFocus);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('coin');
+    }
+    pushNotice(res.message);
+  };
+
+  const handleAbsorbOre = () => {
+    const res = absorbLegacySpiritOre(player);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('coin');
+    }
+    pushNotice(res.message);
+  };
+
+  const handleUseTreasure = (id: TreasureId, mode: TreasureUseMode) => {
+    const res = useHeavenlyTreasure(player, id, mode);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('coin');
+    }
+    pushNotice(res.message);
+  };
+
+  const handleTogglePower = (id: TreasureId) => {
+    const res = toggleArtifactPower(player, id);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('click');
+    }
+    pushNotice(res.message);
+  };
+
+  const tier = art ? getNatalArtifactTier(art.level) : null;
+  const activeForm = NATAL_ARTIFACT_FORM_MAP.get(art?.form ?? 'sword') ?? NATAL_ARTIFACT_FORMS[0]!;
+  const affinities = art?.affinities ?? emptyAffinities();
+  const temperament = resolveArtifactTemperament(affinities);
+  const maxAffinity = Math.max(200, affinities.feng, affinities.gang, affinities.ling, affinities.sha);
+  const needExp = art ? expForArtifactLevel(art.level) : 0;
+  const expPct = art ? (needExp <= 0 ? 100 : Math.min(100, Math.round((art.exp / needExp) * 100))) : 0;
+  const slotCap = art ? artifactPowerSlotCount(art.level) : 0;
+  const sealCls = tier ? TIER_SEAL_CLS[tier.id] ?? TIER_SEAL_CLS.mortal! : TIER_SEAL_CLS.mortal!;
+  const stones = player.enhanceStones ?? 0;
+
+  return (
+    <div className="space-y-6">
+      {/* ═══ 上卷：本命法宝灵坛（所有长规则收进点击浮窗，主屏干净留白） ═══ */}
+      {!art ? (
+        <section className="folio-frame space-y-4 rounded-2xl p-4 sm:p-6">
+          <header className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-xl font-bold tracking-[0.08em] text-amber-100">
+                铸就本命法宝
+              </h3>
+              <p className="mt-0.5 text-xs text-stone-400">全队唯一 · 四态随心化形 · 吞噬装备成长</p>
+            </div>
+            <InfoTip
+              iconOnly
+              title="本命法宝机制"
+              body="只养一套共享等级（零增肝），随时免费在剑/鼎/镜/印四态间切换；吞噬不同部位装备会滋养对应器灵脉络并孕育专属器灵品格。"
+            />
+          </header>
+
+          <div className="space-y-2 text-xs">
+            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap">
+              {NATAL_ARTIFACT_FORMS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={awakenForm === f.id}
+                  onClick={() => {
+                    setAwakenForm(f.id);
+                    setAwakenName(
+                      f.id === 'sword'
+                        ? '青竹本命剑'
+                        : f.id === 'cauldron'
+                          ? '乾坤青莲鼎'
+                          : f.id === 'mirror'
+                            ? '太虚照神镜'
+                            : '翻天镇岳印',
+                    );
+                  }}
+                  className="btn-tablet whitespace-nowrap px-2.5 py-1.5 text-xs"
+                >
+                  {f.sealChar} · {f.shortLabel}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-amber-200/85">
+              {NATAL_ARTIFACT_FORM_MAP.get(awakenForm)?.triggerHint} · {NATAL_ARTIFACT_FORM_MAP.get(awakenForm)?.synergyHint}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs">
+              <span className="block text-[11px] text-muted-foreground">法宝名号</span>
+              <input
+                type="text"
+                maxLength={14}
+                value={awakenName}
+                onChange={(e) => setAwakenName(e.target.value)}
+                placeholder="青竹本命剑"
+                className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-amber-100 outline-none focus:border-amber-400/60"
+              />
+            </label>
+            <div className="space-y-1 text-xs">
+              <span className="block text-[11px] text-muted-foreground">随战认主</span>
+              <div className="flex flex-wrap gap-1.5">
+                {(deployed.length ? deployed : ['hero']).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={awakenOwner === id}
+                    onClick={() => setAwakenOwner(id)}
+                    className="btn-tablet px-2.5 py-1 text-xs"
+                  >
+                    {getTemplate(id)?.name ?? id}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end border-t border-white/[0.08] pt-3">
+            <button
+              type="button"
+              data-guide-id="guide-artifact-awaken"
+              onClick={handleAwaken}
+              className="btn-seal px-6 py-2.5 text-sm"
+            >
+              滴血认主 · 免费铸就
+            </button>
+          </div>
+        </section>
+      ) : (
+        <section className="folio-frame space-y-4 rounded-2xl p-4 sm:p-6">
+          {/* 1. 顶部：器型真印 + 名号 + 认主 */}
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-xl font-bold shadow ${sealCls}`}
+                aria-hidden="true"
+              >
+                {activeForm.sealChar}
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  {editingName ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        maxLength={14}
+                        value={draftName}
+                        onChange={(e) => setDraftName(e.target.value)}
+                        className="w-36 rounded border border-amber-400/50 bg-black/40 px-2 py-0.5 text-sm text-amber-100 outline-none"
+                      />
+                      <button type="button" onClick={handleSaveName} className="btn-gilt px-2.5 py-0.5 text-xs">
+                        定名
+                      </button>
+                      <button type="button" onClick={() => setEditingName(false)} className="btn-subtle px-2 py-0.5 text-xs">
+                        取消
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <h3 className="truncate font-display text-xl font-bold tracking-[0.06em] text-amber-100">
+                        {art.name}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftName(art.name);
+                          setEditingName(true);
+                        }}
+                        className="text-[11px] text-stone-400 hover:text-amber-200"
+                        aria-label="修改法宝名号"
+                      >
+                        ✎
+                      </button>
+                    </>
+                  )}
+                  <span className="seal-tag">{tier!.label}</span>
+                  <span className="font-mono text-xs font-semibold text-amber-300">
+                    Lv.{art.level}/{NATAL_ARTIFACT_MAX_LEVEL}
+                  </span>
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px]">
+                  <InfoTip
+                    tone="amber"
+                    label={`${activeForm.name} · ${activeForm.triggerHint}`}
+                    title={`${activeForm.name}（一宝四态）`}
+                    body={activeForm.blurb}
+                    meta={activeForm.synergyHint}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-muted-foreground">认主：</span>
+              {(deployed.length ? deployed : ['hero']).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={art.ownerId === id}
+                  onClick={() => handleRebind(id)}
+                  className="btn-tablet px-2.5 py-0.5 text-[11px]"
+                >
+                  {getTemplate(id)?.name ?? id}
+                </button>
+              ))}
+            </div>
+          </header>
+
+          {/* 2. 四态切换 + 灵蕴条（极简干净） */}
+          <div className="space-y-3 border-t border-white/[0.08] pt-3">
+            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center sm:justify-between">
+              <div className="col-span-4 grid grid-cols-4 gap-1.5 sm:flex sm:items-center">
+                {NATAL_ARTIFACT_FORMS.map((f) => {
+                  const on = activeForm.id === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => handleSwitchForm(f.id)}
+                      className="btn-tablet whitespace-nowrap px-2.5 py-1 text-[11px] sm:text-xs"
+                    >
+                      {on ? '✦ ' : ''}
+                      {f.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="hidden font-mono text-[11px] text-amber-200/85 sm:inline">
+                攻+{Math.round((0.03 + art.level * 0.014 + affinityScaleBonus(affinities.feng) * 0.55) * 100)}% ·
+                血+{Math.round((0.02 + art.level * 0.01 + affinityScaleBonus(affinities.gang) * 0.65) * 100)}% ·
+                {needExp <= 0 ? ' 满级' : ` 蕴 ${art.exp}/${needExp}`}
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="h-2 overflow-hidden rounded-full bg-black/45 ring-1 ring-white/10">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-200 transition-all"
+                  style={{ width: `${expPct}%` }}
+                />
+              </div>
+              <div className="grid grid-cols-4 gap-1 text-[10px] sm:flex sm:items-center sm:justify-between sm:text-[11px]">
+                {NATAL_ARTIFACT_TIERS.map((t) => {
+                  const reached = art.level >= t.minLevel;
+                  const shortName = t.id === 'primordial' ? '鸿蒙' : t.label;
+                  return (
+                    <InfoTip
+                      key={t.id}
+                      tone={reached ? 'amber' : 'stone'}
+                      label={
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <span className={`h-1.5 w-1.5 rounded-full ${reached ? 'bg-amber-400' : 'bg-stone-600'}`} />
+                          <strong className="font-display font-semibold sm:hidden">{shortName}</strong>
+                          <strong className="hidden font-display font-semibold sm:inline">{t.label}</strong>
+                          <span className="font-mono text-[9px] opacity-80">Lv.{t.minLevel}</span>
+                        </span>
+                      }
+                      title={`${t.label}（Lv.${t.minLevel}）`}
+                      body={t.blurb}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 3. 器灵四脉 & 品格（点击脉名/品格弹玉简说明，画面零长句！） */}
+          <div className="space-y-3 border-t border-white/[0.08] pt-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <strong className="font-display text-sm text-amber-100">器灵四脉</strong>
+                <InfoTip
+                  tone="rose"
+                  label={<span className="vermilion-seal rounded px-1.5 py-0.5 text-[10px]">{temperament.name}</span>}
+                  title={`器灵品格 · ${temperament.name}`}
+                  body={temperament.blurb}
+                  meta="吞噬不同部位装备或定向注灵石即可重塑品格"
+                />
+              </div>
+              <span className="text-[10px] text-stone-400">点脉名查属性</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-4">
+              {ARTIFACT_AFFINITIES.map((a) => {
+                const val = affinities[a.key];
+                const pct = Math.min(100, Math.round((val / maxAffinity) * 100));
+                const bonusPct = Math.round(affinityScaleBonus(val) * 100);
+                const isDom = temperament.dominant === a.key || temperament.dominant === 'balanced';
+                const tone = VEIN_BAR_CLS[a.key];
+                return (
+                  <div key={a.key} className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-1 text-[11px]">
+                      <InfoTip
+                        tone={tone.tipTone}
+                        label={
+                          <strong className={`font-display ${isDom ? tone.text : 'text-stone-300'}`}>
+                            {isDom ? '✦ ' : ''}
+                            {a.name}
+                          </strong>
+                        }
+                        title={a.name}
+                        body={a.statBlurb}
+                        meta={`养脉来源：${a.feedSources}`}
+                      />
+                      <span className="font-mono text-[10px] text-stone-300">
+                        {val}
+                        {bonusPct > 0 ? <small className={`ml-1 ${tone.text}`}>+{bonusPct}%</small> : null}
+                      </span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-black/45">
+                      <div
+                        className={`h-full rounded-full bg-gradient-to-r transition-all ${tone.bar}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 定向投喂条 */}
+            <div className="space-y-2 pt-0.5">
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] sm:flex-wrap sm:overflow-visible">
+                <span className="shrink-0 text-muted-foreground">投喂：</span>
+                {(['all', 'feng', 'gang', 'ling', 'sha'] as const).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={feedFocus === key}
+                    onClick={() => setFeedFocus(key)}
+                    className="btn-tablet shrink-0 whitespace-nowrap px-2.5 py-0.5 text-[11px]"
+                  >
+                    {VEIN_FEED_LABEL[key]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                <button
+                  type="button"
+                  disabled={feedPool.length === 0}
+                  onClick={handleFeedEquip}
+                  className="btn-gilt whitespace-nowrap px-3.5 py-1.5 text-xs"
+                >
+                  吞噬{feedFocus === 'all' ? '闲置装' : VEIN_FEED_LABEL[feedFocus]} ({feedPool.length}件 · +{feedPoolExp}蕴)
+                </button>
+                <button
+                  type="button"
+                  disabled={stones < 5}
+                  onClick={handleFeedStones}
+                  className="btn-jade whitespace-nowrap px-3.5 py-1.5 text-xs"
+                >
+                  淬灵石 ×5 注入 (余{stones})
+                </button>
+                {legacyOre > 0 ? (
+                  <button
+                    type="button"
+                    onClick={handleAbsorbOre}
+                    className="btn-jade btn-jade--gold whitespace-nowrap px-3.5 py-1.5 text-xs"
+                  >
+                    ✦ 折算留影矿 ×{legacyOre}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {/* 4. 奇珍神通槽（极简单行，点击神通名浮出详细机制） */}
+          <div className="space-y-2 border-t border-white/[0.08] pt-3.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <strong className="font-display text-sm text-amber-100">
+                  奇珍神通 ({art.equippedPowers.length}/{slotCap})
+                </strong>
+                <InfoTip
+                  iconOnly
+                  title="奇珍神通槽"
+                  body="祭炼天材地宝即可永久解锁对应神通并随时免费切换；Lv.10 开第 1 槽，Lv.20 开双槽，出手信号直连《道藏》自编因果法阵。"
+                />
+              </div>
+              <span className="font-mono text-[11px] text-stone-400">
+                已解 {art.unlockedPowers.length}/{HEAVENLY_TREASURES.length}
+              </span>
+            </div>
+
+            {art.unlockedPowers.length > 0 ? (
+              <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
+                {art.unlockedPowers.map((pid) => {
+                  const def = HEAVENLY_TREASURE_MAP.get(pid);
+                  if (!def) return null;
+                  const equipped = art.equippedPowers.includes(pid);
+                  return (
+                    <div
+                      key={pid}
+                      className={`flex items-center justify-between gap-2 py-2.5 text-xs transition ${
+                        equipped ? 'border-l-2 border-l-amber-400 bg-amber-500/[0.06] pl-3 -ml-0.5' : ''
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <InfoTip
+                          tone={equipped ? 'amber' : 'stone'}
+                          label={
+                            <strong className="truncate font-display text-sm text-amber-100">
+                              {equipped ? '✦ ' : ''}
+                              {def.powerName}
+                            </strong>
+                          }
+                          title={`神通 · ${def.powerName}`}
+                          body={def.powerBlurb}
+                          meta={`联动信号：${def.emitsHint} · 来源：${def.name}`}
+                        />
+                        <span className="shrink-0 text-[10px] font-medium text-emerald-300">[{def.emitsHint}]</span>
+                      </div>
+                      <button
+                        type="button"
+                        aria-pressed={equipped}
+                        onClick={() => handleTogglePower(pid)}
+                        className={`shrink-0 whitespace-nowrap px-3 py-1 text-[11px] ${
+                          equipped ? 'btn-jade btn-jade--gold' : 'btn-subtle'
+                        }`}
+                      >
+                        {equipped ? '已装 · 卸' : slotCap === 0 ? '待10级' : '装配'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="py-1.5 text-[11px] text-stone-400">
+                暂无已解锁神通 · 祭炼下方天材地宝点亮
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ═══ 下卷：天材地宝 · 奇珍匣（简洁单行账簿 + 点击弹浮窗） ═══ */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2">
+            <h3 className="font-display text-base font-bold text-amber-100">
+              天材地宝 · 奇珍匣 ({ownedTreasures.reduce((s, t) => s + t.count, 0)})
+            </h3>
+            <InfoTip
+              iconOnly
+              title="天材地宝 · 一物三用"
+              body="每枚奇珍均可自由三选一：① 祭炼法宝永久解锁神通并滋养对应灵脉；② 吞服证道换修为与悟道印；③ 坊市寄拍变现灵石与命缘币。"
+              meta="产出：秘境魔主 · 跨层奇遇 · 斩心魔劫 · 坊市黑货"
+            />
+          </div>
+          <span className="text-[10px] text-stone-400">点奇珍名查神通</span>
+        </div>
+
+        {ownedTreasures.length > 0 ? (
+          <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+            {ownedTreasures.map(({ def, count }, idx) => {
+              const unlocked = art?.unlockedPowers.includes(def.id) ?? false;
+              const daoReward = treasureConsumeReward(def);
+              const marketReward = treasureAuctionReward(def);
+              const isLeg = def.rarity === 'legendary';
+              const biasText = ARTIFACT_AFFINITIES.filter((a) => (def.affinityBias[a.key] ?? 0) > 0)
+                .map((a) => `${a.shortName}+${def.affinityBias[a.key]}`)
+                .join('·');
+              return (
+                <div
+                  key={def.id}
+                  className={`flex flex-col gap-2.5 py-3 text-xs lg:flex-row lg:items-center lg:justify-between lg:gap-4 ${
+                    isLeg ? 'border-l-2 border-l-amber-400/80 bg-amber-500/[0.04] pl-3' : ''
+                  }`}
+                >
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <InfoTip
+                      tone={isLeg ? 'amber' : 'stone'}
+                      label={
+                        <strong className={`font-display text-sm ${isLeg ? 'text-amber-200' : 'text-stone-100'}`}>
+                          {def.name}
+                        </strong>
+                      }
+                      title={`${def.name} · ${def.powerName}`}
+                      body={
+                        <>
+                          <p className="text-stone-400">{def.flavor}</p>
+                          <p className="text-amber-100">{def.powerBlurb}</p>
+                        </>
+                      }
+                      meta={`祭炼脉络：${biasText} · 信号：${def.emitsHint}`}
+                    />
+                    <span className="seal-tag">{def.schoolTag}系</span>
+                    <span className="font-mono text-xs font-semibold text-amber-300">×{count}</span>
+                    <span className="text-[11px] text-emerald-300">{def.powerName}</span>
+                    {unlocked ? <span className="text-[10px] text-stone-400">已融</span> : null}
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-guide-id={idx === 0 ? 'guide-treasure-infuse' : undefined}
+                      onClick={() => handleUseTreasure(def.id, 'infuse_artifact')}
+                      className="btn-seal px-3 py-1.5 text-[11px]"
+                    >
+                      祭炼 (+{def.artifactExp}{unlocked ? '蕴' : '·解锁'})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleUseTreasure(def.id, 'consume_dao')}
+                      className="btn-jade btn-jade--gold px-2.5 py-1.5 text-[11px]"
+                    >
+                      吞服 (修+{daoReward.xiuwei}·印+{daoReward.seals})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleUseTreasure(def.id, 'auction_market')}
+                      className="btn-jade px-2.5 py-1.5 text-[11px]"
+                    >
+                      寄拍 (石+{marketReward.gold}·币+{marketReward.fate})
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="border-y border-white/[0.08] py-3 text-xs text-stone-400">
+            奇珍匣暂无存货（秘境魔主 / 跨层奇遇 / 心魔劫 / 坊市黑货产出）
+          </p>
+        )}
+
+        <details className="pt-0.5 text-xs">
+          <summary className="cursor-pointer select-none py-1 font-medium text-stone-400 hover:text-amber-200">
+            八大奇珍图鉴 ({art?.unlockedPowers.length ?? 0}/{HEAVENLY_TREASURES.length})
+          </summary>
+          <div className="mt-2 flex flex-wrap gap-2 border-y border-white/[0.07] py-2.5">
+            {HEAVENLY_TREASURES.map((def) => {
+              const unlocked = art?.unlockedPowers.includes(def.id) ?? false;
+              const held = ownedIds.has(def.id);
+              return (
+                <InfoTip
+                  key={def.id}
+                  tone={unlocked ? 'amber' : held ? 'emerald' : 'stone'}
+                  label={
+                    <span className="text-xs">
+                      {unlocked ? '✦ ' : ''}
+                      {def.name}
+                    </span>
+                  }
+                  title={`${def.name} · ${def.powerName}`}
+                  body={def.powerBlurb}
+                  meta={`${def.schoolTag}系 · ${def.emitsHint}`}
+                />
+              );
+            })}
+          </div>
+        </details>
+      </section>
+    </div>
+  );
+}

@@ -1,9 +1,12 @@
 export * from './encounters.js';
 export * from './encounterResolve.js';
+export * from './fiveSquad.js';
 export * from './resolveEncounterDisplay.js';
 export * from '../narrative/officialEnemyNames.zh.js';
 export * from './encounterModifiers.js';
 export * from './tower.js';
+export * from './towerBattle.js';
+export * from './gearTactics.js';
 export * from './stardustRealm.js';
 export * from './dailyClaim.js';
 export * from './defs.js';
@@ -15,3 +18,4 @@ export * from './gearLootPreview.js';
 export * from './lootTables.js';
 export * from './gearEquipRolls.js';
 export * from './gearRarityByTier.js';
+export * from './gearGrowth.js';

@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "pnpm --filter @moyu/web dev",
     "build": "pnpm --filter @moyu/game-core build && pnpm --filter @moyu/web build",
-    "test": "pnpm --filter @moyu/game-core test",
+    "test": "pnpm --filter @moyu/game-core test && node --test scripts/lib/five-party.test.mjs",
+    "test:hunt": "npm run build --prefix packages/game-core && node --test scripts/lib/*.test.mjs && node scripts/report-hunt-scenarios.mjs 24 --check-coverage && node scripts/report-hard-traits.mjs 24 --check-coverage",
+    "test:damage-five": "npm run build --prefix packages/game-core && node scripts/report-nova-five-v-five.mjs 60 --check-coverage && node scripts/report-nova-five-v-five.mjs 60 --offset=120 --check-coverage",
+    "test:party-stacking": "npm run build --prefix packages/game-core && node scripts/report-party-stacking.mjs 120 --check-coverage",
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {

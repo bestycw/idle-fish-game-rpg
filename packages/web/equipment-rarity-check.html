@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>装备品级验收 · 不连接存档</title>
+    <style>
+      html:has(.equipment-audit), body:has(.equipment-audit) { height: auto !important; overflow: auto !important; }
+      #root:has(.equipment-audit) { height: auto !important; max-height: none !important; overflow: visible !important; display: block; }
+      .equipment-audit { max-width: 1100px; margin: 16px auto; padding: 16px; }
+      .equipment-audit > header { margin-bottom: 16px; }
+      .equipment-audit h1 { font-size: 22px; }
+      .equipment-audit p { font-size: 12px; line-height: 1.7; }
+      .equipment-audit > section { padding: 16px; border: 1px solid var(--border); background: var(--card); margin-bottom: 16px; border-radius: 4px; }
+      .equipment-audit h2 { font-size: 16px; margin-bottom: 12px; }
+      .audit-cell-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px; }
+      .audit-cell-grid > div { min-width: 0; display: grid; gap: 12px; justify-items: center; }
+      .audit-cell-grid .audit-cell { width: 58px; }
+      .audit-tooltip { margin-top: 14px; border: 1px solid var(--border); padding: 12px; }
+      .audit-character { height: 720px; max-width: 850px; margin: 0 auto; }
+      .audit-selection { display: flex; flex-wrap: wrap; gap: 8px; }
+      .audit-selection button { border: 1px solid var(--border); padding: 6px 9px; font-size: 12px; }
+      @media(max-width:740px) { .equipment-audit { padding: 8px; margin: 0; } .equipment-audit > section { padding: 12px; } .audit-cell-grid { gap: 6px; } .audit-cell-grid .audit-cell { width: 48px; } }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/dev/EquipmentRarityCheck.tsx"></script>
+  </body>
+</html>

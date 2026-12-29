@@ -1,0 +1,48 @@
+import {
+  getStaminaView, getTowerFloor, isContentUnlocked, towerStage, towerRevisitReward, revisitTower,
+  TOWER_MILESTONE_STARDUST, type PlayerState,
+  getEncounterModifier,
+} from '@moyu/game-core';
+
+export function TowerTrialPanel({ player, setPlayer, onChallenge, onCharacter, pushNotice, pushObtain }: {
+  player: PlayerState; setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
+  onChallenge: () => void; onCharacter: (id: string) => void; pushNotice: (message: string) => void;
+  pushObtain: (before: PlayerState, after: PlayerState) => void;
+}) {
+  const floor = getTowerFloor(player), stage = towerStage(floor), stamina = getStaminaView(player);
+  const open = isContentUnlocked(player, 'dungeon', 'tower');
+  const highest = floor - 1;
+  const milestone = Math.ceil(floor / 5) * 5;
+  return <section className="stage-surface tower-trial" aria-label="修炼塔挑战">
+    <header className="stage-panel-heading"><strong>修炼塔</strong><span>最高已通 {highest} 层 · 当前 {floor} 层</span></header>
+    <div className="tower-trial-layout">
+      <nav className="tower-floor-directory" aria-label="塔层进度">
+        {Array.from({ length: 7 }, (_, i) => Math.max(1, floor - 2) + i).map(n => {
+          const entry = towerStage(n);
+          return <div key={n} className={n === floor ? 'current' : n < floor ? 'cleared' : ''}>
+            <b>{String(n).padStart(2, '0')}</b><span>{entry.title}</span><small>{n < floor ? '已通' : n === floor ? '当前' : entry.milestone ? '守关' : '待挑战'}</small>
+          </div>;
+        })}
+      </nav>
+      <div className="tower-current-stage">
+        <header><span>{stage.milestone ? '五层守关' : '逐层试炼'}</span><h3>第 {floor} 层 · {stage.title}</h3></header>
+        <div className="tower-enemy-mechanic"><span>守敌机制</span><p>{stage.hint}</p></div>
+        {stage.modifierIds.length ? <p className="stage-help">本层固定环境：{stage.modifierIds.map(id => getEncounterModifier(id)?.label).join(' · ')}</p> : null}
+        <dl className="stage-facts"><div><dt>消耗</dt><dd>体力 5</dd></div><div><dt>通层修为</dt><dd>基础 +{stage.xiuwei}</dd></div>
+          <div><dt>{stage.milestone ? '本层首通' : `第${milestone}层首通`}</dt><dd>星尘 +{TOWER_MILESTONE_STARDUST}</dd></div></dl>
+        <p className="stage-help">真实布阵战斗。胜利升层，失败不发奖；塔不掉装备，刷宝请去副本。</p>
+        <button type="button" className="stage-primary" disabled={!open || stamina.current < 5} onClick={onChallenge}>
+          {!open ? '尚未开放' : stamina.current < 5 ? '体力不足' : `挑战第${floor}层 →`}</button>
+        <div className="tower-revisit">
+          <div><strong>已通层复修</strong><p>{highest ? `第${highest}层 · 体力5换修为${towerRevisitReward(player)}，不升层、不重复星尘` : '击败第一层后开放；卡关时也能继续积累修为'}</p></div>
+          <button type="button" className="stage-ghost" disabled={!highest || stamina.current < 5} onClick={() => {
+            const result = revisitTower(player);
+            if (result.ok) { setPlayer(result.state); pushObtain(player, result.state); }
+            pushNotice(result.message);
+          }}>复修补给</button>
+        </div>
+        <button type="button" className="stage-text-link" onClick={() => onCharacter('hero')}>修为 {player.currencies.xiuwei} · 查看伙伴培养 ›</button>
+      </div>
+    </div>
+  </section>;
+}

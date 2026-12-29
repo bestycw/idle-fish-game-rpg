@@ -1,36 +1,32 @@
 import {
-  RARITY_LABELS,
   SLOT_NAMES,
+  LEGACIES, RETURN_ARROW, arrowName, ARROW_VARIANTS,
   bagCellSignature,
   describeSetOnItem,
   formatAffixLine,
   formatConditionLine,
   formatGemLine,
   itemPower,
+  getT3Def,
   listBaseStatLines,
   listEffectAffixLines,
   type Equipment,
   type RollQuality,
+  type WorldPreset,
+  equipmentSignatureRoll,
 } from '@moyu/game-core';
 import { cn } from '@/lib/utils';
-import { rarityNameTone } from '@/lib/tones';
+import { equipmentDisplayName, equipmentRarityStyle } from '@/lib/equipmentRarity';
+import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
+import { EquipmentArt } from '@/components/game/EquipmentArt';
 
 type EquipTooltipProps = {
   item: Equipment;
   compact?: boolean;
   setPieceCount?: number;
   className?: string;
+  preset?: WorldPreset;
 };
-
-function TalismanRule() {
-  return (
-    <div className="my-1 flex items-center gap-1.5" aria-hidden>
-      <span className="h-px flex-1 bg-gradient-to-r from-transparent to-amber-800/40" />
-      <span className="size-1 rotate-45 border border-amber-700/55 bg-amber-900/50" />
-      <span className="h-px flex-1 bg-gradient-to-l from-transparent to-amber-800/40" />
-    </div>
-  );
-}
 
 function DiamondMark() {
   return (
@@ -85,78 +81,103 @@ export function EquipTooltip({
   compact = false,
   setPieceCount,
   className,
+  preset,
 }: EquipTooltipProps) {
   const baseRows = listBaseStatLines(item);
   const effects = listEffectAffixLines(item);
   const gemLine = item.gemId ? formatGemLine(item.gemId) : undefined;
   const setInfo = describeSetOnItem(item, setPieceCount);
   const rareAffixes = item.rareAffixes ?? [];
+  const signatureRoll = equipmentSignatureRoll(item);
   const signature = bagCellSignature(item);
   const showSignature = Boolean(signature) && !item.name.includes(signature);
 
   return (
-    <div className={cn('max-w-full overflow-hidden text-left', className)}>
-      <div className="flex min-w-0 items-baseline justify-between gap-2">
+    <div className={cn('equip-tooltip-body max-w-full overflow-hidden text-left', compact && 'equip-tooltip-compact', className)}
+      data-rarity={item.rarity} style={equipmentRarityStyle(item.rarity)}>
+      <header className="equip-inspect-heading">
+        <div className="equip-inspect-icon"><EquipmentArt slot={item.slot} preset={preset} itemName={item.name} /></div>
+        <div className="equip-inspect-identity">
         <strong
           className={cn(
             'min-w-0 break-words font-display tracking-wide',
             compact ? 'text-xs' : 'text-sm',
-            rarityNameTone(item.rarity),
+            'equip-tooltip-title equip-rarity-name',
           )}
         >
           {item.enhanceLevel > 0 ? `+${item.enhanceLevel} ` : ''}
-          {item.name}
+          {equipmentDisplayName(item)}
           {showSignature ? ` · ${signature}` : ''}
         </strong>
-        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-          {SLOT_NAMES[item.slot] ?? item.slot}
-        </span>
+      <div className="equip-tooltip-tier">
+        <EquipmentRarityBadge rarity={item.rarity} />
+        <span>{SLOT_NAMES[item.slot] ?? item.slot}</span>
+        <span>装等 {item.itemLevel ?? 1}</span>
       </div>
-      <p className="mt-0.5 font-mono text-[10px] tracking-[0.12em] text-muted-foreground">
-        {RARITY_LABELS[item.rarity]}
-        <span className="ml-2">装等 {item.itemLevel ?? 1}</span>
-        <span className="ml-2 text-primary/90">战力 {itemPower(item)}</span>
-      </p>
-
+        </div>
+        <div className="equip-inspect-power"><b>{itemPower(item)}</b><span>物品参考</span></div>
+      </header>
+      <div className="equip-inspect-marks">
+        {item.firstNamedDrop ? <span className="loot-chase-tag">首次寻得</span> : null}
+        {signatureRoll?.quality ? <span className="loot-roll-tag">{signatureRoll.quality}器纹</span> : null}
+        {item.effectAffixId && getT3Def(item.effectAffixId)?.sourceOnly ? <span className="equipment-advanced-tag">高阶器纹</span> : null}
+      </div>
+      {item.scavenged && <p className="stage-help">拾遗装备 · 可正常穿戴，分解仅返还部分强化投入。</p>}
       {baseRows.length > 0 ? (
-        <>
-          <TalismanRule />
-          <div className="border-l border-foreground/20 pl-2">
+        <section className="equip-inspect-section" aria-label="基础属性">
+          <h4>基础属性</h4>
+          <dl className="equip-inspect-stats">
             {baseRows.map((row) => (
-              <p
-                key={row.stat}
-                className={cn(
-                  'leading-snug text-foreground/85',
-                  compact ? 'text-[10px]' : 'text-[11px]',
-                )}
-              >
-                {row.sentence}{' '}
-                <span className="tabular-nums">{row.displayed}</span>
+              <div key={row.stat}>
+                <dt>{row.sentence}</dt>
+                <dd>{row.displayed}
                 {row.enhanceDelta > 0 ? (
-                  <span className="ml-1 tabular-nums text-emerald-400/90">
+                  <small>
                     (+{row.enhanceDelta})
-                  </span>
+                  </small>
                 ) : null}
-              </p>
+                </dd>
+              </div>
             ))}
-          </div>
-        </>
+          </dl>
+        </section>
       ) : null}
 
+      {item.inheritance && LEGACIES[item.inheritance] ? <section className="equip-inspect-section equip-inspect-feature">
+        <h4>传承</h4><strong>{LEGACIES[item.inheritance].name}</strong><p>{LEGACIES[item.inheritance].hint}</p>
+      </section> : null}
+      {item.ruleId === 'return_arrow' ? <section className="equip-inspect-section equip-inspect-feature">
+        <h4>规则</h4><strong>{arrowName(item.arrowVariant)}</strong>
+        <p>{item.arrowVariant && ARROW_VARIANTS[item.arrowVariant]?.hint}{RETURN_ARROW.hint}</p>
+      </section> : null}
+      {effects.length > 0 ? (
+        <section className="equip-inspect-section equip-inspect-feature" aria-label="器纹效果">
+          <h4>器纹</h4>
+          {effects.map((fx) => (
+            <div key={fx.name}>
+              <strong>{fx.name}</strong>
+              <p className="equip-effect-description">{fx.description}</p>
+              {signatureRoll?.rolled ? <small className="loot-roll-range">
+                范围 {signatureRoll.min}–{signatureRoll.max}{signatureRoll.unit}
+              </small> : null}
+            </div>
+          ))}
+        </section>
+      ) : null}
       {item.affixes.length > 0 ? (
-        <>
-          <TalismanRule />
+        <section className="equip-inspect-section" aria-label="随机词缀">
+          <h4>随机词缀</h4>
           <div className="space-y-0.5">
             {item.affixes.map((a) => (
               <AffixRow key={a.defId} affix={a} compact={compact} />
             ))}
           </div>
-        </>
+        </section>
       ) : null}
 
       {(item.conditions ?? []).length > 0 ? (
-        <>
-          <TalismanRule />
+        <section className="equip-inspect-section" aria-label="条件词缀">
+          <h4>条件词缀</h4>
           <div className="space-y-0.5">
             {(item.conditions ?? []).map((c) => {
               const formatted = formatConditionLine(c);
@@ -164,12 +185,13 @@ export function EquipTooltip({
                 <div
                   key={c.defId}
                   className={cn(
-                    'flex items-start gap-1.5 leading-snug text-violet-300/90',
+                    'equip-condition-row flex items-start gap-1.5 leading-snug',
                     compact ? 'text-[10px]' : 'text-[11px]',
                   )}
                 >
                   <DiamondMark />
                   <p className="min-w-0 flex-1">
+                    <span className="equip-condition-label">条件 · </span>
                     <span className="tabular-nums">{formatted.valueText}</span>
                     {' '}
                     {formatted.sentence}
@@ -178,67 +200,49 @@ export function EquipTooltip({
                       {formatted.rangeText}
                     </span>
                     {c.extreme ? (
-                      <span className="ml-1 text-amber-300/80">极</span>
+                      <span className="ml-1 text-amber-800/80">极</span>
                     ) : null}
                   </p>
                 </div>
               );
             })}
           </div>
-        </>
+        </section>
       ) : null}
 
       {rareAffixes.length > 0 ? (
-        <>
-          <TalismanRule />
+        <section className="equip-inspect-section equip-inspect-rare" aria-label="稀有词缀">
+          <h4>稀有词缀</h4>
           <div className="space-y-0.5">
             {rareAffixes.map((a) => (
               <AffixRow
                 key={`rare-${a.defId}`}
                 affix={a}
                 compact={compact}
-                tone="text-amber-300/90"
+                tone="text-amber-800/90"
               />
             ))}
           </div>
-        </>
-      ) : null}
-
-      {effects.length > 0 ? (
-        <>
-          <TalismanRule />
-          <div className="space-y-1">
-            {effects.map((fx) => (
-              <div key={fx.name} className="text-teal-300/90">
-                <p className={cn('font-medium', compact ? 'text-[10px]' : 'text-[11px]')}>
-                  {fx.name}
-                </p>
-                <p className={cn('text-teal-200/75', compact ? 'text-[10px]' : 'text-[11px]')}>
-                  {fx.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </>
+        </section>
       ) : null}
 
       {item.socketCount > 0 ? (
-        <>
-          <TalismanRule />
+        <section className="equip-inspect-section">
+          <h4>镶嵌</h4>
           <p
             className={cn(
-              'text-sky-300/85',
+              'text-sky-800/85',
               compact ? 'text-[10px]' : 'text-[11px]',
             )}
           >
             {gemLine ?? '空孔'}
           </p>
-        </>
+        </section>
       ) : null}
 
       {setInfo ? (
-        <>
-          <TalismanRule />
+        <section className="equip-inspect-section equip-inspect-set">
+          <h4>套装</h4>
           <div className="space-y-0.5">
             <p
               className={cn(
@@ -268,7 +272,7 @@ export function EquipTooltip({
               </p>
             ))}
           </div>
-        </>
+        </section>
       ) : null}
     </div>
   );

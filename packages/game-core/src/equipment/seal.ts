@@ -1,12 +1,15 @@
 import type { ConditionAffix, Equipment, PlayerState } from '../shared/types.js';
+import { artOn } from '../traits/shadows.js';
 import { getConditionDef, listConditionsForSlot } from './catalog/conditions.js';
 import { wearTierForItemLevel } from './catalog/rarity.js';
 import { SLOT_NAMES } from './catalog/slots.js';
 import { formatConditionLine } from './affixDisplay.js';
 import { wearTierLabel } from './wear.js';
+import { tItem } from '../items/locale.js';
+import { isWeaponSpiritSource } from './weaponSpirit.js';
 
 const SEAL_STONE_COST = 12;
-const SEAL_GOLD_COST = 2000;
+const SEAL_GOLD_COST = 200;
 
 export { SEAL_STONE_COST, SEAL_GOLD_COST };
 
@@ -26,19 +29,26 @@ export function sealCondition(
   state: PlayerState,
   itemId: string,
   conditionIndex: number,
+  replaceExisting = false,
 ): { ok: boolean; state: PlayerState; message: string } {
+  if (state.battleSession || state.pendingReroll?.itemId === itemId) return { ok: false, state, message: '请先完成战斗或确认这件装备的洗练结果。' };
+  if (state.sealStamp && !replaceExisting) return { ok: false, state, message: '已有封存印，覆盖前需要明确确认。' };
   const item = state.inventory.find((e) => e.id === itemId);
   if (!item) return { ok: false, state, message: '物品不存在' };
+  if (isWeaponSpiritSource(state, itemId)) return { ok: false, state, message: '该武器正被影铸或镜饵引用，请先解除相关配置。' };
+  const art = artOn(state,itemId);
+  if (art) return {ok:false,state,message:art==='protect'?'请先解除双生护邻。':'请先解除装备赋予。'};
+  if (item.favorite) return { ok: false, state, message: '该装备已收藏保护，不能销毁为封存印。' };
   const cond = item.conditions?.[conditionIndex];
   if (!cond) return { ok: false, state, message: '没有这条条件' };
   if ((state.enhanceStones ?? 0) < SEAL_STONE_COST) {
-    return { ok: false, state, message: '强化石不足' };
+    return { ok: false, state, message: `${tItem('enhance_stone')}不足` };
   }
-  if (state.gold < SEAL_GOLD_COST) return { ok: false, state, message: '金币不足' };
+  if (state.gold < SEAL_GOLD_COST) return { ok: false, state, message: `${tItem('gold')}不足` };
 
   const gemRefund = item.gemId
     ? (() => {
-        const gems = [...(state.gems ?? [])];
+        const gems = (state.gems ?? []).map(gem => ({ ...gem }));
         const existing = gems.find((g) => g.gemId === item.gemId);
         if (existing) existing.count += 1;
         else gems.push({ gemId: item.gemId!, count: 1 });
@@ -81,6 +91,7 @@ export function applySeal(
   itemId: string,
   conditionIndex: number,
 ): { ok: boolean; state: PlayerState; message: string } {
+  if (state.battleSession || state.pendingReroll?.itemId === itemId) return { ok: false, state, message: '请先完成战斗或确认这件装备的洗练结果。' };
   const stamp = state.sealStamp;
   if (!stamp) return { ok: false, state, message: '没有封存印' };
   const item = state.inventory.find((e) => e.id === itemId);

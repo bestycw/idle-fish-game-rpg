@@ -6,6 +6,7 @@ import {
   PROLOGUE_SKIP_DEFAULT_PRESET,
   resolveStarterCompanionId,
   skipPrologueToMainline,
+  quickHuntId, tGearDungeonName, staminaCostForDungeon,
   starterCompanionDisplayName,
   whyHistoryBeat,
   WORLD_PICK_OPTIONS,
@@ -50,9 +51,11 @@ type PrologueScreenProps = {
   player: PlayerState;
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   onComplete: () => void;
+  onHunt: (fresh: PlayerState) => void;
 };
 
-export function PrologueScreen({ player, setPlayer, onComplete }: PrologueScreenProps) {
+export function PrologueScreen({ player, setPlayer, onComplete, onHunt }: PrologueScreenProps) {
+  const [readFullPrologue, setReadFullPrologue] = useState(false);
   const companionId = resolveStarterCompanionId(player.seed, player.starterCompanionId);
   const companionName = starterCompanionDisplayName(companionId);
   const [step, setStep] = useState(0);
@@ -118,6 +121,25 @@ export function PrologueScreen({ player, setPlayer, onComplete }: PrologueScreen
   };
 
   const transitionLayer = transition ? <PrologueTransitionOverlay kind={transition} /> : null;
+
+  if (!readFullPrologue) {
+    const source = quickHuntId(player);
+    return (
+      <section className="quick-start">
+        <p>摸鱼修仙 · 双世界</p>
+        <h2>工位没变，你有了另一种活法。</h2>
+        <div className="quick-start-worlds">
+          <div><h3>异界</h3><p>招募伙伴、布阵打怪、刷装备，靠搭配推进挑战。</p></div>
+          <div><h3>现实</h3><p>原来的你仍在上班。异界成长会改变现实处境，变化会留下记录。</p></div>
+        </div>
+        <p className="text-sm text-muted-foreground">你和{companionName}已就位 · 自动战斗，掉落直接入袋</p>
+        <button type="button" className="quick-start-primary" onClick={() => onHunt(skipPrologueToMainline(player))}>
+          开打 · {tGearDungeonName(source, PROLOGUE_SKIP_DEFAULT_PRESET)} · {staminaCostForDungeon(source)} 体力</button>
+        <button type="button" className="quick-start-secondary" onClick={skipAll}>先看地图与队伍</button>
+        <button type="button" className="quick-start-secondary" onClick={() => setReadFullPrologue(true)}>想了解来历？阅读序章</button>
+      </section>
+    );
+  }
 
   if (step < STEP_WORLD) {
     const beat = PROLOGUE_BEATS[step];
@@ -360,7 +382,7 @@ function PrologueFrame({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/85">{progressLabel}</p>
+        <p className="font-mono text-[10px] tracking-[0.14em] text-amber-800/85">{progressLabel}</p>
         <button
           type="button"
           onClick={onSkip}

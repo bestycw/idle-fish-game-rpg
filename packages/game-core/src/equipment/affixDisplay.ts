@@ -5,6 +5,7 @@ import { getConditionDef } from './catalog/conditions.js';
 import { getGemDef } from './gems.js';
 import { getT3Def } from './catalog/t3.js';
 import { getSetDef } from './sets.js';
+import { equipmentSignatureRoll, signatureEffectDescription } from './signatureRoll.js';
 
 export const AFFIX_SENTENCE: Record<StatKey, string> = {
   atk: '攻击力',
@@ -14,10 +15,10 @@ export const AFFIX_SENTENCE: Record<StatKey, string> = {
   spd: '身法',
   critRating: '暴击几率',
   critDmgRating: '暴击伤害',
-  penRating: '穿透（无视防御）',
+  penRating: '穿透（忽略部分双防）',
   masteryRating: '技能与状态效果',
-  tenacityRating: '受控缩短与受疗',
-  fortuneRating: '气运（伤害与掉落）',
+  tenacityRating: '坚韧（缩短硬控、提高受疗）',
+  fortuneRating: '气运（状态与掉落）',
   dodge: '闪避',
   block: '格挡',
   lifesteal: '生命偷取',
@@ -25,7 +26,7 @@ export const AFFIX_SENTENCE: Record<StatKey, string> = {
   counter: '反击',
   echo: '回响',
   thorns: '反伤',
-  resilience: '韧性',
+  resilience: '不屈',
   steal: '偷取',
   qiSiphon: '锁息',
   qiRefund: '回元',
@@ -66,13 +67,14 @@ function rollQualityOf(value: number, min: number, max: number): RollQuality {
 
 export function formatAffixLine(affix: AffixInstance): FormattedAffixLine {
   const def = getAffixDef(affix.defId);
-  const sentence = AFFIX_SENTENCE[affix.stat] ?? affix.name;
+  const wild = affix.defId?.startsWith('wild_');
+  const sentence = wild ? `${affix.name}（异纹）` : AFFIX_SENTENCE[affix.stat] ?? affix.name;
   const isPercent = isPercentRare(affix.stat);
 
   if (isPercent) {
     const rolled = Math.round(affix.value * 1000) / 10;
-    const min = def?.min ?? rolled;
-    const max = def?.max ?? rolled;
+    const min = affix.min != null ? Math.round(affix.min * 1000) / 10 : def?.min ?? rolled;
+    const max = affix.max != null ? Math.round(affix.max * 1000) / 10 : def?.max ?? rolled;
     const valueText = `+${formatPercent(rolled)}%`;
     const rangeText = `[${formatPercent(min)} - ${formatPercent(max)}]%`;
     return {
@@ -81,13 +83,13 @@ export function formatAffixLine(affix: AffixInstance): FormattedAffixLine {
       rangeText,
       line: `${valueText} ${sentence} ${rangeText}`,
       isPercent: true,
-      rollQuality: def ? rollQualityOf(rolled, min, max) : 'unknown',
+      rollQuality: def || wild ? rollQualityOf(rolled, min, max) : 'unknown',
     };
   }
 
   const rolled = affix.value;
-  const min = def?.min ?? rolled;
-  const max = def?.max ?? rolled;
+  const min = affix.min ?? def?.min ?? rolled;
+  const max = affix.max ?? def?.max ?? rolled;
   const valueText = `+${rolled}`;
   const rangeText = `[${min} - ${max}]`;
   return {
@@ -96,7 +98,7 @@ export function formatAffixLine(affix: AffixInstance): FormattedAffixLine {
     rangeText,
     line: `${valueText} ${sentence} ${rangeText}`,
     isPercent: false,
-    rollQuality: def ? rollQualityOf(rolled, min, max) : 'unknown',
+    rollQuality: def || wild ? rollQualityOf(rolled, min, max) : 'unknown',
   };
 }
 
@@ -161,7 +163,9 @@ export function formatGemLine(gemId: string): string | undefined {
 export function listEffectAffixLines(item: Equipment): { name: string; description: string }[] {
   if (!item.effectAffixId) return [];
   const def = getT3Def(item.effectAffixId);
-  return def ? [{ name: def.name, description: def.description }] : [];
+  if (!def) return [];
+  const roll = equipmentSignatureRoll(item);
+  return [{ name: def.name, description: roll?.rolled ? signatureEffectDescription(item.effectAffixId, roll.value)! : def.description }];
 }
 
 /**

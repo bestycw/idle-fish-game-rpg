@@ -72,7 +72,9 @@ export function SettlementPartyExp({ settlement, className }: SettlementPartyExp
     <div className={cn('flex w-full flex-col items-center gap-2', className)}>
       {showTip ? (
         <p className="max-w-sm text-center text-[10px] leading-relaxed text-muted-foreground/90">
-          经验进上阵。未上阵的去伙伴页喂经验丹。
+            {settlement.lines.some(line => /定向研习/.test(line))
+              ? '本场启用定向研习：经验总额集中给目标伙伴，其他成员不获经验。'
+              : '经验进上阵。未上阵的去伙伴页喂经验丹。'}
         </p>
       ) : null}
       <div className="flex w-full flex-wrap items-end justify-center gap-2.5">

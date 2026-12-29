@@ -1,0 +1,248 @@
+{
+  "lines": [
+    {
+      "id": "line_wall",
+      "tiers": [
+        {
+          "id": "gear_break_wall",
+          "unlock": 0,
+          "encounters": [
+            "wall"
+          ],
+          "pressure": 1,
+          "signature": [
+            "shield_breath",
+            "first_barrier"
+          ],
+          "source": "武器、盾与护甲 · 铁壁倾向"
+        },
+        {
+          "id": "gear_wall_hard",
+          "unlock": 3,
+          "encounters": [
+            "boss_wall",
+            "boss_shield_stack"
+          ],
+          "pressure": 1.17,
+          "signature": [
+            "shield_breath",
+            "first_barrier"
+          ],
+          "source": "武器、盾与护甲 · 铁壁倾向"
+        },
+        {
+          "id": "gear_wall_hell",
+          "unlock": 5,
+          "encounters": [
+            "boss_wall",
+            "boss_warden"
+          ],
+          "pressure": 1.27,
+          "signature": [
+            "shield_breath",
+            "first_barrier"
+          ],
+          "source": "武器、盾与护甲 · 铁壁倾向"
+        }
+      ]
+    },
+    {
+      "id": "line_archer",
+      "tiers": [
+        {
+          "id": "gear_arrow_lane",
+          "unlock": 2,
+          "encounters": [
+            "boss_archers"
+          ],
+          "pressure": 1,
+          "signature": [
+            "bleeding_edge",
+            "splash_edge"
+          ],
+          "source": "武器、手套与项链 · 破军倾向"
+        },
+        {
+          "id": "gear_arrow_hard",
+          "unlock": 3,
+          "encounters": [
+            "boss_archers",
+            "boss_raiders"
+          ],
+          "pressure": 1.16,
+          "signature": [
+            "bleeding_edge",
+            "splash_edge"
+          ],
+          "source": "武器、手套与项链 · 破军倾向"
+        }
+      ]
+    },
+    {
+      "id": "line_raider",
+      "tiers": [
+        {
+          "id": "gear_raider_trail",
+          "unlock": 1,
+          "encounters": [
+            "boss_raiders",
+            "boss_oil"
+          ],
+          "pressure": 1.05,
+          "signature": [
+            "cleanse_charm",
+            "energy_charm"
+          ],
+          "source": "鞋、护甲与饰品 · 济世倾向"
+        },
+        {
+          "id": "gear_raider_hard",
+          "unlock": 3,
+          "encounters": [
+            "boss_raiders",
+            "boss_oil"
+          ],
+          "pressure": 1.18,
+          "signature": [
+            "cleanse_charm",
+            "energy_charm"
+          ],
+          "source": "鞋、护甲与饰品 · 济世倾向"
+        }
+      ]
+    },
+    {
+      "id": "line_spirit",
+      "tiers": [
+        {
+          "id": "gear_spirit_gate",
+          "unlock": 2,
+          "encounters": [
+            "boss_spirit_wall"
+          ],
+          "pressure": 1.04,
+          "signature": [],
+          "source": "法器、项链与戒指 · 济世倾向"
+        },
+        {
+          "id": "gear_spirit_array",
+          "unlock": 4,
+          "encounters": [
+            "boss_spirit_wall",
+            "boss_shield_stack"
+          ],
+          "pressure": 1.18,
+          "signature": [],
+          "source": "法器、项链与戒指 · 济世倾向"
+        }
+      ]
+    },
+    {
+      "id": "line_oil",
+      "tiers": [
+        {
+          "id": "gear_oil_well",
+          "unlock": 2,
+          "encounters": [
+            "boss_oil"
+          ],
+          "pressure": 1.05,
+          "signature": [],
+          "source": "武器、手套与戒指 · 破军倾向"
+        },
+        {
+          "id": "gear_oil_furnace",
+          "unlock": 4,
+          "encounters": [
+            "boss_oil",
+            "boss_raiders"
+          ],
+          "pressure": 1.17,
+          "signature": [],
+          "source": "武器、手套与戒指 · 破军倾向"
+        }
+      ]
+    },
+    {
+      "id": "line_shield",
+      "tiers": [
+        {
+          "id": "gear_shield_vault",
+          "unlock": 2,
+          "encounters": [
+            "boss_shield_stack"
+          ],
+          "pressure": 1.06,
+          "signature": [],
+          "source": "盾、护甲与饰品 · 铁壁倾向"
+        },
+        {
+          "id": "gear_shield_bastion",
+          "unlock": 4,
+          "encounters": [
+            "boss_shield_stack",
+            "boss_wall"
+          ],
+          "pressure": 1.18,
+          "signature": [],
+          "source": "盾、护甲与饰品 · 铁壁倾向"
+        }
+      ]
+    },
+    {
+      "id": "line_chaos",
+      "tiers": [
+        {
+          "id": "gear_chaos_shrine",
+          "unlock": 4,
+          "encounters": [
+            "boss_chaos_rite"
+          ],
+          "pressure": 1.15,
+          "signature": [],
+          "source": "项链与饰品 · 济世倾向"
+        },
+        {
+          "id": "gear_chaos_hell",
+          "unlock": 5,
+          "encounters": [
+            "boss_chaos_rite",
+            "boss_warden"
+          ],
+          "pressure": 1.28,
+          "signature": [],
+          "source": "项链与饰品 · 济世倾向"
+        }
+      ]
+    },
+    {
+      "id": "line_warden",
+      "tiers": [
+        {
+          "id": "gear_warden_trial",
+          "unlock": 6,
+          "encounters": [
+            "boss_warden"
+          ],
+          "pressure": 1.3,
+          "signature": [],
+          "source": "全槽位随机 · 对症特技池"
+        },
+        {
+          "id": "gear_warden_rift",
+          "unlock": 7,
+          "encounters": [
+            "boss_warden",
+            "boss_chaos_rite",
+            "boss_shield_stack"
+          ],
+          "pressure": 1.36,
+          "signature": [],
+          "source": "全槽位随机 · 对症特技池"
+        }
+      ]
+    }
+  ],
+  "templates": 100,
+  "skills": 100
+}

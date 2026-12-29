@@ -1,0 +1,295 @@
+import {
+  HEART_DEMON_REWARDS,
+  HEAVENLY_TREASURE_MAP,
+  KARMA_DEMON_THRESHOLD,
+  KARMA_MAX_HEAT,
+  KARMA_PACIFY_DROP,
+  KARMA_PACIFY_GOLD,
+  KARMA_STOKE_GAIN,
+  KARMA_TIERS,
+  MAX_DAO_HEART_CLEARS,
+  challengeHeartDemon,
+  getKarmaView,
+  pacifyKarmaHeat,
+  stokeKarmaHeat,
+  type BattleState,
+  type PlayerState,
+} from '@moyu/game-core';
+import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
+import { playSfx } from '@/lib/sfx';
+import { InfoTip } from '@/components/game/InfoTip';
+import { ExpeditionMiniBattleModal } from './ExpeditionMiniBattleModal';
+
+export function KarmaTribulationDrawer({
+  player,
+  setPlayer,
+  pushNotice,
+  onClose,
+}: {
+  player: PlayerState;
+  setPlayer: Dispatch<SetStateAction<PlayerState>>;
+  pushNotice: (msg: string) => void;
+  onClose: () => void;
+}) {
+  const [demonBattle, setDemonBattle] = useState<{ battle: BattleState; title: string } | null>(null);
+  const [replayOpen, setReplayOpen] = useState(false);
+
+  useDialogKeyboard(!replayOpen, onClose);
+
+  const view = getKarmaView(player);
+  const { state, tier, demonReady, nextAffix } = view;
+  const pct = Math.min(100, Math.round((state.heat / KARMA_MAX_HEAT) * 100));
+
+  const onStoke = () => {
+    const res = stokeKarmaHeat(player);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('click');
+    }
+    pushNotice(res.message);
+  };
+
+  const onPacify = () => {
+    const res = pacifyKarmaHeat(player);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('coin');
+    }
+    pushNotice(res.message);
+  };
+
+  const onChallengeDemon = () => {
+    const res = challengeHeartDemon(player);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx(res.won ? 'win' : 'crit');
+      if (res.battle) {
+        setDemonBattle({
+          battle: res.battle,
+          title: `心魔劫·第${state.demonClears + 1}重（${res.affix?.name ?? nextAffix.name}）`,
+        });
+      }
+    }
+    pushNotice(res.message);
+  };
+
+  const last = state.lastDemonRecord;
+  const lastTreasureName = last?.treasureId ? HEAVENLY_TREASURE_MAP.get(last.treasureId)?.name : undefined;
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4"
+        onClick={onClose}
+      >
+        <div
+          className="folio-frame folio-frame--crimson reveal-up max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[#0e1a1f] p-4 shadow-2xl sm:p-6 space-y-4"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* 卷首 */}
+          <header className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-xl font-bold tracking-[0.1em] text-amber-100">
+                  天机劫盘 · 心魔劫
+                </h2>
+                <InfoTip
+                  iconOnly
+                  title="天机劫气与心魔劫"
+                  body="秘境凯旋与加码深入会抬升劫气，折戟自动回落 -18。高劫气大幅提升秘境收益与天材地宝掉率；劫气 ≥ 85 可 0 体力直面当前阵容镜像心魔，斩魔后劫气归零并永久涨道心。"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-amber-200/85">
+                <span>
+                  永久道心 <b className="font-mono">{state.demonClears}/{MAX_DAO_HEART_CLEARS}</b> 重
+                </span>
+                {view.daoHeartStatBonusPct > 0 ? (
+                  <span className="font-mono text-emerald-300">
+                    全队 +{view.daoHeartStatBonusPct}% · 摸鱼台 +{view.daoHeartDojoBonusPct}%
+                  </span>
+                ) : null}
+                {state.lucidRunsLeft > 0 ? (
+                  <InfoTip
+                    label={`✦ 道心通明 ×${state.lucidRunsLeft}`}
+                    title="道心通明"
+                    tone="emerald"
+                    body="下趟秘境开局全队 +20 灵气、+12% 护盾，并赠 +1 次免费洗签。"
+                  />
+                ) : null}
+              </div>
+            </div>
+            <button type="button" onClick={onClose} className="btn-subtle px-3 py-1 text-xs">
+              关闭
+            </button>
+          </header>
+
+          {/* 1. 天机劫气气压条 + 四档悬浮/点击印点 */}
+          <section className="space-y-2.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <strong className="font-display text-base text-amber-100">{tier.label}</strong>
+                <span className="font-mono text-sm font-bold text-rose-300">
+                  {state.heat}/{KARMA_MAX_HEAT}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 text-[11px]">
+                {KARMA_TIERS.map((t) => {
+                  const active = t.id === tier.id;
+                  return (
+                    <InfoTip
+                      key={t.id}
+                      label={
+                        <span className={active ? 'font-bold text-amber-200' : 'text-stone-400'}>
+                          {t.label}·{t.minHeat}+
+                        </span>
+                      }
+                      title={`${t.label}（劫气 ${t.minHeat}+）`}
+                      tone={t.id === 'tribulation' ? 'rose' : active ? 'amber' : 'stone'}
+                      body={t.blurb}
+                      meta={
+                        t.lootBonus > 0
+                          ? `收益 +${Math.round(t.lootBonus * 100)}% · 奇珍掉率 +${Math.round(t.treasureChanceBonus * 100)}%`
+                          : '平稳无额外增压'
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="h-2 overflow-hidden rounded-full bg-black/50 ring-1 ring-white/10">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  demonReady
+                    ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-red-400'
+                    : state.heat >= 60
+                      ? 'bg-gradient-to-r from-amber-600 via-orange-500 to-rose-400'
+                      : 'bg-gradient-to-r from-emerald-600 via-amber-500 to-amber-300'
+                }`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+
+            {/* 双向风控按钮：主动引劫 / 焚香镇劫 */}
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                disabled={state.heat >= KARMA_MAX_HEAT}
+                onClick={onStoke}
+                className="btn-jade btn-jade--gold px-3.5 py-1.5 text-xs"
+              >
+                ✦ 观星引劫 (+{KARMA_STOKE_GAIN})
+              </button>
+              <button
+                type="button"
+                disabled={!view.canPacify}
+                onClick={onPacify}
+                className="btn-jade px-3.5 py-1.5 text-xs"
+              >
+                静心焚香 (-{KARMA_PACIFY_DROP} · {KARMA_PACIFY_GOLD}灵石)
+              </button>
+            </div>
+          </section>
+
+          {/* 2. 心魔劫（镜像反演 BOSS）决战区 */}
+          <section className="space-y-3 border-t border-white/[0.08] pt-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="font-display text-base text-amber-100">
+                  心魔劫 · 第 {state.demonClears + 1} 重
+                </strong>
+                <InfoTip
+                  label={`执念 · ${nextAffix.name}`}
+                  title={`心魔执念 · ${nextAffix.name}`}
+                  tone="rose"
+                  body={
+                    <div className="space-y-1.5">
+                      <p>{nextAffix.blurb}</p>
+                      <p className="text-amber-200">✦ 破局：{nextAffix.counterHint}</p>
+                    </div>
+                  }
+                  meta="照见当前出战阵容凝形 · 0 体力随时可战"
+                />
+              </div>
+              <span className="font-mono text-[11px] text-emerald-300">0 体力 · 斩后劫气归零</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="rounded bg-amber-500/18 px-2 py-0.5 text-amber-200">奇珍 ×1</span>
+              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-200">道心 +1重</span>
+              <span className="rounded bg-white/[0.06] px-2 py-0.5 font-mono text-stone-200">
+                悟道印 +{HEART_DEMON_REWARDS.daoSeals}
+              </span>
+              <span className="rounded bg-white/[0.06] px-2 py-0.5 font-mono text-stone-200">
+                命缘币 +{HEART_DEMON_REWARDS.fateToken}
+              </span>
+              <span className="rounded bg-white/[0.06] px-2 py-0.5 font-mono text-stone-200">
+                灵石 +{HEART_DEMON_REWARDS.gold}
+              </span>
+              <InfoTip
+                label="道心通明"
+                title="斩魔顺风祝福 · 道心通明"
+                tone="emerald"
+                body="下趟秘境开局全队 +20 灵气、+12% 护盾，并额外获 1 次免费洗签。"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <span className="text-[11px] text-stone-400">
+                {demonReady ? '心魔已凝形，可随时入阵斩魔' : `还差 ${KARMA_DEMON_THRESHOLD - state.heat} 点劫气现世`}
+              </span>
+              <button
+                type="button"
+                disabled={!demonReady}
+                onClick={onChallengeDemon}
+                className="btn-seal px-5 py-2 text-xs sm:text-sm"
+              >
+                {demonReady ? '🔥 0体力斩魔证道' : `需劫气 ≥ ${KARMA_DEMON_THRESHOLD}`}
+              </button>
+            </div>
+          </section>
+
+          {/* 3. 最近一次心魔劫战绩 + 回放入口 */}
+          {last ? (
+            <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-2.5 text-xs">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className={last.won ? 'text-emerald-300' : 'text-rose-300'}>
+                    {last.won ? '✦ 上次斩魔成功' : '上次心魔暂胜'} · {last.affixName}
+                  </strong>
+                  <span className="font-mono text-[11px] text-stone-400">
+                    {last.turns}回合 · 因果占比 {last.ruleSharePct}%
+                  </span>
+                  {lastTreasureName ? (
+                    <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-200">
+                      得【{lastTreasureName}】
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-[11px] text-stone-300/85">{last.rewardNote}</p>
+              </div>
+              {demonBattle ? (
+                <button
+                  type="button"
+                  onClick={() => setReplayOpen(true)}
+                  className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px]"
+                >
+                  ▶ 回放斩魔战报
+                </button>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+      </div>
+
+      {replayOpen && demonBattle ? (
+        <ExpeditionMiniBattleModal
+          battle={demonBattle.battle}
+          title={demonBattle.title}
+          onClose={() => setReplayOpen(false)}
+        />
+      ) : null}
+    </>
+  );
+}

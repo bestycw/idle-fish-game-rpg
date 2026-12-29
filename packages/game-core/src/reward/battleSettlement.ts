@@ -2,10 +2,24 @@ import type { Equipment, PlayerState } from '../shared/types.js';
 import type { ChapterFirstClearReward } from './chapterFirstClear.js';
 import type { PartyExpGainRow } from './battleExp.js';
 import { EXP_PILL_IDS } from './expPills.js';
+import { HERB_ID } from './alchemy.js';
+import { tItem } from '../items/locale.js';
 
 export type BattleSettlementSource = 'chapter' | 'dungeon';
 
 export interface BattleSettlement {
+  wildId?: import('../traits/discovery.js').WildId;
+  learnedTraits?: import('../traits/discovery.js').WildId[];
+  learnedTwists?: import('../traits/shadows.js').Twist[];
+  fieldUpgrades?: number;
+  learnedTwin?: true;
+  foundFoldStone?: true;
+  learnedVariant?: import('../traits/twin.js').Variant;
+  /** 本场实战首次触发并收录进《道藏》的隐藏共鸣 ID 列表 */
+  discoveredResonances?: string[];
+  /** 本场通过战场证道条件参悟的道韵/变招标题 */
+  enlightenedLabel?: string;
+  huntStoryId?: string;
   source: BattleSettlementSource;
   equipment: Equipment | null;
   /** 猎装等：第 2 件起的追加装备 */
@@ -51,12 +65,14 @@ function currencyDelta(before: PlayerState, after: PlayerState) {
   };
 }
 
-function materialDropsBetween(before: PlayerState, after: PlayerState): { itemId: string; amount: number }[] {
+export function materialDropsBetween(before: PlayerState, after: PlayerState): { itemId: string; amount: number }[] {
   const rows: { itemId: string; amount: number }[] = [];
-  for (const id of EXP_PILL_IDS) {
+  for (const id of [...EXP_PILL_IDS, HERB_ID]) {
     const d = (after.materials?.[id] ?? 0) - (before.materials?.[id] ?? 0);
     if (d > 0) rows.push({ itemId: id, amount: d });
   }
+  const fragments = (after.equipmentFragments ?? 0) - (before.equipmentFragments ?? 0);
+  if (fragments > 0) rows.push({ itemId: 'equipment_fragments', amount: fragments });
   return rows;
 }
 
@@ -72,6 +88,8 @@ export function buildBattleSettlement(opts: {
   firstClearChapter?: { order: number; name: string };
 }): BattleSettlement {
   const d = currencyDelta(opts.before, opts.after);
+  const beforeLinks = opts.before.realityGrowth?.recentLinks ?? [];
+  const newLinks = (opts.after.realityGrowth?.recentLinks ?? []).filter(line => !beforeLinks.includes(line));
   return {
     source: opts.source,
     equipment: opts.equipment ?? null,
@@ -84,7 +102,7 @@ export function buildBattleSettlement(opts: {
     characterExpPerMember: opts.characterExpPerMember ?? 0,
     partyExpRows: opts.partyExpRows ?? [],
     materialDrops: materialDropsBetween(opts.before, opts.after),
-    lines: opts.lines.filter(Boolean),
+    lines: [...opts.lines, ...newLinks].filter(Boolean),
     firstClearChapter: opts.firstClearChapter,
   };
 }
@@ -107,8 +125,8 @@ export function settlementHasLoot(s: BattleSettlement): boolean {
 export function formatFirstClearRewardLine(pack: ChapterFirstClearReward): string {
   const parts: string[] = [];
   if (pack.stardust > 0) parts.push(`星尘 +${pack.stardust}`);
-  if (pack.gold > 0) parts.push(`灵石 +${pack.gold}`);
-  if (pack.ticket) parts.push(`寻访帖 +${pack.ticket}`);
-  if (pack.enhanceStones) parts.push(`淬灵石 +${pack.enhanceStones}`);
+  if (pack.gold > 0) parts.push(`${tItem('gold')} +${pack.gold}`);
+  if (pack.ticket) parts.push(`${tItem('ticket')} +${pack.ticket}`);
+  if (pack.enhanceStones) parts.push(`${tItem('enhance_stone')} +${pack.enhanceStones}`);
   return parts.join(' · ');
 }

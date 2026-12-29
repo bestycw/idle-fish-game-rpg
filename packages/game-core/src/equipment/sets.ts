@@ -5,6 +5,8 @@ export interface SetPieceBonus {
   pieces: 2 | 4;
   label: string;
   apply: (bonus: EquipmentBonuses) => void;
+  /** 复用已实现的战斗钩子；与装备同名效果不重复添加。 */
+  effectAffixIds?: string[];
 }
 
 export interface SetDef {
@@ -15,7 +17,7 @@ export interface SetDef {
   bonuses: SetPieceBonus[];
 }
 
-/** V1 三套验证：破军（攻）/ 铁壁（防）/ 济世（续） */
+/** 破军（攻）/ 铁壁（防）/ 济世（续）/ 锁心（控与自净） */
 export const SET_DEFS: SetDef[] = [
   {
     id: 'set_pojun',
@@ -32,7 +34,8 @@ export const SET_DEFS: SetDef[] = [
       },
       {
         pieces: 4,
-        label: '4件·破军势',
+        label: '4件·破军势：暴击附加流血',
+        effectAffixIds: ['fx_crit_bleed'],
         apply: (b) => {
           b.critRating += 10;
           b.critDmgRating += 8;
@@ -55,7 +58,8 @@ export const SET_DEFS: SetDef[] = [
       },
       {
         pieces: 4,
-        label: '4件·铁壁心',
+        label: '4件·铁壁心：格挡回复5气',
+        effectAffixIds: ['fx_block_qi'],
         apply: (b) => {
           b.block += 0.06;
           b.tenacityRating += 8;
@@ -78,10 +82,35 @@ export const SET_DEFS: SetDef[] = [
       },
       {
         pieces: 4,
-        label: '4件·济世元',
+        label: '4件·济世元：治疗25%净化',
+        effectAffixIds: ['fx_heal_cleanse'],
         apply: (b) => {
           b.tenacityRating += 10;
           b.res += 4;
+        },
+      },
+    ],
+  },
+  {
+    id: 'set_suoxin',
+    name: '锁心',
+    blurb: '精通与自净，适合控场或常吃负面的一方',
+    bonuses: [
+      {
+        pieces: 2,
+        label: '2件·锁心脉',
+        apply: (b) => {
+          b.masteryRating += 10;
+          b.maxHp += 20;
+        },
+      },
+      {
+        pieces: 4,
+        label: '4件·锁心境：每三回合清除一个负面',
+        effectAffixIds: ['fx_self_cleanse'],
+        apply: (b) => {
+          b.res += 4;
+          b.spd += 1;
         },
       },
     ],
@@ -102,6 +131,13 @@ export function resolveSetId(raw: string | undefined): string | undefined {
 export function getSetDef(id: string): SetDef | undefined {
   const resolved = resolveSetId(id);
   return SET_DEFS.find((s) => s.id === resolved);
+}
+
+export function activeSetEffectIds(setIds: (string | undefined)[]): string[] {
+  const counts = countEquippedSets(setIds);
+  return [...new Set(SET_DEFS.flatMap(def => def.bonuses
+    .filter(bonus => (counts.get(def.id) ?? 0) >= bonus.pieces)
+    .flatMap(bonus => bonus.effectAffixIds ?? [])))];
 }
 
 export function countEquippedSets(
@@ -134,12 +170,6 @@ export function applyActiveSetBonuses(
     if (labels.length > 0) active.push({ id: def.id, name: def.name, labels });
   }
   return active;
-}
-
-export function setDisplayName(raw: string | undefined): string | null {
-  if (!raw) return null;
-  const def = getSetDef(raw);
-  return def ? def.name : raw;
 }
 
 /** 已穿戴套装进度 + 已激活件效（供 UI） */

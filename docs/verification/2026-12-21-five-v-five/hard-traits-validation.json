@@ -1,0 +1,526 @@
+{
+  "offset": 24,
+  "count": 48,
+  "missed": [
+    {
+      "seed": 34902,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 37893,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 54842,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 58830,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 59827,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 62818,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 67803,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 70794,
+      "reason": "未解锁"
+    }
+  ],
+  "summary": [
+    {
+      "id": "gear_wall_hard",
+      "pairs": 40,
+      "before": 12,
+      "after": 22,
+      "flipped": 10,
+      "regressed": 0,
+      "turnsBefore": 15.9,
+      "turnsAfter": 14.6,
+      "timeoutsBefore": 4,
+      "timeoutsAfter": 1,
+      "byArt": [
+        {
+          "art": "spark",
+          "pairs": 7,
+          "before": 4,
+          "after": 4,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 17.3,
+          "turnsAfter": 17.3,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "regen",
+          "pairs": 5,
+          "before": 0,
+          "after": 1,
+          "flipped": 1,
+          "regressed": 0,
+          "turnsBefore": 19,
+          "turnsAfter": 22.2,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "art": "borrow",
+          "pairs": 19,
+          "before": 6,
+          "after": 15,
+          "flipped": 9,
+          "regressed": 0,
+          "turnsBefore": 15.5,
+          "turnsAfter": 11.7,
+          "timeoutsBefore": 3,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "none",
+          "pairs": 9,
+          "before": 2,
+          "after": 2,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 14.1,
+          "turnsAfter": 14.1,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        }
+      ],
+      "byWait": [
+        {
+          "waited": false,
+          "pairs": 26,
+          "before": 9,
+          "after": 14,
+          "flipped": 5,
+          "regressed": 0,
+          "turnsBefore": 14.7,
+          "turnsAfter": 14.1,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "waited": true,
+          "pairs": 14,
+          "before": 3,
+          "after": 8,
+          "flipped": 5,
+          "regressed": 0,
+          "turnsBefore": 18.3,
+          "turnsAfter": 15.4,
+          "timeoutsBefore": 3,
+          "timeoutsAfter": 0
+        }
+      ],
+      "variants": [
+        {
+          "encounter": "boss_wall",
+          "pairs": 40,
+          "before": 13,
+          "after": 22,
+          "flipped": 9,
+          "regressed": 0,
+          "turnsBefore": 15.2,
+          "turnsAfter": 13.7,
+          "timeoutsBefore": 4,
+          "timeoutsAfter": 1
+        },
+        {
+          "encounter": "boss_shield_stack",
+          "pairs": 40,
+          "before": 12,
+          "after": 18,
+          "flipped": 6,
+          "regressed": 0,
+          "turnsBefore": 18.5,
+          "turnsAfter": 18.7,
+          "timeoutsBefore": 7,
+          "timeoutsAfter": 9
+        },
+        {
+          "encounter": "boss_wall_hammer",
+          "pairs": 40,
+          "before": 13,
+          "after": 15,
+          "flipped": 2,
+          "regressed": 0,
+          "turnsBefore": 12.1,
+          "turnsAfter": 12.5,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_shield_stack_ram",
+          "pairs": 40,
+          "before": 9,
+          "after": 21,
+          "flipped": 12,
+          "regressed": 0,
+          "turnsBefore": 16.1,
+          "turnsAfter": 14.6,
+          "timeoutsBefore": 4,
+          "timeoutsAfter": 2
+        },
+        {
+          "encounter": "boss_wall_arrow",
+          "pairs": 40,
+          "before": 20,
+          "after": 28,
+          "flipped": 8,
+          "regressed": 0,
+          "turnsBefore": 15.8,
+          "turnsAfter": 13.5,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_shield_stack_guard",
+          "pairs": 40,
+          "before": 22,
+          "after": 35,
+          "flipped": 13,
+          "regressed": 0,
+          "turnsBefore": 16.9,
+          "turnsAfter": 13.8,
+          "timeoutsBefore": 2,
+          "timeoutsAfter": 1
+        }
+      ]
+    },
+    {
+      "id": "gear_arrow_hard",
+      "pairs": 40,
+      "before": 27,
+      "after": 34,
+      "flipped": 7,
+      "regressed": 0,
+      "turnsBefore": 13.5,
+      "turnsAfter": 10.3,
+      "timeoutsBefore": 1,
+      "timeoutsAfter": 0,
+      "byArt": [
+        {
+          "art": "spark",
+          "pairs": 7,
+          "before": 3,
+          "after": 3,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 12.9,
+          "turnsAfter": 12.9,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "regen",
+          "pairs": 5,
+          "before": 5,
+          "after": 5,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 11.2,
+          "turnsAfter": 11.2,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "borrow",
+          "pairs": 19,
+          "before": 12,
+          "after": 19,
+          "flipped": 7,
+          "regressed": 0,
+          "turnsBefore": 14.9,
+          "turnsAfter": 8.3,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "none",
+          "pairs": 9,
+          "before": 7,
+          "after": 7,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 12.2,
+          "turnsAfter": 12.2,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        }
+      ],
+      "byWait": [
+        {
+          "waited": false,
+          "pairs": 26,
+          "before": 16,
+          "after": 21,
+          "flipped": 5,
+          "regressed": 0,
+          "turnsBefore": 13,
+          "turnsAfter": 10.5,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "waited": true,
+          "pairs": 14,
+          "before": 11,
+          "after": 13,
+          "flipped": 2,
+          "regressed": 0,
+          "turnsBefore": 14.4,
+          "turnsAfter": 10.1,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        }
+      ],
+      "variants": [
+        {
+          "encounter": "boss_archers",
+          "pairs": 40,
+          "before": 2,
+          "after": 13,
+          "flipped": 11,
+          "regressed": 0,
+          "turnsBefore": 10.8,
+          "turnsAfter": 11.3,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_raiders",
+          "pairs": 40,
+          "before": 11,
+          "after": 26,
+          "flipped": 15,
+          "regressed": 0,
+          "turnsBefore": 13.6,
+          "turnsAfter": 9.9,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "encounter": "boss_archers_fan",
+          "pairs": 40,
+          "before": 18,
+          "after": 26,
+          "flipped": 8,
+          "regressed": 0,
+          "turnsBefore": 16.1,
+          "turnsAfter": 14.2,
+          "timeoutsBefore": 3,
+          "timeoutsAfter": 2
+        },
+        {
+          "encounter": "boss_raiders_hunt",
+          "pairs": 40,
+          "before": 37,
+          "after": 38,
+          "flipped": 1,
+          "regressed": 0,
+          "turnsBefore": 13,
+          "turnsAfter": 9.9,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_archers_line",
+          "pairs": 40,
+          "before": 11,
+          "after": 17,
+          "flipped": 6,
+          "regressed": 0,
+          "turnsBefore": 14.4,
+          "turnsAfter": 14.4,
+          "timeoutsBefore": 2,
+          "timeoutsAfter": 2
+        },
+        {
+          "encounter": "boss_raiders_net",
+          "pairs": 40,
+          "before": 17,
+          "after": 27,
+          "flipped": 10,
+          "regressed": 0,
+          "turnsBefore": 11.2,
+          "turnsAfter": 9.9,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        }
+      ]
+    },
+    {
+      "id": "gear_raider_hard",
+      "pairs": 40,
+      "before": 17,
+      "after": 26,
+      "flipped": 9,
+      "regressed": 0,
+      "turnsBefore": 15.9,
+      "turnsAfter": 13.8,
+      "timeoutsBefore": 3,
+      "timeoutsAfter": 2,
+      "byArt": [
+        {
+          "art": "spark",
+          "pairs": 7,
+          "before": 3,
+          "after": 3,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 16.7,
+          "turnsAfter": 16.6,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "art": "regen",
+          "pairs": 5,
+          "before": 2,
+          "after": 2,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 15.6,
+          "turnsAfter": 15.8,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "borrow",
+          "pairs": 19,
+          "before": 9,
+          "after": 18,
+          "flipped": 9,
+          "regressed": 0,
+          "turnsBefore": 15.7,
+          "turnsAfter": 11.1,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "none",
+          "pairs": 9,
+          "before": 3,
+          "after": 3,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 16.1,
+          "turnsAfter": 16.1,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        }
+      ],
+      "byWait": [
+        {
+          "waited": false,
+          "pairs": 26,
+          "before": 10,
+          "after": 18,
+          "flipped": 8,
+          "regressed": 0,
+          "turnsBefore": 16.4,
+          "turnsAfter": 13.9,
+          "timeoutsBefore": 2,
+          "timeoutsAfter": 1
+        },
+        {
+          "waited": true,
+          "pairs": 14,
+          "before": 7,
+          "after": 8,
+          "flipped": 1,
+          "regressed": 0,
+          "turnsBefore": 15.1,
+          "turnsAfter": 13.5,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        }
+      ],
+      "variants": [
+        {
+          "encounter": "boss_raiders",
+          "pairs": 40,
+          "before": 10,
+          "after": 25,
+          "flipped": 15,
+          "regressed": 0,
+          "turnsBefore": 13.5,
+          "turnsAfter": 10.1,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "encounter": "boss_archers",
+          "pairs": 40,
+          "before": 2,
+          "after": 12,
+          "flipped": 10,
+          "regressed": 0,
+          "turnsBefore": 10.8,
+          "turnsAfter": 11.4,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_raiders_hunt",
+          "pairs": 40,
+          "before": 37,
+          "after": 38,
+          "flipped": 1,
+          "regressed": 0,
+          "turnsBefore": 13.5,
+          "turnsAfter": 10.4,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_archers_fan",
+          "pairs": 40,
+          "before": 17,
+          "after": 25,
+          "flipped": 8,
+          "regressed": 0,
+          "turnsBefore": 16,
+          "turnsAfter": 14.2,
+          "timeoutsBefore": 3,
+          "timeoutsAfter": 2
+        },
+        {
+          "encounter": "boss_raiders_net",
+          "pairs": 40,
+          "before": 15,
+          "after": 27,
+          "flipped": 12,
+          "regressed": 0,
+          "turnsBefore": 11.4,
+          "turnsAfter": 10,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_archers_line",
+          "pairs": 40,
+          "before": 10,
+          "after": 15,
+          "flipped": 5,
+          "regressed": 0,
+          "turnsBefore": 14.4,
+          "turnsAfter": 14.3,
+          "timeoutsBefore": 2,
+          "timeoutsAfter": 2
+        }
+      ]
+    }
+  ]
+}

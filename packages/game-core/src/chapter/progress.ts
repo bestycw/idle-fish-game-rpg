@@ -6,7 +6,7 @@ import {
   resetChapterBattleWave,
 } from './battleWaves.js';
 import { MAINLINE_WAVES_PER_UNIT } from './mainlineBattleWaves.js';
-import { ENCOUNTERS } from '../dungeon/encounters.js';
+import { ENCOUNTERS, poolEncounterIndex } from '../dungeon/encounters.js';
 import type { PlayerState } from '../shared/types.js';
 import {
   CHAPTERS,
@@ -31,6 +31,7 @@ import {
 import { grantMainlineBattleWaveReward } from '../reward/mainlineBattleScrap.js';
 import { applyCh1EliteDefeatReward } from './ch1TeachGate.js';
 import { applyCh2GearGuideOnDefeat } from './ch2GearGuide.js';
+import { worldView, WORLD_REGIONS } from './world.js';
 
 export type RouteStopStatus = 'cleared' | 'current' | 'ahead';
 
@@ -118,8 +119,14 @@ export function collectUnlocks(state: PlayerState): ContentUnlock[] {
   const map = new Map<string, ContentUnlock>();
   for (const u of START_UNLOCKS) map.set(unlockKey(u), u);
   for (const ch of CHAPTERS) {
-    if (ch.order <= cleared) {
+    if (!state.worldProgress && ch.order <= cleared) {
       for (const u of ch.unlocksOnClear) map.set(unlockKey(u), u);
+    }
+  }
+  if (state.worldProgress) {
+    const view = worldView(state);
+    for (const region of WORLD_REGIONS) if (view.clearedRegions.includes(region.order)) {
+      for (const unlock of region.unlocks) map.set(unlockKey(unlock), unlock);
     }
   }
   return [...map.values()];
@@ -294,23 +301,24 @@ export function resolveChapterBattleAfterWin(
         : `第 ${nextWave + 1}/${ctx.waveTotal} 场敌军压上。`;
     const before = state;
     const wave = grantMainlineBattleWaveReward(
-      { ...state, chapterBattleWaveIndex: nextWave },
+      state,
       {
         chapterOrder: chapter.order,
         waveIndexInNode: ctx.waveIndex,
         salt: chapter.order * 1000 + view.nodeIndex * 10 + ctx.waveIndex,
       },
     );
+    const advanced = { ...wave.state, chapterBattleWaveIndex: nextWave };
     return {
       ok: true,
-      state: wave.state,
+      state: advanced,
       clearedChapter: null,
       hasNextWave: true,
       message: msg,
       settlement: buildBattleSettlement({
         source: 'chapter',
         before,
-        after: wave.state,
+        after: advanced,
         characterExpPerMember: wave.characterExpPerMember,
         partyExpRows: wave.partyExpRows,
         lines: [],
@@ -344,13 +352,15 @@ export function resolveChapterBattleAfterWin(
  * 第一章第一阵精锐首次发教学券；第二章首次碰壁引导猎装。
  */
 export function chapterBattleAfterDefeat(state: PlayerState): PlayerState {
+  // 险境首档是可选回访，不挂旧章节教学，也不消耗原有教学记录。
+  if (state.regionChallenge?.dangerLevel === 1 && state.regionChallenge.finale) return state;
   const ctx = currentChapterBattleContext(state);
   let next = applyCh1EliteDefeatReward(state).state;
   // 教学门对话优先；未触发教学门时再挂猎装引导
   if (!next.tutorialFlags?.ch1EliteDialoguePending) {
     next = applyCh2GearGuideOnDefeat(next).state;
   }
-  return applyParallelWorldAfterMainlineDefeat(next, ctx);
+  return state.regionChallenge ? next : applyParallelWorldAfterMainlineDefeat(next, ctx);
 }
 
 /** 当前章节战斗对应 ENCOUNTERS 下标；非战斗节点返回 null */
@@ -376,10 +386,7 @@ export function pickUnlockedEncounterIndex(
 ): number {
   const dungeon = getDungeon(dungeonId);
   const pool = filterEncounterPool(state, dungeon.encounterPool);
-  if (pool.length === 0) return 0;
-  const encId = pool[Math.abs(cursor) % pool.length]!;
-  const idx = ENCOUNTERS.findIndex((e) => e.id === encId);
-  return idx >= 0 ? idx : 0;
+  return poolEncounterIndex(pool, cursor, dungeon.kind === 'gear');
 }
 
 export function chapterProgressLabel(state: PlayerState): string {

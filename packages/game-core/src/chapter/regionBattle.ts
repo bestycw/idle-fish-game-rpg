@@ -1,0 +1,46 @@
+import { createBattle } from '../combat/combat.js';
+import { buildPlayerParty } from '../formation/formation.js';
+import { encounterIndexFromId } from './battleWaves.js';
+import { chapterBattlePressure } from './ch1TeachGate.js';
+import { mainlineStoryPressure } from './bands.js';
+import { activeRegionChallenge, type RegionChallenge } from './region.js';
+import { REGION_DANGER_STAMINA, WORLD_REGIONS } from './world.js';
+import { rollEncounterModifiers } from '../dungeon/encounterModifiers.js';
+import { createBattleDisplayOpts } from '../dungeon/resolveEncounterDisplay.js';
+import type { PlayerState } from '../shared/types.js';
+import { DANGER_PRESSURE_MULT, regionDangerRules } from './dangerRules.js';
+
+/** 开荒首领局部标定；回访相同，绝不读取玩家强度或失败次数。 */
+export const FIRST_REGION_BOSS_PRESSURE_MULT = .8;
+/** 第三区首领的成长接缝；普通遭遇、其他地区和险境仍使用原强度。 */
+export const THIRD_REGION_BOSS_PRESSURE_MULT = .85;
+
+export function regionChallengeDetails(state: PlayerState, choice: RegionChallenge) {
+  const danger = choice.dangerLevel;
+  const rules = regionDangerRules(choice.regionOrder, danger);
+  const modifierIds = danger === 0 ? undefined : rules.map(rule => rule.id);
+  const basePressure = danger > 0
+    ? mainlineStoryPressure(choice.regionOrder - 1, choice.regionOrder) * DANGER_PRESSURE_MULT[danger - 1]!
+    : chapterBattlePressure({ ...state, regionChallenge: { regionOrder: choice.regionOrder, nodeId: choice.nodeId,
+        waveIndex: choice.waveIndex, finale: choice.finale }, chapterNodeIndex: choice.nodeIndex, chapterBattleWaveIndex: choice.waveIndex });
+  const calibration = danger === 0 && choice.finale
+    ? choice.regionOrder === 1 ? FIRST_REGION_BOSS_PRESSURE_MULT
+      : choice.regionOrder === 3 ? THIRD_REGION_BOSS_PRESSURE_MULT : 1 : 1;
+  const pressure = basePressure * calibration;
+  const environmentIds = modifierIds ?? rollEncounterModifiers(state.seed + state.wins + 1000);
+  return { stamina: danger > 0 ? REGION_DANGER_STAMINA : 0, rules, modifierIds, environmentIds, pressure,
+    title: `${WORLD_REGIONS.find(region => region.order === choice.regionOrder)!.name} · ${danger ? `险境${danger} · ` : ''}${choice.title}` };
+}
+
+/** 战前和开战共用。危险档阵容/环境不因胜场、采集或刷新改变。 */
+export function buildRegionBattle(state: PlayerState) {
+  const choice = activeRegionChallenge(state);
+  if (!choice) return null;
+  const details = regionChallengeDetails(state, choice);
+  const index = encounterIndexFromId(choice.encounterId);
+  return createBattle(buildPlayerParty(state), state.seed + state.wins + 1000, index, {
+    ...createBattleDisplayOpts(state, index), pressure: details.pressure,
+    encounterDisplayName: details.title, encounterModifierIds: details.modifierIds,
+    rollEncounterModifiers: details.modifierIds === undefined,
+  });
+}

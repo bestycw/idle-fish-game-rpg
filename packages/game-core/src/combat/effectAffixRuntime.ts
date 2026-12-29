@@ -5,6 +5,10 @@ import type { BattleEvent, BattleState, Rng, UnitRuntime } from '../shared/types
 import { livingUnits, isLiving, tryStandFromLethal } from './lifecycle.js';
 import { getStatusDef, statusLabel } from './statusFx.js';
 import { adjacentSlots, rowOf } from '../formation/grid.js';
+import { getT3Def } from '../equipment/catalog/t3.js';
+import { signatureRollValue } from '../equipment/signatureRoll.js';
+import { registerAdvancedEquipmentHooks } from './advancedEquipmentHooks.js';
+import { eventUnits } from './eventUnits.js';
 
 export interface T3HookCtx {
   state: BattleState;
@@ -15,7 +19,9 @@ export interface T3HookCtx {
   foes?: UnitRuntime[];
   allies?: UnitRuntime[];
   skillHit?: boolean;
+  singleHit?: boolean;
   statusId?: string;
+  secondaryHit?: (target: UnitRuntime, multiplier: number) => number;
 }
 
 export interface T3Hooks {
@@ -33,6 +39,10 @@ export interface T3Hooks {
   onStatusApplied?: (ctx: T3HookCtx) => void;
   onStatusExpire?: (unit: UnitRuntime, statusId: string, ctx: T3HookCtx) => void;
   ccDurationReduction?: (unit: UnitRuntime, duration: number) => number;
+  onShieldBroken?: (unit: UnitRuntime, ctx: T3HookCtx) => void;
+  onBreakEnemyShield?: (unit: UnitRuntime, ctx: T3HookCtx) => void;
+  onEnemySelfShield?: (wearer: UnitRuntime, ctx: T3HookCtx & { actor: UnitRuntime; amount: number }) => boolean;
+  onCleanseApplied?: (ctx: T3HookCtx) => void;
 }
 
 const hooks = new Map<string, T3Hooks>();
@@ -47,7 +57,8 @@ export function hasEffectAffix(unit: UnitRuntime, fxId: string): boolean {
 
 function each(unit: UnitRuntime | undefined, fn: (h: T3Hooks, id: string) => void): void {
   if (!unit?.effectAffixIds) return;
-  for (const id of unit.effectAffixIds) {
+  // 同名器纹是一种手段，不按装备件数重复执行；兼容旧快照中的重复ID。
+  for (const id of new Set(unit.effectAffixIds)) {
     const h = hooks.get(id);
     if (h) fn(h, id);
   }
@@ -59,6 +70,11 @@ function emitFx(state: BattleState, code: BattleEvent['code'], payload: Record<s
 
 function logFx(state: BattleState, msg: string): void {
   state.log.push(msg);
+}
+
+function recordProc(state: BattleState, actor: UnitRuntime, effectId: string, target?: UnitRuntime, amount?: number): void {
+  emitFx(state, 'equipment_proc', { actor: actor.name, actorUid: actor.uid, effectId,
+    effectName: getT3Def(effectId)?.name ?? effectId, target: target?.name, targetUid: target?.uid, amount });
 }
 
 function clampQi(unit: UnitRuntime, gain: number): number {
@@ -102,7 +118,9 @@ function applyStatusOnce(
   target.statuses.push({ statusId, remaining, value: extra?.value });
   emitFx(state, 'status_apply', {
     actor: actor.name,
+    actorUid: actor.uid,
     target: target.name,
+    targetUid: target.uid,
     status: statusLabel(statusId),
     duration: remaining,
   });
@@ -112,6 +130,7 @@ registerT3Hooks('fx_crit_bleed', {
   onCritHit: ({ state, actor, target }) => {
     if (!actor || !target || !isLiving(target)) return;
     applyBleed(state, actor, target);
+    recordProc(state, actor, 'fx_crit_bleed', target);
     logFx(state, `${actor.name}【噬血锋】暴击附带流血。`);
   },
 });
@@ -126,18 +145,21 @@ registerT3Hooks('fx_slow_hit', {
 });
 
 registerT3Hooks('fx_splash', {
-  onHitTarget: ({ state, rng, actor, target, damage, foes }) => {
+  onHitTarget: ({ state, rng, actor, target, damage, foes, singleHit }) => {
     if (!actor || !target || !damage || !foes) return;
+    if (singleHit === false) return;
     if (rng.next() >= 0.15) return;
     const adj = adjacentLiving(foes, target.slot, target.uid);
     if (adj.length === 0) return;
     const splashTarget = rng.pick(adj);
     const splashDmg = Math.max(1, Math.floor(damage * 0.25));
+    const shieldBefore = splashTarget.shield;
     const shieldAbsorb = Math.min(splashTarget.shield, splashDmg);
     splashTarget.shield -= shieldAbsorb;
     const hpDmg = splashDmg - shieldAbsorb;
     if (hpDmg > 0) splashTarget.hp = Math.max(0, splashTarget.hp - hpDmg);
     emitFx(state, 'hit', { actor: actor.name, target: splashTarget.name, amount: splashDmg, knockdown: splashTarget.hp <= 0 });
+    recordProc(state, actor, 'fx_splash', splashTarget, splashDmg);
     logFx(state, `${actor.name}【震荡】溅射→${splashTarget.name}，伤害 ${splashDmg}。`);
     if (splashTarget.hp <= 0 && !splashTarget.dead) {
       const save = tryStandFromLethal(splashTarget, rng);
@@ -150,6 +172,9 @@ registerT3Hooks('fx_splash', {
         splashTarget.hp = 0;
         emitFx(state, 'unit_down', { target: splashTarget.name });
       }
+    }
+    if (shieldBefore > 0 && splashTarget.shield <= 0 && isLiving(splashTarget)) {
+      onShieldBroken(state, splashTarget, actor, rng);
     }
   },
 });
@@ -186,17 +211,27 @@ registerT3Hooks('fx_skill_shred', {
 });
 
 registerT3Hooks('fx_purge_hit', {
-  onHitTarget: ({ state, actor, target }) => {
+  onHitTarget: ({ state, rng, actor, target }) => {
     if (!actor || !target || !isLiving(target) || target.shield <= 0) return;
     if (flag(actor)[`purge:${state.turn}`]) return;
-    const removed = target.shield;
-    target.shield = 0;
+    const removed = Math.min(target.shield, Math.max(1, Math.floor(target.shield * (target.shieldPurgeFactor ?? 1))));
+    target.shield -= removed;
     flag(actor)[`purge:${state.turn}`] = true;
+    emitFx(state, 'status_remove', { actor: actor.name, actorUid: actor.uid, target: target.name,
+      targetUid: target.uid, status: '护盾', reason: '驱散', amount: removed });
+    recordProc(state, actor, 'fx_purge_hit', target, removed);
     logFx(state, `${actor.name}【破灵】驱散 ${target.name} 护盾 ${removed}。`);
-    const gained = clampQi(actor, 4);
-    if (hasEffectAffix(actor, 'fx_shield_qi') && gained > 0) {
-      emitFx(state, 'qi_gain', { actor: actor.name, qiGain: gained, qi: actor.qi, maxQi: actor.maxQi });
-    }
+    grantShieldBreakQi(state, actor);
+    if (target.shield <= 0) onShieldBroken(state, target, actor, rng);
+  },
+});
+
+registerT3Hooks('fx_skill_heal_block', {
+  onHitTarget: ({ state, rng, actor, target, skillHit, damage }) => {
+    if (!actor || !target || !skillHit || !damage || !isLiving(target) || rng.next() >= .35) return;
+    applyStatusOnce(state, actor, target, 'heal_block', 2);
+    recordProc(state, actor, 'fx_skill_heal_block', target);
+    logFx(state, `${actor.name}【封生】令 ${target.name} 禁疗2回合。`);
   },
 });
 
@@ -205,6 +240,7 @@ registerT3Hooks('fx_soul_rip', {
     if (!actor) return;
     const gained = clampQi(actor, 6);
     if (gained > 0) {
+      recordProc(state, actor, 'fx_soul_rip', undefined, gained);
       emitFx(state, 'qi_gain', { actor: actor.name, qiGain: gained, qi: actor.qi, maxQi: actor.maxQi });
       logFx(state, `${actor.name}【夺魂】击杀回能 +${gained}。`);
     }
@@ -228,9 +264,11 @@ registerT3Hooks('fx_follow_up', {
 
 registerT3Hooks('fx_start_shield', {
   onBattleStart: (unit, { state }) => {
-    const amt = Math.floor(unit.maxHp * 0.08);
+    const rate = signatureRollValue('fx_start_shield', unit.effectRolls?.fx_start_shield);
+    const amt = Math.floor(unit.maxHp * rate / 100);
     unit.shield += amt;
-    emitFx(state, 'shield_gain', { actor: unit.name, target: unit.name, amount: amt });
+    recordProc(state, unit, 'fx_start_shield', unit, amt);
+    emitFx(state, 'shield_gain', { ...eventUnits(unit), amount: amt });
     logFx(state, `${unit.name}【先手结界】获得 ${amt} 点护盾。`);
   },
 });
@@ -241,7 +279,8 @@ registerT3Hooks('fx_hit_shield', {
     if (rng.next() >= 0.15) return;
     const amt = Math.floor(target.maxHp * 0.06);
     target.shield += amt;
-    emitFx(state, 'shield_gain', { actor: target.name, target: target.name, amount: amt });
+    recordProc(state, target, 'fx_hit_shield', target, amt);
+    emitFx(state, 'shield_gain', { ...eventUnits(target), amount: amt });
     logFx(state, `${target.name}【临危结界】被击触发护盾 ${amt}。`);
   },
 });
@@ -262,7 +301,7 @@ registerT3Hooks('fx_death_save', {
 });
 
 registerT3Hooks('fx_self_cleanse', {
-  onTurnStart: (unit, { state }) => {
+  onTurnStart: (unit, { state, rng }) => {
     if (state.turn % 3 !== 0) return;
     const debuffs = unit.statuses.filter((s) => {
       if (s.remaining <= 0) return false;
@@ -272,6 +311,7 @@ registerT3Hooks('fx_self_cleanse', {
     const pick = debuffs[0]!;
     unit.statuses = unit.statuses.filter((s) => s.statusId !== pick.statusId);
     emitFx(state, 'status_remove', { target: unit.name, status: statusLabel(pick.statusId), reason: '自净' });
+    onCleanseApplied(state, unit, unit, rng);
     logFx(state, `${unit.name}【自净】净化了 ${statusLabel(pick.statusId)}。`);
   },
 });
@@ -289,8 +329,9 @@ registerT3Hooks('fx_block_qi', {
 registerT3Hooks('fx_dodge_heal', {
   onDodge: (unit, { state }) => {
     const heal = Math.max(1, Math.floor(unit.maxHp * 0.02));
+    const actualAmount = Math.min(unit.maxHp - unit.hp, heal);
     unit.hp = Math.min(unit.maxHp, unit.hp + heal);
-    emitFx(state, 'heal', { actor: unit.name, target: unit.name, amount: heal });
+    emitFx(state, 'heal', { ...eventUnits(unit), amount: heal, actualAmount });
     logFx(state, `${unit.name}【闪身回元】闪避回血 ${heal}。`);
   },
 });
@@ -305,7 +346,9 @@ registerT3Hooks('fx_heal_cleanse', {
     if (debuffs.length === 0) return;
     const pick = rng.pick(debuffs);
     target.statuses = target.statuses.filter((s) => s.statusId !== pick.statusId);
-    emitFx(state, 'status_remove', { target: target.name, status: statusLabel(pick.statusId), reason: '净疗' });
+    emitFx(state, 'status_remove', { actor: actor.name, target: target.name, status: statusLabel(pick.statusId), reason: '净疗' });
+    onCleanseApplied(state, actor, target, rng);
+    recordProc(state, actor, 'fx_heal_cleanse', target);
     logFx(state, `${actor.name}【净疗】净化了 ${target.name} 的 ${statusLabel(pick.statusId)}。`);
   },
 });
@@ -329,6 +372,7 @@ registerT3Hooks('fx_qi_share', {
     const gained = clampQi(ally, 4);
     if (gained > 0) {
       emitFx(state, 'qi_gain', { actor: ally.name, qiGain: gained, qi: ally.qi, maxQi: ally.maxQi });
+      recordProc(state, unit, 'fx_qi_share', ally, gained);
       logFx(state, `${unit.name}【引气】${ally.name} 能量 +${gained}。`);
     }
   },
@@ -356,8 +400,9 @@ registerT3Hooks('fx_cc_end_heal', {
   onStatusExpire: (unit, statusId, { state }) => {
     if (getStatusDef(statusId)?.kind !== 'cc') return;
     const heal = Math.max(1, Math.floor(unit.maxHp * 0.04));
+    const actualAmount = Math.min(unit.maxHp - unit.hp, heal);
     unit.hp = Math.min(unit.maxHp, unit.hp + heal);
-    emitFx(state, 'heal', { actor: unit.name, target: unit.name, amount: heal });
+    emitFx(state, 'heal', { ...eventUnits(unit), amount: heal, actualAmount });
     logFx(state, `${unit.name}【起身】控制结束回血 ${heal}。`);
   },
 });
@@ -369,6 +414,8 @@ export function onBattleStart(state: BattleState, unit: UnitRuntime, rng: Rng): 
 export function onTurnStart(state: BattleState, unit: UnitRuntime, rng: Rng): void {
   each(unit, (h) => h.onTurnStart?.(unit, { state, rng }));
 }
+
+registerAdvancedEquipmentHooks(registerT3Hooks);
 
 export function onCritHit(state: BattleState, actor: UnitRuntime, target: UnitRuntime, rng: Rng): void {
   each(actor, (h) => h.onCritHit?.({ state, rng, actor, target }));
@@ -407,8 +454,43 @@ export function onHitTarget(
   foes: UnitRuntime[],
   rng: Rng,
   skillHit = false,
+  singleHit = !skillHit || actor.skill.targetPattern === 'single',
+  secondaryHit?: T3HookCtx['secondaryHit'],
 ): void {
-  each(actor, (h) => h.onHitTarget?.({ state, rng, actor, target, damage, foes, skillHit }));
+  each(actor, (h) => h.onHitTarget?.({ state, rng, actor, target, damage, foes, skillHit, singleHit, secondaryHit }));
+}
+
+/** 仅主动技能给施术者本人结盾。开场盾、被动盾与给队友套盾不经本入口。 */
+export function grantSelfSkillShield(state: BattleState, actor: UnitRuntime, amount: number, rng: Rng) {
+  const opposing = state.player.units.includes(actor) ? state.enemy.units : state.player.units;
+  for (const unit of [...opposing].sort((a,b)=>a.slot-b.slot)) {
+    let intercepted = false;
+    each(unit, h => { if (!intercepted) intercepted = h.onEnemySelfShield?.(unit, {state,actor,amount,rng}) ?? false; });
+    if (intercepted) return;
+  }
+  actor.shield += amount;
+  emitFx(state, 'shield_gain', {...eventUnits(actor), amount});
+}
+
+export function onShieldBroken(state: BattleState, unit: UnitRuntime, actor: UnitRuntime, rng: Rng, fromArrow=false): void {
+  const allies = state.player.units.includes(unit) ? state.player.units : state.enemy.units;
+  if (!unit.t3State?.arrowSpent && allies.some(u => u.ruleId === 'return_arrow')) {
+    unit.t3State = { ...unit.t3State, arrowBreaker: actor.uid };
+  }
+  // 直击、驱散及器纹都经过这里。等本次动作结束后再追射，不让回射派生追射。
+  const attackers = allies === state.player.units ? state.enemy.units : state.player.units;
+  if (!fromArrow && !actor.shadeOf && attackers.some(u=>u.ruleId==='return_arrow' && u.arrowVariant==='shadow')) {
+    unit.t3State = { ...unit.t3State, borrowedBy:actor.uid };
+  }
+  each(unit, hooks => hooks.onShieldBroken?.(unit, { state, rng, actor, target: unit }));
+  if (!fromArrow && actor.uid !== unit.uid && attackers.includes(actor) && isLiving(actor) &&
+      !actor.shadeOf && !actor.weaponSpiritOf) {
+    each(actor, hooks => hooks.onBreakEnemyShield?.(actor, {state, rng, actor, target:unit}));
+  }
+}
+
+export function onCleanseApplied(state: BattleState, actor: UnitRuntime, target: UnitRuntime, rng: Rng): void {
+  each(actor, hooks => hooks.onCleanseApplied?.({ state, rng, actor, target }));
 }
 
 export function onHealApplied(state: BattleState, healer: UnitRuntime, target: UnitRuntime, rng: Rng): void {
@@ -494,15 +576,19 @@ export function tryFrontGuard(
   if (share <= 0) return damage;
   flag(guard)[`guard:${state.turn}`] = true;
   const absorb = Math.min(guard.hp - 1, share);
-  if (absorb > 0) guard.hp -= absorb;
+  if (absorb > 0) {
+    guard.hp -= absorb;
+    recordProc(state, guard, 'fx_front_guard', target, absorb);
+  }
   logFx(state, `${guard.name}【护阵】为 ${target.name} 分走 ${absorb}。`);
   return damage - absorb;
 }
 
 export function grantShieldBreakQi(state: BattleState, actor: UnitRuntime): void {
   if (!hasEffectAffix(actor, 'fx_shield_qi')) return;
-  const gained = clampQi(actor, 4);
+  const gained = clampQi(actor, signatureRollValue('fx_shield_qi', actor.effectRolls?.fx_shield_qi));
   if (gained > 0) {
+    recordProc(state, actor, 'fx_shield_qi', undefined, gained);
     emitFx(state, 'qi_gain', { actor: actor.name, qiGain: gained, qi: actor.qi, maxQi: actor.maxQi });
     logFx(state, `${actor.name}【破盾息】能量 +${gained}。`);
   }

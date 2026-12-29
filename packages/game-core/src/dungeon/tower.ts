@@ -4,7 +4,8 @@ import type { PlayerState } from '../shared/types.js';
 
 /** 当前层数（从 1 起）；缺省按 1 */
 export function getTowerFloor(state: PlayerState): number {
-  return Math.max(1, state.towerFloor ?? 1);
+  const floor = Math.floor(state.towerFloor ?? 1);
+  return Number.isSafeInteger(floor) && floor > 0 && floor < Number.MAX_SAFE_INTEGER ? floor : 1;
 }
 
 /** 打通第 floor 层的修为产出（薄壳曲线，可后调） */

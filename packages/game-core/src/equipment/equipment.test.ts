@@ -1,4 +1,14 @@
 import assert from 'node:assert/strict';
+import './sourceLoot.test.js';
+import '../session/battleSession.test.js';
+import '../combat/battleSummary.test.js';
+import '../formation/teamPresets.test.js';
+import './setRoutes.test.js';
+import './starterKitPersistence.test.js';
+import '../dungeon/gearEquipRolls.test.js';
+import '../chapter/eliteSupport.test.js';
+import '../formation/tacticalHints.test.js';
+import './affixConsistency.test.js';
 import { describe, it } from 'node:test';
 import { createInitialPlayer, wearLoot } from '../save/player.js';
 import {
@@ -136,6 +146,31 @@ describe('generateEquipment droptable', () => {
       const eq = generateEquipment(rng, 'weapon', { rarity: 'rare' });
       assert.equal(eq.effectAffixId, undefined);
     }
+  });
+
+  it('tempo affixes only replace the first eligible condition and keep the base roll sequence', () => {
+    let momentum = 0;
+    let dull = 0;
+    for (let i = 0; i < 300; i += 1) {
+      for (const slot of ['weapon', 'feet'] as const) {
+        const rngA = createRng(5000 + i * 3 + (slot === 'feet' ? 1 : 0));
+        const rngB = createRng(5000 + i * 3 + (slot === 'feet' ? 1 : 0));
+        const item = generateEquipment(rngA, slot, { rarity: 'rare', itemLevel: 5, setIdChance: 0 });
+        const first = item.conditions?.[0];
+        if (first?.defId === 'momentum') momentum += 1;
+        if (first?.defId === 'dull') dull += 1;
+        assert.ok(!item.conditions?.slice(1).some(c => c.defId === 'momentum' || c.defId === 'dull'));
+        if (first?.defId === 'momentum' || first?.defId === 'dull') {
+          assert.ok(Math.abs(Math.round(first.value * 100) - first.value * 100) < 1e-9);
+          assert.equal(first.extreme, undefined);
+        }
+        const baseline = generateEquipment(rngB, slot, { rarity: 'rare', itemLevel: 5, setIdChance: 0 });
+        assert.deepEqual(item.affixes, baseline.affixes);
+        assert.deepEqual(item.rareAffixes, baseline.rareAffixes);
+      }
+    }
+    assert.ok(momentum > 0);
+    assert.ok(dull > 0);
   });
 });
 

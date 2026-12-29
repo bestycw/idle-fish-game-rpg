@@ -2,12 +2,14 @@ import { equipItem } from '../equipment/equipment.js';
 import { migrateSeenItemIds } from '../equipment/unseen.js';
 import { canWearEquipment, wearBlockedReason } from '../equipment/wear.js';
 import { defaultFormation, normalizeFormation } from '../formation/formation.js';
+import { syncRealityMilestones } from '../reality/growth.js';
 import {
   defaultNewNarrativeState,
   migratedMainlineNarrative,
 } from '../narrative/onboarding.js';
 import { normalizePlayerNarrative } from '../narrative/narrativePreferences.js';
 import type { Equipment, EquipSlot, PlayerState, SaveAdapter } from '../shared/types.js';
+import { normalizeWorldProgress } from '../chapter/world.js';
 import {
   defaultCurrencies,
   ensureRoster,
@@ -28,10 +30,47 @@ import {
 import { STAMINA_MAX, syncStamina } from '../stamina/stamina.js';
 import { migrateZhongtuV16, REMOVED_FOREIGN_IDS } from './zhongtuMigrate.js';
 import { migrateRoster100V20, migrateRoster100V21 } from './roster100Migrate.js';
+import { normalizeBattleSession } from '../session/battleSession.js';
+import { normalizeTwin } from '../traits/twin.js';
+import { normalizeDiscovery } from '../traits/discovery.js';
+import { normalizeDaoCodex } from '../traits/enlightenment.js';
+import { normalizeExpeditionRun } from '../expedition/expedition.js';
+import { normalizeExpeditionMeta } from '../expedition/realms.js';
+import { normalizeKarmaState } from '../expedition/karmaTribulation.js';
+import { normalizeIdleDojo } from '../economy/idleDojo.js';
+import { normalizeNatalArtifact, normalizeTreasures } from '../equipment/natalArtifact.js';
+import { normalizeSoulAspects } from '../character/soulAspects.js';
+import { normalizeActiveLaws, normalizeWishlistMechanisms } from '../traits/buildSandbox.js';
+import { normalizeCustomLaws } from '../traits/causalForge.js';
+import { runSaveMigrateHooks } from '../plugins/lifecycleHooks.js';
+import { huntSeeds } from '../dungeon/mixedHunt.js';
+import { normalizeHuntRetries } from '../dungeon/huntRetry.js';
+import { normalizeHuntStories } from '../dungeon/huntStory.js';
+import { scavengeMisses } from '../session/scavenge.js';
+import { normalizeGathering } from '../reward/gathering.js';
+import { normalizePendingReroll } from '../equipment/reroll.js';
+import { normalizeTeamPresets } from '../formation/teamPresets.js';
+import { isStarterEpicPoolId, STARTER_EPIC_POOL } from '../character/starterRoster.js';
+import { hasDiscoveredSpiritOre, normalizeWeaponSpiritLinks } from '../equipment/weaponSpirit.js';
 
 type LegacySave = Omit<Partial<PlayerState>, 'version'> & { version?: number };
 
 const SAVE_VERSION = 21 as const;
+
+function loadedStarterCompanion(loaded: LegacySave): string | undefined {
+  if (typeof loaded.starterCompanionId === 'string' && isStarterEpicPoolId(loaded.starterCompanionId)) {
+    return loaded.starterCompanionId;
+  }
+  // 旧档若丢了标识，只在已有开局池伙伴唯一时恢复；多候选不凭当前变化的seed重抽。
+  const candidates = STARTER_EPIC_POOL.filter(id => loaded.roster?.[id]?.owned);
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+function loadedMaterials(value: PlayerState['materials']): PlayerState['materials'] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  return Object.fromEntries(Object.entries(value).filter(([, amount]) =>
+    Number.isFinite(amount) && amount >= 0).map(([id, amount]) => [id, Math.floor(amount)]));
+}
 
 function normalizePlayerNarrativeOnLoad(
   narrative: PlayerState['narrative'],
@@ -97,6 +136,7 @@ export function createInitialPlayer(seed = Date.now() % 1_000_000): PlayerState 
     heroManual: false,
     wins: 0,
     seed,
+    huntSeeds: huntSeeds(seed),
     encounterIndex: 0,
     currencies: { ...defaultCurrencies(), xiuwei: 36, stardust: 20, ticket: 0 },
     roster: {},
@@ -202,8 +242,61 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
 
     const migrated: PlayerState = {
       version: SAVE_VERSION,
+      battleSession: loadedVersion === SAVE_VERSION ? normalizeBattleSession(loaded.battleSession) : undefined,
+      lastHuntId: typeof loaded.lastHuntId === 'string' ? loaded.lastHuntId : undefined,
+      seenHuntStories: normalizeHuntStories(loaded.seenHuntStories),
+      discovery: normalizeDiscovery(loaded.discovery),
+      daoCodex: loaded.daoCodex ? normalizeDaoCodex(loaded.daoCodex) : undefined,
+      expeditionRun: normalizeExpeditionRun(loaded.expeditionRun),
+      soulAspects: loaded.soulAspects,
+      caveMarket:
+        loaded.caveMarket &&
+        typeof loaded.caveMarket.day === 'string' &&
+        typeof loaded.caveMarket.refreshCount === 'number'
+          ? {
+              day: loaded.caveMarket.day,
+              refreshCount: Math.max(0, Math.floor(loaded.caveMarket.refreshCount)),
+              purchased:
+                loaded.caveMarket.purchased && typeof loaded.caveMarket.purchased === 'object'
+                  ? { ...loaded.caveMarket.purchased }
+                  : {},
+            }
+          : undefined,
+      onboardingClaims: Array.isArray(loaded.onboardingClaims)
+        ? [...new Set(loaded.onboardingClaims.filter((id): id is string => typeof id === 'string'))]
+        : undefined,
+      activeDaoSchool:
+        loaded.activeDaoSchool === 'shadow' ||
+        loaded.activeDaoSchool === 'thunder' ||
+        loaded.activeDaoSchool === 'vitality' ||
+        loaded.activeDaoSchool === 'bastion'
+          ? loaded.activeDaoSchool
+          : undefined,
+      activeLaws: Array.isArray(loaded.activeLaws) ? normalizeActiveLaws(loaded.activeLaws) : undefined,
+      customLaws: Array.isArray(loaded.customLaws) ? normalizeCustomLaws(loaded.customLaws) : undefined,
+      wishlistMechanisms: Array.isArray(loaded.wishlistMechanisms)
+        ? normalizeWishlistMechanisms(loaded.wishlistMechanisms)
+        : undefined,
+      dailyTrialBest:
+        loaded.dailyTrialBest && typeof loaded.dailyTrialBest.day === 'string'
+          ? {
+              day: loaded.dailyTrialBest.day,
+              won: Boolean(loaded.dailyTrialBest.won),
+              bestTurns: Math.max(1, Number(loaded.dailyTrialBest.bestTurns ?? 1)),
+              bestRuleDamage: Math.max(0, Number(loaded.dailyTrialBest.bestRuleDamage ?? 0)),
+              maxChainDepth: Math.max(0, Number(loaded.dailyTrialBest.maxChainDepth ?? 0)),
+            }
+          : undefined,
+      huntSeeds: huntSeeds(loaded.seed ?? 0, loaded.huntSeeds),
+      huntRetries: normalizeHuntRetries(loaded.huntRetries, huntSeeds(loaded.seed ?? 0)),
+      scavengeMisses: scavengeMisses(loaded),
+      teamPresets: normalizeTeamPresets(loaded.teamPresets),
       gold: loaded.gold ?? 0,
+      openingTechnique: loaded.openingTechnique === 'purge' || loaded.openingTechnique === 'antiheal'
+        ? loaded.openingTechnique : undefined,
       inventory: loaded.inventory ?? [],
+      discoveredNamedGearIds: Array.isArray(loaded.discoveredNamedGearIds)
+        ? [...new Set(loaded.discoveredNamedGearIds.filter(id => typeof id === 'string'))] : undefined,
       equipped: loaded.equipped ?? {},
       formation,
       heroManual: Boolean(loaded.heroManual),
@@ -217,24 +310,52 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
       roster: loaded.roster ?? {},
       towerFloor: Math.max(1, loaded.towerFloor ?? 1),
       gachaPity: Math.max(0, loaded.gachaPity ?? 0),
+      recruitChallengeProgress: Number.isSafeInteger(loaded.recruitChallengeProgress) && (loaded.recruitChallengeProgress ?? 0) >= 0
+        ? loaded.recruitChallengeProgress! % 60 : 0,
       gachaLegendaryPity: Math.max(0, loaded.gachaLegendaryPity ?? 0),
       stamina: loaded.stamina ?? STAMINA_MAX,
       staminaUpdatedAt: loaded.staminaUpdatedAt ?? now,
       chapterCleared: Math.max(0, loaded.chapterCleared ?? 0),
       chapterNodeIndex: Math.max(0, loaded.chapterNodeIndex ?? 0),
       chapterBattleWaveIndex: Math.max(0, loaded.chapterBattleWaveIndex ?? 0),
+      chapterFirstClearClaimed: Array.isArray(loaded.chapterFirstClearClaimed)
+        ? loaded.chapterFirstClearClaimed.filter(order => Number.isInteger(order) && order > 0) : undefined,
+      regionChallenge: loaded.regionChallenge,
+      worldProgress: loaded.worldProgress ? normalizeWorldProgress(loaded.worldProgress, { chapterCleared: loaded.chapterCleared ?? 0 }) : undefined,
+      realityGrowth: loaded.realityGrowth,
+      equipmentFragments: Math.max(0, loaded.equipmentFragments ?? 0),
+      // 旧追求设置不再进入运行态；已有装备、材料和货币原样保留。
       lastDailyClaimDay:
         typeof loaded.lastDailyClaimDay === 'string' ? loaded.lastDailyClaimDay : undefined,
+      stardustExchangeDay: typeof loaded.stardustExchangeDay === 'string' ? loaded.stardustExchangeDay : undefined,
+      stardustExchangesToday: Math.max(0, loaded.stardustExchangesToday ?? 0),
+      starBranchRespecDay: typeof loaded.starBranchRespecDay === 'string' ? loaded.starBranchRespecDay : undefined,
+      starBranchRespecToday: Math.max(0, loaded.starBranchRespecToday ?? 0),
       characterEquip: (loaded as any).characterEquip ?? {},
       characterMorphs: (loaded as any).characterMorphs,
       morphStones: (loaded as any).morphStones,
       enhanceStones: (loaded as any).enhanceStones,
+      rerollDust: Math.max(0, loaded.rerollDust ?? 0),
+      materials: loadedMaterials(loaded.materials),
+      weaponSpirit: loaded.weaponSpirit && typeof loaded.weaponSpirit.itemId === 'string' &&
+        typeof loaded.weaponSpirit.ownerId === 'string' ? loaded.weaponSpirit : undefined,
+      mirrorBait: loaded.mirrorBait && typeof loaded.mirrorBait.itemId === 'string' &&
+        loaded.inventory?.some(item => item.id === loaded.mirrorBait!.itemId && item.slot === 'weapon')
+        ? loaded.mirrorBait : undefined,
+      gathering: normalizeGathering(loaded.gathering),
+      pendingReroll: normalizePendingReroll(loaded.pendingReroll, loaded.inventory ?? []),
+      sealStamp: loaded.sealStamp,
       gems: (loaded as any).gems,
       mineCountToday: (loaded as any).mineCountToday,
       mineDay: (loaded as any).mineDay,
+      spiritOreDiscoveryClaimed: loaded.spiritOreDiscoveryClaimed === true ? true : undefined,
       mineExtraLimit: (loaded as any).mineExtraLimit,
       seenItemIds: migrateSeenItemIds(loaded as any),
       narrative: normalizePlayerNarrativeOnLoad((loaded as PlayerState).narrative),
+      starterCompanionId: loadedStarterCompanion(loaded),
+      tutorialFlags: loaded.tutorialFlags && typeof loaded.tutorialFlags === 'object' && !Array.isArray(loaded.tutorialFlags)
+        ? { ...loaded.tutorialFlags } : undefined,
+      pendingTutorialLine: typeof loaded.pendingTutorialLine === 'string' ? loaded.pendingTutorialLine : undefined,
     };
     if (loadedVersion === 2) {
       migrated.currencies.xiuwei = Math.max(migrated.currencies.xiuwei ?? 0, 80);
@@ -319,13 +440,36 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
     }
     migrated.equipped = {};
     let ready = withStaminaDefaults(ensureRoster(migrated), now);
-    if (playerNeedsStarterKit(ready)) {
-      ready = grantStarterEquipmentKit(ready);
-    } else {
-      ready = ensureStarterEquipmentKit(ready);
+    // 现行档允许空槽和空背包，不能把主动卸装或分解视为缺失数据。
+    if (loadedVersion < 21) {
+      ready = playerNeedsStarterKit(ready) ? grantStarterEquipmentKit(ready) : ensureStarterEquipmentKit(ready);
     }
     ready = rebalanceStarterKitInventory(ready);
-    return stripDevSampleGear(ready);
+    const restored = syncRealityMilestones(normalizeWeaponSpiritLinks(stripDevSampleGear(ready)));
+    if (hasDiscoveredSpiritOre(restored)) restored.spiritOreDiscoveryClaimed = true;
+    const soulAspects = normalizeSoulAspects(restored);
+    const withAspects =
+      Object.keys(soulAspects.owned).length > 0 || Object.keys(soulAspects.mounted).length > 0 || restored.soulAspects
+        ? { ...restored, soulAspects }
+        : restored;
+    const twin = normalizeTwin(withAspects, loaded.twin);
+    const withTwin = twin ? { ...withAspects, twin } : withAspects;
+    const rawMeta = loaded.expeditionMeta;
+    const normalizedMeta = rawMeta ? normalizeExpeditionMeta(rawMeta) : undefined;
+    const withMeta = normalizedMeta ? { ...withTwin, expeditionMeta: normalizedMeta } : withTwin;
+    const withDojo = loaded.idleDojo
+      ? { ...withMeta, idleDojo: normalizeIdleDojo(loaded.idleDojo) }
+      : withMeta;
+    const normalizedArtifact = normalizeNatalArtifact(loaded.natalArtifact);
+    const normalizedTreasures = normalizeTreasures(loaded.treasures);
+    const normalizedKarma = loaded.karma ? normalizeKarmaState(loaded.karma) : undefined;
+    const baseLoaded: PlayerState = {
+      ...withDojo,
+      ...(normalizedArtifact ? { natalArtifact: normalizedArtifact } : {}),
+      ...(Object.keys(normalizedTreasures).length > 0 ? { treasures: normalizedTreasures } : {}),
+      ...(normalizedKarma ? { karma: normalizedKarma } : {}),
+    };
+    return runSaveMigrateHooks(baseLoaded, { loadedVersion });
   }
   const fresh = stripDevSampleGear(
     rebalanceStarterKitInventory(
@@ -337,7 +481,7 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
 }
 
 export function persistPlayer(adapter: SaveAdapter, state: PlayerState): void {
-  adapter.save(withStaminaDefaults(ensureRoster(state)));
+  adapter.save(syncRealityMilestones(withStaminaDefaults(ensureRoster(state))));
 }
 
 export function firstWearableDeployed(state: PlayerState, item: Equipment): string | undefined {

@@ -1,0 +1,13 @@
+{
+  "日期": "2026-12-06",
+  "检查": [
+    "1280×800：面板前后值、合法两层培养、余额、不足禁用、按钮可达及刷新保留",
+    "375×812：面板前后值、合法两层培养、余额、不足禁用、按钮可达及刷新保留",
+    "375×667：面板前后值、合法两层培养、余额、不足禁用、按钮可达及刷新保留",
+    "UI边界夹具：满层破境实际消耗与归零，后续每层1.2%"
+  ],
+  "页面错误": [],
+  "首通试玩": null,
+  "状态": "失败",
+  "错误": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'lost' !== 'won'\n\n    at file:///Users/yangchenwei/Desktop/Ycw/moyu-xiuxian/scripts/verify-cultivation-feedback.mjs:148:10"
+}

@@ -60,6 +60,9 @@ export interface ChapterBattleContext {
 }
 
 function currentBattleNode(state: PlayerState): ChapterNodeDef | null {
+  if (state.regionChallenge) {
+    return getChapterByOrder(state.regionChallenge.regionOrder)?.nodes.find(node => node.id === state.regionChallenge!.nodeId) ?? null;
+  }
   const cleared = Math.max(0, state.chapterCleared ?? 0);
   if (cleared >= maxChapterOrder()) return null;
   const playing = getChapterByOrder(cleared + 1);
@@ -68,6 +71,7 @@ function currentBattleNode(state: PlayerState): ChapterNodeDef | null {
 }
 
 function chapterOrderForState(state: PlayerState): number {
+  if (state.regionChallenge) return state.regionChallenge.regionOrder;
   const cleared = Math.max(0, state.chapterCleared ?? 0);
   if (cleared >= maxChapterOrder()) return maxChapterOrder();
   return getChapterByOrder(cleared + 1)?.order ?? 1;
@@ -80,7 +84,7 @@ export function currentChapterBattleContext(state: PlayerState): ChapterBattleCo
   const playing = getChapterByOrder(chapterOrderForState(state));
   const waves = battleWavesForNode(node, chapterOrderForState(state), playing);
   if (waves.length === 0) return null;
-  const waveIndex = Math.min(chapterBattleWaveIndex(state), waves.length - 1);
+  const waveIndex = Math.min(state.regionChallenge?.waveIndex ?? chapterBattleWaveIndex(state), waves.length - 1);
   const wave = waves[waveIndex]!;
   const hasUnits = waves.some((w) => w.unitIndex != null);
   const unitTotal = hasUnits
@@ -93,10 +97,10 @@ export function currentChapterBattleContext(state: PlayerState): ChapterBattleCo
     ? waveIndex - unitIndex * MAINLINE_WAVES_PER_UNIT
     : waveIndex;
   return {
-    encounterIndex: encounterIndexFromId(wave.encounterId),
-    encounterId: wave.encounterId,
+    encounterIndex: encounterIndexFromId(state.regionChallenge?.encounterId ?? wave.encounterId),
+    encounterId: state.regionChallenge?.encounterId ?? wave.encounterId,
     waveIndex,
-    waveTotal: waves.length,
+    waveTotal: state.regionChallenge ? 1 : waves.length,
     waveLabel: wave.label,
     unitIndex,
     unitTotal,

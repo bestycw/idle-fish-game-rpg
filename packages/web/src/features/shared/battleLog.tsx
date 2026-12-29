@@ -20,6 +20,7 @@ const MOMENT_CODES = new Set<BattleEvent['code']>([
   'dodge',
   'heal',
   'shield_gain',
+  'equipment_proc',
 ]);
 
 const VERBOSE_ONLY = new Set<BattleEvent['code']>(['turn_start', 'qi_gain']);
@@ -43,6 +44,7 @@ export function eventTone(ev: BattleEvent): string {
   }
   if (ev.code === 'status_remove' || ev.code === 'status_block') return 'log-special';
   if (ev.code === 'follow_up' || ev.code === 'effect_miss') return 'log-special';
+  if (ev.code === 'equipment_proc') return 'log-special';
   if (ev.code === 'resist') return 'log-resist';
   if (ev.code === 'heal') return 'log-heal';
   if (ev.code === 'shield_gain') return 'log-shield';
@@ -54,18 +56,22 @@ export function eventTone(ev: BattleEvent): string {
 
 export function formatEventLine(ev: BattleEvent): string {
   const p = ev.payload;
+  if ((ev.code === 'heal' || ev.code === 'status_apply') && typeof p.report === 'string') return p.report;
   switch (ev.code) {
     case 'turn_start':
       return `${p.actor} 行动开始，能量 +${p.qiGain}（${p.qi}/${p.maxQi}）。`;
     case 'action':
       return `${p.actor} 使用${p.action}。`;
     case 'hit':
+      if (p.source === 'medic_poison') return `${p.actor}【毒医】毒雾使${p.target}损失 ${p.amount} 生命。`;
       return `${p.actor}→${p.target}，伤害 ${p.amount}${p.knockdown ? '，击倒' : ''}。`;
     case 'crit':
       return `${p.actor}→${p.target}【暴击】，伤害 ${p.amount}${p.knockdown ? '，击倒' : ''}。`;
     case 'heal':
       return `${p.actor} 为 ${p.target} 回复 ${p.amount} 点生命。`;
     case 'shield_gain':
+      if (typeof p.artReport === 'string') return p.artReport;
+      if (p.source === 'twin') return `${p.actor}【护邻】为${p.target}施加 ${p.amount} 护盾。`;
       return `${p.actor} 获得 ${p.amount} 点护盾。`;
     case 'resist':
       return `${p.target} 抵抗了 ${p.status}。`;
@@ -76,9 +82,19 @@ export function formatEventLine(ev: BattleEvent): string {
     case 'status_remove':
       return `${p.target} 的 ${p.status} 被${p.reason ?? '移除'}。`;
     case 'follow_up':
+      if (typeof p.artReport === 'string') return p.artReport;
+      if (typeof p.report === 'string') return p.report;
+      if (typeof p.text === 'string') return p.text;
+      if (p.source === 'shadow') return String(p.text);
+      if (p.source === 'twin_assist') return `${p.actor}【穿阵合击】接应${p.owner}，对${p.target}造成 ${p.amount} 伤害。`;
+      if (p.source === 'twin_guard') return `${p.actor}【双生护阵】替${p.target}挡下致命一击，承受 ${p.amount} 伤害。`;
+      if (p.source === 'twin_stop_bleed') return `${p.actor}【双生护阵】压住本次行动的流血伤害。`;
+      if (p.source === 'twin') return `${p.actor}【双生】追击${p.target}，伤害 ${p.amount}。`;
       return `${p.actor} 连击→${p.target}，伤害 ${p.amount}。`;
     case 'effect_miss':
       return `${p.actor} ${p.effect ?? '效果'}未触发。`;
+    case 'equipment_proc':
+      return `${p.actor}【${p.effectName ?? '装备特技'}】触发${p.target ? `→${p.target}` : ''}。`;
     case 'block':
       return `${p.target} 格挡，伤害降至 ${p.amount}。`;
     case 'dodge':
@@ -100,16 +116,28 @@ function isMoment(ev: BattleEvent): boolean {
 
 function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
   const p = ev.payload;
+  const resonanceName = typeof p.resonanceName === 'string' ? p.resonanceName : undefined;
+  const chainDepth = typeof p.chainDepth === 'number' ? p.chainDepth : 0;
+  if (resonanceName) {
+    return (
+      <span className="inline-flex flex-wrap items-baseline gap-1">
+        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-amber-300">
+          ⚡ {chainDepth >= 2 ? `${chainDepth}段连携·` : '共鸣·'}{resonanceName}
+        </span>
+        <span>{text}</span>
+      </span>
+    );
+  }
   if (ev.code === 'crit') {
     return (
       <span className="inline-flex flex-wrap items-baseline gap-1">
         <span>
           {String(p.actor)}→{String(p.target)}
         </span>
-        <span className="log-crit-pop rounded bg-amber-500/25 px-1.5 py-0.5 text-xs font-bold tracking-wide text-amber-100">
+        <span className="log-crit-pop rounded bg-amber-500/25 px-1.5 py-0.5 text-xs font-bold tracking-wide text-amber-800">
           暴击
         </span>
-        <span className="font-semibold tabular-nums text-amber-200">{String(p.amount)}</span>
+        <span className="font-semibold tabular-nums text-amber-800">{String(p.amount)}</span>
         {p.knockdown ? <span className="text-destructive">击倒</span> : null}
       </span>
     );
@@ -120,17 +148,17 @@ function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
       return (
         <>
           {parts[0]}
-          <span className="font-semibold tabular-nums text-orange-200/95">{String(p.amount)}</span>
+          <span className="font-semibold tabular-nums text-orange-800/95">{String(p.amount)}</span>
           {parts[1]}
         </>
       );
     }
   }
-  if (ev.code === 'heal') {
+  if (ev.code === 'heal' && !p.report) {
     return (
       <>
         {String(p.actor)} 为 {String(p.target)} 回复{' '}
-        <span className="font-semibold tabular-nums text-emerald-300">{String(p.amount)}</span> 生命
+        <span className="font-semibold tabular-nums text-emerald-800">{String(p.amount)}</span> 生命
       </>
     );
   }
@@ -139,7 +167,7 @@ function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
     return (
       <>
         {a}
-        <span className="log-crit-pop font-bold text-amber-100">【暴击】</span>
+        <span className="log-crit-pop font-bold text-amber-800">【暴击】</span>
         {b}
       </>
     );
@@ -259,6 +287,38 @@ function AggregatedScrollRow({ line }: { line: AggregatedLogLine }) {
       ) : null}
     </p>
   );
+}
+
+export function extractLatestChainCard(battle: BattleState): {
+  groupId: string;
+  steps: number;
+  resonances: string[];
+  summary: string;
+} | null {
+  for (let i = battle.events.length - 1; i >= 0; i--) {
+    const ev = battle.events[i]!;
+    const groupId = typeof ev.payload.chainGroupId === 'string' ? ev.payload.chainGroupId : undefined;
+    if (!groupId) continue;
+    const grouped = battle.events.filter((e) => e.payload.chainGroupId === groupId);
+    const resonances = [
+      ...new Set(
+        grouped
+          .map((e) => (typeof e.payload.resonanceName === 'string' ? e.payload.resonanceName : ''))
+          .filter(Boolean),
+      ),
+    ];
+    const maxDepth = Math.max(1, ...grouped.map((e) => Number(e.payload.chainDepth ?? 1)));
+    const texts = grouped
+      .map((e) => (typeof e.payload.artReport === 'string' ? e.payload.artReport : formatEventLine(e)))
+      .filter(Boolean);
+    return {
+      groupId,
+      steps: Math.max(maxDepth, grouped.length),
+      resonances,
+      summary: texts.slice(-2).join(' → '),
+    };
+  }
+  return null;
 }
 
 export function BattleLog({

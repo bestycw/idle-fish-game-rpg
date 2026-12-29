@@ -1,0 +1,10 @@
+{
+  "日期": "2026-12-07",
+  "说明": "UI夹具只验证地区/资产/战斗路径，不证明自然开荒或长期平衡；正式战斗使用真实引擎。开发工具检查单独标明模拟，不算通关证据。",
+  "字体模式": "正常外链字体",
+  "检查": [],
+  "页面错误": [],
+  "战斗": [],
+  "状态": "失败",
+  "错误": "AssertionError [ERR_ASSERTION]: false == true\n    at file:///Users/yangchenwei/Desktop/Ycw/moyu-xiuxian/scripts/verify-adventure-world.mjs:77:12"
+}

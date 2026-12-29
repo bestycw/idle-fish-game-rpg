@@ -1,0 +1,1396 @@
+{
+  "offset": 24,
+  "count": 48,
+  "missed": [
+    {
+      "seed": 34902,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 37893,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 54842,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 58830,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 59827,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 62818,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 67803,
+      "reason": "未解锁"
+    },
+    {
+      "seed": 70794,
+      "reason": "未解锁"
+    }
+  ],
+  "summary": [
+    {
+      "id": "gear_wall_hard",
+      "pairs": 40,
+      "before": 12,
+      "after": 22,
+      "flipped": 10,
+      "regressed": 0,
+      "turnsBefore": 15.9,
+      "turnsAfter": 13.8,
+      "timeoutsBefore": 4,
+      "timeoutsAfter": 1,
+      "comparisons": [
+        {
+          "from": "borrowOff",
+          "to": "middleOff",
+          "first": {
+            "pairs": 8,
+            "before": 4,
+            "after": 5,
+            "flipped": 1,
+            "regressed": 0,
+            "turnsBefore": 12.5,
+            "turnsAfter": 15.5,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 1,
+            "triggered": 8,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 48,
+            "before": 28,
+            "after": 35,
+            "flipped": 10,
+            "regressed": 3,
+            "turnsBefore": 13.8,
+            "turnsAfter": 13.9,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 2,
+            "triggered": 48,
+            "overflow": 0,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "middleOff",
+          "to": "middle",
+          "first": {
+            "pairs": 19,
+            "before": 16,
+            "after": 19,
+            "flipped": 3,
+            "regressed": 0,
+            "turnsBefore": 13,
+            "turnsAfter": 8.7,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 0,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 19
+          },
+          "all": {
+            "pairs": 114,
+            "before": 92,
+            "after": 102,
+            "flipped": 12,
+            "regressed": 2,
+            "turnsBefore": 13,
+            "turnsAfter": 9.9,
+            "timeoutsBefore": 5,
+            "timeoutsAfter": 1,
+            "triggered": 114,
+            "overflow": 0,
+            "shattered": 114
+          }
+        },
+        {
+          "from": "borrow",
+          "to": "middle",
+          "first": {
+            "pairs": 8,
+            "before": 4,
+            "after": 8,
+            "flipped": 4,
+            "regressed": 0,
+            "turnsBefore": 12.5,
+            "turnsAfter": 9.3,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 8,
+            "overflow": 0,
+            "shattered": 8
+          },
+          "all": {
+            "pairs": 48,
+            "before": 28,
+            "after": 40,
+            "flipped": 13,
+            "regressed": 1,
+            "turnsBefore": 13.8,
+            "turnsAfter": 10.6,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 0,
+            "triggered": 48,
+            "overflow": 0,
+            "shattered": 48
+          }
+        },
+        {
+          "from": "pursuit",
+          "to": "borrow",
+          "first": {
+            "pairs": 19,
+            "before": 6,
+            "after": 15,
+            "flipped": 9,
+            "regressed": 0,
+            "turnsBefore": 15.5,
+            "turnsAfter": 10.1,
+            "timeoutsBefore": 3,
+            "timeoutsAfter": 0,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 11
+          },
+          "all": {
+            "pairs": 114,
+            "before": 40,
+            "after": 90,
+            "flipped": 50,
+            "regressed": 0,
+            "turnsBefore": 15.7,
+            "turnsAfter": 11.3,
+            "timeoutsBefore": 8,
+            "timeoutsAfter": 2,
+            "triggered": 114,
+            "overflow": 0,
+            "shattered": 66
+          }
+        },
+        {
+          "from": "borrow",
+          "to": "borrowPartner",
+          "first": {
+            "pairs": 19,
+            "before": 15,
+            "after": 8,
+            "flipped": 0,
+            "regressed": 7,
+            "turnsBefore": 10.1,
+            "turnsAfter": 14.6,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 2,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 11
+          },
+          "all": {
+            "pairs": 114,
+            "before": 90,
+            "after": 61,
+            "flipped": 1,
+            "regressed": 30,
+            "turnsBefore": 11.3,
+            "turnsAfter": 15.3,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 10,
+            "triggered": 114,
+            "overflow": 0,
+            "shattered": 66
+          }
+        },
+        {
+          "from": "pursuit",
+          "to": "pursuitPartner",
+          "first": {
+            "pairs": 19,
+            "before": 6,
+            "after": 6,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 15.5,
+            "turnsAfter": 15.5,
+            "timeoutsBefore": 3,
+            "timeoutsAfter": 3,
+            "triggered": 12,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 114,
+            "before": 40,
+            "after": 39,
+            "flipped": 3,
+            "regressed": 4,
+            "turnsBefore": 15.7,
+            "turnsAfter": 15.5,
+            "timeoutsBefore": 8,
+            "timeoutsAfter": 7,
+            "triggered": 98,
+            "overflow": 0,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "regen",
+          "to": "regenPartner",
+          "first": {
+            "pairs": 4,
+            "before": 2,
+            "after": 1,
+            "flipped": 0,
+            "regressed": 1,
+            "turnsBefore": 20.5,
+            "turnsAfter": 19.3,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 1,
+            "triggered": 4,
+            "overflow": 4,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 24,
+            "before": 10,
+            "after": 7,
+            "flipped": 0,
+            "regressed": 3,
+            "turnsBefore": 18.2,
+            "turnsAfter": 18.2,
+            "timeoutsBefore": 5,
+            "timeoutsAfter": 5,
+            "triggered": 22,
+            "overflow": 17,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "spark",
+          "to": "sparkPartner",
+          "first": {
+            "pairs": 10,
+            "before": 5,
+            "after": 5,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 17.4,
+            "turnsAfter": 17.4,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 1,
+            "triggered": 10,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 60,
+            "before": 34,
+            "after": 34,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 14.9,
+            "turnsAfter": 15,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 2,
+            "triggered": 55,
+            "overflow": 0,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "chain",
+          "to": "chainPartner",
+          "first": {
+            "pairs": 10,
+            "before": 5,
+            "after": 5,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 17.7,
+            "turnsAfter": 17.4,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 1,
+            "triggered": 9,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 60,
+            "before": 34,
+            "after": 34,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 15.1,
+            "turnsAfter": 15,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 2,
+            "triggered": 52,
+            "overflow": 0,
+            "shattered": 0
+          }
+        }
+      ],
+      "byArt": [
+        {
+          "art": "spark",
+          "pairs": 7,
+          "before": 4,
+          "after": 4,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 17.3,
+          "turnsAfter": 17.3,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "regen",
+          "pairs": 5,
+          "before": 0,
+          "after": 1,
+          "flipped": 1,
+          "regressed": 0,
+          "turnsBefore": 19,
+          "turnsAfter": 22.2,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "art": "borrow",
+          "pairs": 19,
+          "before": 6,
+          "after": 15,
+          "flipped": 9,
+          "regressed": 0,
+          "turnsBefore": 15.5,
+          "turnsAfter": 10.1,
+          "timeoutsBefore": 3,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "none",
+          "pairs": 9,
+          "before": 2,
+          "after": 2,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 14.1,
+          "turnsAfter": 14.1,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        }
+      ],
+      "byWait": [
+        {
+          "waited": false,
+          "pairs": 26,
+          "before": 9,
+          "after": 14,
+          "flipped": 5,
+          "regressed": 0,
+          "turnsBefore": 14.7,
+          "turnsAfter": 13.7,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "waited": true,
+          "pairs": 14,
+          "before": 3,
+          "after": 8,
+          "flipped": 5,
+          "regressed": 0,
+          "turnsBefore": 18.3,
+          "turnsAfter": 13.9,
+          "timeoutsBefore": 3,
+          "timeoutsAfter": 0
+        }
+      ],
+      "variants": [
+        {
+          "encounter": "boss_wall",
+          "pairs": 40,
+          "before": 13,
+          "after": 22,
+          "flipped": 9,
+          "regressed": 0,
+          "turnsBefore": 15.2,
+          "turnsAfter": 13.2,
+          "timeoutsBefore": 4,
+          "timeoutsAfter": 1
+        },
+        {
+          "encounter": "boss_shield_stack",
+          "pairs": 40,
+          "before": 12,
+          "after": 22,
+          "flipped": 10,
+          "regressed": 0,
+          "turnsBefore": 18.5,
+          "turnsAfter": 17.1,
+          "timeoutsBefore": 7,
+          "timeoutsAfter": 6
+        },
+        {
+          "encounter": "boss_wall_hammer",
+          "pairs": 40,
+          "before": 13,
+          "after": 16,
+          "flipped": 3,
+          "regressed": 0,
+          "turnsBefore": 12.1,
+          "turnsAfter": 12.1,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 1
+        },
+        {
+          "encounter": "boss_shield_stack_ram",
+          "pairs": 40,
+          "before": 9,
+          "after": 21,
+          "flipped": 12,
+          "regressed": 0,
+          "turnsBefore": 16.1,
+          "turnsAfter": 13.7,
+          "timeoutsBefore": 4,
+          "timeoutsAfter": 2
+        },
+        {
+          "encounter": "boss_wall_arrow",
+          "pairs": 40,
+          "before": 20,
+          "after": 28,
+          "flipped": 8,
+          "regressed": 0,
+          "turnsBefore": 15.8,
+          "turnsAfter": 13.3,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_shield_stack_guard",
+          "pairs": 40,
+          "before": 22,
+          "after": 35,
+          "flipped": 13,
+          "regressed": 0,
+          "turnsBefore": 16.9,
+          "turnsAfter": 12.6,
+          "timeoutsBefore": 2,
+          "timeoutsAfter": 1
+        }
+      ]
+    },
+    {
+      "id": "gear_arrow_hard",
+      "pairs": 40,
+      "before": 27,
+      "after": 34,
+      "flipped": 7,
+      "regressed": 0,
+      "turnsBefore": 13.5,
+      "turnsAfter": 10.3,
+      "timeoutsBefore": 1,
+      "timeoutsAfter": 0,
+      "comparisons": [
+        {
+          "from": "borrowOff",
+          "to": "middleOff",
+          "first": {
+            "pairs": 8,
+            "before": 8,
+            "after": 8,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 7.9,
+            "turnsAfter": 7.6,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 8,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 48,
+            "before": 41,
+            "after": 41,
+            "flipped": 2,
+            "regressed": 2,
+            "turnsBefore": 11.2,
+            "turnsAfter": 10.8,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 1,
+            "triggered": 48,
+            "overflow": 0,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "middleOff",
+          "to": "middle",
+          "first": {
+            "pairs": 19,
+            "before": 19,
+            "after": 19,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 8.2,
+            "turnsAfter": 7.9,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 3
+          },
+          "all": {
+            "pairs": 114,
+            "before": 99,
+            "after": 101,
+            "flipped": 2,
+            "regressed": 0,
+            "turnsBefore": 10.1,
+            "turnsAfter": 9.6,
+            "timeoutsBefore": 3,
+            "timeoutsAfter": 3,
+            "triggered": 114,
+            "overflow": 0,
+            "shattered": 35
+          }
+        },
+        {
+          "from": "borrow",
+          "to": "middle",
+          "first": {
+            "pairs": 8,
+            "before": 8,
+            "after": 8,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 7.9,
+            "turnsAfter": 7.4,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 8,
+            "overflow": 0,
+            "shattered": 1
+          },
+          "all": {
+            "pairs": 48,
+            "before": 41,
+            "after": 41,
+            "flipped": 2,
+            "regressed": 2,
+            "turnsBefore": 11.2,
+            "turnsAfter": 10.3,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 1,
+            "triggered": 48,
+            "overflow": 0,
+            "shattered": 14
+          }
+        },
+        {
+          "from": "pursuit",
+          "to": "borrow",
+          "first": {
+            "pairs": 19,
+            "before": 13,
+            "after": 19,
+            "flipped": 6,
+            "regressed": 0,
+            "turnsBefore": 14.1,
+            "turnsAfter": 8.1,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 2
+          },
+          "all": {
+            "pairs": 114,
+            "before": 55,
+            "after": 101,
+            "flipped": 46,
+            "regressed": 0,
+            "turnsBefore": 13.6,
+            "turnsAfter": 10,
+            "timeoutsBefore": 3,
+            "timeoutsAfter": 2,
+            "triggered": 114,
+            "overflow": 0,
+            "shattered": 21
+          }
+        },
+        {
+          "from": "borrow",
+          "to": "borrowPartner",
+          "first": {
+            "pairs": 19,
+            "before": 19,
+            "after": 18,
+            "flipped": 0,
+            "regressed": 1,
+            "turnsBefore": 8.1,
+            "turnsAfter": 11.1,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 3
+          },
+          "all": {
+            "pairs": 114,
+            "before": 101,
+            "after": 79,
+            "flipped": 0,
+            "regressed": 22,
+            "turnsBefore": 10,
+            "turnsAfter": 12.6,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 5,
+            "triggered": 114,
+            "overflow": 0,
+            "shattered": 15
+          }
+        },
+        {
+          "from": "pursuit",
+          "to": "pursuitPartner",
+          "first": {
+            "pairs": 19,
+            "before": 13,
+            "after": 13,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 14.1,
+            "turnsAfter": 14,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 18,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 114,
+            "before": 55,
+            "after": 57,
+            "flipped": 6,
+            "regressed": 4,
+            "turnsBefore": 13.6,
+            "turnsAfter": 13.6,
+            "timeoutsBefore": 3,
+            "timeoutsAfter": 3,
+            "triggered": 112,
+            "overflow": 0,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "regen",
+          "to": "regenPartner",
+          "first": {
+            "pairs": 4,
+            "before": 3,
+            "after": 3,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 14,
+            "turnsAfter": 13.8,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 0,
+            "triggered": 4,
+            "overflow": 4,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 24,
+            "before": 9,
+            "after": 7,
+            "flipped": 0,
+            "regressed": 2,
+            "turnsBefore": 13.8,
+            "turnsAfter": 13.1,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 0,
+            "triggered": 23,
+            "overflow": 16,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "spark",
+          "to": "sparkPartner",
+          "first": {
+            "pairs": 10,
+            "before": 5,
+            "after": 5,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 12.5,
+            "turnsAfter": 12.7,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 10,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 60,
+            "before": 33,
+            "after": 34,
+            "flipped": 1,
+            "regressed": 0,
+            "turnsBefore": 13.4,
+            "turnsAfter": 13.6,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 1,
+            "triggered": 59,
+            "overflow": 0,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "chain",
+          "to": "chainPartner",
+          "first": {
+            "pairs": 10,
+            "before": 5,
+            "after": 5,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 12.7,
+            "turnsAfter": 12.5,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 10,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 60,
+            "before": 33,
+            "after": 32,
+            "flipped": 0,
+            "regressed": 1,
+            "turnsBefore": 13.6,
+            "turnsAfter": 13.6,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 3,
+            "triggered": 58,
+            "overflow": 0,
+            "shattered": 0
+          }
+        }
+      ],
+      "byArt": [
+        {
+          "art": "spark",
+          "pairs": 7,
+          "before": 3,
+          "after": 3,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 12.9,
+          "turnsAfter": 12.9,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "regen",
+          "pairs": 5,
+          "before": 5,
+          "after": 5,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 11.2,
+          "turnsAfter": 11.2,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "borrow",
+          "pairs": 19,
+          "before": 12,
+          "after": 19,
+          "flipped": 7,
+          "regressed": 0,
+          "turnsBefore": 14.9,
+          "turnsAfter": 8.1,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "none",
+          "pairs": 9,
+          "before": 7,
+          "after": 7,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 12.2,
+          "turnsAfter": 12.2,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        }
+      ],
+      "byWait": [
+        {
+          "waited": false,
+          "pairs": 26,
+          "before": 16,
+          "after": 21,
+          "flipped": 5,
+          "regressed": 0,
+          "turnsBefore": 13,
+          "turnsAfter": 10.5,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "waited": true,
+          "pairs": 14,
+          "before": 11,
+          "after": 13,
+          "flipped": 2,
+          "regressed": 0,
+          "turnsBefore": 14.4,
+          "turnsAfter": 9.9,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        }
+      ],
+      "variants": [
+        {
+          "encounter": "boss_archers",
+          "pairs": 40,
+          "before": 2,
+          "after": 13,
+          "flipped": 11,
+          "regressed": 0,
+          "turnsBefore": 10.8,
+          "turnsAfter": 11.3,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_raiders",
+          "pairs": 40,
+          "before": 11,
+          "after": 26,
+          "flipped": 15,
+          "regressed": 0,
+          "turnsBefore": 13.6,
+          "turnsAfter": 9.9,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "encounter": "boss_archers_fan",
+          "pairs": 40,
+          "before": 18,
+          "after": 28,
+          "flipped": 10,
+          "regressed": 0,
+          "turnsBefore": 16.1,
+          "turnsAfter": 13.5,
+          "timeoutsBefore": 3,
+          "timeoutsAfter": 2
+        },
+        {
+          "encounter": "boss_raiders_hunt",
+          "pairs": 40,
+          "before": 37,
+          "after": 38,
+          "flipped": 1,
+          "regressed": 0,
+          "turnsBefore": 13,
+          "turnsAfter": 9.9,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_archers_line",
+          "pairs": 40,
+          "before": 11,
+          "after": 17,
+          "flipped": 6,
+          "regressed": 0,
+          "turnsBefore": 14.4,
+          "turnsAfter": 14.3,
+          "timeoutsBefore": 2,
+          "timeoutsAfter": 2
+        },
+        {
+          "encounter": "boss_raiders_net",
+          "pairs": 40,
+          "before": 17,
+          "after": 27,
+          "flipped": 10,
+          "regressed": 0,
+          "turnsBefore": 11.2,
+          "turnsAfter": 9.9,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        }
+      ]
+    },
+    {
+      "id": "gear_raider_hard",
+      "pairs": 40,
+      "before": 17,
+      "after": 27,
+      "flipped": 10,
+      "regressed": 0,
+      "turnsBefore": 15.9,
+      "turnsAfter": 13.3,
+      "timeoutsBefore": 3,
+      "timeoutsAfter": 2,
+      "comparisons": [
+        {
+          "from": "borrowOff",
+          "to": "middleOff",
+          "first": {
+            "pairs": 8,
+            "before": 8,
+            "after": 8,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 12.8,
+            "turnsAfter": 13.1,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 8,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 48,
+            "before": 39,
+            "after": 38,
+            "flipped": 1,
+            "regressed": 2,
+            "turnsBefore": 11.5,
+            "turnsAfter": 11,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 1,
+            "triggered": 48,
+            "overflow": 0,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "middleOff",
+          "to": "middle",
+          "first": {
+            "pairs": 19,
+            "before": 18,
+            "after": 19,
+            "flipped": 1,
+            "regressed": 0,
+            "turnsBefore": 11.3,
+            "turnsAfter": 9.2,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 12
+          },
+          "all": {
+            "pairs": 114,
+            "before": 95,
+            "after": 97,
+            "flipped": 2,
+            "regressed": 0,
+            "turnsBefore": 10.3,
+            "turnsAfter": 9.8,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 2,
+            "triggered": 114,
+            "overflow": 0,
+            "shattered": 36
+          }
+        },
+        {
+          "from": "borrow",
+          "to": "middle",
+          "first": {
+            "pairs": 8,
+            "before": 8,
+            "after": 8,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 12.8,
+            "turnsAfter": 10.4,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 8,
+            "overflow": 0,
+            "shattered": 7
+          },
+          "all": {
+            "pairs": 48,
+            "before": 39,
+            "after": 38,
+            "flipped": 1,
+            "regressed": 2,
+            "turnsBefore": 11.5,
+            "turnsAfter": 10.4,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 1,
+            "triggered": 48,
+            "overflow": 0,
+            "shattered": 15
+          }
+        },
+        {
+          "from": "pursuit",
+          "to": "borrow",
+          "first": {
+            "pairs": 19,
+            "before": 10,
+            "after": 19,
+            "flipped": 9,
+            "regressed": 0,
+            "turnsBefore": 15.7,
+            "turnsAfter": 10.2,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 0,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 5
+          },
+          "all": {
+            "pairs": 114,
+            "before": 53,
+            "after": 98,
+            "flipped": 45,
+            "regressed": 0,
+            "turnsBefore": 13.7,
+            "turnsAfter": 10.2,
+            "timeoutsBefore": 3,
+            "timeoutsAfter": 2,
+            "triggered": 114,
+            "overflow": 0,
+            "shattered": 21
+          }
+        },
+        {
+          "from": "borrow",
+          "to": "borrowPartner",
+          "first": {
+            "pairs": 19,
+            "before": 19,
+            "after": 14,
+            "flipped": 0,
+            "regressed": 5,
+            "turnsBefore": 10.2,
+            "turnsAfter": 14,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 2,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 5
+          },
+          "all": {
+            "pairs": 114,
+            "before": 98,
+            "after": 77,
+            "flipped": 0,
+            "regressed": 21,
+            "turnsBefore": 10.2,
+            "turnsAfter": 12.8,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 6,
+            "triggered": 114,
+            "overflow": 0,
+            "shattered": 15
+          }
+        },
+        {
+          "from": "pursuit",
+          "to": "pursuitPartner",
+          "first": {
+            "pairs": 19,
+            "before": 10,
+            "after": 12,
+            "flipped": 3,
+            "regressed": 1,
+            "turnsBefore": 15.7,
+            "turnsAfter": 16,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 2,
+            "triggered": 19,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 114,
+            "before": 53,
+            "after": 51,
+            "flipped": 4,
+            "regressed": 6,
+            "turnsBefore": 13.7,
+            "turnsAfter": 13.8,
+            "timeoutsBefore": 3,
+            "timeoutsAfter": 5,
+            "triggered": 112,
+            "overflow": 0,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "regen",
+          "to": "regenPartner",
+          "first": {
+            "pairs": 4,
+            "before": 2,
+            "after": 2,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 15,
+            "turnsAfter": 14.8,
+            "timeoutsBefore": 0,
+            "timeoutsAfter": 0,
+            "triggered": 4,
+            "overflow": 3,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 24,
+            "before": 6,
+            "after": 6,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 14.1,
+            "turnsAfter": 13.4,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 0,
+            "triggered": 23,
+            "overflow": 16,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "spark",
+          "to": "sparkPartner",
+          "first": {
+            "pairs": 10,
+            "before": 5,
+            "after": 5,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 15.8,
+            "turnsAfter": 15.5,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 1,
+            "triggered": 10,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 60,
+            "before": 32,
+            "after": 32,
+            "flipped": 2,
+            "regressed": 2,
+            "turnsBefore": 13.5,
+            "turnsAfter": 13.8,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 1,
+            "triggered": 59,
+            "overflow": 0,
+            "shattered": 0
+          }
+        },
+        {
+          "from": "chain",
+          "to": "chainPartner",
+          "first": {
+            "pairs": 10,
+            "before": 5,
+            "after": 5,
+            "flipped": 0,
+            "regressed": 0,
+            "turnsBefore": 17.3,
+            "turnsAfter": 15.8,
+            "timeoutsBefore": 1,
+            "timeoutsAfter": 1,
+            "triggered": 9,
+            "overflow": 0,
+            "shattered": 0
+          },
+          "all": {
+            "pairs": 60,
+            "before": 31,
+            "after": 30,
+            "flipped": 0,
+            "regressed": 1,
+            "turnsBefore": 13.8,
+            "turnsAfter": 13.6,
+            "timeoutsBefore": 2,
+            "timeoutsAfter": 2,
+            "triggered": 58,
+            "overflow": 0,
+            "shattered": 0
+          }
+        }
+      ],
+      "byArt": [
+        {
+          "art": "spark",
+          "pairs": 7,
+          "before": 3,
+          "after": 3,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 16.7,
+          "turnsAfter": 16.6,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "art": "regen",
+          "pairs": 5,
+          "before": 2,
+          "after": 2,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 15.6,
+          "turnsAfter": 15.8,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "borrow",
+          "pairs": 19,
+          "before": 9,
+          "after": 19,
+          "flipped": 10,
+          "regressed": 0,
+          "turnsBefore": 15.7,
+          "turnsAfter": 10.2,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "art": "none",
+          "pairs": 9,
+          "before": 3,
+          "after": 3,
+          "flipped": 0,
+          "regressed": 0,
+          "turnsBefore": 16.1,
+          "turnsAfter": 16.1,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        }
+      ],
+      "byWait": [
+        {
+          "waited": false,
+          "pairs": 26,
+          "before": 10,
+          "after": 18,
+          "flipped": 8,
+          "regressed": 0,
+          "turnsBefore": 16.4,
+          "turnsAfter": 13.9,
+          "timeoutsBefore": 2,
+          "timeoutsAfter": 1
+        },
+        {
+          "waited": true,
+          "pairs": 14,
+          "before": 7,
+          "after": 9,
+          "flipped": 2,
+          "regressed": 0,
+          "turnsBefore": 15.1,
+          "turnsAfter": 12.3,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        }
+      ],
+      "variants": [
+        {
+          "encounter": "boss_raiders",
+          "pairs": 40,
+          "before": 10,
+          "after": 25,
+          "flipped": 15,
+          "regressed": 0,
+          "turnsBefore": 13.5,
+          "turnsAfter": 10.1,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 1
+        },
+        {
+          "encounter": "boss_archers",
+          "pairs": 40,
+          "before": 2,
+          "after": 12,
+          "flipped": 10,
+          "regressed": 0,
+          "turnsBefore": 10.8,
+          "turnsAfter": 11.4,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_raiders_hunt",
+          "pairs": 40,
+          "before": 37,
+          "after": 38,
+          "flipped": 1,
+          "regressed": 0,
+          "turnsBefore": 13.5,
+          "turnsAfter": 10.4,
+          "timeoutsBefore": 1,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_archers_fan",
+          "pairs": 40,
+          "before": 17,
+          "after": 27,
+          "flipped": 10,
+          "regressed": 0,
+          "turnsBefore": 16,
+          "turnsAfter": 13.3,
+          "timeoutsBefore": 3,
+          "timeoutsAfter": 2
+        },
+        {
+          "encounter": "boss_raiders_net",
+          "pairs": 40,
+          "before": 15,
+          "after": 27,
+          "flipped": 12,
+          "regressed": 0,
+          "turnsBefore": 11.4,
+          "turnsAfter": 10,
+          "timeoutsBefore": 0,
+          "timeoutsAfter": 0
+        },
+        {
+          "encounter": "boss_archers_line",
+          "pairs": 40,
+          "before": 10,
+          "after": 15,
+          "flipped": 5,
+          "regressed": 0,
+          "turnsBefore": 14.4,
+          "turnsAfter": 14.3,
+          "timeoutsBefore": 2,
+          "timeoutsAfter": 2
+        }
+      ]
+    }
+  ]
+}

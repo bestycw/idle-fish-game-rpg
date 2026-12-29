@@ -1,0 +1,333 @@
+/* 关月：共享游戏外框。纸色的二级面板不继承深色正文。 */
+.game-stage-shell {
+  --pass-ink: #0e2026;
+  --pass-text: #efead4;
+  --pass-muted: #b4c6bf;
+  --pass-gold: #edc787;
+  --pass-line: #75674988;
+  --pass-jade: #88e0bf;
+  --pass-land: url('./mountain-pass.svg');
+  --pass-serif: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+  --chrome: #0a181e;
+  background: radial-gradient(ellipse at top, #214344, #061115 80%);
+  font-variant-numeric: tabular-nums;
+}
+.game-stage-shell .game-stage-frame { border-color: #766745; padding: 0; }
+.game-stage-topbar { border-color: var(--pass-line); }
+.game-stage-brand { color: var(--pass-text); }
+.game-stage-brand h1 { font: bold 18px/1.4 var(--pass-serif); letter-spacing: 1px; }
+.game-stage-brand p { color: var(--pass-muted); font-size: 11px; letter-spacing: 0; padding: 0; }
+.game-stage-seal, .pass-seal {
+  display: grid; place-items: center; width: 34px; height: 36px; flex: none;
+  background: #793426; color: #ffdc93; border: 1px solid #cda86a; box-shadow: inset 0 0 0 2px #431e19;
+  font: bold 23px/1 var(--pass-serif); transform: none;
+  clip-path: polygon(10% 0,100% 0,100% 90%,90% 100%,0 100%,0 10%);
+}
+.game-stage-bag { color: var(--pass-gold); background: #142729; border-color: #7f734e; font-size: 12px; min-height: 36px; }
+.game-stage-navigation { background: #0b171b; overflow-y: auto; }
+.game-stage-navigation .console-nav button { align-items: center; justify-content: center; color: #abc0bb; }
+.game-stage-navigation .console-nav button svg { display: block; }
+.game-stage-navigation .console-nav button:hover:not([aria-current]) { background: #203739; }
+.game-stage-navigation .console-nav button[aria-current="page"] {
+  background: linear-gradient(#b4915733,transparent); border-color: transparent; border-top: 2px solid var(--pass-gold); color: #ffdc96;
+}
+.game-stage-topbar:has(.pass-wallet) { flex-wrap: nowrap; gap: 10px; min-height: 61px; padding: 7px 13px; }
+.game-stage-topbar:has(.pass-wallet) .game-stage-resources { order: initial; flex-basis: 0; }
+.pass-wallet, .pass-wallet span { display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
+.pass-wallet { font-size: 12px; gap: 9px; flex-wrap: wrap; }
+.pass-wallet .resource-art, .pass-links .resource-art { width: 20px; height: 20px; }
+.game-stage-resources .console-debug { position: absolute; z-index: 4; margin: 0; right: 0; top: 0; }
+.game-stage-resources .console-debug[open] { background: var(--chrome); border: 1px solid var(--pass-line); padding: 10px; }
+.game-stage-resources .console-debug:not([open]) summary { font-size: 0; padding: 0 3px; }
+.game-stage-resources .console-debug:not([open]) summary::after { content: '···'; font-size: 12px; }
+.game-stage-topbar { position: relative; }
+@media(max-width:740px) {
+  .game-stage-navigation { order: 2; border-top: 1px solid #7e704d; padding: 0 0 env(safe-area-inset-bottom); }
+  .game-stage-navigation .console-nav { gap: 0; }
+  .game-stage-navigation .console-nav button { border-radius: 0; min-height: 59px; }
+  .game-stage-shell:has(.game-stage-navigation) > button[aria-label="关闭提示"] { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+@media(max-width:360px) {
+  .game-stage-topbar:has(.pass-wallet) { gap: 5px; padding-inline: 8px 14px; }
+  .game-stage-brand { gap: 6px; }
+  .pass-wallet { gap: 1px 6px; }
+}
+.game-stage-main:has(> :is(.pass-home, .battle-tactical-screen, .result-stage, .quick-start, .night-prep),
+  > .stage-persistent-trials.is-active .night-trials, > div:not([hidden]) > .night-browser) {
+  padding: 0; background: radial-gradient(ellipse at 50% 40%, #1d3639, transparent 65%), var(--pass-ink);
+  color: var(--pass-text);
+}
+.pass-button, .battle-tactical-screen .battle-toolbar button, .result-stage .pass-footer button {
+  border-radius: 4px; padding: 0 12px; min-height: 40px; white-space: nowrap;
+  color: #f2deb6; background: linear-gradient(#263e42,#192d30);
+  border: 1px solid #908060; box-shadow: inset 0 0 0 2px #0e22254a; font: bold 14px var(--pass-serif);
+}
+.pass-button.gold, .battle-tactical-screen .battle-toolbar button:is(.bg-primary,.pass-skip), .result-stage .pass-footer button.gold {
+  background: linear-gradient(#f2d29a,#d9ac68); color: #382310; border-color: #ffe7b6;
+  box-shadow: inset 0 0 0 2px #b88d55,0 3px 8px #0003;
+}
+.pass-line { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--pass-muted); min-height: 38px; }
+.pass-line strong { font: bold 15px var(--pass-serif); color: var(--pass-gold); letter-spacing: 1px; }
+.pass-line strong::before { content: '◆'; font-size: 10px; color: #b2905c; margin-right: 5px; }
+.pass-line button { color: var(--pass-gold); margin-left: auto; min-height: 38px; }
+
+/* 主城：首屏先给猎装、队伍和首领三个可玩入口。 */
+.pass-home { display: flex; flex-direction: column; min-height: 100%; color: var(--pass-text); }
+.pass-scene {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: end;
+  flex: none; min-height: 190px; padding: 14px 18px 16px; border-bottom: 1px solid var(--pass-line);
+  background-image: linear-gradient(0deg,#07171dee 0%,#0a1c1e55 48%,#0a1c1e05 100%),var(--pass-land);
+  background-size: cover; background-position: center 62%;
+}
+.pass-scene::after { position: absolute; z-index: -1; content: ''; inset: 0; background: radial-gradient(ellipse at 68% 25%,#f1cd8b45,transparent 18%); }
+.pass-scene small { font-size: 10px; letter-spacing: 1.5px; color: var(--pass-gold); }
+.pass-scene h2 { margin: 3px 0; font: bold 25px/1.3 var(--pass-serif); color: #fff0cc; text-shadow: 0 2px 8px #000b; }
+.pass-scene p { color: #d8dfd1; font-size: 12px; }
+.pass-actions { display: grid; gap: 5px; width: min(100%, 720px); margin: 0 auto; padding: 5px 14px 12px; }
+.pass-actions > section:first-child { padding-bottom: 2px; border-bottom: 1px solid var(--pass-line); }
+.pass-line progress { flex: 1; height: 6px; min-width: 32px; accent-color: #54a684; }
+.pass-line > span { white-space: nowrap; }
+.pass-hunt { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; min-height: 58px; padding: 5px 8px; border: 1px solid #52624f; border-radius: 4px; background: linear-gradient(105deg,#223d3d,#12262c); }
+.pass-hunt > div:nth-child(2) strong,.pass-hunt > div:nth-child(2) small { display:block; }
+.pass-hunt > div:nth-child(2) strong { color:#f4e4bf; font: bold 14px var(--pass-serif); }
+.pass-hunt > div:nth-child(2) small { margin-top:2px; color:var(--pass-muted); font-size:10px; }
+.pass-hunt .pass-button { padding-inline: 10px; min-height: 42px; }
+.pass-tiles { display:flex; gap:4px; }
+.pass-tiles span { display:grid; place-items:center; width:31px; height:36px; border:1px solid #748887; background:radial-gradient(#9da59b,#34434a); border-radius:3px; }
+.pass-tiles .equipment-art { width:26px;height:31px; }
+.pass-party { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+.pass-party button { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:77px; gap:2px; padding:4px 2px; border:1px solid #657359; border-radius:4px; background:linear-gradient(145deg,#2c4846,#14252a); }
+.pass-party button>b { display:grid; place-items:center; width:30px;height:31px; margin-bottom:1px; border:1px solid #bc9c62; border-radius:50% 50% 4px 4px; background:#244b42; color:#ffdf9a; font:bold 17px var(--pass-serif); }
+.pass-party button:nth-child(2)>b { background:#744331; }.pass-party button:nth-child(3)>b { background:#443655; }
+.pass-party button strong { font-size:10px; color:#f1ecd8; white-space:nowrap; }
+.pass-party button small { font-size:9px;color:var(--pass-muted);white-space:nowrap; }
+.pass-party button.pass-vacant { border-style:dashed;background:#081a1d66;color:#8d9c89;font-size:22px; }
+.pass-boss { display:grid; grid-template-columns:43px minmax(0,1fr) auto; align-items:center; gap:9px; padding:9px; border:1px solid #80554a; border-radius:4px; background:linear-gradient(120deg,#462827,#231f22); }
+.pass-boss h3 { color:#ffe1b9;font:bold 17px var(--pass-serif); }
+.pass-boss small { display:block;color:#ebc48f;font-size:10px;line-height:1.4; }
+.pass-boss p { margin-top:3px;color:#d6a978;font-size:10px; }
+.pass-boss .pass-seal { width:38px;height:46px;font-size:14px;line-height:1.2; }
+.pass-boss .pass-button { min-height:43px;padding-inline:9px; }
+.pass-links { display:flex;justify-content:space-between;gap:5px;min-height:38px;border-top:1px solid var(--pass-line); }
+.pass-links button { display:flex;align-items:center;gap:4px;color:#d6c99e;font-size:11px; }
+.pass-scavenge { border:1px solid #52624f; }
+.adventure-world-screen { color: #252d25; }
+.adventure-world-screen .world-current-region,.adventure-world-screen .world-directory,.adventure-world-screen .world-life-card,
+.adventure-world-screen .region-growth-panel,.adventure-world-screen .world-encounter-card,.adventure-world-screen .world-encounter-directory,
+.adventure-world-screen .world-source-links { color:#252d25; }
+.adventure-world-screen .world-page-heading { align-items:center; }
+.adventure-world-screen .world-directory-list button { min-width:0; }
+.battle-prep-screen { color:var(--foreground); }
+.battle-prep-screen .battle-prep-brief { border-color:#75674988!important;background:#14282be8!important;color:#efead4; }
+.battle-prep-screen .battle-prep-brief h2,.battle-prep-screen .battle-prep-brief strong { color:#f2deb6; }
+.battle-prep-screen .battle-prep-brief p { color:#c5d0c2; }
+.battle-prep-screen .battle-prep-intel>.reality-prepared { color:var(--foreground); }
+.battle-prep-screen .battle-prep-formations { gap:7px; }
+.battle-prep-screen .battle-prep-formations>section>div { border-color:#75674988!important;background:#12242a!important; }
+.battle-prep-screen .battle-side>p:first-child { color:#e8e2d0;border-color:#75674988; }
+.battle-prep-screen .battle-side-count { color:#b8c6b9; }
+.battle-prep-screen .battle-unit-frame { background:#14282be8;border-color:#65736b;color:#efead4; }
+.battle-prep-screen .battle-empty-slot { color:#a5b3a3; }
+.battle-prep-screen .battle-formation-hints { color:#e6d4a8;background:#26372d;border-color:#b2905c; }
+.battle-prep-screen .battle-prep-allies [class*="text-amber-800"] { color:#e9bd75; }
+.battle-prep-screen .battle-prep-allies [class*="text-teal-800"] { color:#b8dcb4; }
+.battle-prep-screen .battle-combat-tools { color:var(--foreground);background:var(--card);border:1px solid var(--border);border-left:3px solid #4d7552;border-radius:4px;padding:7px 9px; }
+.battle-prep-screen .battle-combat-tools>header { color:var(--foreground);font-size:12px; }
+.battle-prep-screen .battle-combat-tools>header span { color:var(--muted-foreground);font-size:10px; }
+.battle-prep-screen .battle-combat-tools>div>p { color:var(--foreground); }
+.battle-prep-screen .battle-combat-tools>div>p>span { border:1px solid var(--border);border-radius:3px;background:var(--secondary);color:var(--secondary-foreground);padding:1px 5px; }
+.battle-prep-screen .battle-combat-tools>div>p>span.gear { border-color:#b49a64;background:#f2ead5;color:#684b22; }
+.moon-dialog-backdrop { background:#02090ed9!important;backdrop-filter:blur(4px); }
+.moon-dialog { max-height:min(88dvh,34rem)!important;border:1px solid #8f7547!important;border-radius:5px!important;
+  background:radial-gradient(ellipse at 50% 0%,#294344,#0d1c20 76%)!important;color:#efead4!important;
+  box-shadow:0 20px 60px #000b!important; }
+.moon-dialog>header,.moon-dialog>footer { color:#efead4;border-color:#75674988!important;background:#0a181e!important; }
+.moon-dialog header p,.moon-dialog>div>p { color:#c6cabb; }
+.moon-dialog h2,.moon-dialog header p { color:#edc787!important; }
+.moon-dialog>div[role="button"] { overscroll-behavior:contain; }
+.moon-dialog>div[role="button"]>div { color:#efead4; }
+.moon-dialog footer button { min-height:44px;border-radius:4px!important;background:linear-gradient(#f2d29a,#d9ac68)!important;
+  color:#382310!important;border:1px solid #ffe7b6!important;font:bold 14px var(--pass-serif)!important; }
+.battle-log-dialog[role="dialog"] { background:#12242a;border-color:#8f7547;color:#efead4;border-radius:5px; }
+.battle-log-dialog>header { border-color:#75674988; }
+.battle-log-dialog>header h2 { color:#edc787;font: bold 19px var(--pass-serif); }
+.battle-log-dialog>header button { color:#f2deb6; }
+
+/* 交锋：场景衬底 + 对位阵列 + 一条战术播报。 */
+.battle-tactical-screen { position:relative; isolation:isolate; background:#0e2026; color:#efead4; border-color:#75674988; border-radius:0; }
+.battle-tactical-screen::before { content:''; position:absolute; inset:0; z-index:-1; background:radial-gradient(ellipse at 50% 25%,#1d3639,transparent 65%),var(--pass-land) center/cover; opacity:.20; }
+.battle-tactical-screen .battle-tactical-header { color:#efead4; background:#0a181ee8; border-color:#75674988; }
+.battle-tactical-screen .battle-tactical-header h2 { color:#f2deb6;font: bold 18px var(--pass-serif); }
+.battle-tactical-screen .battle-side > p:first-child { color:#ffb6a0;border-color:#75674988; }
+.battle-tactical-screen .battle-side--ally > p:first-child { color:#88e0bf; }
+.battle-tactical-screen .battle-unit-frame { padding:3px; border-radius:3px; background:#14282be8; border-color:#65736b; }
+.battle-tactical-screen .battle-unit-frame--enemy { border-color:#80554a; background:#2c2020e8; }
+.battle-tactical-screen .battle-unit-frame--boss { box-shadow:inset 0 0 0 1px #bc8c4f; }
+.battle-tactical-screen .battle-empty-slot { color:#99a69a; border-color:#74888770; background:#192e3366; }
+.battle-tactical-screen .battle-unit-health { border:1px solid #463d31; border-radius:2px; background:#351e1c; }
+.battle-tactical-screen .battle-unit-health > div:last-child { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px; padding:0 4px; color:#fff; text-shadow:0 1px 2px #000; }
+.battle-tactical-screen .battle-health-name { text-align:left; font-size:10px; }
+.battle-tactical-screen .battle-health-value { font:9px ui-monospace,monospace; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.battle-tactical-screen .battle-health-slot { display:none; }
+.battle-tactical-screen .battle-unit-energy { height:12px;min-height:12px;margin-top:2px;border-radius:2px;background:#102234; }
+.battle-tactical-screen .battle-unit-energy-fill { background:#21648b; }
+.battle-tactical-screen .battle-unit-energy-value { font-size:8px;text-shadow:0 1px 2px #000; }
+.battle-tactical-screen .battle-unit-statuses { height:13px;margin-top:2px; }
+.battle-tactical-screen .battle-unit-statuses>span { font-size:8px; }
+.battle-tactical-screen .battle-arena { gap:5px; background:linear-gradient(#311e2055,transparent 47%,#123c3555); }
+.battle-tactical-screen :is(.battle-side-count,.battle-formation-row>p,.battle-empty-slot>span,.battle-tactical-header>div>span) { color:#b9cbc1; }
+.battle-tactical-screen .battle-tactical-header .text-amber-800\/95 {color:#ffd48f}
+.battle-tactical-screen .battle-arena-divider { color:#edc787; }
+.battle-tactical-screen .battle-latest-action { display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;margin:0 10px 7px;padding:8px 10px;border:1px solid #8a634d;border-left:3px solid #e9ad69;background:linear-gradient(90deg,#522724,#241f20);color:#f1e7d0;font-size:12px; }
+.battle-tactical-screen .battle-latest-action > span { color:#edc787;background:transparent;font: bold 12px var(--pass-serif); }
+.battle-tactical-screen .battle-latest-action p { margin:0; }
+.battle-tactical-screen .battle-recent-log { margin:0 10px 7px;padding:0 8px;border-top:1px solid #75674988;color:#b4c6bf;font-size:10px; }
+.battle-tactical-screen .battle-recent-log summary { min-height:30px;padding:7px 0;cursor:pointer; }
+.battle-tactical-screen .battle-recent-log p { padding:2px 0; }
+.battle-tactical-screen .battle-toolbar { gap:5px;padding:6px 9px;background:#0a181e;border-color:#75674988; }
+.battle-batch-actions { display:grid;grid-template-columns:1fr 1.35fr;gap:6px;flex:none;padding:0 8px calc(6px + env(safe-area-inset-bottom));background:#0a181e; }
+.battle-batch-actions button { min-height:40px;color:#cbd9d2;border:1px solid #45605e;border-radius:3px;font-size:12px; }
+.battle-batch-actions button:last-child { color:#ffdfa1;border-color:#a98c53;background:linear-gradient(120deg,#352f24,#233130);font-weight:600; }
+.battle-tactical-screen .battle-speed-controls button { color:#d7dfd1; }
+.battle-tactical-screen .battle-toolbar button { min-height:36px;font-size:12px; }
+.battle-tactical-screen .battle-log-trigger { min-width:0;padding-inline:7px; }
+.battle-tactical-screen .battle-encounter-tag { color:#edc787; }
+.result-stage { background:#0e2026;color:#efead4; }
+.result-stage .stage-result-scroll { padding:4px 9px 10px; }
+.result-stage .stage-result-title { color:#f2d29a;font: bold 22px var(--pass-serif); }
+.result-stage .stage-loot-result { border:1px solid #75674988;border-radius:4px;background:#12242a; }
+.result-stage .stage-loot-select { gap:5px; }
+.result-stage .pass-loot-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));padding:8px;overflow:visible; }
+.result-stage .pass-loot-grid button { display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;gap:2px 5px;min-width:0;width:auto;min-height:74px;padding:5px;background:var(--equip-tint);border:1px solid var(--equip-edge);color:var(--equip-ink);text-align:left; }
+.result-stage .pass-loot-grid .equipment-art { grid-column:1;grid-row:1/4;width:30px;height:37px; }
+.result-stage .pass-loot-grid .equip-loot-name { grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--equip-ink);font-size:10px;font-weight:700; }
+.result-stage .pass-loot-grid small { grid-column:2;color:#465444;font-size:10px;white-space:nowrap; }
+.result-stage .pass-loot-grid .pass-loot-stats { grid-column:2;color:#304533;font-size:10px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
+.pass-loot-stats b { color:#854015;margin-right:2px; }
+.result-stage .loot-effect .roll-compare { display:block;font-size:12px;font-variant-numeric:tabular-nums;color:inherit; }
+.result-stage .loot-effect span { font-weight:700; }
+.result-stage .pass-loot-grid button.equip-selected { outline:2px solid var(--equip-edge);outline-offset:1px; }
+.result-stage .pass-loot-receipt { padding:1px 8px 7px;color:#b4c6bf;font-size:10px; }
+.result-stage .pass-loot-grid .loot-roll-badges { grid-column:2;display:flex;gap:3px;min-width:0; }
+.result-stage .pass-loot-grid .loot-roll-badges i { padding:0 4px;border:1px solid #c18d46;background:#fbf1d5;color:#72501e;font-size:8px;font-style:normal;font-weight:800;line-height:1.35; }
+.result-stage .pass-loot-grid .loot-roll-badges i + i { border-color:#8a9d77;background:#e8eddf;color:#40573d; }
+.equip-tooltip-tier .loot-chase-tag,
+.equip-tooltip-tier .loot-roll-tag { padding:1px 5px;border:1px solid #c18d46;background:#fbf1d5;color:#72501e;font-size:9px;font-weight:800; }
+.equip-tooltip-tier .loot-roll-tag { border-color:#8a9d77;background:#e8eddf;color:#40573d; }
+.equip-tooltip-body .loot-roll-range { display:block;color:#66755c;font-size:9px;font-variant-numeric:tabular-nums; }
+.result-stage .stage-loot-showcase { border-color:#75674988;background:#0c1c21; }
+.result-stage .stage-loot-focus h3 { color:color-mix(in srgb,var(--equip-edge) 45%,white); }
+.result-stage .stage-loot-compare :is(.stage-positive,.loot-effect,.stage-text-link),
+.result-stage .stage-loot-compare .loot-inspection>summary { color:#b3e0b9; }
+.result-stage .stage-loot-compare .stage-negative { color:#ffb7a4; }
+.battle-prep-screen .battle-prep-allies>p { color:#345346;font-size:11px; }
+.battle-prep-screen .battle-prep-allies button[data-formation-slot] { color:#f5e8c9; background:#243835; }
+.battle-prep-screen .battle-prep-allies button[data-formation-slot] .truncate { color:#fff0cb; }
+.battle-prep-screen .battle-prep-allies button[data-formation-slot] .text-muted-foreground { color:#c1d3c5; }
+.battle-prep-screen .battle-prep-allies button[data-formation-slot].formation-slot-selected { background:#365742 !important; }
+.battle-prep-screen button[data-formation-slot] .text-primary { color:#ffdc95; }
+.battle-prep-screen button[data-formation-slot] .text-muted-foreground { color:#bfcebf; }
+@media(max-width: 450px) {
+  .battle-prep-screen .battle-prep-formations .battle-health-slot { display:none; }
+  .battle-prep-screen .battle-prep-formations .battle-unit-health>div:last-child { grid-template-columns:minmax(0,1fr) auto; }
+}
+.result-stage .stage-loot-compare { color:#e5e4d6; }
+.result-stage .stage-loot-compare>p,.result-stage .stage-loot-focus>p,.result-stage .loot-inspection,
+.result-stage .stage-loot-detail,.result-stage .stage-loot-earnings,.result-stage .stage-loot-exp { color:#e4e1cf; }
+.result-stage .stage-loot-focus { color:#e4e1cf; }
+.result-stage .stage-loot-focus>span:first-child { color:#edc787; }
+.result-stage .stage-loot-focus .loot-effect,.result-stage .stage-loot-focus .gear-link-line { color:#b9dec0; }
+.result-stage .stage-loot-detail .equipment-fit-panel,
+.result-stage .stage-loot-detail .equipment-fit-panel>details { color:#282f27; }
+.result-stage .stage-loot-detail .equipment-fit-panel>details { background:#f5f3e9; }
+.result-stage .stage-loot-compare .loot-equip-actions button { min-height:40px; }
+.result-stage .battle-summary-panel { border-color:#75674988;background:#13262a;color:#efead4; }
+.result-stage .battle-summary-panel>summary { color:#efead4; }
+.result-stage .battle-summary-panel th,.result-stage .battle-summary-panel td { border-color:#75674988; }
+.result-stage .battle-summary-panel small,.result-stage .battle-summary-notes { color:#b4c6bf; }
+.game-obtain-float-line { border-color:#c6a36b!important;background:#0a181e!important;color:#f1e7d0!important;box-shadow:0 4px 18px #0008; }
+.game-obtain-float-line>span:first-child { color:#edc787!important; }
+.game-obtain-float-line>span:last-child { color:#fff0cc!important; }
+.loot-heading,.loot-experience>div,.loot-sheet>header,.loot-sheet nav { display:flex;align-items:center;justify-content:space-between;gap:6px; }
+.loot-heading { padding:10px 4px 8px;font-size:12px;color:#b8c9c3; }
+.loot-heading strong { color:#f0e5c9;font:600 15px var(--pass-serif); }
+.result-stage .stage-loot-earnings { color:#d6e2d9;border-color:#496053;padding:9px 4px 4px;gap:5px 14px;font-size:12px; }
+.result-stage .stage-loot-earnings b,.loot-experience b { color:#ffda8d; }
+.loot-experience { color:#c5d8d0;font-size:12px;padding:0 4px;border-bottom:1px solid #496053; }
+.loot-experience summary { cursor:pointer;line-height:1.65;padding:9px 0; }
+.loot-experience b { margin-left:10px;white-space:nowrap; }
+.loot-experience>div { padding-bottom:6px;font-variant-numeric:tabular-nums; }
+.loot-sheet { width:min(480px,calc(100% - 16px));max-width:none;max-height:88dvh;padding:0;margin:auto;overscroll-behavior:contain;overflow:auto;border-radius:5px;border:1px solid #967a4c;color:#e5e4d6;background:#0c1c21;box-shadow:0 12px 48px #0009; }
+.loot-sheet::backdrop { background:#030e13c9; }
+.loot-sheet>header { position:sticky;top:0;z-index:2;padding:0 5px;background:#1a3234;border-bottom:1px solid #546556;color:#ffda8d;font-size:13px; }
+.loot-sheet>header button { min-height:44px;min-width:44px;padding:0 8px; }
+.loot-sheet nav button { font-size:22px; }
+.loot-sheet nav button:disabled { opacity:.35; }
+.result-stage .loot-sheet .stage-loot-showcase { display:block;padding:12px; }
+.result-stage .loot-sheet .stage-loot-focus { min-height:0;display:grid;grid-template-columns:48px 1fr;gap:3px 9px;background:transparent; }
+.result-stage .loot-sheet .stage-loot-focus h3 { grid-column:2;grid-row:1;text-align:left;margin:0;font-size:18px; }
+.loot-sheet .stage-loot-ring { display:none; }
+.result-stage .loot-sheet .stage-loot-focus>.equipment-art { grid-row:1/4;grid-column:1;width:46px;height:54px;margin:0; }
+.result-stage .loot-sheet .stage-loot-focus :is(p,span:first-child) { font-size:12px;letter-spacing:0; }
+.result-stage .loot-sheet .stage-loot-compare { margin-top:8px;padding-top:8px;border-color:#496053;font-size:13px; }
+.result-stage .stage-loot-compare select { color-scheme:dark;flex:1;min-width:0;min-height:40px;color:#f2e8cf;background:#1a3234;border-color:#547369; }
+.result-stage .loot-sheet .stage-action-result { background:#17312d;color:#c2ebd4; }
+.result-stage .loot-sheet .loot-inspection>summary { border-color:#496053; }
+.result-stage .pass-footer { background:#0a181e;border-top:1px solid #75674988; }
+.result-stage .stage-repeat-controls { color:#d8dfd1; }
+.result-stage .stage-empty { color:#c2cabd; }
+.result-stage .stage-repeat-controls span { font-size:10px; }
+@media(max-width:740px) {
+  .pass-scene { min-height:182px;padding:11px 13px 12px;background-position:center 60%; }
+  .pass-scene h2 { font-size:22px; }
+  .pass-actions { padding:3px 9px calc(8px + env(safe-area-inset-bottom));gap:3px; }
+  .pass-line { min-height:34px;gap:6px;font-size:11px; }
+  .pass-line strong { font-size:13px; }
+  .pass-hunt { grid-template-columns:auto minmax(0,1fr) auto;gap:6px;min-height:51px;padding:4px 6px; }
+  .pass-hunt .pass-button { padding-inline:7px;min-height:40px;font-size:12px; }
+  .pass-tiles { gap:2px; }
+  .pass-tiles span { width:26px;height:31px; }
+  .pass-tiles .equipment-art { width:22px;height:27px; }
+  .pass-party { gap:4px; }
+  .pass-party button { min-height:69px; }
+  .pass-party button>b { width:27px;height:28px;font-size:15px; }
+  .pass-party button strong { font-size:9px; }
+  .pass-party button small { font-size:8px; }
+  .pass-boss { grid-template-columns:37px minmax(0,1fr) auto;gap:6px;padding:7px; }
+  .pass-boss h3 { font-size:15px; }
+  .pass-boss .pass-seal { width:33px;height:40px;font-size:12px; }
+  .pass-boss .pass-button { min-height:40px;padding-inline:7px;font-size:12px; }
+  .pass-links { min-height:34px; }
+  .pass-links button { font-size:10px; }
+  .battle-tactical-screen .battle-arena { display:grid;grid-template-columns:1fr;gap:1px;padding:7px 9px; }
+  .battle-tactical-screen .battle-arena-divider { min-height:16px;writing-mode:initial;border-top:1px solid #75674988;padding-top:3px;font-size:9px; }
+  .battle-tactical-screen .battle-side > p:first-child { padding-bottom:3px;margin-bottom:3px; }
+  .battle-tactical-screen .battle-formation-row { display:grid;grid-template-columns:13px minmax(0,1fr);align-items:center;gap:3px;margin:0; }
+  .battle-tactical-screen .battle-formation-row>p { margin:0;line-height:1.1;writing-mode:vertical-rl;font-size:10px; }
+  .battle-tactical-screen .battle-formation-row>div { gap:3px; }
+  .battle-tactical-screen .battle-arena .space-y-1 { display:grid;grid-template-columns:minmax(0,1fr);gap:3px; }
+  .battle-tactical-screen .battle-arena .battle-formation-row { min-width:0; }
+  .battle-tactical-screen .battle-arena .battle-empty-slot,.battle-tactical-screen .battle-arena .battle-unit-frame { min-height:41px; }
+  .battle-tactical-screen .battle-unit-health { height:24px!important; }
+  .battle-tactical-screen .battle-unit-energy { height:10px;min-height:10px; }
+  .battle-tactical-screen .battle-unit-statuses { height:10px; }
+  .battle-tactical-screen .battle-unit-frame { padding:2px; }
+  .battle-tactical-screen .battle-side > p:first-child { font-size:11px; }
+  .battle-tactical-screen .battle-health-name { font-size:9px; }
+  .battle-tactical-screen .battle-health-value { font-size:8px; }
+  .battle-tactical-screen .battle-latest-action { margin:0 7px 4px;padding:6px 7px;font-size:10px; }
+  .battle-tactical-screen .battle-recent-log { margin-inline:7px;font-size:9px; }
+  .battle-tactical-screen .battle-toolbar { flex-wrap:nowrap;padding:5px 6px;gap:3px; }
+  .battle-tactical-screen .battle-toolbar>.battle-log-trigger { flex:0 0 auto; }
+  .battle-tactical-screen .battle-toolbar .battle-speed-controls { order:initial;flex:1 1 auto;min-width:0;gap:2px; }
+  .battle-tactical-screen .battle-toolbar .battle-speed-controls>div { gap:0; }
+  .battle-tactical-screen .battle-toolbar .battle-speed-controls button { min-width:31px;padding-inline:5px; }
+  .battle-tactical-screen .battle-toolbar button { min-height:34px;padding-inline:6px;font-size:10px; }
+  .battle-tactical-screen .battle-toolbar [aria-label*="停止连刷"] { flex:1; }
+  .result-stage .stage-loot-select { padding:6px;gap:5px; }
+  .result-stage .pass-loot-grid { grid-template-columns:repeat(2,minmax(0,1fr));padding:6px; }
+  .result-stage .pass-loot-grid button { min-height:58px;padding:4px; }
+  .result-stage .stage-loot-showcase { grid-template-columns:1fr;padding:7px;gap:5px; }
+  .result-stage .stage-loot-focus { min-height:0; }
+  .result-stage .stage-loot-compare { margin:0;padding-top:4px; }
+}

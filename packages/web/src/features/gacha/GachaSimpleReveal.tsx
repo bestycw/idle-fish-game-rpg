@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { GachaFlipCard } from './GachaFlipCard';
+import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
 
 type GachaSimpleRevealProps = {
   items: GachaPullItem[];
@@ -81,6 +82,10 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
   const isTen = items.length === 10;
   const peak = useMemo(() => peakRarity(items), [items]);
   const allFlipped = flippedCount >= items.length;
+  useDialogKeyboard(true, () => {
+    if (allFlipped) onDone();
+    else setFlippedCount(items.length);
+  });
 
   const skipToEnd = useCallback(() => {
     setChargingIndex(null);
@@ -122,6 +127,7 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
         backdropClass(peak),
       )}
       role="dialog"
+      aria-modal="true"
       aria-label="寻访结果"
       onClick={() => {
         if (!allFlipped) skipToEnd();
@@ -188,7 +194,7 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
       </div>
 
       {deployHint ? (
-        <p className="shrink-0 px-4 pb-1 text-center text-[11px] text-teal-200/90">{deployHint}</p>
+        <p className="shrink-0 px-4 pb-1 text-center text-[11px] text-teal-800/90">{deployHint}</p>
       ) : null}
 
       <footer

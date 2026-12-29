@@ -107,6 +107,13 @@ export const CULTIVATION_NODES_PER_TIER = 10;
 /** 每个已完成小节点折合主属性 */
 export const CULTIVATION_NODE_MAIN_PCT = 0.012;
 
+/** 仅第一境的入门成长加速；后续每层仍沿用1.2%。 */
+export const CULTIVATION_FIRST_TIER_NODE_MAIN_PCT = 0.04;
+
+export function cultivationNodeMainPct(tier: number): number {
+  return tier === 0 ? CULTIVATION_FIRST_TIER_NODE_MAIN_PCT : CULTIVATION_NODE_MAIN_PCT;
+}
+
 /** 每破一境的底子（攻防血灵） */
 export const REALM_TIER_MAIN_PCT = 0.04;
 
@@ -114,8 +121,6 @@ export function formatMainPct(pct: number): string {
   const n = Math.round(pct * 1000) / 10;
   return Number.isInteger(n) ? `主属性+${n}%` : `主属性+${n}%`;
 }
-
-export const SAVE_ROSTER_VERSION = 11 as const;
 
 export function levelCapForTier(tier: number): number {
   const idx = Math.max(0, Math.min(LEVEL_CAP_BY_TIER.length - 1, tier));
@@ -150,6 +155,13 @@ export function completedCultivationNodes(progress: CharacterProgress): number {
   const tier = Math.max(0, progress.breakthroughTier);
   const nodes = Math.max(0, progress.cultivationNodes ?? 0);
   return tier * CULTIVATION_NODES_PER_TIER + nodes;
+}
+
+export function cultivationMainPct(progress: CharacterProgress): number {
+  const total = completedCultivationNodes(progress);
+  const firstTierNodes = Math.min(CULTIVATION_NODES_PER_TIER, total);
+  return firstTierNodes * CULTIVATION_FIRST_TIER_NODE_MAIN_PCT +
+    Math.max(0, total - firstTierNodes) * CULTIVATION_NODE_MAIN_PCT;
 }
 
 /**
@@ -241,20 +253,18 @@ export function ensureRoster(state: PlayerState): PlayerState {
   const chapterCleared = Math.max(0, state.chapterCleared ?? 0);
   const chapterNodeIndex = Math.max(0, state.chapterNodeIndex ?? 0);
   const chapterMissing = state.chapterCleared == null || state.chapterNodeIndex == null;
-  const versionOk = state.version === SAVE_ROSTER_VERSION;
+  // 整档版本由 save/player 管理，补齐名册不能触发旧装备迁移。
   if (
     !changed &&
     !currencyMissing &&
     !towerMissing &&
     !pityMissing &&
-    !chapterMissing &&
-    versionOk
+    !chapterMissing
   ) {
     return state;
   }
   return {
     ...state,
-    version: SAVE_ROSTER_VERSION,
     roster,
     currencies,
     towerFloor,
@@ -397,7 +407,7 @@ export function deriveGrowthStats(
   const tier = Math.max(0, progress.breakthroughTier);
   const levelFactor = 1 + (lv - 1) * 0.035;
   const tierBonus = 1 + tier * REALM_TIER_MAIN_PCT;
-  const cultPct = completedCultivationNodes(progress) * CULTIVATION_NODE_MAIN_PCT;
+  const cultPct = cultivationMainPct(progress);
 
   const acc = {
     mainPct: cultPct,
@@ -535,12 +545,13 @@ export function tryCultivateNode(state: PlayerState, templateId: string): Growth
       currencies: { ...s.currencies, xiuwei: xiuwei - cost },
       roster: { ...s.roster, [templateId]: progress },
     },
-    message: `修炼小成（${progress.cultivationNodes}/${CULTIVATION_NODES_PER_TIER}），${formatMainPct(CULTIVATION_NODE_MAIN_PCT)}`,
+    message: `修炼小成（${progress.cultivationNodes}/${CULTIVATION_NODES_PER_TIER}），${formatMainPct(cultivationNodeMainPct(progress.breakthroughTier))}`,
   };
 }
 
 export function tryBreakthrough(state: PlayerState, templateId: string): GrowthActionResult {
   const s = ensureRoster(state);
+  if (!isOwned(s, templateId)) return { ok: false, message: '尚未拥有该角色。' };
   const progress = { ...getProgress(s, templateId) };
   if (isMaxRealm(progress.breakthroughTier)) {
     return { ok: false, message: '已达当前最高境界。' };

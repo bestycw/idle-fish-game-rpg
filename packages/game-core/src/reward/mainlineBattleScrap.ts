@@ -2,6 +2,8 @@ import { createRng } from '../shared/rng.js';
 import type { PlayerState } from '../shared/types.js';
 import { grantMainlineBattleExp, type PartyExpGainRow } from './battleExp.js';
 import { grantExpPillDrop, rollExpPillDrop } from './expPills.js';
+import { recordRealityVictory } from '../reality/growth.js';
+import { grantCh1EliteVictorySupport } from '../chapter/ch1TeachGate.js';
 
 export type MainlineWaveReward = {
   state: PlayerState;
@@ -21,9 +23,10 @@ export function grantMainlineBattleWaveReward(
   const gold = rng.int(2, 6);
   const exp = grantMainlineBattleExp(state, opts.chapterOrder, opts.waveIndexInNode);
   const pill = rollExpPillDrop(rng, state.chapterCleared ?? 0);
-  const withPill = grantExpPillDrop(exp.state, pill);
+  const withPill = grantCh1EliteVictorySupport(grantExpPillDrop(exp.state, pill));
   return {
-    state: { ...withPill, gold: state.gold + gold, seed: state.seed + 1 },
+    state: recordRealityVictory({ ...withPill, gold: state.gold + gold, seed: state.seed + 1 },
+      `mainline:${state.seed}:${opts.salt}:${opts.waveIndexInNode}`),
     gold,
     characterExpPerMember: exp.perMember,
     partyExpRows: exp.partyRows,

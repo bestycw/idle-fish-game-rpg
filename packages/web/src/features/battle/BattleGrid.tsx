@@ -20,38 +20,56 @@ import { specTone } from '@/lib/tones';
 
 const COL_LABELS = ['左列', '中列', '右列'];
 
-function HpBar({ unit }: { unit: UnitRuntime }) {
-  const pct = unit.maxHp > 0 ? Math.round((Math.max(0, unit.hp) / unit.maxHp) * 100) : 0;
+function HpBar({ unit, slot, compact }: { unit: UnitRuntime; slot: GridSlot; compact?: boolean }) {
+  const pct = unit.maxHp > 0
+    ? Math.min(100, Math.max(0, (unit.hp / unit.maxHp) * 100))
+    : 0;
+  const down = !isLiving(unit);
   return (
     <div
-      className="relative h-2 overflow-hidden rounded-sm bg-muted/80"
-      title={`${unit.hp}/${unit.maxHp}`}
+      className={cn('battle-unit-health relative overflow-hidden rounded-sm', compact ? 'h-7' : 'h-8')}
+      role="progressbar"
+      aria-label={`${unit.name}生命`}
+      aria-valuemin={0}
+      aria-valuemax={Math.max(0, unit.maxHp)}
+      aria-valuenow={Math.max(0, Math.min(unit.maxHp, unit.hp))}
+      aria-valuetext={down ? '已倒下' : `${unit.hp}/${unit.maxHp}`}
+      title={`${unit.name} · 生命 ${unit.hp}/${unit.maxHp}`}
     >
       <div
         className={cn(
-          'absolute inset-y-0 left-0 transition-[width]',
-          pct <= 25 ? 'bg-red-500/85' : pct <= 50 ? 'bg-amber-500/80' : 'bg-emerald-600/80',
+          'absolute inset-y-0 left-0 transition-[width] duration-200',
+          pct <= 25 ? 'bg-[#a84640]' : pct <= 50 ? 'bg-[#946b32]' : 'bg-[#347b60]',
         )}
         style={{ width: `${pct}%` }}
       />
+      <div className="absolute inset-0 flex items-center justify-between gap-1 px-1.5">
+        <span className={cn('battle-health-name min-w-0 truncate text-xs font-semibold', down && 'line-through')}>
+          {unit.name.replace('主角·', '')}
+        </span>
+        <span className="battle-health-value">{Math.max(0, Math.round(unit.hp))}/{Math.max(0, Math.round(unit.maxHp))}</span>
+        <span className="battle-health-slot">{down ? '倒下' : slot}</span>
+      </div>
     </div>
   );
 }
 
 function unitCellFrame(unit: UnitRuntime, side: 'enemy' | 'ally'): string {
-  if (unit.rank === 'boss') {
-    return side === 'enemy'
-      ? 'border-amber-400/85 bg-gradient-to-b from-amber-950/45 via-rose-950/25 to-rose-950/12 shadow-[inset_0_1px_0_rgba(251,191,36,0.25),0_0_16px_rgba(251,191,36,0.14)]'
-      : 'border-amber-400/70 bg-gradient-to-b from-amber-950/35 to-teal-950/15 shadow-[inset_0_1px_0_rgba(251,191,36,0.2)]';
-  }
-  if (unit.rank === 'elite') {
-    return side === 'enemy'
-      ? 'border-rose-400/55 bg-rose-950/28'
-      : 'border-teal-400/50 bg-teal-950/22';
-  }
-  return side === 'enemy'
-    ? 'border-rose-500/25 bg-rose-950/20'
-    : 'border-teal-500/25 bg-teal-950/15';
+  return cn('battle-unit-frame', `battle-unit-frame--${side}`, unit.rank === 'boss' && 'battle-unit-frame--boss');
+}
+
+function QiBar({ unit }: { unit: UnitRuntime }) {
+  const current = Math.max(0, Math.min(unit.maxQi, unit.qi));
+  const pct = unit.maxQi > 0 ? current / unit.maxQi * 100 : 0;
+  return (
+    <div className="battle-unit-energy" role="progressbar"
+      aria-label={`${unit.name}能量`} aria-valuemin={0}
+      aria-valuemax={Math.max(0, unit.maxQi)} aria-valuenow={current}
+      title={`能量 ${current}/${unit.maxQi}`}>
+      <span className="battle-unit-energy-fill" style={{ width: `${pct}%` }} />
+      <span className="battle-unit-energy-value">{Number(current.toFixed(1))}/{unit.maxQi}</span>
+    </div>
+  );
 }
 
 const FX_CLASS: Record<BattleCellFx['kind'], string> = {
@@ -92,9 +110,8 @@ function GridCell({
     return (
       <div
         className={cn(
-          'flex flex-col items-center justify-center rounded-lg border border-dashed border-border/50 bg-muted/15',
+          'battle-empty-slot flex flex-col items-center justify-center',
           shellMin,
-          side === 'enemy' ? 'border-rose-500/15' : 'border-teal-500/15',
         )}
       >
         <span className="font-mono text-[10px] text-muted-foreground/45">{slot}</span>
@@ -105,74 +122,45 @@ function GridCell({
   const down = !isLiving(unit);
   const statuses = unit.statuses.filter((s) => s.remaining > 0).slice(0, 3);
   const extraStatus = unit.statuses.filter((s) => s.remaining > 0).length - statuses.length;
-  const showQi = side === 'ally';
+  const showQi = side === 'ally' && !unit.shadeOf;
 
   return (
     <div
       className={cn(
-        'relative grid rounded-lg border px-1.5 py-1 text-left transition',
-        compact
-          ? cn(shellMin, 'grid-rows-[auto_auto_1rem] gap-0.5')
-          : cn(
-              shellMin,
-              showQi
-                ? 'grid-rows-[auto_auto_1.125rem_auto] gap-1 px-2 py-1.5'
-                : 'grid-rows-[auto_auto_1.125rem] gap-1 px-2 py-1.5',
-            ),
+        'relative flex flex-col rounded border p-1 text-left transition',
+        shellMin,
         unitCellFrame(unit, side),
-        down && 'opacity-40 grayscale',
+        unit.shadeOf && 'battle-shade',
+        down && 'battle-unit-down',
         unit.isHero && side === 'ally' && 'ring-1 ring-primary/45',
         cellFx && FX_CLASS[cellFx.kind],
       )}
       title={`格 ${slot} · ${rowLabel(rowOf(unit.slot))}`}
     >
-      {unit.rank === 'boss' ? (
-        <span
-          className="pointer-events-none absolute -right-px -top-px z-[1] rounded-bl rounded-tr-lg border border-amber-400/50 bg-amber-950/90 px-1 py-0.5 font-mono text-[8px] font-bold leading-none tracking-wide text-amber-200"
-          aria-hidden
-        >
-          首领
-        </span>
-      ) : unit.rank === 'elite' ? (
-        <span
-          className="pointer-events-none absolute -right-px -top-px z-[1] rounded-bl bg-rose-950/85 px-1 py-0.5 font-mono text-[8px] leading-none text-rose-200/90"
-          aria-hidden
-        >
-          精英
-        </span>
-      ) : null}
       {cellFloats?.map((f) => (
         <span
           key={f.id}
           className={cn(
             'battle-cell-float pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 font-mono text-[11px] font-bold tabular-nums',
-            f.kind === 'heal' && 'text-emerald-300',
-            f.kind === 'damage' && 'text-orange-200',
-            f.kind === 'crit' && 'text-amber-100 drop-shadow-[0_0_6px_rgba(251,191,36,0.85)]',
-            f.kind === 'miss' && 'text-slate-200',
-            f.kind === 'block' && 'text-sky-200',
+            f.kind === 'heal' && 'text-emerald-800',
+            f.kind === 'damage' && 'text-orange-800',
+            f.kind === 'crit' && 'text-amber-800 drop-shadow-[0_0_6px_rgba(251,191,36,0.85)]',
+            f.kind === 'miss' && 'text-slate-800',
+            f.kind === 'block' && 'text-sky-800',
           )}
         >
           {f.text}
         </span>
       ))}
-      <div className="flex min-h-[1.125rem] items-start justify-between gap-1">
-        <span
-          className={cn(
-            'truncate text-xs font-medium leading-tight',
-            unit.isHero && 'text-primary',
-            down && 'line-through',
-          )}
-        >
-          {unit.name.replace('主角·', '')}
-        </span>
-        <span className="shrink-0 font-mono text-[9px] text-muted-foreground/55">{slot}</span>
-      </div>
-      <HpBar unit={unit} />
+      <HpBar unit={unit} slot={slot} compact={compact} />
+      {showQi ? <QiBar unit={unit} /> : null}
       <div
-        className="flex h-full min-h-0 flex-nowrap items-center gap-0.5 overflow-hidden"
+        className="battle-unit-statuses flex min-h-0 flex-nowrap items-center gap-0.5 overflow-hidden"
         aria-label="状态"
       >
+        {unit.shadeOf ? <span className="battle-shade-label">{side==='ally'?'随行影':'影卫'}</span> : unit.rank === 'boss' || unit.rank === 'elite' ? (
+          <span className="battle-rank-label">{unit.rank === 'boss' ? '首领' : '精锐'}</span>
+        ) : null}
         {unit.shield > 0 ? (
           <span className={cn(specTone('shield'), 'shrink-0')} title="护盾">
             盾{unit.shield}
@@ -192,16 +180,6 @@ function GridCell({
           <span className="shrink-0 text-[9px] text-muted-foreground">+{extraStatus}</span>
         ) : null}
       </div>
-      {showQi ? (
-        <div className="flex h-[0.875rem] items-center gap-1 font-mono text-[9px] text-muted-foreground">
-          {!down && unit.maxQi > 0 ? (
-            <>
-              <span className="text-sky-400/90">气</span>
-              {unit.qi}/{unit.maxQi}
-            </>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -224,14 +202,15 @@ function SideGrid({
   floats?: BattleCellFloat[];
 }) {
   return (
-    <div>
+    <div className={cn('battle-side', `battle-side--${side}`)}>
       <p
         className={cn(
           'mb-1.5 font-mono text-[10px] tracking-[0.14em]',
-          side === 'enemy' ? 'text-rose-300/80' : 'text-teal-300/80',
+          side === 'enemy' ? 'text-rose-800/80' : 'text-teal-800/80',
         )}
       >
         {label}
+        <span className="battle-side-count">存活 {units.filter(isLiving).length}/{units.length}</span>
       </p>
       {!compact ? (
         <div className="mb-1 grid grid-cols-3 gap-0.5 px-0.5 font-mono text-[9px] text-muted-foreground/50">
@@ -244,7 +223,7 @@ function SideGrid({
       ) : null}
       <div className={compact ? 'space-y-1' : 'space-y-1.5'}>
         {rows.map(({ row, slots }) => (
-          <div key={`${side}-${row}`}>
+          <div className="battle-formation-row" key={`${side}-${row}`}>
             <p className="mb-0.5 font-mono text-[9px] text-muted-foreground/70">
               {rowLabel(row)}
             </p>
@@ -279,7 +258,7 @@ export function BattleGridEnemyOnly({
   return (
     <div
       className={cn(
-        'rounded-xl border border-rose-500/20 bg-rose-950/15',
+        'rounded-xl border border-rose-500/20 bg-rose-100/15',
         compact ? 'p-2' : 'p-3',
       )}
     >
@@ -312,8 +291,8 @@ export function BattleGrid({
 }) {
   if (layout === 'focus') {
     return (
-      <div className="shrink-0 overflow-hidden rounded-xl border border-border/80 bg-gradient-to-b from-card/60 to-card/30">
-        <div className="border-b border-rose-500/20 bg-rose-950/12 p-1.5 sm:p-2">
+      <div className="battle-arena">
+        <div>
           <SideGrid
             label="敌方"
             rows={ENEMY_BATTLE_ROWS}
@@ -324,7 +303,8 @@ export function BattleGrid({
             floats={floats}
           />
         </div>
-        <div className="border-t border-teal-500/25 bg-teal-950/18 p-1.5 sm:p-2">
+        <div className="battle-arena-divider" aria-hidden="true">交锋</div>
+        <div>
           <SideGrid
             label="我方"
             rows={ALLY_BATTLE_ROWS}

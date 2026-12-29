@@ -7,9 +7,13 @@ import {
   equippedItems,
   itemBonuses,
   sumEquipmentBonuses,
+  EQUIPMENT_FINAL_CAPS,
   type EquipmentBonuses,
 } from './bonuses.js';
 import { getT3Def } from './catalog/t3.js';
+import { RATING_PARAMS, type RatingStat } from '../combat/ratings.js';
+import { CONDITION_OUTGOING_CAP, CONDITION_TAKEN_CAP, getConditionDef } from './catalog/conditions.js';
+import { activeSetEffectIds } from './sets.js';
 
 const W: Record<keyof EquipmentBonuses, number> = {
   atk: 8,
@@ -50,17 +54,27 @@ export const COMBAT_POWER_SCALE = 0.38;
 export function powerFromBonuses(bonus: EquipmentBonuses, items: Equipment[]): number {
   let n = 0;
   for (const [k, w] of Object.entries(W) as [keyof EquipmentBonuses, number][]) {
-    n += bonus[k] * w;
+    let value = bonus[k];
+    if (k in RATING_PARAMS) {
+      const { k: denominator, cap } = RATING_PARAMS[k as RatingStat];
+      value = Math.min(Math.max(0, value), denominator * cap / (1 - cap));
+    } else if (k in EQUIPMENT_FINAL_CAPS) {
+      value = Math.min(Math.max(0, value), EQUIPMENT_FINAL_CAPS[k as keyof typeof EQUIPMENT_FINAL_CAPS]);
+    }
+    n += value * w;
   }
+  let outgoing = 0, incoming = 0, fromBack = 0;
+  const effects = new Set(activeSetEffectIds(items.map(item => item.setId)));
   for (const item of items) {
     for (const c of item.conditions ?? []) {
-      n += c.value * 100 * CONDITION_PER_PCT;
+      if (c.defId === 'dmg_taken_reduce') incoming = Math.max(incoming, c.value);
+      else if (c.defId === 'dmg_taken_from_back') fromBack = Math.max(fromBack, c.value);
+      else if (getConditionDef(c.defId)?.axis === 'outgoing') outgoing += c.value;
     }
-    if (item.effectAffixId) {
-      const def = getT3Def(item.effectAffixId);
-      if (def?.scope === 'combat') n += COMBAT_T3_SCORE;
-    }
+    if (item.effectAffixId) effects.add(item.effectAffixId);
   }
+  n += (Math.min(CONDITION_OUTGOING_CAP, outgoing) + Math.min(CONDITION_TAKEN_CAP, incoming) + fromBack) * 100 * CONDITION_PER_PCT;
+  for (const id of effects) if (getT3Def(id)?.scope === 'combat') n += COMBAT_T3_SCORE;
   return Math.max(0, Math.round(n * COMBAT_POWER_SCALE));
 }
 
