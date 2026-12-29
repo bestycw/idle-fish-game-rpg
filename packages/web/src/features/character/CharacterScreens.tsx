@@ -82,15 +82,15 @@ import { TermLabel } from '../shared/TermGloss';
 import { EquipmentArt } from '@/components/game/EquipmentArt';
 import { ResourceArt } from '@/components/game/ItemArt';
 import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
+import { InfoTip } from '@/components/game/InfoTip';
 import { equipmentDisplayName, equipmentRarityLabel, equipmentRarityStyle } from '@/lib/equipmentRarity';
 import { RecruitGrowthPanel } from './RecruitGrowthPanel';
 
 type SheetTab = 'stats' | 'realm' | 'skill' | 'gear';
 
-/** 人物卡 3+3 六核心槽位（主兵/副器/战甲 + 道履/灵饰/法宝） */
+/** 人物卡六核心槽位（主兵/副器/战甲/道履/灵饰①/灵饰②） */
 const GEAR_BODY: EquipSlot[] = ['weapon', 'offhand', 'chest'];
-const GEAR_LEFT: EquipSlot[] = ['weapon', 'offhand', 'chest'];
-const GEAR_RIGHT: EquipSlot[] = ['feet', 'trinket1', 'trinket2'];
+const GEAR_ALL_SIX: EquipSlot[] = ['weapon', 'offhand', 'chest', 'feet', 'trinket1', 'trinket2'];
 const LEGACY_EXTRA_SLOTS: EquipSlot[] = ['head', 'hands', 'legs', 'neck', 'ring1', 'ring2'];
 
 function slotPopupPlacement(slot: EquipSlot): {
@@ -127,57 +127,65 @@ function DeltaMark({ text }: { text: string | null }) {
   );
 }
 
-function GearStatStrip({
+function CompactGearStatRibbon({
   mains,
   ratings,
   rares,
+  bonus,
 }: {
   mains: { label: string; value: number; delta: number }[];
   ratings: { label: string; pct: number; deltaPct: number; note?: string }[];
   rares: { label: string; text: string; active: boolean; delta: string | null }[];
+  bonus: { atk: number; def: number; res: number; maxHp: number; spd: number };
 }) {
   const rareShown = rares.filter((row) => row.active || row.delta);
   return (
-    <div className="stage-central-attributes">
-      <header><strong>当前总属性</strong><span>装备预览差值</span></header>
-      <div className="stage-main-attributes">
+    <div className="space-y-2 border-b border-white/[0.08] pb-3">
+      <div className="grid grid-cols-5 gap-2">
         {mains.map((row) => (
-          <div key={row.label} className="flex items-baseline justify-between gap-2 leading-none">
-            <span className="text-[11px] text-muted-foreground">{row.label}</span>
-            <span className="flex items-baseline gap-1">
-              <strong className="font-mono text-base tabular-nums">{row.value}</strong>
-              <DeltaMark text={signedInt(row.delta)} />
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-3 gap-x-3 gap-y-1.5 border-t border-border/40 pt-2.5">
-        {ratings.map((row) => (
-          <div key={row.label} className="flex items-baseline justify-between gap-1 leading-none">
-            <TermLabel label={row.label} localNote={row.note} className="text-[10px] text-muted-foreground" />
-            <span className="flex items-baseline gap-0.5">
-              <strong className="font-mono text-[12px] tabular-nums">
-                {Math.round(row.pct * 100)}%
+          <div key={row.label} className="min-w-0">
+            <span className="block text-[10px] text-muted-foreground">{row.label}</span>
+            <div className="mt-0.5 flex items-baseline gap-1">
+              <strong className="font-mono text-base font-bold tabular-nums text-amber-100">
+                {row.value}
               </strong>
-              <DeltaMark text={signedPctPoints(row.deltaPct)} />
-            </span>
+              <DeltaMark text={signedInt(row.delta)} />
+            </div>
           </div>
         ))}
       </div>
-      {rareShown.length > 0 ? (
-        <div className="border-t border-dashed border-amber-700/35 pt-2">
-          <p className="mb-1 text-[9px] tracking-wide text-amber-800/45">稀有</p>
-          <div className="flex flex-wrap gap-x-3 gap-y-1">
-            {rareShown.map((row) => (
-              <span key={row.label} className="inline-flex items-baseline gap-1 text-[10px]">
-                <TermLabel label={row.label} className="text-amber-800/70" />
-                <strong className="font-mono tabular-nums">{row.text}</strong>
-                <DeltaMark text={row.delta} />
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-stone-300/90">
+        {ratings.map((row) => (
+          <span key={row.label} className="inline-flex items-baseline gap-1">
+            <TermLabel label={row.label} localNote={row.note} className="text-[10px] text-muted-foreground" />
+            <b className="font-mono tabular-nums text-stone-200">{Math.round(row.pct * 100)}%</b>
+            <DeltaMark text={signedPctPoints(row.deltaPct)} />
+          </span>
+        ))}
+        <InfoTip
+          label="稀有与装备贡献"
+          title="稀有属性与装备加成"
+          tone="stone"
+          body={
+            <div className="space-y-2">
+              {rareShown.length > 0 ? (
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {rareShown.map((row) => (
+                    <span key={row.label} className="font-mono text-[11px]">
+                      {row.label} <b className="text-amber-200">{row.text}</b>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p>暂无额外稀有词条</p>
+              )}
+              <div className="border-t border-white/10 pt-1.5 font-mono text-[10px] text-emerald-300">
+                装备贡献：攻+{Math.round(bonus.atk)} · 防+{Math.round(bonus.def)} · 抗+{Math.round(bonus.res)} · 血+{Math.round(bonus.maxHp)} · 速+{Math.round(bonus.spd)}
+              </div>
+            </div>
+          }
+        />
+      </div>
     </div>
   );
 }
@@ -723,100 +731,103 @@ export function CharacterSheet({
   };
 
   const tabs: { id: SheetTab; label: string }[] = [
+    { id: 'gear', label: '装备' },
     { id: 'stats', label: '属性' },
     { id: 'realm', label: '境界' },
     { id: 'skill', label: '技能' },
-    { id: 'gear', label: '装备' },
   ];
 
   return (
-    <div className="stage-character-sheet mx-auto flex h-full min-h-0 w-full flex-col overflow-hidden">
-      <div
-        className={cn(
-          'flex shrink-0 items-start gap-2 rounded-xl border px-2.5 py-2',
-          rarityFrame(template.rarity),
-        )}
-      >
-        <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 font-display text-lg text-primary">
-          {template.name.slice(0, 1)}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display truncate text-base tracking-wide">
-            {template.isHero ? '★ ' : ''}
-            {template.name}
-          </h2>
-          {tab === 'gear' ? (
-            <p className="truncate font-mono text-[10px] text-muted-foreground">
-              {realm}
-              {onField ? ' · 出战' : ''}
-              {' · 战力 '}
-              {previewPower}
-              {previewPower !== basePower ? (
-                <DeltaMark text={signedInt(previewPower - basePower)} />
-              ) : null}
-            </p>
-          ) : (
-            <p className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[10px] text-muted-foreground">
-              <span className="truncate">
-                {realm}
-                {onField ? ' · 出战' : ''}
-                {owned ? ` · Lv ${progress.level}/${cap}` : ' · 未获得'}
-                {owned ? ` · 战力 ${basePower}` : ''}
-                {spec ? ` · ${spec.label}` : ''}
-              </span>
+    <div className="mx-auto flex w-full flex-col space-y-3.5">
+      {/* 极简无框卷首：姓氏印 + 角色名与核心数据 + 生平羁绊玉简 + 快捷操作 */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className={cn(
+              'flex size-11 shrink-0 items-center justify-center rounded-lg border font-display text-xl',
+              rarityFrame(template.rarity),
+              rarityNameTone(template.rarity),
+            )}
+          >
+            {template.name.slice(0, 1)}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display truncate text-xl font-bold tracking-wide text-amber-100">
+                {template.isHero ? '★ ' : ''}
+                {template.name}
+              </h2>
               <StarRow star={progress.star} max={starCap} />
-            </p>
-          )}
-          {(() => {
-            const meta = getZhongtuEntry(templateId);
-            const bonds = bondsFor(templateId);
-            const tagIds = legendTagsFor(templateId);
-            if (!intro && !meta?.circleId && bonds.length === 0 && tagIds.length === 0) return null;
-            const circle = meta?.circleId ? CIRCLE_LABELS[meta.circleId] : null;
-            const bondText = bonds
-              .slice(0, 4)
-              .map((b) => `${b.label}·${getTemplate(b.with)?.name ?? b.with}`)
-              .join('、');
-            const tagText = tagIds
-              .map((id) => {
-                const def = getLegendTagDef(id);
-                if (!def) return id;
-                const tiers = def.tiers.map((t) => `${t.minCount}人${t.log}`).join('/');
-                return `${def.label}（${tiers}）`;
-              })
-              .join(' · ');
-            return (
-              <details className="mt-1 text-[10px] text-muted-foreground">
-                <summary className="cursor-pointer hover:text-foreground">
-                  {tagIds.length > 0
-                    ? `羁绊：${tagIds.map((id) => getLegendTagDef(id)?.label ?? id).join(' · ')} ⌄`
-                    : '生平与羁绊 ⌄'}
-                </summary>
-                <div className="mt-1 space-y-0.5 leading-relaxed">
-                  {intro ? <p className="text-foreground/80">{intro}</p> : null}
-                  {circle || bondText ? (
-                    <p>
-                      {circle ? `故事圈 · ${circle}` : null}
-                      {circle && bondText ? ' · ' : null}
-                      {bondText || null}
-                    </p>
-                  ) : null}
-                  {tagText ? <p className="text-amber-300/90">羁绊详情：{tagText}</p> : null}
-                </div>
-              </details>
-            );
-          })()}
+              {onField ? (
+                <span className="rounded bg-emerald-500/18 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200">
+                  出战
+                </span>
+              ) : null}
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
+              <span>{realm}</span>
+              {owned ? <span>· Lv{progress.level}/{cap}</span> : <span>· 未获</span>}
+              {owned ? (
+                <span>
+                  · 战力 <b className="text-amber-200">{previewPower}</b>
+                  {previewPower !== basePower ? <DeltaMark text={signedInt(previewPower - basePower)} /> : null}
+                </span>
+              ) : null}
+              {spec ? <span>· {spec.label}</span> : null}
+              {(() => {
+                const meta = getZhongtuEntry(templateId);
+                const bonds = bondsFor(templateId);
+                const tagIds = legendTagsFor(templateId);
+                if (!intro && !meta?.circleId && bonds.length === 0 && tagIds.length === 0) return null;
+                const circle = meta?.circleId ? CIRCLE_LABELS[meta.circleId] : null;
+                const bondText = bonds
+                  .slice(0, 4)
+                  .map((b) => `${b.label}·${getTemplate(b.with)?.name ?? b.with}`)
+                  .join('、');
+                const tagText = tagIds
+                  .map((id) => {
+                    const def = getLegendTagDef(id);
+                    if (!def) return id;
+                    const tiers = def.tiers.map((t) => `${t.minCount}人${t.log}`).join('/');
+                    return `${def.label}（${tiers}）`;
+                  })
+                  .join(' · ');
+                return (
+                  <InfoTip
+                    label={
+                      tagIds.length > 0
+                        ? tagIds.map((id) => getLegendTagDef(id)?.label ?? id).join('·')
+                        : '生平羁绊'
+                    }
+                    title={`${template.name} · 生平与羁绊`}
+                    tone="stone"
+                    body={
+                      <div className="space-y-1.5">
+                        {intro ? <p>{intro}</p> : null}
+                        {circle || bondText ? (
+                          <p className="text-stone-300">
+                            {circle ? `故事圈 · ${circle}` : null}
+                            {circle && bondText ? ' · ' : null}
+                            {bondText || null}
+                          </p>
+                        ) : null}
+                        {tagText ? <p className="text-amber-200">羁绊：{tagText}</p> : null}
+                      </div>
+                    }
+                  />
+                );
+              })()}
+            </div>
+          </div>
         </div>
+
         <div className="flex shrink-0 items-center gap-1.5">
           {tab === 'gear' ? (
             <button
               type="button"
               disabled={!owned}
               onClick={runAutoEquip}
-              className={cn(
-                'rounded-md border border-primary/50 bg-primary/15 px-2 py-1 font-mono text-[11px] text-primary',
-                !owned && 'opacity-40',
-              )}
+              className="btn-jade btn-jade--gold px-3 py-1.5 text-xs"
             >
               一键装备
             </button>
@@ -825,23 +836,18 @@ export function CharacterSheet({
             <button
               type="button"
               onClick={onFormation}
-              className="rounded-md border border-border/70 bg-black/25 px-2 py-1 text-[11px] text-muted-foreground hover:border-amber-400/50 hover:text-foreground"
+              className="btn-jade px-3 py-1.5 text-xs"
             >
-              调阵
+              ❖ 调阵
             </button>
           ) : null}
-          <button
-            type="button"
-            onClick={onBack}
-            className="rounded-md border border-border/70 bg-black/25 px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
-          >
-            返回
-          </button>
         </div>
-      </div>
+      </header>
 
       <RecruitGrowthPanel player={player} templateId={templateId} setPlayer={setPlayer} onNotice={notice} onFormation={onFormation} />
-      <div className="mt-1.5 grid shrink-0 grid-cols-4 gap-1 rounded-xl border border-border/70 bg-card/50 p-0.5">
+
+      {/* 统一流金底线二级页签（去旧灰色四格框） */}
+      <nav className="flex items-center gap-1 border-b border-white/[0.08]" aria-label="角色详情分页">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -855,10 +861,10 @@ export function CharacterSheet({
               }
             }}
             className={cn(
-              'rounded-lg py-1.5 text-[12px] transition',
+              'border-b-2 px-4 py-2 text-xs font-medium transition',
               tab === t.id
-                ? 'bg-primary/20 font-medium text-primary'
-                : 'text-muted-foreground hover:text-foreground',
+                ? 'border-amber-400 text-amber-100'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
             {t.label}
@@ -866,9 +872,9 @@ export function CharacterSheet({
             {t.id === 'realm' && owned && btPrev?.ready ? ' ·破' : ''}
           </button>
         ))}
-      </div>
+      </nav>
 
-      <div className="mt-1.5 min-h-0 flex-1 overflow-hidden">
+      <div className="min-h-0 flex-1">
         {tab === 'stats' && (
           <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5">
@@ -1114,18 +1120,21 @@ export function CharacterSheet({
         )}
 
         {tab === 'gear' && (
-          <div className="character-gear-workspace flex h-full min-h-0 flex-col overflow-y-auto">
+          <div className="space-y-4">
             <MedicChoice player={player} setPlayer={setPlayer} member={templateId} />
-            <div className="stage-loadout">
-              <div className="stage-loadout-slots">
-                {GEAR_LEFT.map((s) => renderSlot(s))}
-              </div>
-              <div className="stage-loadout-center rounded-xl border border-border/70 bg-card/50">
-                <div className="stage-character-name"><strong>{template.name}</strong><span>{realm} · 战力 {previewPower}</span></div>
-                <GearStatStrip mains={gearMains} ratings={gearRatings} rares={rareRows} />
-                <div className="stage-equipment-contributions"><span>装备贡献</span>{([
-                  ['攻击', bonus.atk], ['防御', bonus.def], ['抗性', bonus.res], ['生命', bonus.maxHp], ['身法', bonus.spd],
-                ] as const).map(([label, value]) => <small key={label}>{label} +{Math.round(value)}</small>)}</div>
+
+            {/* 紧凑 5 主属性 + 次属性单条（彻底消灭 500px 空白黑洞与重复角色名！） */}
+            <CompactGearStatRibbon
+              mains={gearMains}
+              ratings={gearRatings}
+              rares={rareRows}
+              bonus={bonus}
+            />
+
+            {/* 六核玄器盘：舒展 2×3 槽位矩阵 */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-amber-200/85">六核玄器位</span>
                 {(() => {
                   const morphId = player.characterMorphs?.[templateId];
                   const morphDef = morphId ? MORPH_DEFS[morphId] : undefined;
@@ -1139,71 +1148,69 @@ export function CharacterSheet({
                         setPreviewItemId(null);
                         setSlotPopup(false);
                       }}
-                      className="w-full border-t border-border/40 py-1.5 text-center font-mono text-[10px] text-teal-800/90"
+                      className="text-[11px] text-emerald-300 hover:underline"
                     >
-                      {morphDef ? `形态 · ${morphDef.name}` : '形态石'}
+                      {morphDef ? `形态 · ${morphDef.name}` : '绑定形态石 →'}
                     </button>
                   );
                 })()}
               </div>
-              <div className="stage-loadout-slots">
-                {GEAR_RIGHT.map((s) => renderSlot(s))}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {GEAR_ALL_SIX.map((s) => renderSlot(s))}
               </div>
             </div>
+
             {(() => {
               const wornLegacy = LEGACY_EXTRA_SLOTS.filter((s) => Boolean(player.characterEquip?.[templateId]?.[s]));
               if (!wornLegacy.length) return null;
               return (
-                <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-xs">
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-amber-800 dark:text-amber-200">
-                      检测到 {wornLegacy.length} 件旧版 12 槽遗留装备
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const res = consolidateGearToCoreSixSlots(player);
-                        if (res.ok) setPlayer(res.state);
-                        notice(res.message);
-                      }}
-                      className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium hover:bg-amber-500/25"
-                    >
-                      一键归并至 {CORE_EQUIP_SLOTS.length} 核槽
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">{wornLegacy.map((s) => renderSlot(s))}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-y border-amber-400/20 bg-amber-500/[0.05] px-3 py-2 text-xs">
+                  <span className="text-[11px] text-amber-200/90">
+                    旧版 12 槽遗留 {wornLegacy.length} 件
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const res = consolidateGearToCoreSixSlots(player);
+                      if (res.ok) setPlayer(res.state);
+                      notice(res.message);
+                    }}
+                    className="btn-jade btn-jade--gold px-2.5 py-1 text-[11px]"
+                  >
+                    一键归并至 {CORE_EQUIP_SLOTS.length} 核槽
+                  </button>
                 </div>
               );
             })()}
 
             {(pickingSlot || showMorphPicker) ? (
-              <div className="character-gear-picker mt-2 flex min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-primary/35 bg-background/95">
+              <div className="space-y-2 border-t border-amber-400/25 pt-3">
                 {pickingSlot ? (
                   <>
-                    <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-3 py-1.5">
-                      <div>
-                        <p className="text-sm font-medium">更换 · {SLOT_NAMES[pickingSlot]}</p>
-                        <p className="font-mono text-[10px] text-muted-foreground">
-                          点槽位看身上这件，点背包看候选
-                        </p>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-baseline gap-2">
+                        <strong className="text-xs font-semibold text-amber-100">
+                          更换 · {SLOT_NAMES[pickingSlot]}
+                        </strong>
+                        <span className="text-[11px] text-muted-foreground">点装备对比穿戴</span>
                       </div>
                       <button
                         type="button"
-                        className="font-mono text-[11px] text-muted-foreground"
+                        className="text-xs text-muted-foreground hover:text-amber-200"
                         onClick={() => {
                           setPickingSlot(null);
                           setPreviewItemId(null);
                           setSlotPopup(false);
                         }}
                       >
-                        收起
+                        收起 ✕
                       </button>
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+                    <div className="max-h-56 overflow-y-auto overscroll-contain">
                       {candidates.filter((it) => it.id !== charEquipMap[pickingSlot]).length === 0 ? (
-                        <p className="px-1 text-sm text-muted-foreground">背包里没有可换的同槽装备</p>
+                        <p className="py-2 text-xs text-muted-foreground">背包里没有可换的同槽装备</p>
                       ) : (
-                        <div className="grid grid-cols-6 gap-1.5">
+                        <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-7">
                           {candidates
                             .filter((it) => it.id !== charEquipMap[pickingSlot])
                             .map((item) => {
@@ -1310,39 +1317,54 @@ export function CharacterSheet({
                   </>
                 ) : (
                   <>
-                    <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-3 py-1.5">
-                      <p className="text-sm font-medium">形态石</p>
+                    <div className="flex items-center justify-between">
+                      <strong className="text-xs font-semibold text-amber-100">形态石</strong>
                       <button
                         type="button"
-                        className="font-mono text-[11px] text-muted-foreground"
+                        className="text-xs text-muted-foreground hover:text-amber-200"
                         onClick={() => setShowMorphPicker(false)}
                       >
-                        收起
+                        收起 ✕
                       </button>
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-                      <MorphStoneSection
-                        player={player}
-                        templateId={templateId}
-                        setPlayer={setPlayer}
-                        notice={notice}
-                        showMorphPicker
-                        setShowMorphPicker={setShowMorphPicker}
-                      />
-                    </div>
+                    <MorphStoneSection
+                      player={player}
+                      templateId={templateId}
+                      setPlayer={setPlayer}
+                      notice={notice}
+                      showMorphPicker
+                      setShowMorphPicker={setShowMorphPicker}
+                    />
                   </>
                 )}
               </div>
-            ) : <section className="stage-character-candidates">
-              <header><strong>可替换装备</strong><span>点击选择槽位并比较</span></header>
-              <div>{spareItems.slice().reverse().map(item =>
-                <div key={item.id}><EquipBagCell item={item} preset={preset} onSelect={() => {
-                  openSlot(item.slot);
-                  setPreviewItemId(item.id);
-                  setSlotPopup(false);
-                }} /></div>)}</div>
-              {!spareItems.length ? <p>没有备用装备，去副本获得更多装备。</p> : null}
-            </section>}
+            ) : (
+              <section className="space-y-2 border-t border-white/[0.08] pt-3">
+                <header className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-stone-300">行囊候补装备</span>
+                  <span className="text-[11px] text-muted-foreground">点任一装备即时比较</span>
+                </header>
+                {spareItems.length > 0 ? (
+                  <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
+                    {spareItems.slice().reverse().map((item) => (
+                      <div key={item.id}>
+                        <EquipBagCell
+                          item={item}
+                          preset={preset}
+                          onSelect={() => {
+                            openSlot(item.slot);
+                            setPreviewItemId(item.id);
+                            setSlotPopup(false);
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">暂无闲置装备，秘境或猎装可获新器。</p>
+                )}
+              </section>
+            )}
           </div>
         )}
       </div>

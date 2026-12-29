@@ -187,14 +187,15 @@ export function PartnerRosterScreen({
           </div>
         </div>
 
-        {/* 极简三要素伙伴卡片：印章+名 / 职能·技能 / 战力+法相 */}
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* 线装人物花名册：去大灰盒子，改宣纸细线双列行表 */}
+        <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
           {visible.map((summary, idx) => {
             const mounted = getMountedSoulAspect(player, summary.template.id);
             const duo =
               mounted && isPluginInstalled(DESTINY_DUOS_PLUGIN.id)
                 ? DESTINY_DUOS.find((d) => d.bodyId === summary.template.id && d.aspectId === mounted.def.id)
                 : null;
+            const power = summary.owned ? characterPower(player, summary.template.id) : 0;
             return (
               <button
                 type="button"
@@ -202,57 +203,61 @@ export function PartnerRosterScreen({
                 data-guide-id={idx === 0 ? 'guide-char-first' : undefined}
                 onClick={() => onOpen(summary.template.id)}
                 aria-label={`查看${summary.template.name}详情`}
-                className={`omen-card flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
+                className={`group flex items-center gap-3 border-b border-white/[0.07] px-2 py-3 text-left transition ${
                   summary.owned
                     ? duo
-                      ? 'border-rose-400/45 bg-gradient-to-r from-rose-950/30 to-[#122327]'
-                      : 'border-white/10 bg-[#122327]/90 hover:border-amber-400/45'
-                    : 'border-white/8 bg-black/20 opacity-65 hover:opacity-90'
+                      ? 'bg-gradient-to-r from-rose-950/22 via-transparent to-transparent hover:bg-rose-950/32'
+                      : 'hover:bg-white/[0.035]'
+                    : 'opacity-55 hover:bg-white/[0.025] hover:opacity-85'
                 }`}
               >
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/30 bg-[#162c31] font-display text-lg ${rarityNameTone(
-                    summary.template.rarity,
-                  )}`}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-[#112025] font-display text-base transition group-hover:border-amber-400/55 ${
+                    duo ? 'border-rose-400/55' : 'border-amber-400/25'
+                  } ${rarityNameTone(summary.template.rarity)}`}
                 >
                   {summary.template.name.slice(0, 1)}
                 </span>
+
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <strong className={`truncate font-display text-sm ${summary.owned ? rarityNameTone(summary.template.rarity) : 'text-foreground'}`}>
-                        {summary.template.name}
-                      </strong>
-                      {summary.onField ? (
-                        <span className="shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-200">
-                          出战
-                        </span>
-                      ) : null}
-                    </div>
+                  <div className="flex items-center gap-1.5">
+                    <strong className={`truncate font-display text-sm ${summary.owned ? rarityNameTone(summary.template.rarity) : 'text-foreground'}`}>
+                      {summary.template.name}
+                    </strong>
+                    {summary.onField ? (
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]" title="出战中" />
+                    ) : null}
                     {duo ? (
                       <span className="seal-tag shrink-0 px-1.5 py-0.5 text-[10px]">
                         ◈ {duo.title}
                       </span>
                     ) : mounted ? (
-                      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-200">
-                        {mounted.def.shortTitle}
+                      <span className="shrink-0 text-[10px] text-amber-300/85">
+                        · {mounted.def.shortTitle}
                       </span>
                     ) : null}
                   </div>
-
                   <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                     {roleLabel(summary.template.role)} · {summary.skill.name}
                   </p>
+                </div>
 
-                  <div className="mt-1.5 flex items-center justify-between text-[11px]">
-                    <span className="font-mono text-muted-foreground">
-                      {summary.owned
-                        ? `Lv${summary.progress.level} · ★${summary.progress.star} · ${characterPower(player, summary.template.id)}`
-                        : RARITY_LABELS[summary.template.rarity]}
-                    </span>
-                    <span className="text-amber-300/90">
-                      {summary.canStarUp ? '可升星' : summary.training.ready ? '可训练' : '详情 →'}
-                    </span>
+                <div className="shrink-0 text-right">
+                  <div className="font-mono text-xs text-amber-100/90">
+                    {summary.owned ? power : RARITY_LABELS[summary.template.rarity]}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                    {summary.owned ? (
+                      summary.canStarUp ? (
+                        <span className="text-amber-300">可升星 →</span>
+                      ) : summary.training.ready ? (
+                        <span className="text-emerald-300">可训练 →</span>
+                      ) : (
+                        `Lv${summary.progress.level} · ★${summary.progress.star}`
+                      )
+                    ) : (
+                      <span className="group-hover:text-amber-200">预览 →</span>
+                    )}
                   </div>
                 </div>
               </button>

@@ -147,21 +147,21 @@ export function SoulAspectPanel({
   const activeSig = mounted ? getSignatureAspectOverdrive(mounted.def.id) : null;
 
   return (
-    <section className="stage-surface">
-      <header className="stage-panel-heading">
+    <section className="space-y-3">
+      <header className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <strong>名宿法相神龛</strong>
+          <strong className="font-display text-sm text-amber-100">名宿法相神龛</strong>
           <InfoTip
             iconOnly
             title="名宿法相附体"
             body="法相零养成成本，随时可为任意道友附体或切换；附体后直接继承该名宿的阶位效果、本命绝学与绝品羁绊。"
           />
         </div>
-        <span>已醒 {ownedIds.length} 尊</span>
+        <span className="font-mono text-[11px] text-muted-foreground">已醒 {ownedIds.length} 尊</span>
       </header>
 
       {mounted ? (
-        <div className={`gilded-altar rounded-xl p-3 space-y-2.5 text-xs ${activeDuo ? 'gilded-altar--crimson' : ''}`}>
+        <div className={`folio-frame rounded-xl p-3.5 space-y-2.5 text-xs ${activeDuo ? 'folio-frame--crimson' : ''}`}>
           <div className="flex items-start gap-2.5">
             <span className="surname-seal surname-seal--dark h-10 w-10 shrink-0 text-lg" aria-hidden="true">
               {mounted.def.name.slice(0, 1)}
@@ -224,24 +224,24 @@ export function SoulAspectPanel({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
             {nextUpgradeCost ? (
               <>
                 <button
                   type="button"
                   disabled={(mountedEntry?.shards ?? 0) < nextUpgradeCost.shards}
                   onClick={() => handleUpgrade(mounted.def.id, 'shards')}
-                  className="rounded border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-35"
+                  className="btn-subtle px-2 py-1 text-[10px]"
                 >
-                  残魂升阶 ({mountedEntry?.shards ?? 0}/{nextUpgradeCost.shards})
+                  残魂 ({mountedEntry?.shards ?? 0}/{nextUpgradeCost.shards})
                 </button>
                 <button
                   type="button"
                   disabled={fateTokens < nextUpgradeCost.fateToken}
                   onClick={() => handleUpgrade(mounted.def.id, 'fate_token')}
-                  className="rounded border border-amber-300/50 bg-amber-400/20 px-2 py-0.5 text-[10px] font-medium text-amber-100 hover:bg-amber-400/30 disabled:opacity-35"
+                  className="btn-jade btn-jade--gold px-2.5 py-1 text-[10px]"
                 >
-                  {nextUpgradeCost.fateToken} 命缘币升阶
+                  {nextUpgradeCost.fateToken} 币升阶
                 </button>
               </>
             ) : (
@@ -250,23 +250,23 @@ export function SoulAspectPanel({
             <button
               type="button"
               onClick={handleUnmount}
-              className="ml-auto rounded border border-white/20 bg-black/30 px-2 py-0.5 text-[10px] text-stone-300 hover:border-white/40 hover:text-white"
+              className="btn-subtle ml-auto px-2 py-1 text-[10px]"
             >
               卸下
             </button>
           </div>
         </div>
       ) : (
-        <div className="rounded-lg border border-dashed border-amber-400/30 bg-black/20 px-3 py-2.5 text-center text-xs text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-amber-400/25 bg-white/[0.02] px-3 py-3 text-center text-xs text-muted-foreground">
           神龛尚虚 · 可零成本附体法相
         </div>
       )}
 
-      <div className="mt-2.5 flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="rounded-md border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/25"
+          className="btn-jade btn-jade--gold px-3 py-1.5 text-xs"
         >
           {expanded ? '收起法相库' : ownedIds.length > 0 ? '切换 / 附体法相' : '查看法相库'}
         </button>
@@ -274,7 +274,7 @@ export function SoulAspectPanel({
           <button
             type="button"
             onClick={onGoGacha}
-            className="text-[11px] font-medium text-amber-300 underline hover:text-amber-100"
+            className="text-xs font-medium text-amber-300 hover:text-amber-100 hover:underline"
           >
             去唤醒新法相 →
           </button>

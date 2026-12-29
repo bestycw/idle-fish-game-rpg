@@ -2,6 +2,7 @@ import {
   DESTINY_DUOS,
   DESTINY_DUOS_PLUGIN,
   MAX_PARTY_SIZE,
+  characterPower,
   getMountedSoulAspect,
   isPluginInstalled,
   normalizeFormation,
@@ -37,74 +38,69 @@ export function PartyReadinessStrip({
   const builds = partyBuildDirections(player);
 
   return (
-    <section className="space-y-2.5" aria-label="当前队伍与法相指挥条">
-      {!compact ? (
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <strong className="font-display text-sm text-amber-100">出战主力</strong>
-            <span className="font-mono text-xs text-muted-foreground">
-              {members.length}/{MAX_PARTY_SIZE}
-            </span>
-          </div>
-          {onFormation ? (
-            <button
-              type="button"
-              onClick={onFormation}
-              className="btn-jade px-2.5 py-1 text-xs"
-            >
-              调整阵容 →
-            </button>
-          ) : null}
+    <section className="space-y-2" aria-label="当前队伍与法相指挥条">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <span className="text-[11px] font-medium tracking-wider text-amber-200/80">出战五人阵</span>
+          <span className="font-mono text-[11px] text-muted-foreground">
+            {members.length}/{MAX_PARTY_SIZE}
+          </span>
         </div>
-      ) : null}
+        {!compact && onFormation ? (
+          <button
+            type="button"
+            onClick={onFormation}
+            className="btn-jade px-2.5 py-1 text-xs"
+          >
+            调整阵容 →
+          </button>
+        ) : null}
+      </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      {/* 无框五印横廊：去大灰盒子，改细线分隔玉印条带（移动端平滑横滑不撑高） */}
+      <div className="no-scrollbar -mx-1 flex items-stretch gap-1 overflow-x-auto border-y border-white/[0.08] px-1 py-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-0 sm:divide-x sm:divide-white/[0.07] sm:px-0">
         {members.map((member) => {
           if (!member) return null;
           const mounted = getMountedSoulAspect(player, member.template.id);
           const duo = activeDestinyDuo(member.template.id, mounted?.def.id);
+          const power = characterPower(player, member.template.id);
           return (
             <button
               type="button"
               key={member.template.id}
               onClick={() => onOpen(member.template.id)}
               aria-label={`查看${member.template.name}`}
-              className={`omen-card flex flex-col justify-between rounded-xl border p-3 text-left transition ${
+              className={`group flex min-w-[144px] shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition sm:min-w-0 sm:rounded-none sm:px-3 ${
                 duo
-                  ? 'border-rose-400/55 bg-gradient-to-b from-rose-950/35 to-[#122429]'
-                  : 'border-white/12 bg-[#13252a]/90 hover:border-amber-400/50'
+                  ? 'bg-gradient-to-r from-rose-950/35 to-transparent hover:from-rose-950/50'
+                  : 'hover:bg-white/[0.04]'
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-amber-400/35 bg-[#162b30] font-display text-base ${rarityNameTone(
-                    member.template.rarity,
-                  )}`}
-                >
-                  {member.template.name.slice(0, 1)}
-                </span>
-                <div className="min-w-0">
-                  <strong className="block truncate text-xs text-foreground">
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-[#122227] font-display text-base transition group-hover:border-amber-400/60 ${
+                  duo ? 'border-rose-400/55' : 'border-amber-400/30'
+                } ${rarityNameTone(member.template.rarity)}`}
+              >
+                {member.template.name.slice(0, 1)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-1">
+                  <strong className="truncate text-xs font-semibold text-amber-100 group-hover:text-amber-200">
                     {member.template.name}
                   </strong>
-                  <small className="block truncate text-[10px] text-muted-foreground">
-                    Lv{member.progress.level} · {roleLabel(member.template.role)}
-                  </small>
+                  <span className="shrink-0 font-mono text-[10px] text-amber-200/75">{power}</span>
                 </div>
-              </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-1 text-[10px]">
-                {mounted ? (
-                  <span className="truncate rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-200">
-                    {mounted.def.shortTitle}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground/65">未附法相</span>
-                )}
-                {duo ? (
-                  <span className="seal-tag px-1.5 py-0.5 text-[10px]">
-                    ◈ {duo.title}
-                  </span>
-                ) : null}
+                <div className="mt-0.5 flex items-center gap-1 truncate text-[10px]">
+                  {duo ? (
+                    <span className="truncate font-medium text-rose-300">◈ {duo.title}</span>
+                  ) : mounted ? (
+                    <span className="truncate text-amber-300/85">{mounted.def.shortTitle}</span>
+                  ) : (
+                    <span className="truncate text-muted-foreground">
+                      Lv{member.progress.level} · {roleLabel(member.template.role)}
+                    </span>
+                  )}
+                </div>
               </div>
             </button>
           );
@@ -117,7 +113,7 @@ export function PartyReadinessStrip({
             <span>全队战术手段（已覆盖 {coverage.length} 项）</span>
             <span className="text-[10px] text-amber-300/80">展开 ⌄</span>
           </summary>
-          <div className="mt-2 rounded-lg border border-white/10 bg-black/20 p-2.5">
+          <div className="mt-2 border-t border-white/[0.08] pt-2">
             <div className="flex flex-wrap gap-1">
               {coverage.length ? (
                 coverage.map((tool) => (
