@@ -13,15 +13,10 @@ const STEP_BEACON_META: Record<
   NoviceGuideStepId,
   { anchorIds: readonly string[]; callouts: Record<string, string>; shortGoal: string }
 > = {
-  guide_1_dojo: {
-    anchorIds: ['guide-dojo-rest'],
-    callouts: { 'guide-dojo-rest': '点这里 · 免费领启动修为与经验丹' },
-    shortGoal: '点「带薪小憩」或「开启吐纳」',
-  },
-  guide_2_artifact: {
-    anchorIds: ['guide-artifact-awaken'],
-    callouts: { 'guide-artifact-awaken': '点这里 · 免费铸就本命法宝' },
-    shortGoal: '点击「滴血认主」铸就法宝',
+  guide_4_expedition: {
+    anchorIds: ['guide-expedition-enter'],
+    callouts: { 'guide-expedition-enter': '点这里 · 踏入盾鸣古廊打首战' },
+    shortGoal: '踏入「盾鸣古廊」推进 1 层',
   },
   guide_3_grow: {
     anchorIds: ['guide-char-grow', 'guide-char-level', 'guide-char-first'],
@@ -32,10 +27,15 @@ const STEP_BEACON_META: Record<
     },
     shortGoal: '在道友详情点「修炼」或「升 1 级」',
   },
-  guide_4_expedition: {
-    anchorIds: ['guide-expedition-enter'],
-    callouts: { 'guide-expedition-enter': '点这里 · 踏入盾鸣古廊打首战' },
-    shortGoal: '踏入「盾鸣古廊」推进 1 层',
+  guide_2_artifact: {
+    anchorIds: ['guide-artifact-awaken'],
+    callouts: { 'guide-artifact-awaken': '点这里 · 免费铸就本命法宝' },
+    shortGoal: '点击「滴血认主」铸就法宝',
+  },
+  guide_1_dojo: {
+    anchorIds: ['guide-dojo-rest'],
+    callouts: { 'guide-dojo-rest': '点这里 · 开启灵脉或带薪小憩' },
+    shortGoal: '点「带薪小憩」或「开启吐纳」',
   },
   guide_5_causal: {
     anchorIds: ['guide-codex-law'],

@@ -1,47 +1,65 @@
-import { BookOpen, Compass, Home, Users } from 'lucide-react';
+import { BookOpen, Compass, Home, Sparkles, Users } from 'lucide-react';
 
 /**
- * 4 大核心主导航（桌面支持 1/2/3/4 快捷键直达）：
- * - 1 秘境：短局秘境行 / 猎装本 / 修炼塔 / 主线征途
- * - 2 道友：阵容法相指挥台 / 名录 / 寻访
- * - 3 洞府：坊市货栈 / 强化锻造 / 炼丹 / 洗练
- * - 4 道藏：三才共鸣星盘 / 72 名宿图鉴 / 构筑码
+ * 随四幕进度纯净揭幕的主导航（桌面支持数字快捷键直达）：
+ * - 第一幕（初入仙途）：仙途 / 秘境 / 道友（3 栏极简开荒）
+ * - 第二幕（辟府铸宝）：+ 洞府（4 栏）
+ * - 第三/四幕（悟道编阵/万法归宗）：+ 道藏（完整 5 栏）
  */
-const tabs = [
-  { id: 'trials', label: '秘境', shortcut: '1', Icon: Compass },
-  { id: 'characters', label: '道友', shortcut: '2', Icon: Users },
-  { id: 'workshop', label: '洞府', shortcut: '3', Icon: Home },
-  { id: 'codex', label: '道藏', shortcut: '4', Icon: BookOpen },
+const allTabs = [
+  { id: 'home', label: '仙途', Icon: Sparkles },
+  { id: 'trials', label: '秘境', Icon: Compass },
+  { id: 'characters', label: '道友', Icon: Users },
+  { id: 'workshop', label: '洞府', Icon: Home },
+  { id: 'codex', label: '道藏', Icon: BookOpen },
 ] as const;
 
-export type NavTab = (typeof tabs)[number]['id'] | 'gacha' | 'bag';
+export type PrimaryNavTab = (typeof allTabs)[number]['id'];
+export type NavTab = PrimaryNavTab | 'gacha' | 'bag';
 
-export function BottomNav({ active, onChange }: { active: NavTab; onChange: (tab: NavTab) => void }) {
+export function BottomNav({
+  active,
+  onChange,
+  unlockedTabs,
+}: {
+  active: NavTab;
+  onChange: (tab: NavTab) => void;
+  unlockedTabs?: Record<PrimaryNavTab, boolean>;
+}) {
   const normalizedActive =
     active === 'gacha'
       ? 'characters'
       : active === 'bag'
-        ? 'workshop'
+        ? unlockedTabs?.workshop === false
+          ? 'home'
+          : 'workshop'
         : active;
+
+  const visibleTabs = unlockedTabs
+    ? allTabs.filter((t) => unlockedTabs[t.id])
+    : allTabs;
 
   return (
     <nav className="console-nav" aria-label="主导航">
-      {tabs.map(({ id, label, shortcut, Icon }) => (
-        <button
-          key={id}
-          type="button"
-          onClick={() => onChange(id)}
-          aria-current={normalizedActive === id ? 'page' : undefined}
-          title={`${label}（快捷键 ${shortcut}）`}
-          className="relative"
-        >
-          <Icon size={21} strokeWidth={1.6} aria-hidden="true" />
-          <span>{label}</span>
-          <kbd className="pointer-events-none absolute right-1.5 top-1 hidden font-mono text-[9px] opacity-45 md:inline">
-            {shortcut}
-          </kbd>
-        </button>
-      ))}
+      {visibleTabs.map(({ id, label, Icon }, idx) => {
+        const shortcut = String(idx + 1);
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onChange(id)}
+            aria-current={normalizedActive === id ? 'page' : undefined}
+            title={`${label}（快捷键 ${shortcut}）`}
+            className="relative"
+          >
+            <Icon size={20} strokeWidth={1.6} aria-hidden="true" />
+            <span>{label}</span>
+            <kbd className="pointer-events-none absolute right-1.5 top-1 hidden font-mono text-[9px] opacity-45 md:inline">
+              {shortcut}
+            </kbd>
+          </button>
+        );
+      })}
     </nav>
   );
 }

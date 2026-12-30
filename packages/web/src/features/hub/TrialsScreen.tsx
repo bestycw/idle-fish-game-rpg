@@ -1,5 +1,6 @@
 import {
   deployedPartyPower, getChapterBand,
+  getGameProgression,
   resolveWorldPreset,
   canChooseOpeningTechnique, OPENING_TECHNIQUES, tGearDungeonName,
   worldFrontier, worldView, type PlayerState,
@@ -49,47 +50,65 @@ export function TrialsScreen({
   sourceRequest,
 }: Props) {
   const preset = resolveWorldPreset(player);
+  const progression = getGameProgression(player);
   const frontier = worldFrontier(player);
   const clearedAll = worldView(player).clearedRegions.length >= 10;
 
-  const isLegacyFarm = category === 'dungeons' || category === 'tower';
-  const fullWidthStage = category === 'expedition' || category === 'ascension' || category === 'dungeons';
+  // 若目标分页尚未到揭幕幕次，纯净回落至秘境行
+  const effectiveCategory: TrialsCategory =
+    (category === 'ascension' && !progression.features.ascension) ||
+    ((category === 'dungeons' || category === 'tower') && !progression.features.dungeonsTower)
+      ? 'expedition'
+      : category;
+
+  const isLegacyFarm = effectiveCategory === 'dungeons' || effectiveCategory === 'tower';
+  const fullWidthStage =
+    effectiveCategory === 'expedition' ||
+    effectiveCategory === 'ascension' ||
+    effectiveCategory === 'dungeons';
+  const showSubnav = progression.features.ascension || progression.features.dungeonsTower;
 
   return (
-    <div className={category === 'dungeons' ? 'stage-trials night-trials' : 'stage-trials'}>
-      {/* 无框流金底线三柱导航：严格单行齐平 */}
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:border-b sm:border-white/[0.08]">
-        <nav className="stage-subnav !pb-0 border-b border-white/[0.08] sm:border-b-0" aria-label="秘境核心模式">
-          <button
-            type="button"
-            aria-pressed={category === 'expedition'}
-            onClick={() => onCategory('expedition')}
-          >
-            秘境行
-          </button>
-          <button
-            type="button"
-            aria-pressed={category === 'ascension'}
-            onClick={() => onCategory('ascension')}
-          >
-            <span>破劫飞升</span>
-            {!clearedAll ? (
-              <span className="font-mono text-[10px] font-semibold text-amber-300/90">
-                ·{frontier}重
-              </span>
+    <div className={effectiveCategory === 'dungeons' ? 'stage-trials night-trials' : 'stage-trials'}>
+      {/* 纯净揭幕二级导航：仅当解锁 ≥2 种秘境玩法时展示（Act 1~2 零多余标签！） */}
+      {showSubnav ? (
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:border-b sm:border-white/[0.08]">
+          <nav className="stage-subnav !pb-0 border-b border-white/[0.08] sm:border-b-0" aria-label="秘境核心模式">
+            <button
+              type="button"
+              aria-pressed={effectiveCategory === 'expedition'}
+              onClick={() => onCategory('expedition')}
+            >
+              秘境行
+            </button>
+            {progression.features.ascension ? (
+              <button
+                type="button"
+                aria-pressed={effectiveCategory === 'ascension'}
+                onClick={() => onCategory('ascension')}
+              >
+                <span>破劫飞升</span>
+                {!clearedAll ? (
+                  <span className="font-mono text-[10px] font-semibold text-amber-300/90">
+                    ·{frontier}重
+                  </span>
+                ) : null}
+              </button>
             ) : null}
-          </button>
-          <button
-            type="button"
-            aria-pressed={isLegacyFarm}
-            onClick={() => {
-              if (!isLegacyFarm) onCategory('dungeons');
-            }}
-          >
-            定向猎装
-          </button>
-        </nav>
-      </div>
+            {progression.features.dungeonsTower ? (
+              <button
+                type="button"
+                aria-pressed={isLegacyFarm}
+                onClick={() => {
+                  if (!isLegacyFarm) onCategory('dungeons');
+                }}
+              >
+                定向猎装
+              </button>
+            ) : null}
+          </nav>
+        </div>
+      ) : null}
 
       {/* 定向补装与里程碑试炼（零散星尘/采矿已统一收编进「洞府 · 摸鱼道场」） */}
       {isLegacyFarm ? (
@@ -104,7 +123,7 @@ export function TrialsScreen({
               <button
                 key={id}
                 type="button"
-                aria-pressed={category === id}
+                aria-pressed={effectiveCategory === id}
                 onClick={() => onCategory(id)}
                 className="btn-tablet px-3 py-1 text-xs"
               >
@@ -120,7 +139,7 @@ export function TrialsScreen({
 
       <div className={fullWidthStage ? 'min-w-0' : 'stage-trials-layout'}>
         <div className="stage-trials-content">
-          <div hidden={category !== 'dungeons'}>
+          <div hidden={effectiveCategory !== 'dungeons'}>
             <GearDungeonBrowser
               key={sourceRequest?.sequence ?? 0}
               initialDungeonId={sourceRequest?.id}
@@ -131,7 +150,7 @@ export function TrialsScreen({
               onEnter={onEnter}
               onHunt={onHunt}
             >
-              {category === 'dungeons' && canChooseOpeningTechnique(player) ? (
+              {effectiveCategory === 'dungeons' && canChooseOpeningTechnique(player) ? (
                 <details className="hunt-opening">
                   <summary>试炼剑 · 可选领一把</summary>
                   <section aria-label="选择开荒器纹">
@@ -154,12 +173,12 @@ export function TrialsScreen({
               ) : null}
             </GearDungeonBrowser>
           </div>
-          {category === 'expedition' ? (
+          {effectiveCategory === 'expedition' ? (
             <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在展开秘境图卷…</div>}>
               <ExpeditionScreen player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
             </Suspense>
           ) : null}
-          {category === 'ascension' ? (
+          {effectiveCategory === 'ascension' ? (
             <AscensionTribulationScreen
               player={player}
               setPlayer={setPlayer}
@@ -169,7 +188,7 @@ export function TrialsScreen({
               pushNotice={pushNotice}
             />
           ) : null}
-          {category === 'tower' ? (
+          {effectiveCategory === 'tower' ? (
             <TowerTrialPanel
               player={player}
               setPlayer={setPlayer}

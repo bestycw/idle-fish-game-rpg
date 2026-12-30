@@ -7,25 +7,31 @@ import {
   deployedPartyPower,
   formatChapterBattleWaveProgress,
   getDungeon,
+  getGameProgression,
   isContentUnlocked,
   isGearDungeonId,
   needsPrologue,
   OPENING_TECHNIQUES,
   pendingChapterBattleWaves,
   resolveWorldPreset,
+  startExpedition,
   tGearDungeonName,
   type GachaPullItem,
+  type GameAct,
   type NoviceGuideTarget,
+  type PlayerState,
   type RecoveryAction,
 } from '@moyu/game-core';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { BottomNav, type NavTab } from '@/components/game/BottomNav';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { ActUnlockCeremonyModal } from '@/components/game/ActUnlockCeremonyModal';
+import { BottomNav, type NavTab, type PrimaryNavTab } from '@/components/game/BottomNav';
 import { GameShell } from '@/components/game/GameShell';
 import { NoviceGuideBar } from '@/components/game/NoviceGuideBar';
 import { ObtainOverlay } from '@/components/game/ObtainOverlay';
 import { StatusBar } from '@/components/game/StatusBar';
 import { BattlePrepScreen } from './features/battle/BattlePrepScreen';
 import type { PartnerRosterFilters } from './features/character/PartnerRosterScreen';
+import { HomeSanctuaryScreen } from './features/home/HomeSanctuaryScreen';
 import { TrialsScreen, type TrialsCategory } from './features/hub/TrialsScreen';
 import { webPlatformAdapter } from './adapters/platform';
 import { playSfx } from './lib/sfx';
@@ -72,6 +78,7 @@ const DaoCodexScreen = lazy(() =>
 
 type Screen =
   | 'prologue'
+  | 'home'
   | 'trials'
   | 'workshop'
   | 'codex'
@@ -85,13 +92,41 @@ type Screen =
   | 'bag';
 
 function screenToTab(screen: Screen): NavTab {
+  if (screen === 'home') return 'home';
   if (screen === 'codex') return 'codex';
   if (screen === 'workshop') return 'workshop';
   if (screen === 'trials') return 'trials';
   if (screen === 'gacha') return 'gacha';
   if (screen === 'characters' || screen === 'character' || screen === 'formation') return 'characters';
   if (screen === 'bag') return 'bag';
-  return 'trials';
+  return 'home';
+}
+
+const SEEN_ACT_STORAGE_KEY = 'moyu_seen_act_v1';
+
+function readInitialSeenAct(initialAct: GameAct): GameAct {
+  try {
+    const raw = window.localStorage.getItem(SEEN_ACT_STORAGE_KEY);
+    if (raw == null) {
+      window.localStorage.setItem(SEEN_ACT_STORAGE_KEY, String(initialAct));
+      return initialAct;
+    }
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 4) {
+      return parsed as GameAct;
+    }
+    return initialAct;
+  } catch {
+    return initialAct;
+  }
+}
+
+function writeSeenAct(act: GameAct): void {
+  try {
+    window.localStorage.setItem(SEEN_ACT_STORAGE_KEY, String(act));
+  } catch {
+    // 忽略隐私模式存储限制
+  }
 }
 
 const sessionBoot = bootstrapSession();
@@ -100,7 +135,9 @@ export default function App() {
   const [trialsCategory, setTrialsCategory] = useState<TrialsCategory>(
     sessionBoot.player.battleSession?.dungeonId === 'tower' ? 'tower' : 'expedition',
   );
-  const [workshopTab, setWorkshopTab] = useState<'market' | 'dojo' | 'artifact' | 'gear'>('market');
+  const [workshopTab, setWorkshopTab] = useState<'market' | 'dojo' | 'artifact' | 'gear'>(
+    sessionBoot.player.natalArtifact ? 'dojo' : 'artifact',
+  );
   const [sourceRequest, setSourceRequest] = useState<{ id?: string; sequence: number }>({
     id: sessionBoot.player.battleSession?.dungeonId,
     sequence: 0,
@@ -114,15 +151,17 @@ export default function App() {
     role: 'all',
     rarity: 'all',
   });
-  const [characterBack, setCharacterBack] = useState<'characters' | 'formation' | 'trials' | 'gacha'>(
+  const [characterBack, setCharacterBack] = useState<'home' | 'characters' | 'formation' | 'trials' | 'gacha'>(
     'characters',
   );
-  const [formationBack, setFormationBack] = useState<'characters' | 'battle_prep' | 'trials' | 'character' | 'gacha'>(
+  const [formationBack, setFormationBack] = useState<'home' | 'characters' | 'battle_prep' | 'trials' | 'character' | 'gacha'>(
     'characters',
   );
   const formationCharacterReturnRef = useRef<{ templateId: string; back: typeof characterBack } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [bossKeyActive, setBossKeyActive] = useState(false);
+  const [ceremonyAct, setCeremonyAct] = useState<GameAct | null>(null);
+  const seenActRef = useRef<GameAct>(readInitialSeenAct(getGameProgression(sessionBoot.player).act));
   const stopPlaybackRef = useRef<() => void>(() => undefined);
   const resetBattleRef = useRef<() => void>(() => undefined);
   const noticeFnRef = useRef<(msg: string) => void>(() => undefined);
@@ -130,13 +169,20 @@ export default function App() {
   const persistence = usePlayerPersistence(sessionBoot, {
     onStorageFailure: () => stopPlaybackRef.current(),
     onNotice: (msg) => noticeFnRef.current(msg),
-    onAfterImport: () => {
+    onAfterImport: (fresh) => {
       resetBattleRef.current();
-      setScreen('trials');
+      const act = getGameProgression(fresh).act;
+      seenActRef.current = act;
+      writeSeenAct(act);
+      setCeremonyAct(null);
+      setScreen('home');
     },
     onAfterReset: (fresh) => {
       resetBattleRef.current();
-      setScreen(needsPrologue(fresh) ? 'prologue' : 'trials');
+      seenActRef.current = 1;
+      writeSeenAct(1);
+      setCeremonyAct(null);
+      setScreen(needsPrologue(fresh) ? 'prologue' : 'home');
     },
   });
   const {
@@ -172,6 +218,24 @@ export default function App() {
   stopPlaybackRef.current = battleCtrl.stopPlayback;
   resetBattleRef.current = battleCtrl.resetBattleRuntime;
 
+  const progression = useMemo(() => getGameProgression(player), [player]);
+  const visiblePrimaryTabs = useMemo<PrimaryNavTab[]>(() => {
+    const order: PrimaryNavTab[] = ['home', 'trials', 'characters', 'workshop', 'codex'];
+    return order.filter((t) => progression.tabs[t]);
+  }, [progression.tabs]);
+
+  // 跨幕自动触发「✦ 新幕揭幕」玉简仪式（仅在非序章/非战斗态弹出，老档已静默同步不重弹）
+  useEffect(() => {
+    if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
+    if (progression.act > seenActRef.current) {
+      const nextAct = progression.act;
+      seenActRef.current = nextAct;
+      writeSeenAct(nextAct);
+      setCeremonyAct(nextAct);
+      playSfx('unlock');
+    }
+  }, [progression.act, screen]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && (e.key === 'b' || e.key === 'B')) {
@@ -187,18 +251,18 @@ export default function App() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
-      if (e.key === '1') setScreen('trials');
-      else if (e.key === '2') setScreen('characters');
-      else if (e.key === '3') setScreen('workshop');
-      else if (e.key === '4') setScreen('codex');
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < visiblePrimaryTabs.length) {
+        setScreen(visiblePrimaryTabs[idx]!);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen]);
+  }, [screen, visiblePrimaryTabs]);
 
   const openCharacter = (
     templateId: string,
-    back: 'characters' | 'formation' | 'trials' | 'gacha' = 'characters',
+    back: 'home' | 'characters' | 'formation' | 'trials' | 'gacha' = 'characters',
   ) => {
     setSelectedId(templateId);
     setCharacterBack(back);
@@ -206,7 +270,7 @@ export default function App() {
   };
 
   const openFormation = (
-    back: 'characters' | 'battle_prep' | 'trials' | 'character' | 'gacha' = 'characters',
+    back: 'home' | 'characters' | 'battle_prep' | 'trials' | 'character' | 'gacha' = 'characters',
   ) => {
     if (back === 'character' && characterBack === 'formation') {
       setScreen('formation');
@@ -237,7 +301,9 @@ export default function App() {
 
   const handleGuideNavigate = (target: NoviceGuideTarget) => {
     battleCtrl.stopPlayback();
-    if (target === 'workshop:dojo') {
+    if (target === 'home') {
+      setScreen('home');
+    } else if (target === 'workshop:dojo') {
       setWorkshopTab('dojo');
       setScreen('workshop');
     } else if (target === 'workshop:artifact') {
@@ -256,6 +322,16 @@ export default function App() {
     } else if (target === 'gacha') {
       setScreen('gacha');
     }
+  };
+
+  const handleStartFirstExpedition = (fresh: PlayerState) => {
+    const started = startExpedition(fresh, 'realm_shield_corridor', { mode: 'free_explore' });
+    const nextState = started.ok ? started.state : fresh;
+    savePlayerNow(nextState);
+    setTrialsCategory('expedition');
+    setScreen('trials');
+    playSfx('unlock');
+    pushNotice('已免体力踏入【盾鸣古廊】！先选起手赐福，首战立启！');
   };
 
   const openGrowthAction = (action: RecoveryAction, back: 'trials') => {
@@ -329,6 +405,7 @@ export default function App() {
   const combatFocus = screen === 'battle_prep' || screen === 'battle' || screen === 'result';
   const showDock = screen !== 'prologue' && !combatFocus;
   const scrollMain =
+    screen === 'home' ||
     (screen === 'trials' && trialsCategory !== 'dungeons') ||
     screen === 'workshop' ||
     screen === 'codex' ||
@@ -340,7 +417,8 @@ export default function App() {
     battleCtrl.stopPlayback();
     playSfx('click');
     webPlatformAdapter.trackEvent('nav_tab', { tab });
-    if (tab === 'trials') setScreen('trials');
+    if (tab === 'home') setScreen('home');
+    else if (tab === 'trials') setScreen('trials');
     else if (tab === 'codex') setScreen('codex');
     else if (tab === 'workshop') setScreen('workshop');
     else if (tab === 'gacha') setScreen('gacha');
@@ -348,20 +426,21 @@ export default function App() {
     else setScreen('bag');
   };
 
-  const heroDisplayName = player.narrative?.heroName?.trim() || '散修';
+  const heroDisplayName = player.narrative?.heroName?.trim() || '云行者';
   const heroRealmLabel = breakthroughLabel(player.roster.hero?.breakthroughTier ?? 0);
 
   return (
     <GameShell
       playerName={heroDisplayName}
       playerRealm={heroRealmLabel}
-      onOpenProfile={showDock ? () => openCharacter('hero', 'trials') : undefined}
+      onOpenProfile={showDock ? () => openCharacter('hero', screen === 'home' ? 'home' : 'trials') : undefined}
       onBag={showDock ? () => setScreen('bag') : undefined}
       pageName={
         screen === 'prologue'
           ? undefined
           : (
               {
+                home: '仙途',
                 trials: '秘境',
                 workshop: '洞府',
                 codex: '道藏',
@@ -378,13 +457,21 @@ export default function App() {
       }
       scrollMain={scrollMain}
       subtitle={subtitle}
-      layout={screen === 'characters' ? 'home' : 'focus'}
+      layout={screen === 'characters' || screen === 'home' ? 'home' : 'focus'}
       hideBrand={screen === 'prologue' || combatFocus}
       notice={screen === 'result' || screen === 'battle' ? null : notice}
       onDismissNotice={dismissNotice}
-      dock={showDock ? <BottomNav active={screenToTab(screen)} onChange={onNav} /> : undefined}
-      guideBar={
+      dock={
         showDock ? (
+          <BottomNav
+            active={screenToTab(screen)}
+            onChange={onNav}
+            unlockedTabs={progression.tabs}
+          />
+        ) : undefined
+      }
+      guideBar={
+        showDock && screen !== 'home' ? (
           <NoviceGuideBar
             player={player}
             setPlayer={setPlayer}
@@ -413,8 +500,24 @@ export default function App() {
     >
       {screen === 'prologue' ? (
         <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在开启序章…</div>}>
-          <PrologueScreen player={player} onHunt={battleCtrl.quickHunt} setPlayer={setPlayer} onComplete={() => setScreen('trials')} />
+          <PrologueScreen
+            player={player}
+            onStartFirstExpedition={handleStartFirstExpedition}
+            setPlayer={setPlayer}
+            onComplete={() => setScreen('home')}
+          />
         </Suspense>
+      ) : null}
+
+      {screen === 'home' ? (
+        <HomeSanctuaryScreen
+          player={player}
+          setPlayer={setPlayer}
+          onNavigate={handleGuideNavigate}
+          onOpenCharacter={(id) => openCharacter(id, 'home')}
+          onOpenFormation={() => openFormation('home')}
+          pushNotice={pushNotice}
+        />
       ) : null}
 
       {screen !== 'prologue' ? (
@@ -654,6 +757,16 @@ export default function App() {
         </div>
       ) : null}
 
+      {ceremonyAct ? (
+        <ActUnlockCeremonyModal
+          act={ceremonyAct}
+          onGo={(target) => {
+            setCeremonyAct(null);
+            handleGuideNavigate(target);
+          }}
+          onClose={() => setCeremonyAct(null)}
+        />
+      ) : null}
       {obtainLines?.length ? <ObtainOverlay lines={obtainLines} /> : null}
       {settingsOpen ? (
         <Suspense fallback={null}>

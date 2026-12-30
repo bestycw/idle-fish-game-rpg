@@ -6,7 +6,6 @@ import {
   PROLOGUE_SKIP_DEFAULT_PRESET,
   resolveStarterCompanionId,
   skipPrologueToMainline,
-  quickHuntId, tGearDungeonName, staminaCostForDungeon,
   starterCompanionDisplayName,
   whyHistoryBeat,
   WORLD_PICK_OPTIONS,
@@ -51,11 +50,12 @@ type PrologueScreenProps = {
   player: PlayerState;
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   onComplete: () => void;
-  onHunt: (fresh: PlayerState) => void;
+  onStartFirstExpedition: (fresh: PlayerState) => void;
 };
 
-export function PrologueScreen({ player, setPlayer, onComplete, onHunt }: PrologueScreenProps) {
+export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpedition }: PrologueScreenProps) {
   const [readFullPrologue, setReadFullPrologue] = useState(false);
+  const [quickName, setQuickName] = useState('');
   const companionId = resolveStarterCompanionId(player.seed, player.starterCompanionId);
   const companionName = starterCompanionDisplayName(companionId);
   const [step, setStep] = useState(0);
@@ -115,28 +115,87 @@ export function PrologueScreen({ player, setPlayer, onComplete, onHunt }: Prolog
     return () => window.clearTimeout(t);
   }, [step, preset, narrativeProfile, heroName, onComplete, setPlayer]);
 
+  const finalizeQuickStart = (): PlayerState => {
+    const base = skipPrologueToMainline(player);
+    const trimmed = quickName.trim();
+    if (!trimmed) return base;
+    return {
+      ...base,
+      narrative: {
+        ...(base.narrative ?? { phase: 'mainline' as const }),
+        heroName: trimmed,
+      },
+    };
+  };
+
   const skipAll = () => {
-    setPlayer((p) => skipPrologueToMainline(p));
+    setPlayer(finalizeQuickStart());
     onComplete();
   };
 
   const transitionLayer = transition ? <PrologueTransitionOverlay kind={transition} /> : null;
 
   if (!readFullPrologue) {
-    const source = quickHuntId(player);
     return (
-      <section className="quick-start">
-        <p>摸鱼修仙 · 双世界</p>
-        <h2>工位没变，你有了另一种活法。</h2>
-        <div className="quick-start-worlds">
-          <div><h3>异界</h3><p>招募伙伴、布阵打怪、刷装备，靠搭配推进挑战。</p></div>
-          <div><h3>现实</h3><p>原来的你仍在上班。异界成长会改变现实处境，变化会留下记录。</p></div>
+      <section className="mx-auto flex min-h-[72vh] w-full max-w-lg flex-col items-center justify-center px-4 py-8 text-center">
+        <div className="folio-frame reveal-up w-full space-y-6 px-6 py-8 sm:px-8 sm:py-10">
+          <div className="space-y-2.5">
+            <span className="vermilion-seal mx-auto h-10 w-10 rounded-lg text-lg" aria-hidden="true">
+              仙
+            </span>
+            <p className="font-mono text-[11px] tracking-[0.26em] text-amber-300/80">
+              摸鱼修仙 · 双界独行
+            </p>
+            <h2 className="font-display text-xl font-bold tracking-[0.08em] text-amber-100 sm:text-2xl">
+              工位没变，你有了另一种活法。
+            </h2>
+            <p className="text-xs leading-relaxed text-stone-300/85">
+              你与初始道友【{companionName}】已在盾鸣古廊前就位。
+              <br />
+              先战一局看连携，洞府、本命法宝与《道藏》将随你的境界逐幕开启。
+            </p>
+          </div>
+
+          <div className="mx-auto flex max-w-xs items-center gap-2 border-b border-amber-400/30 pb-1.5">
+            <span className="shrink-0 text-xs text-amber-200/75">道号</span>
+            <input
+              type="text"
+              maxLength={8}
+              value={quickName}
+              onChange={(e) => setQuickName(e.target.value)}
+              placeholder="默认：云行者（可随时改）"
+              aria-label="修士道号"
+              className="w-full bg-transparent text-center font-display text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-2.5 pt-1">
+            <button
+              type="button"
+              className="btn-seal w-full cursor-pointer py-3 text-sm"
+              onClick={() => onStartFirstExpedition(finalizeQuickStart())}
+            >
+              ✦ 提剑入界 · 免费首探秘境 →
+            </button>
+            <div className="flex items-center justify-center gap-4 pt-1 text-xs">
+              <button
+                type="button"
+                className="text-amber-200/85 hover:text-amber-100 hover:underline"
+                onClick={skipAll}
+              >
+                先入仙途主庭
+              </button>
+              <span className="text-white/20">·</span>
+              <button
+                type="button"
+                className="text-muted-foreground hover:text-stone-200 hover:underline"
+                onClick={() => setReadFullPrologue(true)}
+              >
+                细读双界序章
+              </button>
+            </div>
+          </div>
         </div>
-        <p className="text-sm text-muted-foreground">你和{companionName}已就位 · 自动战斗，掉落直接入袋</p>
-        <button type="button" className="quick-start-primary" onClick={() => onHunt(skipPrologueToMainline(player))}>
-          开打 · {tGearDungeonName(source, PROLOGUE_SKIP_DEFAULT_PRESET)} · {staminaCostForDungeon(source)} 体力</button>
-        <button type="button" className="quick-start-secondary" onClick={skipAll}>先看地图与队伍</button>
-        <button type="button" className="quick-start-secondary" onClick={() => setReadFullPrologue(true)}>想了解来历？阅读序章</button>
       </section>
     );
   }

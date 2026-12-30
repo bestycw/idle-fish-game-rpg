@@ -10,6 +10,7 @@ import {
   decodeBuildShareCode,
   encodeBuildShareCode,
   getDaoSealBalance,
+  getGameProgression,
   getLegendTagDef,
   getProgressiveDisclosure,
   getSignatureAspectOverdrive,
@@ -115,6 +116,7 @@ export function DaoCodexScreen({
   const codex = useMemo(() => normalizeDaoCodex(player.daoCodex), [player.daoCodex]);
   const daoSeals = useMemo(() => getDaoSealBalance(player), [player]);
   const aspects = useMemo(() => normalizeSoulAspects(player), [player]);
+  const progression = useMemo(() => getGameProgression(player), [player]);
   const disclosure = useMemo(() => getProgressiveDisclosure(player), [player]);
   const shareCode = useMemo(() => encodeBuildShareCode(player), [player]);
   const customLaws = useMemo(() => normalizeCustomLaws(player.customLaws), [player.customLaws]);
@@ -263,33 +265,35 @@ export function DaoCodexScreen({
             onOpenFormation={() => setFormationOpen(true)}
           />
 
-          {/* D. 万物赋予台（直接参与上方同一张因果回路！） */}
-          <section className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-              <div className="flex items-center gap-2">
-                <h3 className="font-display text-base font-bold text-amber-100">万物赋予台</h3>
-                <InfoTip
-                  iconOnly
-                  title="万物赋予台"
-                  body="给人物、武器、胸甲三槽贴附法则道韵，直接接入上方同一张因果回路，触发隐藏三才共鸣。"
-                />
+          {/* D. 万物赋予台（第四幕或已悟道韵时纯净揭幕，避免前期空白占位） */}
+          {progression.features.twinForge || canAssignArts ? (
+            <section className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-display text-base font-bold text-amber-100">万物赋予台</h3>
+                  <InfoTip
+                    iconOnly
+                    title="万物赋予台"
+                    body="给人物、武器、胸甲三槽贴附法则道韵，直接接入上方同一张因果回路，触发隐藏三才共鸣。"
+                  />
+                </div>
               </div>
-            </div>
-            {canAssignArts ? (
-              <TwinPanel player={player} setPlayer={setPlayer} defaultOpen hideEmbeddedCodex />
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] py-3 text-xs">
-                <span className="text-stone-300">通关 1 局秘境后开放人物·武器·胸甲三槽赋予</span>
-                <button
-                  type="button"
-                  onClick={onGoExpedition}
-                  className="btn-jade btn-jade--gold px-3 py-1 text-xs"
-                >
-                  去秘境悟道 →
-                </button>
-              </div>
-            )}
-          </section>
+              {canAssignArts ? (
+                <TwinPanel player={player} setPlayer={setPlayer} defaultOpen hideEmbeddedCodex />
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] py-3 text-xs">
+                  <span className="text-stone-300">通关 1 局秘境后开放人物·武器·胸甲三槽赋予</span>
+                  <button
+                    type="button"
+                    onClick={onGoExpedition}
+                    className="btn-jade btn-jade--gold px-3 py-1 text-xs"
+                  >
+                    去秘境悟道 →
+                  </button>
+                </div>
+              )}
+            </section>
+          ) : null}
         </div>
       ) : null}
 

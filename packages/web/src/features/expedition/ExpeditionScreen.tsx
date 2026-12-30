@@ -22,6 +22,7 @@ import {
   getDaoSealBalance,
   getExpeditionRealm,
   getExpeditionTalentLevel,
+  getGameProgression,
   getItemCount,
   getKarmaView,
   getRealmLaw,
@@ -200,6 +201,8 @@ export function ExpeditionScreen({
       });
     };
 
+    const progression = getGameProgression(player);
+    const visibleRealms = progression.act === 1 ? EXPEDITION_REALMS.slice(0, 2) : EXPEDITION_REALMS;
     const isAbyss = realm.id === 'realm_void_abyss';
     const realmMatchesBuild = getRealmMechanisms(realm.id).some((m) => targetMechanisms.includes(m));
     const selectRealm = (realmId: ExpeditionRealmId) => {
@@ -210,16 +213,16 @@ export function ExpeditionScreen({
     return (
       <>
         {/* 方案 A：「一卷一世界」古籍翻卷单屏式
-         * - 手机端：顶部 6 枚玉简横滑书签 + 中央一整页当前秘境卷宗（融炼魔台入正文）+ 底部拇指朱砂启程印（零滚屏！）
-         * - 桌面端：左侧线装目录（6 卷）+ 右侧展卷正文
+         * - 手机端：顶部玉简横滑书签 + 中央一整页当前秘境卷宗 + 底部拇指朱砂启程印（零滚屏！）
+         * - 桌面端：左侧线装目录 + 右侧展卷正文
          */}
         <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[232px_minmax(0,1fr)]">
-          {/* 移动端：顶部横滑 6 枚玉简书签（一键翻卷） */}
+          {/* 移动端：顶部横滑玉简书签（一键翻卷） */}
           <nav
             className="no-scrollbar -mx-1 flex min-w-0 items-center gap-1.5 overflow-x-auto px-1 pb-0.5 lg:hidden"
             aria-label="山海秘境书签"
           >
-            {EXPEDITION_REALMS.map((r) => {
+            {visibleRealms.map((r) => {
               const active = r.id === selectedRealm;
               const match = getRealmMechanisms(r.id).some((m) => targetMechanisms.includes(m));
               const abyss = r.id === 'realm_void_abyss';
@@ -238,14 +241,14 @@ export function ExpeditionScreen({
             })}
           </nav>
 
-          {/* 桌面端：左侧线装卷目（6 卷如古籍目录） */}
+          {/* 桌面端：左侧线装卷目 */}
           <aside className="hidden lg:block lg:border-r lg:border-white/[0.07] lg:pr-4">
             <div className="mb-2 flex items-baseline justify-between px-1">
               <span className="font-display text-sm font-bold tracking-wider text-amber-200/90">山海秘境录</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{EXPEDITION_REALMS.length} 卷</span>
+              <span className="font-mono text-[10px] text-muted-foreground">{visibleRealms.length} 卷</span>
             </div>
             <nav className="divide-y divide-white/[0.06]" aria-label="山海秘境目录">
-              {EXPEDITION_REALMS.map((r, idx) => {
+              {visibleRealms.map((r, idx) => {
                 const active = r.id === selectedRealm;
                 const match = getRealmMechanisms(r.id).some((m) => targetMechanisms.includes(m));
                 const abyss = r.id === 'realm_void_abyss';
@@ -322,13 +325,15 @@ export function ExpeditionScreen({
                         meta={realm.themeBlurb}
                       />
                     ) : null}
-                    <InfoTip
-                      tone="amber"
-                      label={`煞阶·${shaSpec.label}`}
-                      title={`秘境煞阶 · ${shaSpec.label}`}
-                      body={shaSpec.affixHint}
-                      meta="通关当前煞阶自动解锁下一煞阶"
-                    />
+                    {progression.features.expeditionSha ? (
+                      <InfoTip
+                        tone="amber"
+                        label={`煞阶·${shaSpec.label}`}
+                        title={`秘境煞阶 · ${shaSpec.label}`}
+                        body={shaSpec.affixHint}
+                        meta="通关当前煞阶自动解锁下一煞阶"
+                      />
+                    ) : null}
                   </div>
                 </div>
                 <div className="shrink-0 scale-90 origin-top-right opacity-90 sm:scale-100">
@@ -337,32 +342,34 @@ export function ExpeditionScreen({
               </div>
             </header>
 
-            {/* 煞阶攀登选择器 */}
-            <section className="space-y-1 border-t border-white/[0.06] pt-2.5 sm:space-y-1.5 sm:pt-3">
-              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                {Array.from({ length: Math.min(MAX_SHA_TIER, maxUnlockedSha + 1) + 1 }).map((_, tier) => {
-                  const locked = tier > maxUnlockedSha;
-                  const active = tier === selectedSha;
-                  const conquered = clearedTierForSelected != null && tier <= clearedTierForSelected;
-                  const spec = getShaTierSpec(tier);
-                  return (
-                    <button
-                      key={tier}
-                      type="button"
-                      disabled={locked}
-                      aria-pressed={active}
-                      onClick={() => setShaTierByRealm((prev) => ({ ...prev, [selectedRealm]: tier }))}
-                      className={`btn-tablet shrink-0 px-2.5 py-0.5 text-[11px] sm:py-1 ${
-                        tier > 0 ? 'btn-tablet--crimson' : ''
-                      }`}
-                    >
-                      <span>{locked ? `未启 · ${spec.label}` : spec.label}</span>
-                      {conquered ? <span className="text-[10px] text-emerald-300">✓</span> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+            {/* 煞阶攀登选择器（第四幕纯净揭幕） */}
+            {progression.features.expeditionSha ? (
+              <section className="space-y-1 border-t border-white/[0.06] pt-2.5 sm:space-y-1.5 sm:pt-3">
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {Array.from({ length: Math.min(MAX_SHA_TIER, maxUnlockedSha + 1) + 1 }).map((_, tier) => {
+                    const locked = tier > maxUnlockedSha;
+                    const active = tier === selectedSha;
+                    const conquered = clearedTierForSelected != null && tier <= clearedTierForSelected;
+                    const spec = getShaTierSpec(tier);
+                    return (
+                      <button
+                        key={tier}
+                        type="button"
+                        disabled={locked}
+                        aria-pressed={active}
+                        onClick={() => setShaTierByRealm((prev) => ({ ...prev, [selectedRealm]: tier }))}
+                        className={`btn-tablet shrink-0 px-2.5 py-0.5 text-[11px] sm:py-1 ${
+                          tier > 0 ? 'btn-tablet--crimson' : ''
+                        }`}
+                      >
+                        <span>{locked ? `未启 · ${spec.label}` : spec.label}</span>
+                        {conquered ? <span className="text-[10px] text-emerald-300">✓</span> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
 
             {/* 卷中：守关魔主与献祭养魔（彻底融入卷宗正文，不再另找下方/右侧） */}
             <section className="space-y-2 border-t border-amber-400/12 pt-2.5 sm:space-y-3 sm:pt-3.5">
@@ -437,32 +444,34 @@ export function ExpeditionScreen({
                 </div>
               ) : null}
 
-              {/* 悟道祈愿 */}
-              <div className="hidden flex-wrap items-center gap-1.5 text-[11px] sm:flex">
-                <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <span>流派祈愿</span>
-                  <InfoTip
-                    iconOnly
-                    title="悟道祈愿"
-                    body={`消耗 ${EXPEDITION_PRAYER_COST} 悟道印，使本局该流派秘宝在三选一中的出现权重提升至 ×2.2。`}
-                  />
-                </span>
-                {EXPEDITION_PRAYER_TAGS.map((tag) => {
-                  const picked = focusTag === tag;
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      aria-pressed={picked}
-                      disabled={!picked && daoSeals < EXPEDITION_PRAYER_COST}
-                      onClick={() => setFocusTag(picked ? undefined : tag)}
-                      className="btn-tablet px-2 py-0.5 text-[11px]"
-                    >
-                      {picked ? `✦ ${tag}` : tag}
-                    </button>
-                  );
-                })}
-              </div>
+              {/* 悟道祈愿（第三幕纯净揭幕） */}
+              {progression.features.expeditionPrayer ? (
+                <div className="hidden flex-wrap items-center gap-1.5 text-[11px] sm:flex">
+                  <span className="inline-flex items-center gap-1 text-muted-foreground">
+                    <span>流派祈愿</span>
+                    <InfoTip
+                      iconOnly
+                      title="悟道祈愿"
+                      body={`消耗 ${EXPEDITION_PRAYER_COST} 悟道印，使本局该流派秘宝在三选一中的出现权重提升至 ×2.2。`}
+                    />
+                  </span>
+                  {EXPEDITION_PRAYER_TAGS.map((tag) => {
+                    const picked = focusTag === tag;
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        aria-pressed={picked}
+                        disabled={!picked && daoSeals < EXPEDITION_PRAYER_COST}
+                        onClick={() => setFocusTag(picked ? undefined : tag)}
+                        className="btn-tablet px-2 py-0.5 text-[11px]"
+                      >
+                        {picked ? `✦ ${tag}` : tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
 
               {/* 掉落预期与引魔香（精炼数值） */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-300/90">
@@ -486,7 +495,7 @@ export function ExpeditionScreen({
                 ) : null}
               </div>
 
-              {karma.demonReady || karma.state.lucidRunsLeft > 0 ? (
+              {progression.features.karmaTribulation && (karma.demonReady || karma.state.lucidRunsLeft > 0) ? (
                 <div className="hidden flex-wrap items-center justify-between gap-2 border-l-2 border-rose-400/70 bg-rose-500/[0.08] px-2.5 py-1.5 text-[11px] sm:flex">
                   {karma.demonReady ? (
                     <span className="font-medium text-rose-200">
@@ -508,7 +517,7 @@ export function ExpeditionScreen({
               ) : null}
             </section>
 
-            {/* 卷尾：桌面均衡操盘底栏 / 手机拇指主印（告别 950px 扁平大红条） */}
+            {/* 卷尾：桌面均衡操盘底栏 / 手机拇指主印 */}
             <footer className="flex flex-col gap-2.5 border-t border-white/[0.08] pt-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:justify-start">
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -520,29 +529,33 @@ export function ExpeditionScreen({
                     <span className="text-amber-300/85">❖</span>
                     <span>九宫阵盘</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setTalentOpen(true)}
-                    className="btn-jade btn-jade--gold px-2.5 py-1.5 text-xs sm:px-3"
-                  >
-                    <span className="text-amber-300">✦</span>
-                    <span>秘境灵枢</span>
-                    <span className="font-mono text-[10px] text-amber-300/90">印 {daoSeals}</span>
-                    {canUpgradeAnyTalent ? (
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-label="可点亮天赋" />
-                    ) : null}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setKarmaOpen(true)}
-                    className={`px-2.5 py-1.5 text-xs sm:px-3 ${
-                      karma.demonReady ? 'btn-tablet btn-tablet--crimson !border-rose-400/70 !text-rose-100' : 'btn-jade'
-                    }`}
-                  >
-                    <span>{karma.demonReady ? '🔥' : '☯'}</span>
-                    <span>天机劫盘</span>
-                    <span className="font-mono text-[10px] opacity-90">{karma.state.heat}</span>
-                  </button>
+                  {progression.features.expeditionTalents ? (
+                    <button
+                      type="button"
+                      onClick={() => setTalentOpen(true)}
+                      className="btn-jade btn-jade--gold px-2.5 py-1.5 text-xs sm:px-3"
+                    >
+                      <span className="text-amber-300">✦</span>
+                      <span>秘境灵枢</span>
+                      <span className="font-mono text-[10px] text-amber-300/90">印 {daoSeals}</span>
+                      {canUpgradeAnyTalent ? (
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-label="可点亮天赋" />
+                      ) : null}
+                    </button>
+                  ) : null}
+                  {progression.features.karmaTribulation ? (
+                    <button
+                      type="button"
+                      onClick={() => setKarmaOpen(true)}
+                      className={`px-2.5 py-1.5 text-xs sm:px-3 ${
+                        karma.demonReady ? 'btn-tablet btn-tablet--crimson !border-rose-400/70 !text-rose-100' : 'btn-jade'
+                      }`}
+                    >
+                      <span>{karma.demonReady ? '🔥' : '☯'}</span>
+                      <span>天机劫盘</span>
+                      <span className="font-mono text-[10px] opacity-90">{karma.state.heat}</span>
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className="jade-segment text-[11px]" role="group" aria-label="秘境体力模式">

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { hasStoredSave, localSaveAdapter } from '@/adapters/localSave';
 import { playSfx } from '@/lib/sfx';
 
-export type InitialBootScreen = 'prologue' | 'trials' | 'battle' | 'result';
+export type InitialBootScreen = 'prologue' | 'home' | 'trials' | 'battle' | 'result';
 
 export interface SessionBootstrap {
   player: PlayerState;
@@ -50,7 +50,9 @@ export function bootstrapSession(): SessionBootstrap {
       : 'battle'
     : needsPrologue(player)
       ? 'prologue'
-      : 'trials';
+      : player.expeditionRun && player.expeditionRun.phase !== 'finished'
+        ? 'trials'
+        : 'home';
   return { player, screen, storageError, storageUnreadable };
 }
 

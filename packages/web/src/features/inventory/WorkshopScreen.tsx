@@ -1,4 +1,4 @@
-import { tItem, resolveWorldPreset, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
+import { tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
 import { useState } from 'react';
 import { EquipmentForgePanel } from './EquipmentForgePanel';
 import { EquipCraftPanel, SealStampBanner } from './EquipCraftPanel';
@@ -30,8 +30,16 @@ export function WorkshopScreen({
   onBag?: () => void;
 }) {
   const preset = resolveWorldPreset(player);
-  const [localTab, setLocalTab] = useState<'market' | 'dojo' | 'artifact' | 'gear'>('market');
-  const tab = controlledTab ?? localTab;
+  const progression = getGameProgression(player);
+  const [localTab, setLocalTab] = useState<'market' | 'dojo' | 'artifact' | 'gear'>('artifact');
+  const rawTab = controlledTab ?? localTab;
+  const tab: 'market' | 'dojo' | 'artifact' | 'gear' =
+    (rawTab === 'market' && !progression.features.caveMarket) ||
+    (rawTab === 'gear' && !progression.features.gearWorkshop)
+      ? player.natalArtifact
+        ? 'dojo'
+        : 'artifact'
+      : rawTab;
   const setTab = (next: 'market' | 'dojo' | 'artifact' | 'gear') => {
     setLocalTab(next);
     onTab?.(next);
@@ -54,9 +62,11 @@ export function WorkshopScreen({
       {/* 无框流金底线四页首：坊市货栈 / 摸鱼道场 / 本命法宝 / 装备工坊 */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08]">
         <nav className="stage-subnav !m-0 !border-0 !pb-0" aria-label="洞府分类">
-          <button type="button" aria-pressed={tab === 'market'} onClick={() => setTab('market')}>
-            坊市货栈
-          </button>
+          {progression.features.caveMarket ? (
+            <button type="button" aria-pressed={tab === 'market'} onClick={() => setTab('market')}>
+              坊市货栈
+            </button>
+          ) : null}
           <button type="button" aria-pressed={tab === 'dojo'} onClick={() => setTab('dojo')}>
             摸鱼道场
             {dojoReady ? <span className="ml-1 text-[10px] text-amber-300">●</span> : null}
@@ -69,9 +79,11 @@ export function WorkshopScreen({
               <span className="ml-1 text-[10px] text-emerald-300">●</span>
             ) : null}
           </button>
-          <button type="button" aria-pressed={tab === 'gear'} onClick={() => setTab('gear')}>
-            装备工坊{player.pendingReroll ? '·待选' : ''}
-          </button>
+          {progression.features.gearWorkshop ? (
+            <button type="button" aria-pressed={tab === 'gear'} onClick={() => setTab('gear')}>
+              装备工坊{player.pendingReroll ? '·待选' : ''}
+            </button>
+          ) : null}
         </nav>
 
         <div className="flex flex-wrap items-center gap-3 text-xs">

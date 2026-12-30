@@ -1,4 +1,4 @@
-import { characterLoadout, countEquippedSets, getT3Def, getTemplate, isCoreBodyId, SET_DEFS, type PlayerState } from '@moyu/game-core';
+import { characterLoadout, countEquippedSets, getGameProgression, getT3Def, getTemplate, isCoreBodyId, SET_DEFS, type PlayerState } from '@moyu/game-core';
 import { CharacterSheet } from './CharacterScreens';
 import { SoulAspectPanel } from '@/components/game/SoulAspectPanel';
 import { InfoTip } from '@/components/game/InfoTip';
@@ -11,9 +11,11 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
   onBack: () => void; onNotice: (message: string) => void; onGoGacha: () => void; onSelect: (id: string) => void;
   onFormation?: () => void;
 }) {
+  const progression = getGameProgression(player);
   const equipped = characterLoadout(player, templateId);
   const sets = countEquippedSets(equipped.map(item => item.setId));
   const effects = equipped.filter(item => item.effectAffixId);
+  const showRightSidebar = progression.features.soulAspects || effects.length > 0 || sets.size > 0;
   const ownedEntries = Object.entries(player.roster)
     .filter(([, progress]) => progress.owned)
     .sort(([a], [b]) => {
@@ -63,8 +65,14 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
         })}
       </nav>
 
-      {/* 黄金双栏：左主卷（舒展 6 核槽 + 精炼属性/境界/技能） + 右神龛构筑栏（320px 无套娃框） */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      {/* 黄金双栏：左主卷（舒展 6 核槽 + 精炼属性/境界/技能） + 右神龛构筑栏（按幕次纯净揭幕） */}
+      <div
+        className={
+          showRightSidebar
+            ? 'grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]'
+            : 'mx-auto max-w-3xl'
+        }
+      >
         <CharacterSheet
           key={templateId}
           player={player}
@@ -76,14 +84,17 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
           onFormation={onFormation}
         />
 
-        <aside className="space-y-5 lg:border-l lg:border-white/[0.08] lg:pl-6">
-          <SoulAspectPanel
-            player={player}
-            templateId={templateId}
-            setPlayer={setPlayer}
-            onNotice={onNotice}
-            onGoGacha={onGoGacha}
-          />
+        {showRightSidebar ? (
+          <aside className="space-y-5 lg:border-l lg:border-white/[0.08] lg:pl-6">
+            {progression.features.soulAspects ? (
+              <SoulAspectPanel
+                player={player}
+                templateId={templateId}
+                setPlayer={setPlayer}
+                onNotice={onNotice}
+                onGoGacha={onGoGacha}
+              />
+            ) : null}
 
           {effects.length > 0 ? (
             <section className="space-y-2 border-t border-white/[0.08] pt-4">
@@ -155,7 +166,8 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
               </div>
             </section>
           ) : null}
-        </aside>
+          </aside>
+        ) : null}
       </div>
     </div>
   );

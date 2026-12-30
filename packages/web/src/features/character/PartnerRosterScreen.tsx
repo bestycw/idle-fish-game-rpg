@@ -3,6 +3,7 @@ import {
   DESTINY_DUOS_PLUGIN,
   characterPower,
   compareRosterTemplates,
+  getGameProgression,
   getMountedSoulAspect,
   isPluginInstalled,
   partnerOverview,
@@ -73,6 +74,7 @@ export function PartnerRosterScreen({
         .sort((a, b) => compareRosterTemplates(a.template, b.template, player)),
     [summaries, player, filters],
   );
+  const progression = getGameProgression(player);
   const owned = summaries.filter((summary) => summary.owned);
   const hasCustomFilter =
     filters.owned !== 'owned' ||
@@ -101,7 +103,7 @@ export function PartnerRosterScreen({
           >
             ❖ 调整阵容
           </button>
-          {onGoGacha ? (
+          {onGoGacha && progression.features.gacha ? (
             <button
               type="button"
               onClick={onGoGacha}
