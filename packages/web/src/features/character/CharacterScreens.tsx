@@ -846,6 +846,71 @@ export function CharacterSheet({
 
       <RecruitGrowthPanel player={player} templateId={templateId} setPlayer={setPlayer} onNotice={notice} onFormation={onFormation} />
 
+      {/* 常驻「一键养成条」：不论身处装备/属性/境界/技能哪一页，抬头即可直点修炼、破境或吃丹升级 */}
+      {owned ? (() => {
+        const pill1 = previewPillLevelUp(player, templateId, 1);
+        const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
+        const canBreak = nodesFull && Boolean(btPrev?.ready);
+        const canCult = !nodesFull && Boolean(cultivatePrev?.ready);
+        const xiuweiHave = player.currencies?.xiuwei ?? 0;
+        const xiuweiNeed = nodesFull ? (btPrev?.need ?? 0) : (cultivatePrev?.need ?? 0);
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.08] bg-white/[0.02] px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+              <span className="text-stone-300">
+                {realm} <b className="font-mono text-amber-200">{nodes}/{CULTIVATION_NODES_PER_TIER}</b> 层
+              </span>
+              <span className="font-mono text-muted-foreground">
+                修为 <b className="text-amber-100">{xiuweiHave}</b>
+              </span>
+              <InfoTip
+                iconOnly
+                title="道友养成双线"
+                body="① 消耗「修为」点「修炼」推进境界小层（满 10 层可破境提等级上限）；② 消耗「经验丹」或随队战斗可直接升级。修为与经验丹由摸鱼道场、秘境行与修炼塔稳定产出。"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-guide-id="guide-char-grow"
+                disabled={nodesFull ? !canBreak : !canCult}
+                onClick={() => run(nodesFull ? 'breakthrough' : 'cultivate')}
+                className={
+                  (nodesFull ? canBreak : canCult)
+                    ? 'btn-gilt cursor-pointer px-3 py-1 text-xs'
+                    : 'btn-subtle px-3 py-1 text-xs opacity-50'
+                }
+              >
+                {nodesFull
+                  ? `🔥 破境 (${xiuweiNeed}修为)`
+                  : `✦ 修炼 (${xiuweiNeed}修为)`}
+              </button>
+              <button
+                type="button"
+                data-guide-id="guide-char-level"
+                disabled={!pill1.ready}
+                onClick={() => {
+                  setPlayer((p) => {
+                    const r = levelUpWithExpPills(p, templateId, 1);
+                    notice(r.message);
+                    return r.ok ? r.state : p;
+                  });
+                }}
+                className={
+                  pill1.ready
+                    ? 'btn-jade btn-jade--gold cursor-pointer px-3 py-1 text-xs'
+                    : 'btn-subtle px-3 py-1 text-xs opacity-50'
+                }
+                title={pill1.costLine}
+              >
+                ↑ 升 1 级
+              </button>
+            </div>
+          </div>
+        );
+      })() : null}
+
       {/* 统一流金底线二级页签（去旧灰色四格框） */}
       <nav className="flex items-center gap-1 border-b border-white/[0.08]" aria-label="角色详情分页">
         {tabs.map((t) => (

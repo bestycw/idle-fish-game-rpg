@@ -212,9 +212,10 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     actionHint: '前往洞府·摸鱼道场，开启自动吐纳或点 1 次「带薪小憩」领启动资源',
     target: 'workshop:dojo',
     targetLabel: '去摸鱼道场',
-    rewardLabel: '修为 +80 · 灵石 +150',
+    rewardLabel: '修为 +80 · 经验丹 ×4 · 灵石 +150',
     rewards: [
       { itemId: 'xiuwei', count: 80 },
+      { itemId: 'exp_pill_1', count: 4 },
       { itemId: 'gold', count: 150 },
     ],
     checkReady(state) {
@@ -241,7 +242,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     id: 'guide_3_grow',
     order: 3,
     title: '厉兵秣马',
-    actionHint: '前往道友页为任意角色升级或突破 1 次，拉起开荒战力',
+    actionHint: '前往道友页点进任意角色，点击顶部「修炼」或「升 1 级」提升战力',
     target: 'characters',
     targetLabel: '去养道友',
     rewardLabel: '命缘币 ×120 · 调息丹 ×2',
@@ -251,7 +252,9 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     ],
     checkReady(state) {
       return Object.values(state.roster ?? {}).some(
-        (r) => r.owned && (r.level > 1 || (r.breakthroughTier ?? 0) > 0),
+        (r) =>
+          r.owned &&
+          (r.level > 1 || (r.cultivationNodes ?? 0) > 0 || (r.breakthroughTier ?? 0) > 0),
       );
     },
   },

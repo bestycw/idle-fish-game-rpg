@@ -6,6 +6,8 @@ import { awakenNatalArtifact, getTreasureCount, useHeavenlyTreasure } from '../e
 import { getDaoSealBalance } from '../economy/resourceSpine.js';
 import { getItemCount } from '../items/ledger.js';
 import { mountSoulAspect, unlockSoulAspect } from '../character/soulAspects.js';
+import { tryCultivateNode } from '../character/growth.js';
+import { levelUpWithExpPills } from '../reward/expPills.js';
 import {
   NOVICE_GUIDE_STEPS,
   claimNoviceGuideStep,
@@ -87,5 +89,30 @@ describe('八步「仙途引路」新手主线指引引擎', () => {
     assert.equal(finalView.claimedCount, NOVICE_GUIDE_STEPS.length);
     assert.equal(finalView.completedAll, true);
     assert.equal(finalView.currentStep, null);
+  });
+
+  it('零经验开荒号完成第 1、2 步后，既可用修为修炼 1 层、也可用赠送经验丹升 1 级直接完成第 3 步', () => {
+    let base = createInitialPlayer(909);
+    base = quickIdleDojo(base, Date.UTC(2026, 4, 11)).state;
+    base = claimNoviceGuideStep(base, 'guide_1_dojo').state;
+    base = awakenNatalArtifact(base, 'hero', '青锋').state;
+    base = claimNoviceGuideStep(base, 'guide_2_artifact').state;
+
+    assert.equal(getNoviceGuideView(base).currentStep?.id, 'guide_3_grow');
+    assert.equal(getNoviceGuideView(base).currentStep?.ready, false);
+
+    // 路径 A：用第 1 步送的修为直接点修炼 1 层
+    const cultRes = tryCultivateNode(base, 'hero');
+    assert.equal(cultRes.ok, true);
+    assert.equal(getNoviceGuideView(cultRes.state).currentStep?.id, 'guide_3_grow');
+    assert.equal(getNoviceGuideView(cultRes.state).currentStep?.ready, true);
+
+    // 路径 B：用第 1 步送的经验丹直接升 1 级
+    const pillRes = levelUpWithExpPills(base, 'hero', 1);
+    assert.equal(pillRes.ok, true);
+    if (pillRes.ok) {
+      assert.equal(getNoviceGuideView(pillRes.state).currentStep?.id, 'guide_3_grow');
+      assert.equal(getNoviceGuideView(pillRes.state).currentStep?.ready, true);
+    }
   });
 });

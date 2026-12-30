@@ -11,46 +11,50 @@ import { playSfx } from '@/lib/sfx';
 
 const STEP_BEACON_META: Record<
   NoviceGuideStepId,
-  { anchorId: string; callout: string; shortGoal: string }
+  { anchorIds: readonly string[]; callouts: Record<string, string>; shortGoal: string }
 > = {
   guide_1_dojo: {
-    anchorId: 'guide-dojo-rest',
-    callout: '点这里 · 免费领 2 时辰启动资源',
+    anchorIds: ['guide-dojo-rest'],
+    callouts: { 'guide-dojo-rest': '点这里 · 免费领启动修为与经验丹' },
     shortGoal: '点「带薪小憩」或「开启吐纳」',
   },
   guide_2_artifact: {
-    anchorId: 'guide-artifact-awaken',
-    callout: '点这里 · 免费铸就本命法宝',
+    anchorIds: ['guide-artifact-awaken'],
+    callouts: { 'guide-artifact-awaken': '点这里 · 免费铸就本命法宝' },
     shortGoal: '点击「滴血认主」铸就法宝',
   },
   guide_3_grow: {
-    anchorId: 'guide-char-first',
-    callout: '点主角或道友 · 升级/突破 1 次',
-    shortGoal: '任选道友升级或突破 1 次',
+    anchorIds: ['guide-char-grow', 'guide-char-level', 'guide-char-first'],
+    callouts: {
+      'guide-char-grow': '点这里 · 耗修为修炼一层',
+      'guide-char-level': '点这里 · 服经验丹升 1 级',
+      'guide-char-first': '点主角进详情 · 顶部即可修炼/升级',
+    },
+    shortGoal: '在道友详情点「修炼」或「升 1 级」',
   },
   guide_4_expedition: {
-    anchorId: 'guide-expedition-enter',
-    callout: '点这里 · 踏入盾鸣古廊打首战',
+    anchorIds: ['guide-expedition-enter'],
+    callouts: { 'guide-expedition-enter': '点这里 · 踏入盾鸣古廊打首战' },
     shortGoal: '踏入「盾鸣古廊」推进 1 层',
   },
   guide_5_causal: {
-    anchorId: 'guide-codex-law',
-    callout: '点这里 · 装配首条因果法阵',
+    anchorIds: ['guide-codex-law'],
+    callouts: { 'guide-codex-law': '点这里 · 装配首条因果法阵' },
     shortGoal: '在《道藏》装配 1 条因果法阵',
   },
   guide_6_aspect: {
-    anchorId: 'guide-gacha-aspect',
-    callout: '唤醒名宿残魂 · 到道友页附体',
+    anchorIds: ['guide-gacha-aspect'],
+    callouts: { 'guide-gacha-aspect': '唤醒名宿残魂 · 到道友页附体' },
     shortGoal: '唤醒并附体 1 尊名宿法相',
   },
   guide_7_ascension: {
-    anchorId: 'guide-ascension-go',
-    callout: '点这里 · 突破第 1 重雷劫',
+    anchorIds: ['guide-ascension-go'],
+    callouts: { 'guide-ascension-go': '点这里 · 突破第 1 重雷劫' },
     shortGoal: '突破第 1 重破劫（赠血煞魔珠）',
   },
   guide_8_treasure: {
-    anchorId: 'guide-treasure-infuse',
-    callout: '点「祭炼法宝」· 永久解锁神通',
+    anchorIds: ['guide-treasure-infuse'],
+    callouts: { 'guide-treasure-infuse': '点「祭炼法宝」· 永久解锁神通' },
     shortGoal: '祭炼天材地宝或喂法宝至 Lv.5',
   },
 };
@@ -74,47 +78,57 @@ export function NoviceGuideBar({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [minimized, setMinimized] = useState(false);
-  const [beaconRect, setBeaconRect] = useState<DOMRect | null>(null);
+  const [beacon, setBeacon] = useState<{ rect: DOMRect; callout: string } | null>(null);
 
   const view = getNoviceGuideView(player);
   const cur = view.currentStep;
   const beaconMeta = cur ? STEP_BEACON_META[cur.id] : null;
-  const activeAnchorId =
-    !view.completedAll && cur && !cur.ready && !expanded && !minimized ? beaconMeta?.anchorId ?? null : null;
+  const beaconKey =
+    !view.completedAll && cur && !cur.ready && !expanded && !minimized ? cur.id : null;
 
   useEffect(() => {
-    // 清理上一帧高亮标记
     const clearPrev = () => {
       document.querySelectorAll('[data-guide-active="true"]').forEach((el) => {
         el.removeAttribute('data-guide-active');
       });
     };
 
-    if (!activeAnchorId) {
+    if (!beaconKey) {
       clearPrev();
-      setBeaconRect(null);
+      setBeacon(null);
       return;
     }
 
+    const meta = STEP_BEACON_META[beaconKey];
     const syncTarget = () => {
       clearPrev();
-      const el = document.querySelector<HTMLElement>(`[data-guide-id="${activeAnchorId}"]`);
-      if (!el) {
-        setBeaconRect(null);
+      let matchedEl: HTMLElement | null = null;
+      let matchedId: string | null = null;
+      for (const id of meta.anchorIds) {
+        const el = document.querySelector<HTMLElement>(`[data-guide-id="${id}"]`);
+        if (!el) continue;
+        if (el instanceof HTMLButtonElement && el.disabled) continue;
+        const rect = el.getBoundingClientRect();
+        const visible =
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.bottom > 48 &&
+          rect.top < window.innerHeight - 40;
+        if (visible) {
+          matchedEl = el;
+          matchedId = id;
+          break;
+        }
+      }
+      if (!matchedEl || !matchedId) {
+        setBeacon(null);
         return;
       }
-      const rect = el.getBoundingClientRect();
-      const visible =
-        rect.width > 0 &&
-        rect.height > 0 &&
-        rect.bottom > 48 &&
-        rect.top < window.innerHeight - 40;
-      if (!visible) {
-        setBeaconRect(null);
-        return;
-      }
-      el.setAttribute('data-guide-active', 'true');
-      setBeaconRect(rect);
+      matchedEl.setAttribute('data-guide-active', 'true');
+      setBeacon({
+        rect: matchedEl.getBoundingClientRect(),
+        callout: meta.callouts[matchedId] ?? meta.shortGoal,
+      });
     };
 
     syncTarget();
@@ -131,7 +145,7 @@ export function NoviceGuideBar({
       window.clearInterval(timer);
       clearPrev();
     };
-  }, [activeAnchorId]);
+  }, [beaconKey]);
 
   if (view.completedAll || !cur) return null;
 
@@ -167,7 +181,7 @@ export function NoviceGuideBar({
   }
 
   const pct = Math.round((view.claimedCount / view.totalCount) * 100);
-  const onTargetScreen = Boolean(beaconRect);
+  const onTargetScreen = Boolean(beacon);
 
   return (
     <>
@@ -334,7 +348,7 @@ export function NoviceGuideBar({
       </div>
 
       {/* 实景按钮浮动指向气泡（锁定目标按钮，像网游新手指引一样直指该点哪！） */}
-      {beaconRect && beaconMeta
+      {beacon
         ? createPortal(
             <div
               className="guide-float-tip pointer-events-none fixed z-[60]"
@@ -343,15 +357,15 @@ export function NoviceGuideBar({
                   12,
                   Math.min(
                     window.innerWidth - 220,
-                    beaconRect.left + beaconRect.width / 2 - 104,
+                    beacon.rect.left + beacon.rect.width / 2 - 104,
                   ),
                 ),
-                top: beaconRect.top > 108 ? beaconRect.top - 40 : beaconRect.bottom + 10,
+                top: beacon.rect.top > 108 ? beacon.rect.top - 40 : beacon.rect.bottom + 10,
               }}
             >
               <div className="flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-[#12232b]/95 px-3 py-1 text-[11px] font-semibold text-amber-100 shadow-[0_8px_24px_rgba(245,158,11,0.38)] backdrop-blur-md">
-                <span className="text-amber-300">{beaconRect.top > 108 ? '👇' : '👆'}</span>
-                <span className="whitespace-nowrap">{beaconMeta.callout}</span>
+                <span className="text-amber-300">{beacon.rect.top > 108 ? '👇' : '👆'}</span>
+                <span className="whitespace-nowrap">{beacon.callout}</span>
               </div>
             </div>,
             document.body,
