@@ -12,7 +12,6 @@ import {
   getDaoSealBalance,
   getGameProgression,
   getLegendTagDef,
-  getProgressiveDisclosure,
   getSignatureAspectOverdrive,
   hasTrait,
   isAspectAlignedWithMechanisms,
@@ -117,7 +116,6 @@ export function DaoCodexScreen({
   const daoSeals = useMemo(() => getDaoSealBalance(player), [player]);
   const aspects = useMemo(() => normalizeSoulAspects(player), [player]);
   const progression = useMemo(() => getGameProgression(player), [player]);
-  const disclosure = useMemo(() => getProgressiveDisclosure(player), [player]);
   const shareCode = useMemo(() => encodeBuildShareCode(player), [player]);
   const customLaws = useMemo(() => normalizeCustomLaws(player.customLaws), [player.customLaws]);
   const slotCap = useMemo(() => unlockedLawSlotCount(player), [player]);
@@ -245,12 +243,6 @@ export function DaoCodexScreen({
           </button>
         </nav>
       </header>
-
-      {disclosure.nextUnlockHint ? (
-        <div className="rounded-lg border border-teal-400/35 bg-teal-500/12 px-3 py-2 text-xs text-teal-200">
-          下一阶解锁指引：{disclosure.nextUnlockHint}
-        </div>
-      ) : null}
 
       {/* ═══════════════════════════════════════════════════════════════════════════
        * 页 1：可视化发光符文电路【因 × 果 × 律】+ 带血条演武木桩 + 万物赋予台

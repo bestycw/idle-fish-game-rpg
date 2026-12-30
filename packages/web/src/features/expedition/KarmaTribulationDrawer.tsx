@@ -1,4 +1,5 @@
 import {
+  CORRUPTED_DEMON_PART_MAP,
   HEART_DEMON_REWARDS,
   HEAVENLY_TREASURE_MAP,
   KARMA_DEMON_THRESHOLD,
@@ -9,10 +10,13 @@ import {
   KARMA_TIERS,
   MAX_DAO_HEART_CLEARS,
   challengeHeartDemon,
+  claimStrippedDemonPart,
   getKarmaView,
+  inspectLivingDemonCounter,
   pacifyKarmaHeat,
   stokeKarmaHeat,
   type BattleState,
+  type CorruptedDemonPartId,
   type PlayerState,
 } from '@moyu/game-core';
 import { useState, type Dispatch, type SetStateAction } from 'react';
@@ -39,7 +43,18 @@ export function KarmaTribulationDrawer({
 
   const view = getKarmaView(player);
   const { state, tier, demonReady, nextAffix } = view;
+  const counterLaw = inspectLivingDemonCounter(player);
+  const pendingStrips = state.pendingStripChoices ?? [];
   const pct = Math.min(100, Math.round((state.heat / KARMA_MAX_HEAT) * 100));
+
+  const onClaimStrip = (partId: CorruptedDemonPartId) => {
+    const res = claimStrippedDemonPart(player, partId);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('win');
+    }
+    pushNotice(res.message);
+  };
 
   const onStoke = () => {
     const res = stokeKarmaHeat(player);
@@ -211,6 +226,17 @@ export function KarmaTribulationDrawer({
                   }
                   meta="照见当前出战阵容凝形 · 0 体力随时可战"
                 />
+                <InfoTip
+                  label={`⚡ ${counterLaw.name}`}
+                  title={`活体心魔反演 · 识破你的【${counterLaw.detectedStyle}】`}
+                  tone="amber"
+                  body={
+                    <div className="space-y-1.5">
+                      <p>{counterLaw.blurb}</p>
+                      <p className="text-emerald-200">✦ 切形破局：{counterLaw.switchFormTip}</p>
+                    </div>
+                  }
+                />
               </div>
               <span className="font-mono text-[11px] text-emerald-300">0 体力 · 斩后劫气归零</span>
             </div>
@@ -234,6 +260,36 @@ export function KarmaTribulationDrawer({
                 body="下趟秘境开局全队 +20 灵气、+12% 护盾，并额外获 1 次免费洗签。"
               />
             </div>
+
+            {/* 斩破活体心魔后：现场 3 选 1 剥离原卡池买不到的【魔化破格零件】进《道藏》！ */}
+            {pendingStrips.length > 0 ? (
+              <div className="space-y-2 rounded-xl border border-rose-400/45 bg-rose-950/30 p-3">
+                <div className="flex items-center justify-between text-xs">
+                  <strong className="font-display text-rose-100">
+                    🔥 心魔伏诛 · 现场剥离 1 枚魔化破格零件进《道藏》
+                  </strong>
+                  <span className="font-mono text-[10px] text-amber-300">上限 2 枚·可随时替</span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {pendingStrips.map((pid) => {
+                    const def = CORRUPTED_DEMON_PART_MAP.get(pid);
+                    if (!def) return null;
+                    return (
+                      <button
+                        key={pid}
+                        type="button"
+                        onClick={() => onClaimStrip(pid)}
+                        className="cursor-pointer rounded-lg border border-rose-400/45 bg-black/35 p-2.5 text-left transition hover:border-amber-300 hover:bg-rose-500/15"
+                      >
+                        <div className="font-display text-xs font-bold text-amber-100">{def.name}</div>
+                        <div className="mt-0.5 text-[10px] text-rose-300/90">{def.tag}</div>
+                        <p className="mt-1 text-[10px] text-stone-300/90">{def.blurb}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <span className="text-[11px] text-stone-400">

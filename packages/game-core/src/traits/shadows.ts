@@ -10,6 +10,87 @@ import { convertOverflow, finishRelay, hpWasLost, onceWhileReady, qiPerJump, rec
   spreadDamage, delayedRecovery, waitForHeal } from './combatRules.js';
 import { findUnitResonances } from './daoResonances.js';
 import { applyNatalArtifactOnStart } from '../equipment/natalArtifact.js';
+import { daoFoundationSummary, normalizeDaoOpen } from '../chapter/daoOpen.js';
+import { applyExpeditionBlessingsOnStart } from '../expedition/blessings.js';
+
+/** 隐秘⑥：华夏名宿未标注宿命暗线（同队挂载特定历史宿命双法相时自动唤醒！） */
+export interface HiddenAspectDuoDef {
+  id: string;
+  pair: readonly [string, string];
+  title: string;
+  verse: string;
+  effectKind: 'qi_burst' | 'shield_flame' | 'crit_pierce' | 'lifesteal_mend';
+}
+
+export const HIDDEN_ASPECT_DUOS: readonly HiddenAspectDuoDef[] = [
+  {
+    id: 'duo_zhuolu',
+    pair: ['aspect_huangdi', 'aspect_chiyou'],
+    title: '涿鹿争锋',
+    verse: '「轩辕起玄风，兵主裂云霓——上古宿敌同阵，杀意化盾破甲！」',
+    effectKind: 'crit_pierce',
+  },
+  {
+    id: 'duo_buzhou',
+    pair: ['aspect_zhurongshi', 'aspect_gonggong'],
+    title: '水火不周',
+    verse: '「怒触不周山，赤火映玄溟——水火相激，全队开局护盾与暴伤暴涨！」',
+    effectKind: 'shield_flame',
+  },
+  {
+    id: 'duo_baxian',
+    pair: ['aspect_lvdongbin', 'aspect_tieguaili'],
+    title: '八仙渡海',
+    verse: '「剑啸蓬莱客，葫芦济世心——八仙同游，全队开局先手灵气大涨！」',
+    effectKind: 'qi_burst',
+  },
+  {
+    id: 'duo_qinglian',
+    pair: ['aspect_libai', 'aspect_yuenv'],
+    title: '青莲越剑',
+    verse: '「十步杀一人，白猿授神剑——诗剑双绝，暴击穿透惊动九霄！」',
+    effectKind: 'crit_pierce',
+  },
+  {
+    id: 'duo_hanchu',
+    pair: ['aspect_hanxin', 'aspect_zhangliang'],
+    title: '汉初双璧',
+    verse: '「运筹帷幄中，多多益善兵——国士无双，全队速度灵气先拔头筹！」',
+    effectKind: 'qi_burst',
+  },
+  {
+    id: 'duo_guicai',
+    pair: ['aspect_caocao', 'aspect_guojia'],
+    title: '鬼才奉孝',
+    verse: '「天生郭奉孝，豪杰冠群英——遗计定乾坤，全队终伤与回气飙升！」',
+    effectKind: 'qi_burst',
+  },
+  {
+    id: 'duo_cike',
+    pair: ['aspect_jingke', 'aspect_nieyinniang'],
+    title: '图穷匕见',
+    verse: '「风萧易水寒，匣底藏双刃——暗影刺客并肩，暴伤吸血破血封喉！」',
+    effectKind: 'lifesteal_mend',
+  },
+  {
+    id: 'duo_sanhuang',
+    pair: ['aspect_fuxi', 'aspect_shennong'],
+    title: '三皇济世',
+    verse: '「八卦演天机，百草活苍生——三皇同佑，开战厚盾回生生生不息！」',
+    effectKind: 'lifesteal_mend',
+  },
+] as const;
+
+export function detectActiveHiddenAspectDuos(p: PlayerState, units: readonly UnitRuntime[]): HiddenAspectDuoDef[] {
+  const mountedIds = new Set<string>();
+  const mountedMap = p.soulAspects?.mounted ?? {};
+  for (const u of units) {
+    if (u.shadeOf) continue;
+    const aid = u.soulAspect?.id ?? mountedMap[u.templateId];
+    if (aid) mountedIds.add(aid);
+  }
+  return HIDDEN_ASPECT_DUOS.filter((d) => mountedIds.has(d.pair[0]) && mountedIds.has(d.pair[1]));
+}
 
 type Ability = {name:string; hint:string; hooks?:AbilityHooks};
 type ArtDefinition = Ability & {
@@ -380,21 +461,103 @@ export function shadowEvent(b: BattleState, actor: UnitRuntime, text: string, ex
   b.log.push(text);
   b.events.push({turn:b.turn,code:'follow_up',payload:{actor:actor.name,actorUid:actor.uid,source:'shadow',text,...extra}});
 }
+/**
+ * 统一战前外层道韵钩子（破劫飞升 / 修炼塔 / 秘境 / 心魔 / 猎装 / 木桩 全部共享）：
+ * 注入永久道心、凡/地/天品道基（超频印与 4 段破限）、老板键暗度陈仓、双界四轴、华夏宿命暗线、元婴走私神物与本命法宝！
+ */
+export function applyOuterDaoHooksOnBattle(p: PlayerState, b: BattleState): void {
+  const leader = b.player.units.find((u) => !u.shadeOf);
+  if (leader?.t3State?.outerDaoHooksApplied) return;
+  if (leader) (leader.t3State ??= {}).outerDaoHooksApplied = 1;
+
+  // 永久道心境界（斩破心魔劫重数）+ 破劫道基品阶（凡/地/天品无暇外层底蕴）
+  const demonClears = Math.min(10, Math.max(0, Math.floor(p.karma?.demonClears ?? 0)));
+  const foundation = daoFoundationSummary(p);
+  const totalOuterScale = 1 + demonClears * 0.02 + foundation.atkHpBonusPct;
+  if (totalOuterScale > 1.0001) {
+    for (const u of b.player.units) {
+      if (u.shadeOf) continue;
+      u.atk = Math.max(1, Math.round(u.atk * totalOuterScale));
+      u.maxHp = Math.max(1, Math.round(u.maxHp * totalOuterScale));
+      u.hp = Math.min(u.maxHp, Math.round(u.hp * totalOuterScale));
+    }
+  }
+  if (foundation.hasOverclockSeal) b.playerOverclockSlot0 = true;
+  if (foundation.maxChainDepth > 3) {
+    b.playerMaxChainDepth = 4;
+    b.playerOverdrive4 = true;
+    b.log.push('✦ 【天品无暇道基 · 规则破限】连携上限撬开至 4 段，第 4 段暴走 125%！');
+  } else if (foundation.hasOverclockSeal) {
+    b.log.push('✦ 【地品雷纹超频印】第 1 法阵槽免疫连携衰减！');
+  }
+
+  // 隐秘①：老板键【暗度陈仓】隐匿增幅
+  const daoOpen = normalizeDaoOpen(p.daoOpen);
+  if (daoOpen.bossKeyBuffReady) {
+    for (const u of b.player.units) {
+      if (u.shadeOf) continue;
+      u.shield += Math.max(1, Math.floor(u.maxHp * 0.16));
+      u.qi = Math.min(u.maxQi, u.qi + 12);
+    }
+    b.log.push('✦ 【暗度陈仓】假文档隐匿灵韵护体：全队开局获 16% 护盾与 +12 灵气！');
+  }
+
+  // 双界四轴反哺异界（盘活 parallelWorldAxes 的班味与骨气）
+  const pwAxes = p.narrative?.parallelWorldAxes;
+  if (pwAxes) {
+    if ((pwAxes.officeGrind ?? 0) >= 60) {
+      for (const u of b.player.units) {
+        if (u.shadeOf) continue;
+        u.qi = Math.min(u.maxQi, u.qi + 18);
+        u.critDmgRating += 200;
+        u.hp = Math.max(1, Math.floor(u.hp * 0.97));
+      }
+      b.log.push('✦ 【双界共鸣·怨气入魔】现实高班味化作异界狂气：全队 +18 气、暴伤 +200（自损 3% 血）！');
+    } else if ((pwAxes.grit ?? 0) >= 45) {
+      for (const u of b.player.units) {
+        if (u.shadeOf) continue;
+        u.shield += Math.max(1, Math.floor(u.maxHp * 0.1));
+        u.penRating += 140;
+      }
+      b.log.push('✦ 【双界共鸣·准点合盖】现实高骨气稳固道心：全队开局 10% 护盾与穿透 +140！');
+    }
+  }
+
+  // 隐秘⑥：华夏名宿未标注宿命暗线
+  const activeDuos = detectActiveHiddenAspectDuos(p, b.player.units);
+  for (const duo of activeDuos) {
+    b.log.push(`✦ 宿命暗线觉醒【${duo.title}】${duo.verse}`);
+    for (const u of b.player.units) {
+      if (u.shadeOf) continue;
+      if (duo.effectKind === 'qi_burst') {
+        u.qi = Math.min(u.maxQi, u.qi + 18);
+        u.spd = Math.round(u.spd * 1.08);
+      } else if (duo.effectKind === 'shield_flame') {
+        u.shield += Math.max(1, Math.floor(u.maxHp * 0.14));
+        u.critDmgRating += 160;
+      } else if (duo.effectKind === 'crit_pierce') {
+        u.critRating += 140;
+        u.penRating += 180;
+      } else if (duo.effectKind === 'lifesteal_mend') {
+        u.lifesteal = Math.min(0.6, u.lifesteal + 0.12);
+        u.shield += Math.max(1, Math.floor(u.maxHp * 0.1));
+      }
+    }
+  }
+
+  // 元婴出窍携回的肉鸽秘宝残韵：仅在破劫飞升（带 regionChallenge 且 finale）或显式标记外战时发威
+  if (!b.expeditionRealmLawId && daoOpen.activeSmuggledBlessing && p.regionChallenge?.finale) {
+    applyExpeditionBlessingsOnStart(b, [daoOpen.activeSmuggledBlessing]);
+    b.log.push('✦ 【元婴神物显灵】秘境天道秘宝残韵跨界加持本场天劫！');
+  }
+
+  applyNatalArtifactOnStart(p, b);
+}
+
 export function prepareShadows(p: PlayerState,b: BattleState, mirror = false,d?: Disciple) {
   b.shadowRules = 3;
   prepareWeaponSpirit(p, b);
-  // 永久道心境界（斩破心魔劫重数）：每重全队主力基础攻血 +2%（上限 10 重 = +20%）
-  const demonClears = Math.min(10, Math.max(0, Math.floor(p.karma?.demonClears ?? 0)));
-  if (demonClears > 0) {
-    const scale = 1 + demonClears * 0.02;
-    for (const u of b.player.units) {
-      if (u.shadeOf) continue;
-      u.atk = Math.max(1, Math.round(u.atk * scale));
-      u.maxHp = Math.max(1, Math.round(u.maxHp * scale));
-      u.hp = Math.min(u.maxHp, Math.round(u.hp * scale));
-    }
-  }
-  applyNatalArtifactOnStart(p, b);
+  applyOuterDaoHooksOnBattle(p, b);
   const { owners, cells, ranked } = shadowFormation(p, b.player.units);
   const arts = assignedArts(p);
   for (const unit of b.player.units) {

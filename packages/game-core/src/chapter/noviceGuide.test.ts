@@ -8,6 +8,7 @@ import { getItemCount } from '../items/ledger.js';
 import { mountSoulAspect, unlockSoulAspect } from '../character/soulAspects.js';
 import { tryCultivateNode } from '../character/growth.js';
 import { levelUpWithExpPills } from '../reward/expPills.js';
+import { chooseDaoBranch } from './daoOpen.js';
 import {
   NOVICE_GUIDE_STEPS,
   claimNoviceGuideStep,
@@ -15,8 +16,8 @@ import {
   getNoviceGuideView,
 } from './progressiveDisclosure.js';
 
-describe('四幕纯净揭幕 × 八步先战后养「仙途引路」引擎', () => {
-  it('按先战后养顺序推进 Act 1 → 2 → 3 → 4 与 8 步闭环，全领后自动功成身退', () => {
+describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () => {
+  it('按先战后养 + 破境自由择道推进 Act 1 → 2 → 3 → 4，老档零倒退且 8 步闭环全通', () => {
     let p = createInitialPlayer(808);
     // Act 1 初始状态：只有 仙途/秘境/道友，洞府与道藏纯净隐藏
     const prog1 = getGameProgression(p);
@@ -24,6 +25,7 @@ describe('四幕纯净揭幕 × 八步先战后养「仙途引路」引擎', () 
     assert.equal(prog1.tabs.workshop, false);
     assert.equal(prog1.tabs.codex, false);
     assert.equal(prog1.features.karmaTribulation, false);
+    assert.deepEqual(prog1.unlockedRealmIds, ['realm_shield_corridor']);
 
     const v0 = getNoviceGuideView(p);
     assert.equal(v0.totalCount, 8);
@@ -31,11 +33,15 @@ describe('四幕纯净揭幕 × 八步先战后养「仙途引路」引擎', () 
     assert.equal(v0.currentStep?.id, 'guide_4_expedition');
     assert.equal(v0.currentStep?.ready, false);
 
-    // 第1步：初试锋芒（首战推进 → 揭幕第二幕洞府！）
+    // 第1步：初试锋芒（首战推进 → 揭幕炼气定锚洞府，但道藏/心魔仍待破境择道！）
     p = { ...p, wins: 1 };
-    assert.equal(getGameProgression(p).act, 2);
-    assert.equal(getGameProgression(p).tabs.workshop, true);
-    assert.equal(getGameProgression(p).tabs.codex, false);
+    const prog2 = getGameProgression(p);
+    assert.equal(prog2.act, 2);
+    assert.equal(prog2.tabs.workshop, true);
+    assert.equal(prog2.tabs.codex, false);
+    assert.equal(prog2.features.karmaTribulation, false);
+    assert.equal(prog2.features.ascension, true);
+
     const sealsBefore = getDaoSealBalance(p);
     const c1 = claimNoviceGuideStep(p, 'guide_4_expedition');
     assert.equal(c1.ok, true);
@@ -43,68 +49,69 @@ describe('四幕纯净揭幕 × 八步先战后养「仙途引路」引擎', () 
     p = c1.state;
     assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_3_grow');
 
-    // 第2步：厉兵秣马（刚领了修为与经验丹，既可修炼也可吃丹升级）
+    // 第2步：厉兵秣马
     const cultRes = tryCultivateNode(p, 'hero');
     assert.equal(cultRes.ok, true);
     const pillRes = levelUpWithExpPills(p, 'hero', 1);
     assert.equal(pillRes.ok, true);
     p = cultRes.state;
-    const c2 = claimNoviceGuideStep(p, 'guide_3_grow');
-    assert.equal(c2.ok, true);
-    p = c2.state;
-    assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_2_artifact');
+    assert.equal(claimNoviceGuideStep(p, 'guide_3_grow').ok, true);
+    p = claimNoviceGuideStep(p, 'guide_3_grow').state;
 
-    // 第3步：铸就本命法宝（第二幕洞府）
+    // 第3步：铸就本命法宝
     p = awakenNatalArtifact(p, 'hero', '青锋').state;
     const c3 = claimNoviceGuideStep(p, 'guide_2_artifact');
     assert.equal(c3.ok, true);
     assert.ok(getItemCount(c3.state, 'fate_token') >= 120);
     p = c3.state;
-    assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_1_dojo');
 
-    // 第4步：双界吐纳（开启摸鱼道场 → 揭幕第三幕《道藏》·法相·破劫！）
+    // 第4步：双界吐纳（摸鱼不直接暴开所有终局，保持克制直到破境择道！）
     p = quickIdleDojo(p, Date.UTC(2026, 4, 10)).state;
-    assert.equal(getGameProgression(p).act, 3);
-    assert.equal(getGameProgression(p).tabs.codex, true);
-    assert.equal(getGameProgression(p).features.ascension, true);
-    assert.equal(getGameProgression(p).features.soulAspects, true);
-    assert.equal(getGameProgression(p).features.karmaTribulation, false);
-    const c4 = claimNoviceGuideStep(p, 'guide_1_dojo');
-    assert.equal(c4.ok, true);
-    p = c4.state;
+    assert.equal(getGameProgression(p).act, 2);
+    assert.equal(getGameProgression(p).tabs.codex, false);
+    p = claimNoviceGuideStep(p, 'guide_1_dojo').state;
 
-    // 第5步：编织因果法阵
+    // 渡过第 1 重破劫 → 先领第 5 步【破劫飞升】拿血煞魔珠，再亲手拍板【破境择道】！
+    p = { ...p, chapterCleared: 1 };
+    assert.equal(getGameProgression(p).act, 3);
+    assert.equal(getGameProgression(p).availableBranchPoints, 1);
+    const c5 = claimNoviceGuideStep(p, 'guide_7_ascension');
+    assert.equal(c5.ok, true);
+    assert.equal(getTreasureCount(c5.state, 'treasure_blood_orb'), 1);
+    p = c5.state;
+
+    // 亲手拍板先开【因果阵道】→ 揭幕《道藏》并领第 6 步【破境择道】
+    const pick1 = chooseDaoBranch(p, 'causal');
+    assert.equal(pick1.ok, true);
+    p = pick1.state;
+    assert.equal(getGameProgression(p).tabs.codex, true);
+    assert.equal(getGameProgression(p).features.causalForge, true);
+    assert.equal(getGameProgression(p).features.karmaTribulation, false);
+    p = claimNoviceGuideStep(p, 'guide_5_causal').state;
+
+    // 第 7 步【施展本道】：体验任意已选大道核心（此处编 1 条因果法阵即可完成，不强迫选特定分支！）
     p = {
       ...p,
       customLaws: [{ id: 'l1', cause: 'on_crit', effect: 'strike_spirit', modifier: 'none', enabled: true }],
     };
-    const c5 = claimNoviceGuideStep(p, 'guide_5_causal');
-    assert.equal(c5.ok, true);
-    p = c5.state;
+    p = claimNoviceGuideStep(p, 'guide_6_aspect').state;
 
-    // 第6步：名宿法相附体
+    // 渡过第 2 重破劫 → 择【诸圣法相道】验证按需开放
+    p = { ...p, chapterCleared: 2 };
+    p = chooseDaoBranch(p, 'aspect').state;
+    assert.equal(getGameProgression(p).features.soulAspects, true);
     p = unlockSoulAspect(p, 'aspect_libai').state;
     p = mountSoulAspect(p, 'hero', 'aspect_libai').state;
-    const c6 = claimNoviceGuideStep(p, 'guide_6_aspect');
-    assert.equal(c6.ok, true);
-    p = c6.state;
 
-    // 第7步：破劫飞升（渡过第 1 重 → 揭幕第四幕终局 + 赠血煞魔珠！）
-    p = { ...p, chapterCleared: 1 };
+    // 第 8 步【祭炼奇珍】：把血煞魔珠祭入本命法宝
+    p = useHeavenlyTreasure(p, 'treasure_blood_orb', 'infuse_artifact').state;
+    p = claimNoviceGuideStep(p, 'guide_8_treasure').state;
+
+    // 渡过第 3 重破劫 → 择【劫海魔修道】进入 Act 4
+    p = { ...p, chapterCleared: 3 };
+    p = chooseDaoBranch(p, 'demon').state;
     assert.equal(getGameProgression(p).act, 4);
     assert.equal(getGameProgression(p).features.karmaTribulation, true);
-    assert.equal(getGameProgression(p).features.dungeonsTower, true);
-    assert.equal(getGameProgression(p).features.twinForge, true);
-    const c7 = claimNoviceGuideStep(p, 'guide_7_ascension');
-    assert.equal(c7.ok, true);
-    assert.equal(getTreasureCount(c7.state, 'treasure_blood_orb'), 1);
-    p = c7.state;
-
-    // 第8步：用血煞魔珠祭炼本命法宝
-    p = useHeavenlyTreasure(p, 'treasure_blood_orb', 'infuse_artifact').state;
-    const c8 = claimNoviceGuideStep(p, 'guide_8_treasure');
-    assert.equal(c8.ok, true);
-    p = c8.state;
 
     const finalView = getNoviceGuideView(p);
     assert.equal(finalView.claimedCount, NOVICE_GUIDE_STEPS.length);
@@ -112,13 +119,15 @@ describe('四幕纯净揭幕 × 八步先战后养「仙途引路」引擎', () 
     assert.equal(finalView.currentStep, null);
   });
 
-  it('老档兼容：已有破劫记录的存档直接处于第四幕全开放，绝不倒退锁回', () => {
-    const veteran = { ...createInitialPlayer(777), chapterCleared: 2 };
+  it('老档兼容：已破 4 重或已有完整资产的老档自动全枝开放，绝不倒退锁回', () => {
+    const veteran = { ...createInitialPlayer(777), chapterCleared: 4 };
     const prog = getGameProgression(veteran);
     assert.equal(prog.act, 4);
     assert.equal(prog.tabs.workshop, true);
     assert.equal(prog.tabs.codex, true);
     assert.equal(prog.features.karmaTribulation, true);
     assert.equal(prog.features.dungeonsTower, true);
+    assert.equal(prog.features.soulAspects, true);
+    assert.equal(prog.features.causalForge, true);
   });
 });

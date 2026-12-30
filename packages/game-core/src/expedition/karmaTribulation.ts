@@ -8,6 +8,17 @@ import { extractBattleTelemetry } from '../traits/combatDummy.js';
 import { getItemCount, transactItems } from '../items/ledger.js';
 import { grantHeavenlyTreasure, rollHeavenlyTreasure, type TreasureId } from '../equipment/natalArtifact.js';
 import { normalizeExpeditionMeta } from './realms.js';
+import {
+  buildCausalGraph,
+  CORRUPTED_DEMON_PARTS,
+  CORRUPTED_DEMON_PART_MAP,
+  type CorruptedDemonPartId,
+} from '../traits/causalForge.js';
+import {
+  grantSecretDiscovery,
+  normalizeDaoOpen,
+} from '../chapter/daoOpen.js';
+import { detectActiveHiddenAspectDuos } from '../traits/shadows.js';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -24,6 +35,12 @@ export const KARMA_STOKE_GAIN = 25;
 export const KARMA_PACIFY_GOLD = 80;
 export const KARMA_PACIFY_DROP = 30;
 export const MAX_DAO_HEART_CLEARS = 10;
+export const HEART_DEMON_DAILY_LIMIT = 3;
+
+function karmaDayKey(now = Date.now()): string {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 export const HEART_DEMON_REWARDS = {
   gold: 260,
@@ -138,13 +155,79 @@ export interface KarmaTribulationState {
   heat: number;
   demonClears: number;
   lucidRunsLeft: number;
+  /** 每日斩魔全额奖励计数（防 0 体力无限刷资源，超限后仍可 0 体力斩魔清劫气与替换魔化零件） */
+  demonDay?: string;
+  demonClearsToday?: number;
+  /** 从活体心魔尸体上剥离的魔化破格零件（上限存 2 枚，可在《道藏》装配！） */
+  strippedParts?: CorruptedDemonPartId[];
+  /** 刚斩破心魔待三选一剥离的魔化零件候选 */
+  pendingStripChoices?: CorruptedDemonPartId[];
   lastDemonRecord?: {
     won: boolean;
     affixName: string;
+    counterLawName?: string;
     turns: number;
     ruleSharePct: number;
     rewardNote: string;
     treasureId?: TreasureId;
+  };
+}
+
+export interface LivingDemonCounterSpec {
+  id: 'blood_feast' | 'wither_spring' | 'shatter_thunder' | 'devour_shade' | 'mirror_gaze';
+  name: string;
+  detectedStyle: string;
+  blurb: string;
+  switchFormTip: string;
+}
+
+/** 活体心魔：实时扫描玩家《道藏》因果图与法宝，反演定制化克制魔律（逼玩家善用一宝四态切形破局！） */
+export function inspectLivingDemonCounter(player: PlayerState): LivingDemonCounterSpec {
+  const graph = buildCausalGraph(player);
+  const listens = new Set(graph.nodes.flatMap((n) => n.listens));
+  const emits = new Set(graph.nodes.flatMap((n) => n.emits));
+  if (listens.has('on_dot_apply') || emits.has('on_dot_apply')) {
+    return {
+      id: 'blood_feast',
+      name: '逆反魔律 · 血煞反哺',
+      detectedStyle: '流血 / 异常流',
+      blurb: '心魔看穿了你的异常套路：开战披挂 20% 煞盾并抗暴 +12%，越拖越耐打。',
+      switchFormTip: '建议本命法宝免费切为【翻天镇印】破盾压制，或改用穿盾律！',
+    };
+  }
+  if (listens.has('on_overheal') || emits.has('on_overheal')) {
+    return {
+      id: 'wither_spring',
+      name: '逆反魔律 · 枯泉窃生',
+      detectedStyle: '溢疗 / 丹鼎续航流',
+      blurb: '心魔窃取你的续航气息：开战全员 +18 灵气、速度 +12%，抢先压低血线。',
+      switchFormTip: '建议本命法宝免费切为【诛邪剑胚】抢先秒核，或配先手护盾！',
+    };
+  }
+  if (listens.has('on_shield_break') || listens.has('on_ally_shield_break')) {
+    return {
+      id: 'shatter_thunder',
+      name: '逆反魔律 · 碎壁雷罚',
+      detectedStyle: '破盾 / 护盾反震流',
+      blurb: '心魔针对你的盾阵：全员攻击 +10%、闪避 +10%，以快打慢绕开重盾。',
+      switchFormTip: '建议本命法宝免费切为【太虚玄镜】折射必中因果！',
+    };
+  }
+  if (listens.has('on_shadow_vanish') || emits.has('on_shadow_vanish')) {
+    return {
+      id: 'devour_shade',
+      name: '逆反魔律 · 噬影化魔',
+      detectedStyle: '万影分身流',
+      blurb: '心魔觊觎你的影卫：全员气血 +18% 且开局带 15% 护盾抗住群攻。',
+      switchFormTip: '建议本命法宝免费切为【乾坤丹鼎】打持久拉锯战！',
+    };
+  }
+  return {
+    id: 'mirror_gaze',
+    name: '逆反魔律 · 镜心照影',
+    detectedStyle: '通用均衡阵',
+    blurb: '心魔模拟你的出手节拍：攻速与护盾均衡抬升，考验《道藏》连携纯度。',
+    switchFormTip: '在《道藏》拼成【太极闭环】或切【翻天镇印】可直接压制！',
   };
 }
 
@@ -164,13 +247,57 @@ export function normalizeKarmaState(raw?: Partial<KarmaTribulationState>): Karma
     typeof raw.lucidRunsLeft === 'number' && Number.isFinite(raw.lucidRunsLeft)
       ? Math.max(0, Math.min(3, Math.floor(raw.lucidRunsLeft)))
       : 0;
+  const strippedParts = Array.isArray(raw.strippedParts)
+    ? [...new Set(raw.strippedParts.filter((id): id is CorruptedDemonPartId => CORRUPTED_DEMON_PART_MAP.has(id as CorruptedDemonPartId)))].slice(0, 2)
+    : undefined;
+  const pendingStripChoices = Array.isArray(raw.pendingStripChoices)
+    ? [...new Set(raw.pendingStripChoices.filter((id): id is CorruptedDemonPartId => CORRUPTED_DEMON_PART_MAP.has(id as CorruptedDemonPartId)))].slice(0, 3)
+    : undefined;
+  const demonDay = typeof raw.demonDay === 'string' ? raw.demonDay : undefined;
+  const demonClearsToday =
+    typeof raw.demonClearsToday === 'number' && Number.isInteger(raw.demonClearsToday) && raw.demonClearsToday >= 0
+      ? Math.min(20, raw.demonClearsToday)
+      : 0;
   return {
     heat,
     demonClears,
     lucidRunsLeft,
+    ...(demonDay ? { demonDay, demonClearsToday } : {}),
+    ...(strippedParts?.length ? { strippedParts } : {}),
+    ...(pendingStripChoices?.length ? { pendingStripChoices } : {}),
     ...(raw.lastDemonRecord && typeof raw.lastDemonRecord.affixName === 'string'
       ? { lastDemonRecord: { ...raw.lastDemonRecord } }
       : {}),
+  };
+}
+
+/** 斩破活体心魔后，三选一现场剥离 1 枚原卡池买不到的【魔化破格零件】塞进《道藏》！（最多持有 2 枚，可随时替换） */
+export function claimStrippedDemonPart(
+  player: PlayerState,
+  partId: CorruptedDemonPartId,
+): { ok: boolean; state: PlayerState; message: string } {
+  const def = CORRUPTED_DEMON_PART_MAP.get(partId);
+  if (!def) return { ok: false, state: player, message: '未知魔化零件。' };
+  const prev = normalizeKarmaState(player.karma);
+  const choices = prev.pendingStripChoices ?? [];
+  if (!choices.includes(partId)) {
+    return { ok: false, state: player, message: '请先斩破活体心魔，方可剥离魔化零件。' };
+  }
+  const existing = prev.strippedParts ?? [];
+  const nextParts = existing.includes(partId)
+    ? existing
+    : [...existing, partId].slice(-2);
+  return {
+    ok: true,
+    state: {
+      ...player,
+      karma: {
+        ...prev,
+        strippedParts: nextParts,
+        pendingStripChoices: undefined,
+      },
+    },
+    message: `✦ 已从心魔尸身剥离【${def.name}】！快去《道藏》因果法阵装配它！`,
   };
 }
 
@@ -316,6 +443,9 @@ export function challengeHeartDemon(
   affix?: HeartDemonAffixDef;
   message: string;
 } {
+  if (player.battleSession?.phase === 'running') {
+    return { ok: false, state: player, message: '请先结束当前战斗再直面心魔劫。' };
+  }
   const prev = normalizeKarmaState(player.karma);
   if (prev.heat < KARMA_DEMON_THRESHOLD) {
     return {
@@ -326,21 +456,37 @@ export function challengeHeartDemon(
   }
 
   const affix = previewHeartDemonAffix(player);
+  const counterLaw = inspectLivingDemonCounter(player);
   const battleSeed = ((opts.seed ?? (player.seed * 31337 + prev.demonClears * 997 + 42)) >>> 0) || 1;
   const playerParty = buildPlayerParty(player);
   if (!playerParty.length) {
     return { ok: false, state: player, message: '请先在九宫阵盘上阵至少 1 名角色。' };
   }
 
-  // 构建镜像心魔阵：克隆玩家当前出战阵容，按已斩魔重数平滑设定压迫感（0.82 起步，重数越高越硬核）
+  // 构建活体镜像心魔阵：克隆玩家出战阵容并挂载按《道藏》因果图反演出的克制魔律
   const mirrorScale = 0.82 + Math.min(8, prev.demonClears) * 0.045;
   const mirrorEnemies: UnitRuntime[] = buildPlayerParty(player).map((u, idx) => {
-    const atkMult = mirrorScale * (affix.id === 'greed_flame' ? 1.12 : 1);
-    const hpMult = mirrorScale * (affix.id === 'karma_thorn' ? 1.22 : 1);
-    const spdMult = affix.id === 'shadow_echo' ? 1.18 : 1;
+    const atkMult =
+      mirrorScale *
+      (affix.id === 'greed_flame' ? 1.12 : 1) *
+      (counterLaw.id === 'shatter_thunder' ? 1.1 : 1);
+    const hpMult =
+      mirrorScale *
+      (affix.id === 'karma_thorn' ? 1.22 : 1) *
+      (counterLaw.id === 'devour_shade' ? 1.18 : 1);
+    const spdMult =
+      (affix.id === 'shadow_echo' ? 1.18 : 1) *
+      (counterLaw.id === 'wither_spring' ? 1.12 : 1);
     const maxHp = Math.max(80, Math.round(u.maxHp * hpMult));
-    const startShield = affix.id === 'mirror_shell' ? Math.max(1, Math.floor(maxHp * 0.24)) : 0;
-    const startQi = affix.id === 'greed_flame' ? Math.min(u.maxQi, u.qi + 25) : u.qi;
+    const counterShieldPct =
+      counterLaw.id === 'blood_feast' ? 0.2 : counterLaw.id === 'devour_shade' ? 0.15 : 0;
+    const startShield =
+      (affix.id === 'mirror_shell' ? Math.max(1, Math.floor(maxHp * 0.24)) : 0) +
+      (counterShieldPct > 0 ? Math.max(1, Math.floor(maxHp * counterShieldPct)) : 0);
+    const startQi =
+      u.qi +
+      (affix.id === 'greed_flame' ? 25 : 0) +
+      (counterLaw.id === 'wither_spring' ? 18 : 0);
     return {
       ...u,
       uid: `heart_demon_${idx}_${u.templateId}`,
@@ -353,10 +499,17 @@ export function challengeHeartDemon(
       hp: maxHp,
       spd: Math.max(10, Math.round(u.spd * spdMult)),
       shield: startShield,
-      qi: startQi,
-      critResist: u.critResist + (affix.id === 'karma_thorn' ? 0.15 : 0),
-      dodge: Math.min(0.45, u.dodge + (affix.id === 'shadow_echo' && idx === 0 ? 0.15 : 0)),
-      // 心魔不自带玩家自编法阵与法相，避免双边死循环，聚焦用策略克制执念词缀
+      qi: Math.min(u.maxQi, startQi),
+      critResist:
+        u.critResist +
+        (affix.id === 'karma_thorn' ? 0.15 : 0) +
+        (counterLaw.id === 'blood_feast' ? 0.12 : 0),
+      dodge: Math.min(
+        0.45,
+        u.dodge +
+          (affix.id === 'shadow_echo' && idx === 0 ? 0.15 : 0) +
+          (counterLaw.id === 'shatter_thunder' ? 0.1 : 0),
+      ),
       t3State: {},
       soulAspect: undefined,
       statuses: [],
@@ -364,14 +517,15 @@ export function challengeHeartDemon(
   });
 
   const battle = createBattle(playerParty, battleSeed, 0, {
-    encounterDisplayName: `心魔劫·第${prev.demonClears + 1}重（${affix.name}）`,
+    encounterDisplayName: `活体心魔·第${prev.demonClears + 1}重（${affix.name}）`,
   });
   battle.enemy.units = mirrorEnemies;
 
   prepareTwin(player, battle);
   prepareShadows(player, battle);
 
-  battle.log.push(`✦ 【心魔劫·第${prev.demonClears + 1}重】执念「${affix.name}」显现：${affix.blurb}`);
+  battle.log.push(`✦ 【活体心魔·第${prev.demonClears + 1}重】执念「${affix.name}」显现：${affix.blurb}`);
+  battle.log.push(`✦ 心魔识破你的【${counterLaw.detectedStyle}】→ 演化「${counterLaw.name}」：${counterLaw.blurb}`);
   const finished = runAutoBattle(battle, battleSeed);
   const won = finished.status === 'won';
   const telemetry = extractBattleTelemetry(finished);
@@ -384,58 +538,87 @@ export function challengeHeartDemon(
       lastDemonRecord: {
         won: false,
         affixName: affix.name,
+        counterLawName: counterLaw.name,
         turns: finished.turn,
         ruleSharePct: telemetry.ruleDamageSharePct,
-        rewardNote: `劫气暂退至 ${cooledHeat} · ${affix.counterHint}`,
+        rewardNote: `劫气暂退至 ${cooledHeat} · ${counterLaw.switchFormTip}`,
       },
     };
+    const clearedStealth = player.daoOpen?.bossKeyBuffReady
+      ? { ...normalizeDaoOpen(player.daoOpen), bossKeyBuffReady: false }
+      : player.daoOpen;
     return {
       ok: true,
       won: false,
-      state: { ...player, seed: player.seed + 1, karma: nextKarma },
+      state: { ...player, seed: player.seed + 1, karma: nextKarma, ...(clearedStealth ? { daoOpen: clearedStealth } : {}) },
       battle: finished,
       affix,
-      message: `心魔【${affix.name}】占得上风（${finished.turn}回合），劫气已缓落至 ${cooledHeat}。克制思路：${affix.counterHint}`,
+      message: `活体心魔【${affix.name}·${counterLaw.name}】占得上风（${finished.turn}回合），劫气已缓落至 ${cooledHeat}。${counterLaw.switchFormTip}`,
     };
   }
 
-  // 斩魔证道成功！
-  const rng = createRng(battleSeed ^ 0x9e3779b9);
-  const treasure = rollHeavenlyTreasure(rng, true);
-  const tx = transactItems(player, {
-    gain: [
-      { itemId: 'gold', count: HEART_DEMON_REWARDS.gold },
-      { itemId: 'fate_token', count: HEART_DEMON_REWARDS.fateToken },
-      { itemId: 'enhance_stone', count: HEART_DEMON_REWARDS.enhanceStones },
-    ],
-  });
-  let next = tx.ok ? tx.state : player;
-  next = grantHeavenlyTreasure(next, treasure.id, 1);
-  const prevMeta = normalizeExpeditionMeta(next.expeditionMeta);
-  next = {
-    ...next,
-    seed: next.seed + 1,
-    wins: next.wins + 1,
-    expeditionMeta: {
-      ...prevMeta,
-      seals: prevMeta.seals + HEART_DEMON_REWARDS.daoSeals,
-    },
-  };
+  // 斩魔证道成功！每日最多 3 次全额资源+奇珍（防 0 体力无限印钞），超限后仍清劫气+三选一剥离魔化件
+  const today = karmaDayKey();
+  const clearsToday = prev.demonDay === today ? (prev.demonClearsToday ?? 0) : 0;
+  const fullPayout = clearsToday < HEART_DEMON_DAILY_LIMIT;
 
-  const nextClears = prev.demonClears + 1;
+  const rng = createRng(battleSeed ^ 0x9e3779b9);
+  const treasure = fullPayout ? rollHeavenlyTreasure(rng, true) : undefined;
+  let next: PlayerState = player;
+  if (fullPayout) {
+    const tx = transactItems(next, {
+      gain: [
+        { itemId: 'gold', count: HEART_DEMON_REWARDS.gold },
+        { itemId: 'fate_token', count: HEART_DEMON_REWARDS.fateToken },
+        { itemId: 'enhance_stone', count: HEART_DEMON_REWARDS.enhanceStones },
+      ],
+    });
+    if (tx.ok) next = tx.state;
+    if (treasure) next = grantHeavenlyTreasure(next, treasure.id, 1);
+    const prevMeta = normalizeExpeditionMeta(next.expeditionMeta);
+    next = {
+      ...next,
+      expeditionMeta: {
+        ...prevMeta,
+        seals: prevMeta.seals + HEART_DEMON_REWARDS.daoSeals,
+      },
+    };
+  }
+  if (next.daoOpen?.bossKeyBuffReady) {
+    next = { ...next, daoOpen: { ...normalizeDaoOpen(next.daoOpen), bossKeyBuffReady: false } };
+  }
+  const graphHands = buildCausalGraph(next).topologyHands;
+  if (graphHands.includes('taiji_loop')) next = grantSecretDiscovery(next, 'secret_topology_taiji').state;
+  if (graphHands.includes('infinity_loops')) next = grantSecretDiscovery(next, 'secret_topology_infinity').state;
+  if (graphHands.includes('one_sword')) next = grantSecretDiscovery(next, 'secret_topology_one_sword').state;
+  if (detectActiveHiddenAspectDuos(next, playerParty).length > 0) {
+    next = grantSecretDiscovery(next, 'secret_aspect_destiny').state;
+  }
+
+  next = { ...next, seed: next.seed + 1, wins: next.wins + 1 };
+  const nextClears = fullPayout ? prev.demonClears + 1 : prev.demonClears;
   const nextLucid = Math.min(3, prev.lucidRunsLeft + 1);
-  const rewardNote = `天材地宝【${treasure.name}】· 灵石 +${HEART_DEMON_REWARDS.gold} · 命缘币 +${HEART_DEMON_REWARDS.fateToken} · 悟道印 +${HEART_DEMON_REWARDS.daoSeals} · 淬灵石 +${HEART_DEMON_REWARDS.enhanceStones}`;
+  const stripChoices = CORRUPTED_DEMON_PARTS.map((p) => p.id);
+  const rewardNote =
+    fullPayout && treasure
+      ? `天材地宝【${treasure.name}】· 可剥离 1 枚【魔化破格零件】进《道藏》· 灵石 +${HEART_DEMON_REWARDS.gold} · 命缘币 +${HEART_DEMON_REWARDS.fateToken} · 悟道印 +${HEART_DEMON_REWARDS.daoSeals}`
+      : `今日 ${HEART_DEMON_DAILY_LIMIT} 次全额赏金已领满（劫气已归零，仍可剥离/更换魔化零件！）`;
   const nextKarma: KarmaTribulationState = {
     heat: 0,
     demonClears: nextClears,
     lucidRunsLeft: nextLucid,
+    demonDay: today,
+    demonClearsToday: clearsToday + 1,
+    strippedParts: prev.strippedParts,
+    pendingStripChoices: stripChoices,
     lastDemonRecord: {
       won: true,
       affixName: affix.name,
+      counterLawName: counterLaw.name,
       turns: finished.turn,
       ruleSharePct: telemetry.ruleDamageSharePct,
       rewardNote,
-      treasureId: treasure.id,
+      treasureId: treasure?.id,
     },
   };
 
@@ -444,8 +627,10 @@ export function challengeHeartDemon(
     won: true,
     state: { ...next, karma: nextKarma },
     battle: finished,
-    treasureId: treasure.id,
+    treasureId: treasure?.id,
     affix,
-    message: `✦ 斩破第 ${nextClears} 重心魔劫！获${rewardNote}，并得「道心通明」顺风祝福！`,
+    message: fullPayout
+      ? `✦ 斩破第 ${nextClears} 重活体心魔！请从心魔尸身三选一剥离 1 枚【魔化破格零件】塞进《道藏》！`
+      : `✦ 心魔伏诛、劫气归零（今日全额赏金 ${HEART_DEMON_DAILY_LIMIT}/${HEART_DEMON_DAILY_LIMIT} 已满，仍可剥离替换魔化零件）！`,
   };
 }

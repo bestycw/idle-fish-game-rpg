@@ -3,12 +3,15 @@ import {
   availableDemonInfusions,
   BLESSING_TIER_META,
   buyExpeditionMerchantOffer,
+  canDispatchAvatar,
   cancelUntouchedExpedition,
   CHARM_ITEM_ID,
   chooseExpeditionNode,
   clearFinishedExpedition,
   computeActiveSynergies,
   decideExpeditionRetreat,
+  dispatchAvatarRoam,
+  fightRogueAvatar,
   HEAVENLY_TREASURE_MAP,
   EXPEDITION_BLESSING_MAP,
   EXPEDITION_ECONOMY_CONFIG,
@@ -31,8 +34,10 @@ import {
   getStaminaView,
   getTemplate,
   leaveExpeditionMerchant,
+  listIdleAspectsForAvatar,
   MAX_SHA_TIER,
   maxInfusionsForRealm,
+  normalizeDaoOpen,
   normalizeExpeditionMeta,
   pickExpeditionBlessing,
   previewDemonBoss,
@@ -169,18 +174,34 @@ export function ExpeditionScreen({
    * 右栏：常驻视野的「炼魔鼎炉 + 模式切换 + 踏入主按钮」（零滚屏直接开打）
    * ═══════════════════════════════════════════════════════════════════════════ */
   if (!run) {
-    const realm = getExpeditionRealm(selectedRealm)!;
-    const realmLaw = getRealmLaw(selectedRealm);
-    const maxUnlockedSha = unlockedShaTierForRealm(player, selectedRealm);
-    const selectedSha = Math.min(maxUnlockedSha, shaTierByRealm[selectedRealm] ?? maxUnlockedSha);
+    const progression = getGameProgression(player);
+    const filteredRealms = EXPEDITION_REALMS.filter((r) => progression.unlockedRealmIds.includes(r.id));
+    const visibleRealms = filteredRealms.length ? filteredRealms : EXPEDITION_REALMS.slice(0, 1);
+    const activeRealm =
+      visibleRealms.find((r) => r.id === selectedRealm) ?? visibleRealms[0]!;
+    const activeRealmId = activeRealm.id;
+    const realmLaw = getRealmLaw(activeRealmId);
+    const maxUnlockedSha = unlockedShaTierForRealm(player, activeRealmId);
+    const selectedSha = Math.min(maxUnlockedSha, shaTierByRealm[activeRealmId] ?? maxUnlockedSha);
     const shaSpec = getShaTierSpec(selectedSha);
-    const clearedTierForSelected = meta.highestClearedTierByRealm[selectedRealm];
-    const infusionCap = maxInfusionsForRealm(selectedRealm);
-    const boss = previewDemonBoss(selectedRealm, infusions);
+    const clearedTierForSelected = meta.highestClearedTierByRealm[activeRealmId];
+    const baseInfusionCap = maxInfusionsForRealm(activeRealmId);
+    const effectiveInfusionCap = !progression.features.demonInfuse
+      ? 0
+      : !progression.chosenBranches.includes('demon') && progression.earlyUnlocks.includes('demon_slot')
+        ? Math.min(1, baseInfusionCap)
+        : baseInfusionCap;
+    const activeInfusions = infusions.slice(0, effectiveInfusionCap);
+    const boss = previewDemonBoss(activeRealmId, activeInfusions);
     const canEnter = !(mode === 'empowered' && stamina.current < EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost);
     const enterRealm = (realmId: ExpeditionRealmId) => {
       if (!canEnter) return;
-      const capped = infusions.slice(0, maxInfusionsForRealm(realmId));
+      const capForRealm = !progression.features.demonInfuse
+        ? 0
+        : !progression.chosenBranches.includes('demon') && progression.earlyUnlocks.includes('demon_slot')
+          ? Math.min(1, maxInfusionsForRealm(realmId))
+          : maxInfusionsForRealm(realmId);
+      const capped = infusions.slice(0, capForRealm);
       const maxSha = unlockedShaTierForRealm(player, realmId);
       const tier = Math.min(maxSha, shaTierByRealm[realmId] ?? maxSha);
       applyResult(
@@ -196,18 +217,49 @@ export function ExpeditionScreen({
     const toggleInfusion = (id: Art['key']) => {
       setInfusions((cur) => {
         if (cur.includes(id)) return cur.filter((x) => x !== id);
-        if (cur.length >= infusionCap) return cur;
+        if (cur.length >= effectiveInfusionCap) return cur;
         return [...cur, id];
       });
     };
 
-    const progression = getGameProgression(player);
-    const visibleRealms = progression.act === 1 ? EXPEDITION_REALMS.slice(0, 2) : EXPEDITION_REALMS;
-    const isAbyss = realm.id === 'realm_void_abyss';
-    const realmMatchesBuild = getRealmMechanisms(realm.id).some((m) => targetMechanisms.includes(m));
+    const daoOpen = normalizeDaoOpen(player.daoOpen);
+    const avatarReady = canDispatchAvatar(player, activeRealmId);
+    const idleAspects = listIdleAspectsForAvatar(player);
+    const isAbyss = activeRealmId === 'realm_void_abyss';
+    const realmMatchesBuild = getRealmMechanisms(activeRealmId).some((m) => targetMechanisms.includes(m));
     const selectRealm = (realmId: ExpeditionRealmId) => {
       setSelectedRealm(realmId);
-      setInfusions((cur) => cur.slice(0, maxInfusionsForRealm(realmId)));
+      const nextCap = !progression.features.demonInfuse
+        ? 0
+        : !progression.chosenBranches.includes('demon') && progression.earlyUnlocks.includes('demon_slot')
+          ? Math.min(1, maxInfusionsForRealm(realmId))
+          : maxInfusionsForRealm(realmId);
+      setInfusions((cur) => cur.slice(0, nextCap));
+    };
+    const handleAvatarRoam = () => {
+      const res = dispatchAvatarRoam(player, {
+        realmId: activeRealm.id,
+        aspectId: idleAspects[0]?.id,
+      });
+      if (res.ok) {
+        setPlayer(res.state);
+        playSfx(res.rogueTriggered ? 'crit' : 'win');
+      } else {
+        playSfx('click');
+      }
+      pushNotice(res.message);
+    };
+    const handleFightRogue = () => {
+      const res = fightRogueAvatar(player);
+      if (res.ok) {
+        setPlayer(res.state);
+        playSfx(res.won ? 'win' : 'crit');
+        if (res.battle) {
+          setLastBattle({ battle: res.battle, title: '⚡ 本体擒逆徒 · 叛逃元婴' });
+          setReplayOpen(true);
+        }
+      }
+      pushNotice(res.message);
     };
 
     return (
@@ -223,7 +275,7 @@ export function ExpeditionScreen({
             aria-label="山海秘境书签"
           >
             {visibleRealms.map((r) => {
-              const active = r.id === selectedRealm;
+              const active = r.id === activeRealmId;
               const match = getRealmMechanisms(r.id).some((m) => targetMechanisms.includes(m));
               const abyss = r.id === 'realm_void_abyss';
               return (
@@ -249,7 +301,7 @@ export function ExpeditionScreen({
             </div>
             <nav className="divide-y divide-white/[0.06]" aria-label="山海秘境目录">
               {visibleRealms.map((r, idx) => {
-                const active = r.id === selectedRealm;
+                const active = r.id === activeRealmId;
                 const match = getRealmMechanisms(r.id).some((m) => targetMechanisms.includes(m));
                 const abyss = r.id === 'realm_void_abyss';
                 return (
@@ -293,9 +345,9 @@ export function ExpeditionScreen({
 
           {/* 中央展卷正文：一页古籍卷宗（四角鎏金回纹 + 魔主谶言 + 献祭养魔 + 拇指启程区） */}
           <article
-            key={realm.id}
+            key={activeRealm.id}
             className={`folio-frame reveal-up relative overflow-hidden px-3.5 py-3 sm:px-6 sm:py-5 space-y-2.5 sm:space-y-4 ${
-              infusions.length > 0 || isAbyss ? 'folio-frame--crimson' : ''
+              activeInfusions.length > 0 || isAbyss ? 'folio-frame--crimson' : ''
             }`}
           >
             {/* 卷首：地名、意境图腾与古卷题记 */}
@@ -303,9 +355,9 @@ export function ExpeditionScreen({
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0 space-y-0.5 sm:space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] tracking-wide text-amber-300/85">
-                    <span>{CN_NUM[realm.depth] ?? realm.depth}层秘境</span>
+                    <span>{CN_NUM[activeRealm.depth] ?? activeRealm.depth}层秘境</span>
                     <span className="opacity-40">·</span>
-                    <span>{realm.subtitle}</span>
+                    <span>{activeRealm.subtitle}</span>
                     {realmMatchesBuild ? (
                       <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
                         ★ 契合当前构筑
@@ -313,7 +365,7 @@ export function ExpeditionScreen({
                     ) : null}
                   </div>
                   <h2 className="font-display text-xl font-bold tracking-[0.12em] text-amber-100 sm:text-3xl">
-                    {realm.name}
+                    {activeRealm.name}
                   </h2>
                   <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
                     {realmLaw ? (
@@ -322,7 +374,7 @@ export function ExpeditionScreen({
                         label={<strong className="font-display">{realmLaw.name}</strong>}
                         title={`场地天道 · ${realmLaw.name}`}
                         body={realmLaw.blurb}
-                        meta={realm.themeBlurb}
+                        meta={activeRealm.themeBlurb}
                       />
                     ) : null}
                     {progression.features.expeditionSha ? (
@@ -337,12 +389,31 @@ export function ExpeditionScreen({
                   </div>
                 </div>
                 <div className="shrink-0 scale-90 origin-top-right opacity-90 sm:scale-100">
-                  <RealmEmblemSvg realmId={realm.id} active />
+                  <RealmEmblemSvg realmId={activeRealm.id} active />
                 </div>
               </div>
             </header>
 
-            {/* 煞阶攀登选择器（第四幕纯净揭幕） */}
+            {/* 隐秘⑤：若外派元婴叛逃，在卷首弹出紧急擒逆徒横幅！ */}
+            {daoOpen.rogueAvatar ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/65 bg-rose-950/45 px-3.5 py-2.5 text-xs">
+                <div className="min-w-0 space-y-0.5">
+                  <strong className="font-display text-rose-200">
+                    ⚡ 飞剑急报 · 你的元婴化身（{daoOpen.rogueAvatar.aspectName}）携宝叛逃！
+                  </strong>
+                  <p className="text-[11px] italic text-rose-100/85">{daoOpen.rogueAvatar.tauntLine}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleFightRogue}
+                  className="btn-seal shrink-0 cursor-pointer px-4 py-1.5 text-xs"
+                >
+                  🔥 0体力本体擒逆徒 →
+                </button>
+              </div>
+            ) : null}
+
+            {/* 煞阶攀登选择器（选劫海魔修道后揭幕） */}
             {progression.features.expeditionSha ? (
               <section className="space-y-1 border-t border-white/[0.06] pt-2.5 sm:space-y-1.5 sm:pt-3">
                 <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -357,7 +428,7 @@ export function ExpeditionScreen({
                         type="button"
                         disabled={locked}
                         aria-pressed={active}
-                        onClick={() => setShaTierByRealm((prev) => ({ ...prev, [selectedRealm]: tier }))}
+                        onClick={() => setShaTierByRealm((prev) => ({ ...prev, [activeRealmId]: tier }))}
                         className={`btn-tablet shrink-0 px-2.5 py-0.5 text-[11px] sm:py-1 ${
                           tier > 0 ? 'btn-tablet--crimson' : ''
                         }`}
@@ -376,8 +447,8 @@ export function ExpeditionScreen({
               <div className="flex items-center gap-2.5 sm:gap-3">
                 <div className="hidden shrink-0 sm:block">
                   <DemonForgeAltarSvg
-                    infusedCount={infusions.length}
-                    maxCap={infusionCap}
+                    infusedCount={activeInfusions.length}
+                    maxCap={Math.max(1, effectiveInfusionCap)}
                     pressureMultiplier={boss.pressureMultiplier}
                     relicBonusChance={boss.relicBonusChance}
                   />
@@ -387,21 +458,23 @@ export function ExpeditionScreen({
                     <strong className="font-display text-sm font-bold text-amber-100 sm:text-base">
                       {boss.title}
                     </strong>
-                    <span className="font-mono text-[11px] text-amber-300/85">
-                      养魔 {infusions.length}/{infusionCap}
-                      {boss.relicBonusChance > 0 ? ` · 奇物+${Math.round(boss.relicBonusChance * 100)}%` : ''}
-                    </span>
+                    {effectiveInfusionCap > 0 ? (
+                      <span className="font-mono text-[11px] text-amber-300/85">
+                        养魔 {activeInfusions.length}/{effectiveInfusionCap}
+                        {boss.relicBonusChance > 0 ? ` · 奇物+${Math.round(boss.relicBonusChance * 100)}%` : ''}
+                      </span>
+                    ) : null}
                   </div>
                   <div className="space-y-0.5 text-[11px] text-stone-300/85">
                     {boss.threats.slice(0, 1).map((line, i) => (
-                      <p key={i} className="line-clamp-1">· {line}</p>
+                      <p key={i} className="line-clamp-1">{line}</p>
                     ))}
                   </div>
                 </div>
               </div>
 
-              {/* 献祭道韵养魔（仅已领悟道韵时展开，零冗余占位文案） */}
-              {demonOptions.length > 0 ? (
+              {/* 献祭道韵养魔（需已启【劫海魔修道】或炼魔残槽，且已领悟道韵） */}
+              {effectiveInfusionCap > 0 && demonOptions.length > 0 ? (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="inline-flex items-center gap-1.5 text-muted-foreground">
@@ -412,7 +485,7 @@ export function ExpeditionScreen({
                         body="战前把已领悟的道韵喂给终层魔主：魔主会变强，但通关额外抬高装备、奇物与天材地宝掉率。"
                       />
                     </span>
-                    {infusions.length > 0 ? (
+                    {activeInfusions.length > 0 ? (
                       <button
                         type="button"
                         onClick={() => setInfusions([])}
@@ -424,7 +497,7 @@ export function ExpeditionScreen({
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {demonOptions.map((opt) => {
-                      const picked = infusions.includes(opt.id);
+                      const picked = activeInfusions.includes(opt.id);
                       const mechRec = getArtMechanisms(opt.id).some((m) => targetMechanisms.includes(m));
                       return (
                         <button
@@ -476,8 +549,8 @@ export function ExpeditionScreen({
               {/* 掉落预期与引魔香（精炼数值） */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-300/90">
                 <span>
-                  每层 灵石 <b className="font-mono text-amber-200">{realm.baseGoldPerDepth}+</b> · 碎片{' '}
-                  <b className="font-mono text-amber-200">{realm.baseFragmentsPerDepth}+</b>
+                  每层 灵石 <b className="font-mono text-amber-200">{activeRealm.baseGoldPerDepth}+</b> · 碎片{' '}
+                  <b className="font-mono text-amber-200">{activeRealm.baseFragmentsPerDepth}+</b>
                   {ascMult > 1 ? (
                     <span className="ml-1.5 font-mono text-amber-300">破劫 ×{ascMult.toFixed(1)}</span>
                   ) : null}
@@ -556,6 +629,18 @@ export function ExpeditionScreen({
                       <span className="font-mono text-[10px] opacity-90">{karma.state.heat}</span>
                     </button>
                   ) : null}
+                  {avatarReady && !daoOpen.rogueAvatar ? (
+                    <button
+                      type="button"
+                      disabled={stamina.current < 10}
+                      onClick={handleAvatarRoam}
+                      title="遣元婴携闲置法相云游已通秘境，10体秒结 85% 基础收益并偶携秘宝残韵！"
+                      className="btn-jade btn-jade--gold px-2.5 py-1.5 text-xs sm:px-3"
+                    >
+                      <span>☯</span>
+                      <span>元婴云游 (10体)</span>
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className="jade-segment text-[11px]" role="group" aria-label="秘境体力模式">
@@ -581,15 +666,15 @@ export function ExpeditionScreen({
                 type="button"
                 data-guide-id="guide-expedition-enter"
                 disabled={!canEnter}
-                onClick={() => enterRealm(realm.id)}
-                className="btn-seal w-full cursor-pointer px-6 py-2.5 text-sm sm:w-auto sm:min-w-[260px] sm:py-3"
+                onClick={() => enterRealm(activeRealm.id)}
+                className="btn-seal w-full shrink-0 cursor-pointer whitespace-nowrap px-5 py-2.5 text-sm sm:w-auto sm:py-3"
               >
                 <span>
-                  踏入{realm.name}
+                  踏入{activeRealm.name}
                   {selectedSha > 0 ? ` · ${shaSpec.label}` : ''}
                 </span>
                 <span className="ml-1.5 font-body text-xs font-normal opacity-85">
-                  · {mode === 'empowered' ? `${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体力` : '0体力'} →
+                  · {mode === 'empowered' ? `${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体` : '0体'} →
                 </span>
               </button>
             </footer>

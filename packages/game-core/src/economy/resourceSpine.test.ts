@@ -64,7 +64,7 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     assert.equal(failSpend.state, ex.state);
   });
 
-  it('losslessly consolidates legacy clutter (stardust, rerollDust, gems, exp pills) into the 5 core pillars', () => {
+  it('losslessly consolidates legacy clutter (stardust, rerollDust, gems) while preserving exp pills', () => {
     let p = createInitialPlayer(202);
     p = {
       ...p,
@@ -80,7 +80,10 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     assert.equal(res.ok, true);
     assert.equal(getItemCount(res.state, 'fate_token'), 40);
     assert.equal(res.state.enhanceStones, 7 + 3 * 2);
-    assert.equal(res.state.currencies.xiuwei, 10 + 2 * 12 + 45);
+    assert.equal(res.state.currencies.xiuwei, 10);
+    // 经验丹作为合法养人资产被完整保留，不再被一键归并销毁！
+    assert.equal(getItemCount(res.state, 'exp_pill_1'), 2);
+    assert.equal(getItemCount(res.state, 'exp_pill_2'), 1);
     assert.equal(getCoreResourceSnapshot(res.state).legacyClutterCount, 0);
   });
 

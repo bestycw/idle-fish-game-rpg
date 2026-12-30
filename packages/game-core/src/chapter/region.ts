@@ -9,6 +9,10 @@ import { applyChapterFirstClear } from '../reward/chapterFirstClear.js';
 import { grantDangerExclusive } from '../reward/dangerExclusive.js';
 import { DANGER_EXCLUSIVE_REPEAT_CHANCE } from '../equipment/sourceExclusives.js';
 import { contiguousRegionClears, REGION_DANGER_MAX, worldDifficultyOpen, worldFrontier, worldView, WORLD_REGIONS } from './world.js';
+import { consumeActiveSmuggledBlessing, grantSecretDiscovery, settleTribulationGrade } from './daoOpen.js';
+import { buildCausalGraph } from '../traits/causalForge.js';
+import { detectActiveHiddenAspectDuos } from '../traits/shadows.js';
+import { buildPlayerParty } from '../formation/formation.js';
 
 export interface RegionChallenge {
   id: string;
@@ -21,6 +25,7 @@ export interface RegionChallenge {
   finale: boolean;
   regionOrder: number;
   dangerLevel: number;
+  thunderMarks?: 0 | 1 | 2 | 3;
 }
 
 export function regionChallengeKey(active: NonNullable<PlayerState['regionChallenge']>): string {
@@ -55,18 +60,24 @@ export function listRegionChallenges(state: PlayerState, regionOrder = worldFron
   return rows;
 }
 
-export function selectRegionChallenge(state: PlayerState, challengeId: string): PlayerState | null {
+export function selectRegionChallenge(
+  state: PlayerState,
+  challengeId: string,
+  thunderMarks: 0 | 1 | 2 | 3 = 0,
+): PlayerState | null {
   if (state.battleSession?.phase === 'running') return null;
   const order = Number(challengeId.match(/^ch(\d+)_/)?.[1]);
   const danger = Number(challengeId.match(/:danger-(\d+)$/)?.[1] ?? 0);
   const choice = listRegionChallenges(state, order, danger).find((entry) => entry.id === challengeId);
   if (!choice) return null;
+  const marks = danger === 0 && choice.finale ? (Math.max(0, Math.min(3, Math.floor(thunderMarks))) as 0 | 1 | 2 | 3) : 0;
   return {
     ...state, chapterNodeIndex: choice.nodeIndex, chapterBattleWaveIndex: choice.waveIndex,
     worldProgress: { ...worldView(state), selectedRegion: order, selectedDanger: danger },
     regionChallenge: {
       regionOrder: order, nodeId: choice.nodeId,
       waveIndex: choice.waveIndex, finale: choice.finale, dangerLevel: danger, encounterId: choice.encounterId,
+      ...(marks > 0 ? { thunderMarks: marks } : {}),
     },
   };
 }
@@ -78,7 +89,7 @@ export function activeRegionChallenge(state: PlayerState): RegionChallenge | nul
     entry.nodeId === active.nodeId && entry.waveIndex === active.waveIndex &&
     entry.finale === active.finale && (!active.encounterId || entry.encounterId === active.encounterId));
   if (!choice || state.chapterNodeIndex !== choice.nodeIndex || (state.chapterBattleWaveIndex ?? 0) !== choice.waveIndex) return null;
-  return choice;
+  return active.thunderMarks ? { ...choice, thunderMarks: active.thunderMarks } : choice;
 }
 
 /** 胜利结算复用原奖励；只有区域首领推进解锁与首通，不自动串下一战。 */
@@ -127,11 +138,37 @@ export function resolveRegionChallengeWin(state: PlayerState) {
     next = { ...next, chapterCleared: contiguousRegionClears(clearedRegions) };
     next = applyChapterFirstClear(next, content).state;
     clearedChapter = { ...content, name: region.name };
+    const gradeRes = settleTribulationGrade(next, region.order, active.thunderMarks ?? 0);
+    next = gradeRes.state;
     lines.push('地区首领首次击败，首通权益已结算。',
       region.order < WORLD_REGIONS.length ? `${WORLD_REGIONS[region.order]!.name}已开放；当前地区保留，可自由选择下一站。`
         : '全部基础地区已开放；各地回访、险境挑战和刷装玩法继续保留。');
+    if (gradeRes.line) lines.push(gradeRes.line);
   } else {
-    lines.push(choice.finale ? '首领回访胜利；已有首通奖励不重复发放。' : '遭遇挑战完成，可继续刷取或选择其他目标。');
+    if (choice.finale && choice.dangerLevel === 0) {
+      const gradeRes = settleTribulationGrade(next, region.order, active.thunderMarks ?? 0);
+      next = gradeRes.state;
+      if (gradeRes.line) lines.push(gradeRes.line);
+      else lines.push('首领回访胜利；已有首通奖励不重复发放。');
+    } else {
+      lines.push(choice.finale ? '首领回访胜利；已有首通奖励不重复发放。' : '遭遇挑战完成，可继续刷取或选择其他目标。');
+    }
+  }
+  if (choice.finale && choice.dangerLevel === 0 && next.daoOpen?.activeSmuggledBlessing) {
+    const used = consumeActiveSmuggledBlessing(next);
+    next = used.state;
+    if (used.consumed) lines.push('✦ 携带的元婴神物残韵已在天劫战中燃尽发威！');
+  }
+  // 消费一次性暗度陈仓隐匿态，并收录破劫战中触发的隐藏拓扑/宿命秘闻
+  if (next.daoOpen?.bossKeyBuffReady) {
+    next = { ...next, daoOpen: { ...next.daoOpen, bossKeyBuffReady: false } };
+  }
+  const hands = buildCausalGraph(next).topologyHands;
+  if (hands.includes('taiji_loop')) next = grantSecretDiscovery(next, 'secret_topology_taiji').state;
+  if (hands.includes('infinity_loops')) next = grantSecretDiscovery(next, 'secret_topology_infinity').state;
+  if (hands.includes('one_sword')) next = grantSecretDiscovery(next, 'secret_topology_one_sword').state;
+  if (detectActiveHiddenAspectDuos(next, buildPlayerParty(next)).length > 0) {
+    next = grantSecretDiscovery(next, 'secret_aspect_destiny').state;
   }
   next = { ...next, worldProgress: view, chapterNodeIndex: 0, chapterBattleWaveIndex: 0 };
   next = syncRealityMilestones(next);

@@ -135,8 +135,18 @@ export interface CombatBusRule {
   run: (owner: UnitRuntime, ctx: RuleBusContext) => boolean;
 }
 
-export function scaleChainValue(raw: number, chainDepth: number): number {
+export function scaleChainValue(
+  raw: number,
+  chainDepth: number,
+  opts?: { noDecay?: boolean; overdrive4?: boolean },
+): number {
   if (!Number.isFinite(raw) || raw <= 0) return 0;
+  if (opts?.overdrive4 && chainDepth >= 4) {
+    return Math.max(1, Math.floor(raw * 1.25));
+  }
+  if (opts?.noDecay) {
+    return Math.max(1, Math.floor(raw));
+  }
   const idx = Math.max(0, Math.min(CHAIN_DECAY_FACTORS.length - 1, chainDepth - 1));
   return Math.max(1, Math.floor(raw * CHAIN_DECAY_FACTORS[idx]!));
 }
@@ -208,7 +218,11 @@ export interface DispatchInput {
  */
 export function dispatchRuleBus(input: DispatchInput): boolean {
   const depth = input.chainDepth ?? 1;
-  if (depth > MAX_CHAIN_DEPTH) return false;
+  const isPlayerSide = input.allies === input.state.player.units;
+  const maxDepth = isPlayerSide
+    ? Math.max(MAX_CHAIN_DEPTH, Math.min(4, Math.floor(input.state.playerMaxChainDepth ?? MAX_CHAIN_DEPTH)))
+    : MAX_CHAIN_DEPTH;
+  if (depth > maxDepth) return false;
   const rules = listBusRules(input.trigger);
   if (!rules.length) return false;
   const groupId = input.chainGroupId ?? nextChainGroupId(input.state);
@@ -235,7 +249,7 @@ export function dispatchRuleBus(input: DispatchInput): boolean {
     chainFrom: input.chainFrom,
     actions: input.actions,
     dispatchNested(nextTrigger, patch) {
-      if (depth >= MAX_CHAIN_DEPTH) return;
+      if (depth >= maxDepth) return;
       dispatchRuleBus({
         state: input.state,
         trigger: nextTrigger,

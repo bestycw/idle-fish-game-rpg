@@ -5,6 +5,8 @@ import { registerBusRule, scaleChainValue, type RuleBusContext, type RuleTrigger
 import { isLiving } from '../combat/lifecycle.js';
 import { isAdjacent } from '../formation/grid.js';
 import { addBattleCreateHook } from '../plugins/lifecycleHooks.js';
+import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
+import { normalizeAffinities, resolveArtifactTemperament } from '../equipment/natalArtifact.js';
 
 // ─── 1. 零枚举原子积木：【因（触发器）】×【果（执行块）】×【律（形态改写）】 ─────────────
 
@@ -17,7 +19,8 @@ export type CausalCauseId =
   | 'on_shadow_vanish'
   | 'on_pursuit'
   | 'on_unit_kill'
-  | 'on_turn_end';
+  | 'on_turn_end'
+  | 'on_enemy_surge';
 
 export type CausalEffectId =
   | 'strike_spirit'
@@ -32,7 +35,60 @@ export type CausalEffectId =
   | 'trigger_break'
   | 'summon_shade';
 
-export type CausalModifierId = 'none' | 'pierce' | 'cross' | 'aoe' | 'blood_pact' | 'echo_twice';
+export type CausalModifierId =
+  | 'none'
+  | 'pierce'
+  | 'cross'
+  | 'aoe'
+  | 'blood_pact'
+  | 'echo_twice'
+  | 'corrupted_shatter'
+  | 'reverse_cause';
+
+export type CorruptedDemonPartId = 'cause_enemy_surge' | 'mod_corrupted_shatter' | 'mod_reverse_cause';
+
+export interface CorruptedDemonPartDef {
+  id: CorruptedDemonPartId;
+  kind: 'cause' | 'modifier';
+  refId: CausalCauseId | CausalModifierId;
+  name: string;
+  tag: string;
+  blurb: string;
+}
+
+export const CORRUPTED_DEMON_PARTS: readonly CorruptedDemonPartDef[] = [
+  {
+    id: 'cause_enemy_surge',
+    kind: 'cause',
+    refId: 'on_enemy_surge',
+    name: '因 · 窃敌之机',
+    tag: '心魔剥离·寄生触发器',
+    blurb: '每当敌方出手攻击己方或敌阵保有护盾/满血时，反向触发我方法阵！',
+  },
+  {
+    id: 'mod_corrupted_shatter',
+    kind: 'modifier',
+    refId: 'corrupted_shatter',
+    name: '律 · 劫火同焚',
+    tag: '心魔剥离·自碎盾永动',
+    blurb: '伤害倍率飙升至 ×180% 穿盾真伤，代价是震碎己方 1 层护盾（主动白嫖「己盾碎」闭环！）',
+  },
+  {
+    id: 'mod_reverse_cause',
+    kind: 'modifier',
+    refId: 'reverse_cause',
+    name: '律 · 倒果为因',
+    tag: '心魔剥离·强焊闭环',
+    blurb: '倍率 ×92%，释放后额外伪造广播 1 次「挂异常」或「暴击」事件强行接续下一条法阵！',
+  },
+] as const;
+
+export const CORRUPTED_DEMON_PART_MAP = new Map<CorruptedDemonPartId, CorruptedDemonPartDef>(
+  CORRUPTED_DEMON_PARTS.map((p) => [p.id, p]),
+);
+
+const hasStrippedPart = (p: PlayerState, partId: CorruptedDemonPartId): boolean =>
+  Boolean(p.karma?.strippedParts?.includes(partId));
 
 export interface CustomLawRule {
   id: string;
@@ -79,6 +135,7 @@ export interface CausalModifierDef {
 export const MAX_CUSTOM_LAWS = 3;
 
 export function unlockedLawSlotCount(player: PlayerState): number {
+  if (isPrimaryDaoBranch(player, 'causal')) return 3;
   return (player.wins ?? 0) >= 3 || (player.chapterCleared ?? 0) >= 1 ? 3 : 2;
 }
 
@@ -194,8 +251,13 @@ export const CAUSAL_EFFECTS: readonly CausalEffectDef[] = [
     blurb: '禁忌零件：引爆敌全体全部异常层数，每层轰出 32% 攻穿盾真伤',
     emits: ['on_shield_break', 'on_unit_kill'],
     offensive: true,
-    unlockHint: '破劫 2 重或获胜 6 场解锁',
-    isUnlocked: (p) => (p.chapterCleared ?? 0) >= 2 || (p.wins ?? 0) >= 6,
+    unlockHint: '破劫 2 重或获胜 6 场解锁（另有秘缘可提前破限）',
+    isUnlocked: (p) =>
+      (p.chapterCleared ?? 0) >= 2 ||
+      (p.wins ?? 0) >= 6 ||
+      Boolean(p.daoOpen?.earlyUnlocks?.includes('detonate_all_dots')) ||
+      (Boolean(p.natalArtifact) &&
+        resolveArtifactTemperament(normalizeAffinities(p.natalArtifact?.affinities)).id === 'soul_reaver'),
   },
   {
     id: 'heal_party',
@@ -292,8 +354,11 @@ export const CAUSAL_MODIFIERS: readonly CausalModifierDef[] = [
     scale: 1.45,
     selfHpCostPct: 0.05,
     scope: 'single',
-    unlockHint: '获胜 3 场解锁',
-    isUnlocked: (p) => (p.wins ?? 0) >= 3 || (p.chapterCleared ?? 0) >= 2,
+    unlockHint: '获胜 3 场解锁（另有秘缘可提前破限）',
+    isUnlocked: (p) =>
+      (p.wins ?? 0) >= 3 ||
+      (p.chapterCleared ?? 0) >= 2 ||
+      Boolean(p.daoOpen?.earlyUnlocks?.includes('blood_pact')),
   },
   {
     id: 'echo_twice',
@@ -302,13 +367,54 @@ export const CAUSAL_MODIFIERS: readonly CausalModifierDef[] = [
     scale: 0.62,
     scope: 'single',
     unlockHint: '破劫 3 重或获胜 8 场解锁',
-    isUnlocked: (p) => (p.chapterCleared ?? 0) >= 3 || (p.wins ?? 0) >= 8,
+    isUnlocked: (p) =>
+      (p.chapterCleared ?? 0) >= 3 ||
+      (p.wins ?? 0) >= 8 ||
+      Boolean(p.daoOpen?.earlyUnlocks?.includes('echo_twice')),
   },
 ];
 
-export const CAUSAL_CAUSE_MAP = new Map<CausalCauseId, CausalCauseDef>(CAUSAL_CAUSES.map((c) => [c.id, c]));
+/** 心魔剥离的魔化零件定义（独立扩展，保持基础 9/11/6 零件表纯净） */
+export const CORRUPTED_CAUSE_DEFS: readonly CausalCauseDef[] = [
+  {
+    id: 'on_enemy_surge',
+    name: '窃敌之机',
+    eventLabel: '敌方来袭/立盾',
+    blurb: '心魔魔化件：每当敌方出手来袭或敌阵保有护盾时，反向触发我方法阵！',
+    unlockHint: '斩破活体心魔后剥离解锁',
+    isUnlocked: (p) => hasStrippedPart(p, 'cause_enemy_surge'),
+  },
+];
+
+export const CORRUPTED_MODIFIER_DEFS: readonly CausalModifierDef[] = [
+  {
+    id: 'corrupted_shatter',
+    name: '劫火同焚',
+    blurb: '心魔魔化律：伤害倍率飙至 ×180% 穿盾真伤，同时震碎己方护盾引爆「己盾碎」连锁！',
+    scale: 1.8,
+    pierce: true,
+    scope: 'single',
+    unlockHint: '斩破活体心魔后剥离解锁',
+    isUnlocked: (p) => hasStrippedPart(p, 'mod_corrupted_shatter'),
+  },
+  {
+    id: 'reverse_cause',
+    name: '倒果为因',
+    blurb: '心魔魔化律：倍率 ×92%，释放后额外伪造广播 1 次「挂异常」事件强焊闭环！',
+    scale: 0.92,
+    scope: 'single',
+    unlockHint: '斩破活体心魔后剥离解锁',
+    isUnlocked: (p) => hasStrippedPart(p, 'mod_reverse_cause'),
+  },
+];
+
+export const CAUSAL_CAUSE_MAP = new Map<CausalCauseId, CausalCauseDef>(
+  [...CAUSAL_CAUSES, ...CORRUPTED_CAUSE_DEFS].map((c) => [c.id, c]),
+);
 export const CAUSAL_EFFECT_MAP = new Map<CausalEffectId, CausalEffectDef>(CAUSAL_EFFECTS.map((e) => [e.id, e]));
-export const CAUSAL_MODIFIER_MAP = new Map<CausalModifierId, CausalModifierDef>(CAUSAL_MODIFIERS.map((m) => [m.id, m]));
+export const CAUSAL_MODIFIER_MAP = new Map<CausalModifierId, CausalModifierDef>(
+  [...CAUSAL_MODIFIERS, ...CORRUPTED_MODIFIER_DEFS].map((m) => [m.id, m]),
+);
 
 export function normalizeCustomLaws(raw: unknown): CustomLawRule[] {
   if (!Array.isArray(raw)) return [];
@@ -409,15 +515,66 @@ export interface CausalGraphEdge {
   viaLabel: string;
 }
 
+export type TopologyHandId =
+  | 'three_veins'
+  | 'taiji_loop'
+  | 'infinity_loops'
+  | 'one_sword'
+  | 'flawless_circuit';
+
+export interface TopologyHandDef {
+  id: TopologyHandId;
+  name: string;
+  tag: string;
+  blurb: string;
+}
+
+export const TOPOLOGY_HAND_DEFS: Record<TopologyHandId, TopologyHandDef> = {
+  three_veins: {
+    id: 'three_veins',
+    name: '三脉贯通',
+    tag: '长链 ≥3 跳',
+    blurb: '第 3 段及以上因果接力自动穿盾 50% 且伤害 +25%！',
+  },
+  taiji_loop: {
+    id: 'taiji_loop',
+    name: '太极闭环',
+    tag: '首尾相衔',
+    blurb: '每回合首次触发 2 段以上连携时，本命法宝无视冷却自动共鸣追击 1 次！',
+  },
+  infinity_loops: {
+    id: 'infinity_loops',
+    name: '∞ 双环过载',
+    tag: '双独立闭环',
+    blurb: '同时焊出两道独立闭环，本场战斗规则总线连携深度上限额外撬开至 4 段！',
+  },
+  one_sword: {
+    id: 'one_sword',
+    name: '一剑破万法',
+    tag: '单阵串 ≥4 跳',
+    blurb: '故意只装 1 条自编法阵却串起 ≥4 跳超长单链：穿盾破壁且伤害飙升 +60%！',
+  },
+  flawless_circuit: {
+    id: 'flawless_circuit',
+    name: '天衣无缝',
+    tag: '≥4 节点零孤点',
+    blurb: '电路无任何浪费箭头：开战全队初始灵气 +18，全法阵规则伤害 +15%！',
+  },
+};
+
 export interface CausalGraphAnalysis {
   nodes: CausalGraphNode[];
   edges: CausalGraphEdge[];
   /** 是否存在闭环反馈（如 A→B→A，或 A→B→C→A） */
   hasClosedLoop: boolean;
+  /** 独立闭环数量（≥2 触发隐藏牌型【∞ 双环过载】） */
+  loopCount: number;
   /** 最长因果连招路径（节点标签序列） */
   longestChain: string[];
   /** 未闭合的孤立产出提示（纯拓扑发现，零枚举） */
   danglingEmits: CausalCauseId[];
+  /** 自动点亮的隐藏拓扑牌型列表（实战真实生效！） */
+  topologyHands: TopologyHandId[];
 }
 
 const T3_IO: Record<string, { name: string; listens: CausalCauseId[]; emits: CausalCauseId[] }> = {
@@ -461,12 +618,17 @@ export function buildCausalGraph(player: PlayerState): CausalGraphAnalysis {
 
   customLaws.forEach((law, idx) => {
     const eDef = CAUSAL_EFFECT_MAP.get(law.effect);
+    const emits: CausalCauseId[] = [...(eDef?.emits ?? [])];
+    if (law.modifier === 'reverse_cause' && !emits.includes('on_dot_apply')) emits.push('on_dot_apply');
+    if (law.modifier === 'corrupted_shatter' && !emits.includes('on_ally_shield_break')) {
+      emits.push('on_ally_shield_break');
+    }
     nodes.push({
       id: `law:${idx}`,
       kind: 'custom_law',
       label: `法阵${idx + 1} ${formatCustomLaw(law)}`,
       listens: [law.cause],
-      emits: [...(eDef?.emits ?? [])],
+      emits,
     });
   });
 
@@ -543,17 +705,23 @@ export function buildCausalGraph(player: PlayerState): CausalGraphAnalysis {
     }
   }
 
-  // DFS 寻找是否存在闭环（永动机）与最长简单链路（深度上限 5）
+  // DFS 寻找闭环（永动机）、独立闭环数与最长简单链路（深度上限 5）
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   let hasClosedLoop = false;
   let longestIds: string[] = [];
+  const cycleSignatures = new Set<string>();
 
   function dfs(curId: string, path: string[]) {
     if (path.length > longestIds.length) longestIds = [...path];
     if (path.length >= 5) return;
     for (const nxt of adj.get(curId) ?? []) {
-      if (path.includes(nxt)) {
-        if (path.length >= 2) hasClosedLoop = true;
+      const idxInPath = path.indexOf(nxt);
+      if (idxInPath >= 0) {
+        if (path.length - idxInPath >= 2) {
+          hasClosedLoop = true;
+          const cycleNodes = path.slice(idxInPath).sort().join('|');
+          cycleSignatures.add(cycleNodes);
+        }
         continue;
       }
       dfs(nxt, [...path, nxt]);
@@ -563,27 +731,45 @@ export function buildCausalGraph(player: PlayerState): CausalGraphAnalysis {
     if ((adj.get(n.id)?.length ?? 0) > 0) dfs(n.id, [n.id]);
   }
 
+  const loopCount = cycleSignatures.size;
   const danglingEmits = [...emittedSet].filter((ev) => !listenedSet.has(ev));
+  const topologyHands: TopologyHandId[] = [];
+  if (longestIds.length >= 3) topologyHands.push('three_veins');
+  if (hasClosedLoop) topologyHands.push('taiji_loop');
+  if (loopCount >= 2) topologyHands.push('infinity_loops');
+  if (customLaws.length === 1 && longestIds.length >= 4 && longestIds.includes('law:0')) {
+    topologyHands.push('one_sword');
+  }
+  if (nodes.length >= 4 && edges.length >= 2 && danglingEmits.length === 0) topologyHands.push('flawless_circuit');
 
   return {
     nodes,
     edges,
     hasClosedLoop,
+    loopCount,
     longestChain: longestIds.map((id) => nodeMap.get(id)?.label ?? id),
     danglingEmits,
+    topologyHands,
   };
 }
 
 // ─── 3. 零枚举实战解释器（3 个通用法阵槽，实时执行任意 因 × 果 × 律） ────────────────────
 
 const CUSTOM_LAWS_KEY = 'customLawsJson';
+const TOPOLOGY_HANDS_KEY = 'topologyHandsCsv';
 
 export function stampCustomLawsOnParty(player: PlayerState, units: UnitRuntime[]): void {
   const laws = normalizeCustomLaws(player.customLaws).filter((l) => l.enabled !== false);
-  if (!laws.length) return;
-  const raw = JSON.stringify(laws);
+  const graph = buildCausalGraph(player);
+  const handsCsv = graph.topologyHands.join(',');
+  if (!laws.length && !handsCsv) return;
+  const raw = laws.length ? JSON.stringify(laws) : '';
   for (const u of units) {
-    u.t3State = { ...(u.t3State ?? {}), [CUSTOM_LAWS_KEY]: raw };
+    u.t3State = {
+      ...(u.t3State ?? {}),
+      ...(raw ? { [CUSTOM_LAWS_KEY]: raw } : {}),
+      ...(handsCsv ? { [TOPOLOGY_HANDS_KEY]: handsCsv } : {}),
+    };
   }
 }
 
@@ -597,7 +783,10 @@ function readUnitCustomLaws(unit: UnitRuntime): CustomLawRule[] {
   }
 }
 
-const ALL_CAUSE_TRIGGERS: readonly RuleTrigger[] = CAUSAL_CAUSES.map((c) => c.id);
+const ALL_CAUSE_TRIGGERS: readonly RuleTrigger[] = [
+  ...CAUSAL_CAUSES.map((c) => c.id as RuleTrigger),
+  'on_ally_attacked',
+];
 const SELF_TRIGGER_SET = new Set<RuleTrigger>([
   'on_crit',
   'on_overheal',
@@ -613,7 +802,14 @@ function executeCustomLaw(
   if (!isLiving(owner) || owner.shadeOf) return false;
   const laws = readUnitCustomLaws(owner);
   const law = laws[slotIndex];
-  if (!law || law.enabled === false || law.cause !== ctx.trigger) return false;
+  if (!law || law.enabled === false) return false;
+  // 心魔剥离件「窃敌之机」监听敌方攻击己方或敌阵保有护盾时的回合末
+  const matchesTrigger =
+    law.cause === 'on_enemy_surge'
+      ? ctx.trigger === 'on_ally_attacked' ||
+        (ctx.trigger === 'on_turn_end' && ctx.foes.some((f) => isLiving(f) && (f.shield > 0 || f.hp >= f.maxHp)))
+      : law.cause === ctx.trigger;
+  if (!matchesTrigger) return false;
 
   const allies = ctx.allies.filter((u) => isLiving(u) && !u.shadeOf);
   const foes = ctx.foes.filter((u) => isLiving(u));
@@ -639,7 +835,6 @@ function executeCustomLaw(
   if (slotIndex === 0 && !hasOverclock) {
     const turnKey = `cl0_t${ctx.state.turn}`;
     if (owner.t3State?.[turnKey]) return false;
-    (owner.t3State ??= {})[turnKey] = 1;
   }
   const chainBoost =
     primordialAllRank > 0 && ctx.chainDepth >= 2
@@ -660,15 +855,23 @@ function executeCustomLaw(
   const natalBoost =
     (ctx.state.natalArtifact?.powers.includes('treasure_primordial_marrow') ? 1.2 : 1) *
     (ctx.state.natalArtifact?.temperament === 'celestial_loom' ? 1.12 : 1);
-  const effectiveScale = mod.scale * chainBoost * pactBoost * primordialBoost * synergyBoost * realmBoost * natalBoost;
+  const hands = ctx.state.topologyHands ?? [];
+  const threeVeinsActive = hands.includes('three_veins') && ctx.chainDepth >= 3;
+  const oneSwordActive = hands.includes('one_sword');
+  const flawlessActive = hands.includes('flawless_circuit');
+  const topologyBoost =
+    (threeVeinsActive ? 1.25 : 1) *
+    (oneSwordActive ? 1.6 : 1) *
+    (flawlessActive ? 1.15 : 1);
+  const effectiveScale =
+    mod.scale * chainBoost * pactBoost * primordialBoost * synergyBoost * realmBoost * natalBoost * topologyBoost;
+  const scaleOpts = {
+    noDecay: Boolean(slotIndex === 0 && ctx.state.playerOverclockSlot0),
+    overdrive4: Boolean(ctx.state.playerOverdrive4),
+  };
+  const forcePierce = Boolean(mod.pierce || threeVeinsActive || oneSwordActive);
   const repeatTimes = (mod.id === 'echo_twice' ? 2 : 1) + (slotIndex === 0 && primordialEcho ? 1 : 0);
   const label = `自编法阵${slotIndex + 1}·${CAUSAL_EFFECT_MAP.get(law.effect)?.name ?? law.effect}`;
-
-  // 律：以血换威
-  if (mod.selfHpCostPct && owner.hp > 1) {
-    const cost = Math.max(1, Math.floor(owner.hp * mod.selfHpCostPct));
-    owner.hp = Math.max(1, owner.hp - cost);
-  }
 
   const runOnce = (): boolean => {
     const liveFoes = ctx.foes.filter((u) => isLiving(u));
@@ -689,12 +892,12 @@ function executeCustomLaw(
     };
 
     if (law.effect === 'strike_spirit') {
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.55 * effectiveScale), ctx.chainDepth);
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.55 * effectiveScale), ctx.chainDepth, scaleOpts);
       let any = false;
       for (const foe of pickOffensiveTargets()) {
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
-          bypassShield: Boolean(mod.pierce),
+          bypassShield: forcePierce,
           resonanceId: `custom_law_${slotIndex}`,
           resonanceName: label,
           chainGroupId: ctx.chainGroupId,
@@ -710,13 +913,13 @@ function executeCustomLaw(
 
     if (law.effect === 'apply_bleed' || law.effect === 'apply_poison') {
       const statusId = law.effect === 'apply_bleed' ? 'bleed' : 'poison';
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.2 * effectiveScale), ctx.chainDepth);
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.2 * effectiveScale), ctx.chainDepth, scaleOpts);
       let any = false;
       for (const foe of pickOffensiveTargets()) {
         ctx.actions.applyStatus(owner, foe, statusId, 2, { layers: 1, value: 0.04 });
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
-          bypassShield: Boolean(mod.pierce),
+          bypassShield: forcePierce,
           resonanceId: `custom_law_${slotIndex}`,
           resonanceName: label,
           chainGroupId: ctx.chainGroupId,
@@ -748,7 +951,7 @@ function executeCustomLaw(
       if (nextLayers <= 0) dotTarget.statuses = dotTarget.statuses.filter((s) => s !== dot);
       else dot.layers = nextLayers;
 
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.78 * effectiveScale), ctx.chainDepth);
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.78 * effectiveScale), ctx.chainDepth, scaleOpts);
       const targets =
         mod.scope === 'aoe'
           ? liveFoes
@@ -759,7 +962,7 @@ function executeCustomLaw(
       for (const foe of targets) {
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
-          bypassShield: Boolean(mod.pierce),
+          bypassShield: forcePierce,
           resonanceId: `custom_law_${slotIndex}`,
           resonanceName: label,
           chainGroupId: ctx.chainGroupId,
@@ -784,7 +987,7 @@ function executeCustomLaw(
         foe.statuses = foe.statuses.filter(
           (s) => s.statusId !== 'bleed' && s.statusId !== 'poison' && s.statusId !== 'burn',
         );
-        const dmg = scaleChainValue(Math.floor(owner.atk * 0.32 * totalLayers * effectiveScale), ctx.chainDepth);
+        const dmg = scaleChainValue(Math.floor(owner.atk * 0.32 * totalLayers * effectiveScale), ctx.chainDepth, scaleOpts);
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
           bypassShield: true,
@@ -805,7 +1008,7 @@ function executeCustomLaw(
       const spend = Math.floor(owner.shield * 0.3);
       owner.shield = Math.max(0, owner.shield - spend);
       const raw = spend > 0 ? Math.floor(spend * 1.8 * effectiveScale) : Math.floor(owner.atk * 0.35 * effectiveScale);
-      const dmg = scaleChainValue(Math.max(1, raw), ctx.chainDepth);
+      const dmg = scaleChainValue(Math.max(1, raw), ctx.chainDepth, scaleOpts);
       let any = false;
       for (const foe of pickOffensiveTargets()) {
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
@@ -877,7 +1080,7 @@ function executeCustomLaw(
     }
 
     if (law.effect === 'trigger_break') {
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.28 * effectiveScale), ctx.chainDepth);
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.28 * effectiveScale), ctx.chainDepth, scaleOpts);
       ctx.actions.dealRuleDamage(owner, primaryTarget, dmg, {
         source: 'dao_resonance',
         bypassShield: true,
@@ -905,6 +1108,47 @@ function executeCustomLaw(
   for (let i = 0; i < repeatTimes; i += 1) {
     if (runOnce()) fired = true;
   }
+  if (!fired) return false;
+  // 实际触发后再结算槽 0 限次、以血换威自扣与劫火同焚碎盾，防止空触发白扣血/锁槽！
+  if (slotIndex === 0 && !hasOverclock) {
+    (owner.t3State ??= {})[`cl0_t${ctx.state.turn}`] = 1;
+  }
+  if (mod.selfHpCostPct && owner.hp > 1) {
+    const cost = Math.max(1, Math.floor(owner.hp * mod.selfHpCostPct));
+    owner.hp = Math.max(1, owner.hp - cost);
+  }
+  if (mod.id === 'corrupted_shatter' && owner.shield > 0) {
+    owner.shield = 0;
+    ctx.dispatchNested('on_ally_shield_break', { actor: owner, chainFrom: `${label}·劫火碎盾` });
+  }
+  // 心魔剥离律：倒果为因（额外伪造广播 1 次「挂异常」事件强行接续闭环！）
+  if (mod.id === 'reverse_cause') {
+    const liveFoe = ctx.foes.find((f) => isLiving(f));
+    if (liveFoe) {
+      ctx.dispatchNested('on_dot_apply', { actor: owner, target: liveFoe, chainFrom: `${label}·倒果为因` });
+    }
+  }
+  // 隐藏牌型【太极闭环】：每回合首次 2 段以上连携，本命法宝无视冷却自动免费追击 1 次！
+  if (fired && hands.includes('taiji_loop') && ctx.chainDepth >= 2 && ctx.state.natalArtifact) {
+    const taijiKey = `taiji_t${ctx.state.turn}`;
+    const leader = allies[0]!;
+    if (!leader.t3State?.[taijiKey]) {
+      (leader.t3State ??= {})[taijiKey] = 1;
+      const foe = ctx.foes.filter((f) => isLiving(f)).sort((a, b) => a.hp - b.hp)[0];
+      if (foe) {
+        const artDmg = Math.max(1, Math.floor(owner.atk * 0.45));
+        ctx.actions.dealRuleDamage(owner, foe, artDmg, {
+          source: 'dao_resonance',
+          bypassShield: true,
+          resonanceId: 'topology_taiji_loop',
+          resonanceName: `太极闭环·${ctx.state.natalArtifact.name}`,
+          chainGroupId: ctx.chainGroupId,
+          chainDepth: ctx.chainDepth,
+          report: (dealt) => `☯ 【太极闭环·器灵合道】${ctx.state.natalArtifact!.name}自动共鸣穿斩${foe.name} ${dealt}！`,
+        });
+      }
+    }
+  }
   return fired;
 }
 
@@ -920,8 +1164,24 @@ export function ensureCustomLawCombatHooks(): void {
       const leader = battle.player.units.find((u) => !u.shadeOf);
       if (!leader) return;
       const laws = readUnitCustomLaws(leader);
-      if (!laws.length) return;
-      battle.log.push(`【自编因果法阵生效】${laws.map((l) => formatCustomLaw(l)).join(' ｜ ')}`);
+      if (laws.length) {
+        battle.log.push(`【自编因果法阵生效】${laws.map((l) => formatCustomLaw(l)).join(' ｜ ')}`);
+      }
+      const handsCsv = leader.t3State?.[TOPOLOGY_HANDS_KEY];
+      if (typeof handsCsv === 'string' && handsCsv) {
+        const hands = handsCsv.split(',').filter(Boolean) as TopologyHandId[];
+        battle.topologyHands = hands;
+        if (hands.includes('infinity_loops')) {
+          battle.playerMaxChainDepth = 4;
+        }
+        if (hands.includes('flawless_circuit')) {
+          for (const u of battle.player.units) {
+            if (!u.shadeOf) u.qi = Math.min(u.maxQi, u.qi + 18);
+          }
+        }
+        const names = hands.map((id) => `【${TOPOLOGY_HAND_DEFS[id]?.name ?? id}】`).join(' · ');
+        battle.log.push(`✦ 因果拓扑共鸣点火：${names}！`);
+      }
     },
     27,
   );

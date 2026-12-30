@@ -468,6 +468,14 @@ export interface BattleState {
   expeditionRealmLawId?: string;
   /** 本场己方出战的本命法宝运行时快照 */
   natalArtifact?: import('../equipment/natalArtifact.js').BattleNatalArtifact;
+  /** 本场玩家方规则总线连携深度上限（默认 3；天品无暇道基或 ∞ 双环过载可撬开至 4） */
+  playerMaxChainDepth?: number;
+  /** 天品无暇道基解锁：第 4 段连携暴走至 125% */
+  playerOverdrive4?: boolean;
+  /** 地品及以上雷纹超频印：第 1 法阵槽免疫连携衰减 */
+  playerOverclockSlot0?: boolean;
+  /** 本场生效的隐藏拓扑牌型标识（太极闭环 / 双环过载 / 三脉贯通 / 一剑破万法 / 天衣无缝） */
+  topologyHands?: string[];
 }
 
 export interface CharacterProgress {
@@ -598,7 +606,11 @@ export interface PlayerState {
   /** 当前 battle 节点内波次（0-based）；败场或换节点时归零 */
   chapterBattleWaveIndex?: number;
   /** 区域自由挑战；原章节/波次字段保留以兼容已有存档。 */
-  regionChallenge?: { regionOrder: number; nodeId: string; waveIndex: number; finale: boolean; dangerLevel?: number; encounterId?: string };
+  regionChallenge?: { regionOrder: number; nodeId: string; waveIndex: number; finale: boolean; dangerLevel?: number; encounterId?: string; thunderMarks?: 0 | 1 | 2 | 3 };
+  /** 破劫各重已证得的道基品阶（凡品 / 地品 / 天品无暇，支持 0 体力重渡补证） */
+  realmGrades?: Partial<Record<number, import('../chapter/daoOpen.js').RealmGrade>>;
+  /** 开放修仙外挂状态：破境择道四枝、野生机缘偷跑、六大隐藏秘闻、老板键暗度陈仓、走私秘宝与叛逃元婴 */
+  daoOpen?: import('../chapter/daoOpen.js').DaoOpenState;
   lastDailyClaimDay?: string;
   stardustExchangeDay?: string;
   stardustExchangesToday?: number;

@@ -5,8 +5,12 @@ import {
   CAUSAL_EFFECT_MAP,
   CAUSAL_MODIFIERS,
   CAUSAL_MODIFIER_MAP,
+  CORRUPTED_CAUSE_DEFS,
+  CORRUPTED_MODIFIER_DEFS,
   DUMMY_TARGETS,
+  TOPOLOGY_HAND_DEFS,
   buildCausalGraph,
+  daoFoundationSummary,
   normalizeCustomLaws,
   removeCustomLawAtSlot,
   runDummySparring,
@@ -50,6 +54,15 @@ export function CausalCircuitBoard({
   const customLaws = useMemo(() => normalizeCustomLaws(player.customLaws), [player.customLaws]);
   const slotCap = useMemo(() => unlockedLawSlotCount(player), [player]);
   const graph = useMemo(() => buildCausalGraph(player), [player]);
+  const foundation = useMemo(() => daoFoundationSummary(player), [player]);
+  const unlockedCorruptedCauses = useMemo(
+    () => CORRUPTED_CAUSE_DEFS.filter((c) => c.isUnlocked(player)),
+    [player],
+  );
+  const unlockedCorruptedMods = useMemo(
+    () => CORRUPTED_MODIFIER_DEFS.filter((m) => m.isUnlocked(player)),
+    [player],
+  );
 
   const applyPart = (
     slotIdx: number,
@@ -122,11 +135,27 @@ export function CausalCircuitBoard({
             <span className="font-mono text-[11px] text-amber-200/75">
               {customLaws.length}/{slotCap} 回路 · {graph.edges.length} 条流光接力
             </span>
-            {graph.hasClosedLoop ? (
-              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200">
-                ♻ 自创永动闭环
+            {foundation.maxChainDepth > 3 ? (
+              <span className="rounded-full bg-amber-400/25 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-100 ring-1 ring-amber-300/50">
+                ⚡ 天品 4段 125%
+              </span>
+            ) : foundation.hasOverclockSeal ? (
+              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] text-emerald-200">
+                ✦ 1槽免衰减
               </span>
             ) : null}
+            {graph.topologyHands.map((hid) => {
+              const def = TOPOLOGY_HAND_DEFS[hid];
+              return (
+                <InfoTip
+                  key={hid}
+                  tone="amber"
+                  label={<span className="font-semibold">☯ {def.name}</span>}
+                  title={`隐藏拓扑共鸣 · ${def.name}（${def.tag}）`}
+                  body={def.blurb}
+                />
+              );
+            })}
           </div>
           <div className="flex items-center gap-1.5">
             <button
@@ -324,9 +353,10 @@ export function CausalCircuitBoard({
                       </div>
                       <div className="grid gap-1.5 sm:grid-cols-3">
                         {picker.part === 'cause'
-                          ? CAUSAL_CAUSES.map((c) => {
+                          ? [...CAUSAL_CAUSES, ...unlockedCorruptedCauses].map((c) => {
                               const unlocked = c.isUnlocked(player);
                               const active = law?.cause === c.id;
+                              const isCorrupted = c.id === 'on_enemy_surge';
                               return (
                                 <button
                                   key={c.id}
@@ -336,12 +366,16 @@ export function CausalCircuitBoard({
                                   className={`rounded-lg border px-2.5 py-2 text-left text-xs transition ${
                                     active
                                       ? 'border-sky-400 bg-sky-500/25 text-white'
-                                      : unlocked
-                                        ? 'border-white/10 bg-black/35 text-stone-200 hover:border-sky-400/50'
-                                        : 'border-white/5 bg-black/15 text-stone-500 opacity-50'
+                                      : isCorrupted
+                                        ? 'border-rose-400/60 bg-rose-950/35 text-rose-100 hover:border-rose-300'
+                                        : unlocked
+                                          ? 'border-white/10 bg-black/35 text-stone-200 hover:border-sky-400/50'
+                                          : 'border-white/5 bg-black/15 text-stone-500 opacity-50'
                                   }`}
                                 >
-                                  <div className="font-semibold">{c.name}</div>
+                                  <div className="font-semibold">
+                                    {isCorrupted ? `🔥 ${c.name}（魔化）` : c.name}
+                                  </div>
                                   <div className="mt-0.5 text-[10px] opacity-80">
                                     {unlocked ? c.blurb : c.unlockHint}
                                   </div>
@@ -381,9 +415,10 @@ export function CausalCircuitBoard({
                                   </button>
                                 );
                               })
-                            : CAUSAL_MODIFIERS.map((m) => {
+                            : [...CAUSAL_MODIFIERS, ...unlockedCorruptedMods].map((m) => {
                                 const unlocked = m.isUnlocked(player);
                                 const active = law?.modifier === m.id;
+                                const isCorrupted = m.id === 'corrupted_shatter' || m.id === 'reverse_cause';
                                 return (
                                   <button
                                     key={m.id}
@@ -393,12 +428,16 @@ export function CausalCircuitBoard({
                                     className={`rounded-lg border px-2.5 py-2 text-left text-xs transition ${
                                       active
                                         ? 'border-rose-400 bg-rose-500/25 text-white'
-                                        : unlocked
-                                          ? 'border-white/10 bg-black/35 text-stone-200 hover:border-rose-400/50'
-                                          : 'border-white/5 bg-black/15 text-stone-500 opacity-50'
+                                        : isCorrupted
+                                          ? 'border-rose-400/60 bg-rose-950/35 text-rose-100 hover:border-rose-300'
+                                          : unlocked
+                                            ? 'border-white/10 bg-black/35 text-stone-200 hover:border-rose-400/50'
+                                            : 'border-white/5 bg-black/15 text-stone-500 opacity-50'
                                     }`}
                                   >
-                                    <div className="font-semibold">{m.name}</div>
+                                    <div className="font-semibold">
+                                      {isCorrupted ? `🔥 ${m.name}（魔化）` : m.name}
+                                    </div>
                                     <div className="mt-0.5 text-[10px] opacity-80">
                                       {unlocked ? m.blurb : m.unlockHint}
                                     </div>

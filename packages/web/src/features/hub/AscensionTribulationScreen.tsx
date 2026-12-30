@@ -1,18 +1,28 @@
 import {
+  EXPEDITION_BLESSING_MAP,
+  LAW_CONVERTERS,
+  THUNDER_MARK_SPECS,
   WORLD_REGIONS,
   chapterFirstClearReward,
+  daoFoundationSummary,
   formatFirstClearRewardLine,
   getDailyTrialSpec,
   getDojoRealmTier,
   getEncounterModifier,
+  getRealmGrade,
   getTribulationMechanic,
+  gradeLabelForOrder,
   hasClaimedChapterFirstClear,
   listRegionChallenges,
+  normalizeDaoOpen,
   regionChallengeDetails,
   resolveWorldPreset,
   runDailyTrial,
   selectWorldRegion,
+  setActiveSmuggledBlessing,
   tGearDungeonName,
+  thunderSpecForMarks,
+  toggleActiveLaw,
   worldFrontier,
   worldRegionOpen,
   worldView,
@@ -103,7 +113,7 @@ export function AscensionTribulationScreen({
 }: {
   player: PlayerState;
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
-  onChallenge: (challengeId: string) => void;
+  onChallenge: (challengeId: string, thunderMarks?: 0 | 1 | 2 | 3) => void;
   onReality?: () => void;
   onFormation?: () => void;
   pushNotice: (msg: string) => void;
@@ -111,12 +121,18 @@ export function AscensionTribulationScreen({
   const view = worldView(player);
   const frontier = worldFrontier(player);
   const [selectedOrder, setSelectedOrder] = useState<number>(frontier);
+  const [thunderMarks, setThunderMarks] = useState<0 | 1 | 2 | 3>(0);
   const [dailyLast, setDailyLast] = useState<BattleTelemetry | null>(null);
   const preset = resolveWorldPreset(player);
   const dojoTier = getDojoRealmTier(player);
   const dailySpec = useMemo(() => getDailyTrialSpec(), []);
   const tribMechanic = useMemo(() => getTribulationMechanic(selectedOrder), [selectedOrder]);
   const todayBest = player.dailyTrialBest?.day === dailySpec.day ? player.dailyTrialBest : null;
+  const foundation = useMemo(() => daoFoundationSummary(player), [player]);
+  const daoOpen = useMemo(() => normalizeDaoOpen(player.daoOpen), [player.daoOpen]);
+  const earnedGrade = getRealmGrade(player, selectedOrder);
+  const selectedThunder = thunderSpecForMarks(thunderMarks);
+  const activeLaws = player.activeLaws ?? [];
 
   const clearedSet = useMemo(() => new Set(view.clearedRegions), [view.clearedRegions]);
   const currentMeta =
@@ -132,8 +148,8 @@ export function AscensionTribulationScreen({
   }, [player, selectedOrder]);
 
   const bossDetail = useMemo(
-    () => (bossChoice ? regionChallengeDetails(player, bossChoice) : null),
-    [player, bossChoice],
+    () => (bossChoice ? regionChallengeDetails(player, { ...bossChoice, thunderMarks }) : null),
+    [player, bossChoice, thunderMarks],
   );
 
   const modifiers = useMemo(
@@ -166,7 +182,7 @@ export function AscensionTribulationScreen({
     const next = selectWorldRegion(player, selectedOrder, 0);
     if (next) setPlayer(next);
     playSfx('click');
-    onChallenge(bossChoice.id);
+    onChallenge(bossChoice.id, thunderMarks);
   };
 
   const handleRunDailyTrial = () => {
@@ -301,7 +317,7 @@ export function AscensionTribulationScreen({
               </span>
               <div>
                 <div className="text-[11px] font-mono text-amber-300/85">
-                  第 {currentMeta.tierLabel} 境界 · {currentRegion.name} · 0 体力验构筑
+                  第{currentMeta.tierLabel}境界 · {currentRegion.name} · 0 体力验构筑
                 </div>
                 <h3 className="font-display text-xl font-bold tracking-wide text-amber-100 sm:text-2xl">
                   {currentMeta.realmTitle}
@@ -390,6 +406,80 @@ export function AscensionTribulationScreen({
             </div>
           </div>
 
+          {/* 天劫雷纹加码（0~3纹自选冲凡/地/天品道基，0体力随时重渡补证！） */}
+          <div className="space-y-2 border-b border-white/[0.08] pb-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="font-display text-xs text-amber-200">⚡ 天劫雷纹加码</strong>
+                {earnedGrade ? (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      earnedGrade === 'heaven'
+                        ? 'bg-amber-400/25 text-amber-200 ring-1 ring-amber-300/50'
+                        : earnedGrade === 'earth'
+                          ? 'bg-emerald-500/20 text-emerald-200'
+                          : 'bg-white/10 text-stone-300'
+                    }`}
+                  >
+                    已证 · {gradeLabelForOrder(selectedOrder, earnedGrade)}
+                  </span>
+                ) : null}
+                <InfoTip
+                  iconOnly
+                  title="天劫雷纹与凡/地/天品道基"
+                  body="0纹轻松过劫拿大道道果；1~2纹证地品解锁【雷纹超频印（法阵1槽免衰减）】与【破境逆天改命】；3纹证天品无暇道基永久撬开规则总线【4段连携·125%暴走】！已通旧劫随时 0 体力重渡补证。"
+                />
+              </div>
+              <span className="font-mono text-[11px] text-amber-200/85">
+                {selectedThunder.gradeTitle} · 敌压 ×{selectedThunder.pressureMult.toFixed(2)}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {THUNDER_MARK_SPECS.map((sp) => {
+                const active = thunderMarks === sp.marks;
+                return (
+                  <button
+                    key={sp.marks}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setThunderMarks(sp.marks)}
+                    className={`btn-tablet px-2.5 py-1 text-[11px] ${
+                      sp.marks === 3 ? 'btn-tablet--crimson' : ''
+                    }`}
+                  >
+                    <span>{sp.marks === 0 ? '0纹·顺天' : sp.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-stone-300/85">{selectedThunder.rewardSummary}</p>
+
+            {/* 若身上藏有元婴走私的肉鸽秘宝，可一键勾选携入天劫战！ */}
+            {(daoOpen.smuggledBlessings?.length ?? 0) > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+                <span className="text-violet-200/90">元婴走私神物：</span>
+                {(daoOpen.smuggledBlessings ?? []).map((bid, idx) => {
+                  const active = daoOpen.activeSmuggledBlessing === bid;
+                  const bName = EXPEDITION_BLESSING_MAP.get(bid)?.name ?? '秘境秘宝残韵';
+                  return (
+                    <button
+                      key={`${bid}_${idx}`}
+                      type="button"
+                      onClick={() => setPlayer((p) => setActiveSmuggledBlessing(p, active ? undefined : bid))}
+                      className={`rounded-full border px-2.5 py-0.5 text-[10px] transition ${
+                        active
+                          ? 'border-violet-300 bg-violet-500/25 text-violet-100'
+                          : 'border-white/15 bg-black/25 text-stone-300 hover:border-violet-400/50'
+                      }`}
+                    >
+                      {active ? `✦ 已携 · ${bName}` : `携入 · ${bName}`}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+
           {/* 破劫出战按钮（桌面均衡、手机全宽拇指热区！） */}
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
             {onFormation ? (
@@ -411,11 +501,72 @@ export function AscensionTribulationScreen({
               {!isOpen
                 ? '需先渡过前一重天劫'
                 : isCleared
-                  ? '0 体力重战验构筑 →'
-                  : `免费迎战 · 渡${currentMeta.tierLabel}天劫 →`}
+                  ? thunderMarks > 0
+                    ? `0 体力重渡补证 · ${selectedThunder.label} →`
+                    : '0 体力重战验构筑 →'
+                  : thunderMarks > 0
+                    ? `引 ${thunderMarks} 纹天雷 · 冲${selectedThunder.gradeTitle} →`
+                    : `免费迎战 · 渡${currentMeta.tierLabel}天劫 →`}
             </button>
           </div>
         </article>
+
+        {/* 地品及以上解锁：破境逆天改命（盘活沉睡的 6 大 LAW_CONVERTERS，最多任选 2 条免费切！） */}
+        {foundation.hasOverclockSeal || activeLaws.length > 0 ? (
+          <section className="space-y-2 border-t border-white/[0.08] pt-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <strong className="font-display text-sm text-amber-100">✦ 破境 · 逆天改命</strong>
+                <span className="font-mono text-[11px] text-amber-300/90">
+                  已铭刻 {activeLaws.length}/2
+                </span>
+                <InfoTip
+                  iconOnly
+                  title="破境逆天改命"
+                  body="证得地品/天品道基后开启！任选最多 2 条逆天改写器随时免费切换，与《道藏》因果电路同享规则总线。"
+                />
+              </div>
+              {foundation.maxChainDepth > 3 ? (
+                <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-mono text-[10px] text-amber-200">
+                  天品破限 · 4段 125%
+                </span>
+              ) : (
+                <span className="font-mono text-[10px] text-emerald-300">地品超频印生效中</span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {LAW_CONVERTERS.map((law) => {
+                const picked = activeLaws.includes(law.id);
+                return (
+                  <button
+                    key={law.id}
+                    type="button"
+                    aria-pressed={picked}
+                    onClick={() => {
+                      const res = toggleActiveLaw(player, law.id);
+                      if (res.ok) {
+                        setPlayer({
+                          ...res.state,
+                          daoOpen: res.state.daoOpen
+                            ? { ...res.state.daoOpen, pendingLawReward: false }
+                            : res.state.daoOpen,
+                        });
+                        playSfx('coin');
+                      }
+                      pushNotice(res.message);
+                    }}
+                    title={law.detail}
+                    className={`btn-tablet px-2.5 py-1 text-[11px] ${
+                      picked ? 'btn-tablet--crimson' : ''
+                    }`}
+                  >
+                    <span>{picked ? `✦ ${law.name}` : law.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
 
         {/* 每日同种天劫试炼（Daily Seed · 单行极简条） */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs">

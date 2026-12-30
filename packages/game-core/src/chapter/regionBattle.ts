@@ -9,6 +9,8 @@ import { rollEncounterModifiers } from '../dungeon/encounterModifiers.js';
 import { createBattleDisplayOpts } from '../dungeon/resolveEncounterDisplay.js';
 import type { PlayerState } from '../shared/types.js';
 import { DANGER_PRESSURE_MULT, regionDangerRules } from './dangerRules.js';
+import { thunderSpecForMarks } from './daoOpen.js';
+import { applyOuterDaoHooksOnBattle } from '../traits/shadows.js';
 
 /** 开荒首领局部标定；回访相同，绝不读取玩家强度或失败次数。 */
 export const FIRST_REGION_BOSS_PRESSURE_MULT = .8;
@@ -17,8 +19,14 @@ export const THIRD_REGION_BOSS_PRESSURE_MULT = .85;
 
 export function regionChallengeDetails(state: PlayerState, choice: RegionChallenge) {
   const danger = choice.dangerLevel;
-  const rules = regionDangerRules(choice.regionOrder, danger);
-  const modifierIds = danger === 0 ? undefined : rules.map(rule => rule.id);
+  const thunderMarks = danger === 0 && choice.finale ? (choice.thunderMarks ?? 0) : 0;
+  const thunderSpec = thunderMarks > 0 ? thunderSpecForMarks(thunderMarks) : null;
+  const rules = danger > 0
+    ? regionDangerRules(choice.regionOrder, danger)
+    : thunderMarks > 0
+      ? regionDangerRules(choice.regionOrder, thunderMarks)
+      : [];
+  const modifierIds = danger === 0 && thunderMarks === 0 ? undefined : rules.map(rule => rule.id);
   const basePressure = danger > 0
     ? mainlineStoryPressure(choice.regionOrder - 1, choice.regionOrder) * DANGER_PRESSURE_MULT[danger - 1]!
     : chapterBattlePressure({ ...state, regionChallenge: { regionOrder: choice.regionOrder, nodeId: choice.nodeId,
@@ -26,10 +34,11 @@ export function regionChallengeDetails(state: PlayerState, choice: RegionChallen
   const calibration = danger === 0 && choice.finale
     ? choice.regionOrder === 1 ? FIRST_REGION_BOSS_PRESSURE_MULT
       : choice.regionOrder === 3 ? THIRD_REGION_BOSS_PRESSURE_MULT : 1 : 1;
-  const pressure = basePressure * calibration;
+  const pressure = basePressure * calibration * (thunderSpec ? thunderSpec.pressureMult : 1);
   const environmentIds = modifierIds ?? rollEncounterModifiers(state.seed + state.wins + 1000);
-  return { stamina: danger > 0 ? REGION_DANGER_STAMINA : 0, rules, modifierIds, environmentIds, pressure,
-    title: `${WORLD_REGIONS.find(region => region.order === choice.regionOrder)!.name} · ${danger ? `险境${danger} · ` : ''}${choice.title}` };
+  const thunderBit = thunderSpec ? ` · ${thunderSpec.label}` : '';
+  return { stamina: danger > 0 ? REGION_DANGER_STAMINA : 0, rules, modifierIds, environmentIds, pressure, thunderMarks,
+    title: `${WORLD_REGIONS.find(region => region.order === choice.regionOrder)!.name}${thunderBit} · ${danger ? `险境${danger} · ` : ''}${choice.title}` };
 }
 
 /** 战前和开战共用。危险档阵容/环境不因胜场、采集或刷新改变。 */
@@ -38,9 +47,11 @@ export function buildRegionBattle(state: PlayerState) {
   if (!choice) return null;
   const details = regionChallengeDetails(state, choice);
   const index = encounterIndexFromId(choice.encounterId);
-  return createBattle(buildPlayerParty(state), state.seed + state.wins + 1000, index, {
+  const battle = createBattle(buildPlayerParty(state), state.seed + state.wins + 1000, index, {
     ...createBattleDisplayOpts(state, index), pressure: details.pressure,
     encounterDisplayName: details.title, encounterModifierIds: details.modifierIds,
     rollEncounterModifiers: details.modifierIds === undefined,
   });
+  applyOuterDaoHooksOnBattle(state, battle);
+  return battle;
 }

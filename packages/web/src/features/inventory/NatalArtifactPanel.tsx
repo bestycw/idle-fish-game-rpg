@@ -204,7 +204,7 @@ export function NatalArtifactPanel({
   const maxAffinity = Math.max(200, affinities.feng, affinities.gang, affinities.ling, affinities.sha);
   const needExp = art ? expForArtifactLevel(art.level) : 0;
   const expPct = art ? (needExp <= 0 ? 100 : Math.min(100, Math.round((art.exp / needExp) * 100))) : 0;
-  const slotCap = art ? artifactPowerSlotCount(art.level) : 0;
+  const slotCap = art ? artifactPowerSlotCount(art.level, player) : 0;
   const sealCls = tier ? TIER_SEAL_CLS[tier.id] ?? TIER_SEAL_CLS.mortal! : TIER_SEAL_CLS.mortal!;
   const stones = player.enhanceStones ?? 0;
 

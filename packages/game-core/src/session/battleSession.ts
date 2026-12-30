@@ -35,6 +35,7 @@ import { clearMirrorBait } from '../equipment/weaponSpirit.js';
 import { ARTS, isLinkedArt } from '../traits/shadows.js';
 import { settleDaoProgress } from '../traits/enlightenment.js';
 import { runBattleSettledHooks } from '../plugins/lifecycleHooks.js';
+import { normalizeDaoOpen } from '../chapter/daoOpen.js';
 
 /** 仅由实际扣体力的猎装胜局调用，不修改随机掉落序列。 */
 export function grantHuntSupplies(player: PlayerState) {
@@ -511,6 +512,9 @@ export function settleBattleSession(player: PlayerState, battle: BattleState, id
   }
   if (battle.status === 'won' && !session.scavenge) {
     ({ state, settlement } = settleDaoProgress(state, battle, settlement));
+  }
+  if (state.daoOpen?.bossKeyBuffReady) {
+    state = { ...state, daoOpen: { ...normalizeDaoOpen(state.daoOpen), bossKeyBuffReady: false } };
   }
   const settledPlayer: PlayerState = {
     ...state,

@@ -8,6 +8,7 @@ import { grantCurrency } from '../character/growth.js';
 import { deployedHasT3 } from '../equipment/loadout.js';
 import { ENCOUNTERS } from './encounters.js';
 import { climbTower, getTowerFloor, isTowerMilestone, xiuweiForFloor } from './tower.js';
+import { applyOuterDaoHooksOnBattle } from '../traits/shadows.js';
 
 const PATTERNS = [
   { encounterId: 'gate_skirmish', title: '守门试锋', hint: '前锋练手；先让输出有机会完整出手。' },
@@ -31,9 +32,11 @@ export function towerStage(floor: number) {
 /** 敌人强度只跟层数；不跟玩家战力、地区或装备漂移。 */
 export function buildTowerBattle(state: PlayerState): BattleState {
   const stage = towerStage(getTowerFloor(state));
-  return { ...createBattle(buildPlayerParty(state), state.seed + state.wins + stage.floor * 71, stage.encounterIndex,
+  const battle: BattleState = { ...createBattle(buildPlayerParty(state), state.seed + state.wins + stage.floor * 71, stage.encounterIndex,
     { pressure: stage.pressure, encounterModifierIds: stage.modifierIds,
       encounterDisplayName: `修炼塔 · 第${stage.floor}层 · ${stage.title}` }), towerFloor: stage.floor };
+  applyOuterDaoHooksOnBattle(state, battle);
+  return battle;
 }
 
 /** 只结算本次尚未通关层。重复发奖由战斗会话的settled标记阻止。 */

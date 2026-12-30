@@ -4,6 +4,7 @@ import {
   chooseOpeningTechnique,
   clearBattleSession,
   clearParallelMainlineDefeatRipple,
+  clearSecretToast,
   deployedPartyPower,
   formatChapterBattleWaveProgress,
   getDungeon,
@@ -13,6 +14,8 @@ import {
   needsPrologue,
   OPENING_TECHNIQUES,
   pendingChapterBattleWaves,
+  performBossKeySilentAction,
+  recordBossKeyStealth,
   resolveWorldPreset,
   startExpedition,
   tGearDungeonName,
@@ -160,6 +163,8 @@ export default function App() {
   const formationCharacterReturnRef = useRef<{ templateId: string; back: typeof characterBack } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [bossKeyActive, setBossKeyActive] = useState(false);
+  const bossKeyActiveRef = useRef(false);
+  const bossKeyOpenedAtRef = useRef(0);
   const [ceremonyAct, setCeremonyAct] = useState<GameAct | null>(null);
   const seenActRef = useRef<GameAct>(readInitialSeenAct(getGameProgression(sessionBoot.player).act));
   const stopPlaybackRef = useRef<() => void>(() => undefined);
@@ -224,6 +229,15 @@ export default function App() {
     return order.filter((t) => progression.tabs[t]);
   }, [progression.tabs]);
 
+  // 隐秘天机首次触发自动浮现暗金诏书提示并消费
+  useEffect(() => {
+    const toast = player.daoOpen?.recentSecretToast;
+    if (!toast) return;
+    pushNotice(toast);
+    playSfx('unlock');
+    setPlayer((p) => clearSecretToast(p));
+  }, [player.daoOpen?.recentSecretToast]);
+
   // 跨幕自动触发「✦ 新幕揭幕」玉简仪式（仅在非序章/非战斗态弹出，老档已静默同步不重弹）
   useEffect(() => {
     if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
@@ -236,11 +250,33 @@ export default function App() {
     }
   }, [progression.act, screen]);
 
+  const openBossKey = () => {
+    bossKeyOpenedAtRef.current = Date.now();
+    bossKeyActiveRef.current = true;
+    setBossKeyActive(true);
+  };
+
+  const closeBossKey = () => {
+    const elapsedSec =
+      bossKeyOpenedAtRef.current > 0
+        ? Math.max(0, Math.floor((Date.now() - bossKeyOpenedAtRef.current) / 1000))
+        : 0;
+    bossKeyOpenedAtRef.current = 0;
+    bossKeyActiveRef.current = false;
+    setBossKeyActive(false);
+    const res = recordBossKeyStealth(playerRef.current, elapsedSec);
+    if (res.triggered) {
+      savePlayerNow(clearSecretToast(res.state));
+      if (res.message) pushNotice(res.message);
+    }
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && (e.key === 'b' || e.key === 'B')) {
         e.preventDefault();
-        setBossKeyActive((v) => !v);
+        if (bossKeyActiveRef.current) closeBossKey();
+        else openBossKey();
         return;
       }
       if (e.key === 'Escape') {
@@ -318,7 +354,12 @@ export default function App() {
       setTrialsCategory('ascension');
       setScreen('trials');
     } else if (target === 'codex') {
-      setScreen('codex');
+      if (progression.tabs.codex) {
+        setScreen('codex');
+      } else {
+        setScreen('home');
+        pushNotice('请先在仙途择道点亮【因果阵道】或【万物器灵道】，再开启《道藏》。');
+      }
     } else if (target === 'gacha') {
       setScreen('gacha');
     }
@@ -492,7 +533,7 @@ export default function App() {
             player={player}
             chapterLabel={adventureProgressLabel(player)}
             compact={combatFocus}
-            onBossKey={combatFocus ? undefined : () => setBossKeyActive(true)}
+            onBossKey={combatFocus ? undefined : openBossKey}
             onSettings={combatFocus ? undefined : () => setSettingsOpen(true)}
           />
         )
@@ -786,7 +827,7 @@ export default function App() {
               }));
             }}
             onClose={() => setSettingsOpen(false)}
-            onToggleBossKey={() => setBossKeyActive(true)}
+            onToggleBossKey={openBossKey}
             onImportSave={importSaveJson}
             onResetSave={resetSave}
             pushNotice={pushNotice}
@@ -796,8 +837,13 @@ export default function App() {
       {bossKeyActive ? (
         <Suspense fallback={null}>
           <BossKeyOverlay
-            statusSummary={`战力 ${deployedPartyPower(player)} · 胜 ${player.wins ?? 0} · 灵石 ${player.gold}`}
-            onExit={() => setBossKeyActive(false)}
+            statusSummary={`p99: 14ms · nodes: ${deployedPartyPower(player)} · ok: ${player.wins ?? 0} · seq: ${player.gold}`}
+            onSilentAction={(action) => {
+              const res = performBossKeySilentAction(playerRef.current, action, Date.now());
+              if (res.ok) savePlayerNow(res.state);
+              return res.statusText;
+            }}
+            onExit={closeBossKey}
           />
         </Suspense>
       ) : null}

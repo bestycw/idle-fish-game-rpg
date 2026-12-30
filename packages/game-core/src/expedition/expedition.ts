@@ -3,7 +3,13 @@ import { createRng } from '../shared/rng.js';
 import { createBattle, runAutoBattle } from '../combat/combat.js';
 import { buildPlayerParty, normalizeFormation } from '../formation/formation.js';
 import { getTemplate } from '../character/templates.js';
+import { getProgress } from '../character/growth.js';
+import { grantDeployedBattleExp } from '../reward/battleExp.js';
+import { wearBandFromRealm } from '../equipment/wear.js';
 import { SOUL_ASPECT_REGISTRY, unlockSoulAspect } from '../character/soulAspects.js';
+import { grantSecretDiscovery, normalizeDaoOpen } from '../chapter/daoOpen.js';
+import { buildCausalGraph } from '../traits/causalForge.js';
+import { detectActiveHiddenAspectDuos } from '../traits/shadows.js';
 import { characterPower } from '../equipment/power.js';
 import { ENCOUNTERS } from '../dungeon/encounters.js';
 import { generateSourceDrop } from '../equipment/sourceLoot.js';
@@ -1318,6 +1324,29 @@ function finalizeExpeditionPayout(
       ? Math.max(0, Math.floor(run.depth * 3 * modeMult))
       : Math.max(10, Math.round((run.depth * 8 + (outcome === 'cleared' ? 25 : 0)) * abyssBonus * modeMult * run.riskMultiplier));
 
+  const isEmpowered = run.mode === 'empowered' || EXPEDITION_ECONOMY_CONFIG.freeStaminaMode;
+  const xiuweiGain = isEmpowered
+    ? outcome === 'cleared'
+      ? Math.max(12, Math.round((16 + run.depth * 4 + (run.shaTier ?? 0) * 6) * ascMult * Math.min(2, run.riskMultiplier)))
+      : outcome === 'retreated'
+        ? Math.max(6, Math.round((8 + run.depth * 3) * ascMult))
+        : Math.max(4, Math.round(run.depth * 2))
+    : 0;
+  const expPillCount = isEmpowered
+    ? outcome === 'cleared'
+      ? Math.max(1, Math.min(3, Math.floor((run.depth + (run.shaTier ?? 0)) / 3)))
+      : outcome === 'retreated' && run.depth >= 3
+        ? 1
+        : 0
+    : 0;
+  const partyExpPerMember = isEmpowered
+    ? outcome === 'cleared'
+      ? Math.round((28 + run.depth * 14 + (run.shaTier ?? 0) * 16) * Math.min(1.6, ascMult))
+      : outcome === 'retreated'
+        ? Math.round((14 + run.depth * 9) * Math.min(1.6, ascMult))
+        : Math.round(10 + run.depth * 4)
+    : 0;
+
   const gains = [
     ...(gold > 0 ? [{ itemId: 'gold', count: gold }] : []),
     ...(fragments > 0 ? [{ itemId: 'equipment_fragments', count: fragments }] : []),
@@ -1325,10 +1354,19 @@ function finalizeExpeditionPayout(
     ...(herbs > 0 ? [{ itemId: 'mat_herb_mist', count: herbs }] : []),
     ...(spiritOre > 0 ? [{ itemId: 'mat_ore_spirit', count: spiritOre }] : []),
     ...(fateTokens > 0 ? [{ itemId: 'fate_token', count: fateTokens }] : []),
+    ...(xiuweiGain > 0 ? [{ itemId: 'xiuwei', count: xiuweiGain }] : []),
+    ...(expPillCount > 0 ? [{ itemId: 'exp_pill_1', count: expPillCount }] : []),
   ];
 
   const tx = transactItems(player, { gain: gains });
   let next = tx.ok ? tx.state : player;
+  if (partyExpPerMember > 0) {
+    next = grantDeployedBattleExp(next, partyExpPerMember).state;
+  }
+  const growthNote =
+    isEmpowered && (xiuweiGain > 0 || partyExpPerMember > 0)
+      ? `，修为 +${xiuweiGain}，出战经验 +${partyExpPerMember}${expPillCount > 0 ? `，小培元丹 ×${expPillCount}` : ''}`
+      : '';
 
   // 通关或燃引魔香深入 4 层以上：额外掉落 1 枚随机历史名宿残魂（把秘境探索直接连回法相系统）
   let droppedAspectNote = '';
@@ -1379,6 +1417,7 @@ function finalizeExpeditionPayout(
   const prevClearedTier = prevMeta.highestClearedTierByRealm[run.realmId];
   let unlockedNextShaTier: number | undefined;
   const nextHighest = { ...prevMeta.highestClearedTierByRealm };
+  const isFirstRealmClear = outcome === 'cleared' && prevClearedTier == null;
   if (outcome === 'cleared') {
     const newBest = prevClearedTier == null ? shaTier : Math.max(prevClearedTier, shaTier);
     nextHighest[run.realmId] = newBest;
@@ -1394,6 +1433,52 @@ function finalizeExpeditionPayout(
       highestClearedTierByRealm: nextHighest,
     },
   };
+
+  // 并行秘境星图首通破格奖励（每卷首通直接提前馈赠专属机缘！）
+  let realmBreakNote = '';
+  if (isFirstRealmClear) {
+    if (run.realmId === 'realm_oil_cavern') {
+      next = grantHeavenlyTreasure(next, 'treasure_crimson_heart', 1);
+      realmBreakNote = '，✦ 首通油火丹窟破格获赠奇珍【赤焰丹心】！';
+    } else if (run.realmId === 'realm_raven_cliff') {
+      const unlocked = unlockSoulAspect(next, 'aspect_libai');
+      next = unlocked.state;
+      const open = next.daoOpen ?? { chosenBranches: [], earlyUnlocks: [], discoveredSecrets: [] };
+      next = {
+        ...next,
+        daoOpen: { ...open, earlyUnlocks: [...new Set([...open.earlyUnlocks, 'aspect_early'])] },
+      };
+      realmBreakNote = '，✦ 首通落鸦绝壁破格唤醒名宿法相【李白】并提前开启法相附体！';
+    } else if (run.realmId === 'realm_blood_tomb') {
+      const open = next.daoOpen ?? { chosenBranches: [], earlyUnlocks: [], discoveredSecrets: [] };
+      next = {
+        ...next,
+        daoOpen: { ...open, earlyUnlocks: [...new Set([...open.earlyUnlocks, 'demon_slot'])] },
+      };
+      realmBreakNote = '，✦ 首通血煞古陵破格提前解锁【炼魔台 1 号位】！';
+    } else if (run.realmId === 'realm_mirror_realm') {
+      const open = next.daoOpen ?? { chosenBranches: [], earlyUnlocks: [], discoveredSecrets: [] };
+      next = {
+        ...next,
+        twin: {
+          ...(next.twin ?? { hasTwin: true, learned: [], arts: [] }),
+          hasTwin: true,
+          learned: [...new Set([...(next.twin?.learned ?? []), 'regen' as const])],
+          foldStone: next.twin?.foldStone ?? 'stored',
+        },
+        daoOpen: { ...open, earlyUnlocks: [...new Set([...open.earlyUnlocks, 'twin_early'])] },
+      };
+      realmBreakNote = '，✦ 首通镜花幻界破格获赠【折阵石】并提前解封万物赋予！';
+    }
+  }
+
+  // 隐秘④：贪得无厌（单趟秘境连续 2 次放弃撤离加码仍活着出境 → 劫气撕裂提前直通心魔劫！）
+  let secretNote = '';
+  if (outcome !== 'defeated' && (run.pushedDeeperCount ?? 0) >= 2) {
+    const disc = grantSecretDiscovery(next, 'secret_greed_rift', { earlyUnlock: 'karma_rift' });
+    next = disc.state;
+    if (disc.message) secretNote += `，${disc.message}`;
+  }
 
   // 天机劫气跨局结算（凯旋/贪心深入推高劫气博更高档红利，折戟自动缓落）
   const karmaSettled = settleExpeditionKarma(next, {
@@ -1421,10 +1506,14 @@ function finalizeExpeditionPayout(
     karmaDelta: karmaSettled.delta,
     history: [
       ...run.history,
-      `${label}：灵石 +${gold}，碎片 +${fragments}，淬灵石 +${enhanceStones}，命缘币 +${fateTokens}，悟道印 +${earnedSeals}${keptEquip.length ? `，装备 ×${keptEquip.length}` : ''}${treasureNote}${droppedAspectNote}${unlockNote}${karmaNote}`,
+      `${label}：灵石 +${gold}，碎片 +${fragments}，淬灵石 +${enhanceStones}，命缘币 +${fateTokens}，悟道印 +${earnedSeals}${growthNote}${keptEquip.length ? `，装备 ×${keptEquip.length}` : ''}${treasureNote}${droppedAspectNote}${unlockNote}${realmBreakNote}${secretNote}${karmaNote}`,
     ].slice(-16),
   };
 
+  // 初始化新档 daoOpen 标记，避免新档因秘境残魂/道韵掉落误触老档反推而锁死四枝主修！
+  if (!next.daoOpen) {
+    next = { ...next, daoOpen: normalizeDaoOpen(undefined) };
+  }
   const finalState = runExpeditionEventHooks({
     stage: 'finish',
     state: { ...next, expeditionRun: finishedRun, wins: outcome === 'cleared' ? next.wins + 1 : next.wins },
@@ -1433,7 +1522,7 @@ function finalizeExpeditionPayout(
   });
   return {
     state: finalState,
-    message: `【${realm.name}】${label}！灵石 +${gold}，碎片 +${fragments}，命缘币 +${fateTokens}，悟道印 +${earnedSeals}${keptEquip.length ? `，装备 ×${keptEquip.length}` : ''}${treasureNote}${droppedAspectNote}${unlockNote}${karmaNote}。`,
+    message: `【${realm.name}】${label}！灵石 +${gold}，碎片 +${fragments}，命缘币 +${fateTokens}，悟道印 +${earnedSeals}${growthNote}${keptEquip.length ? `，装备 ×${keptEquip.length}` : ''}${treasureNote}${droppedAspectNote}${unlockNote}${realmBreakNote}${secretNote}${karmaNote}。`,
   };
 }
 
@@ -1565,13 +1654,51 @@ function executeExpeditionBattle(
       nextBattleBonusQi: 0,
       lastBattleSummary: summary,
     };
-    const payout = finalizeExpeditionPayout(player, failedRun, 'defeated');
+    const clearedStealth = player.daoOpen?.bossKeyBuffReady
+      ? { ...player, daoOpen: { ...normalizeDaoOpen(player.daoOpen), bossKeyBuffReady: false } }
+      : player;
+    const payout = finalizeExpeditionPayout(clearedStealth, failedRun, 'defeated');
     return { ok: true, state: payout.state, message: payout.message, battle: finished };
   }
 
   // 胜利：推进《道藏》共鸣收录与战场条件参悟（哪怕 0 体力自由探索也完全生效！）
   const daoProg = settleDaoProgress(player, finished, { ...EMPTY_SETTLEMENT });
   let nextState = daoProg.state;
+  // 战斗中若触发了老板键「暗度陈仓」隐匿，消耗掉一次性状态
+  if (nextState.daoOpen?.bossKeyBuffReady) {
+    nextState = { ...nextState, daoOpen: { ...nextState.daoOpen, bossKeyBuffReady: false } };
+  }
+
+  // 隐秘②④⑥自动记录：单骑孤勇 / 残血绝境翻盘 / 隐藏拓扑牌型 / 华夏宿命暗线
+  const liveOriginals = finished.player.units.filter((u) => !u.shadeOf);
+  if (party.length === 1) {
+    const solo = grantSecretDiscovery(nextState, 'secret_solo_victory', { earlyUnlock: 'twin_early', bonusSeals: 15 });
+    nextState = solo.state;
+    if (solo.newlyDiscovered) {
+      nextState = {
+        ...nextState,
+        twin: {
+          ...(nextState.twin ?? { hasTwin: true, learned: [], arts: [] }),
+          hasTwin: true,
+          learned: [...new Set([...(nextState.twin?.learned ?? []), 'regen' as const])],
+        },
+      };
+    }
+  }
+  const survivors = liveOriginals.filter((u) => !u.dead && u.hp > 0);
+  if (survivors.length > 0 && survivors.every((u) => u.hp / Math.max(1, u.maxHp) < 0.2)) {
+    nextState = grantSecretDiscovery(nextState, 'secret_brink_comeback', {
+      earlyUnlock: 'blood_pact',
+      bonusFate: 60,
+    }).state;
+  }
+  const graphHands = buildCausalGraph(nextState).topologyHands;
+  if (graphHands.includes('taiji_loop')) nextState = grantSecretDiscovery(nextState, 'secret_topology_taiji').state;
+  if (graphHands.includes('infinity_loops')) nextState = grantSecretDiscovery(nextState, 'secret_topology_infinity').state;
+  if (graphHands.includes('one_sword')) nextState = grantSecretDiscovery(nextState, 'secret_topology_one_sword').state;
+  if (detectActiveHiddenAspectDuos(nextState, party).length > 0) {
+    nextState = grantSecretDiscovery(nextState, 'secret_aspect_destiny').state;
+  }
 
   // 累积暂存战利品
   const rng = createRng(battleSeed ^ 0x517cc1b7);
@@ -1593,7 +1720,13 @@ function executeExpeditionBattle(
     ],
   };
 
-  // 精英/异象/魔主掉落装备（炼魔台与引魔香抬高奇物/额外掉落概率）
+  // 精英/异象/魔主掉落装备（装等严格锚定主角当前可穿戴档，彻底消灭“炼气打秘境掉金丹红字装穿不上”的 Bug！）
+  const heroWearBand = wearBandFromRealm(getProgress(nextState, 'hero').breakthroughTier);
+  const maxWearableIlvl = Math.min(100, (heroWearBand + 1) * 20);
+  const minWearableIlvl = Math.max(1, heroWearBand * 20 + 1);
+  const calcDropIlvl = (bonus = 0) =>
+    Math.min(maxWearableIlvl, Math.max(minWearableIlvl, minWearableIlvl + run.depth * 2 + bonus));
+
   const dropChance = isBoss
     ? 1
     : isElite
@@ -1603,7 +1736,7 @@ function executeExpeditionBattle(
     const eq = generateSourceDrop(
       realm.baseDungeonId,
       rng,
-      { itemLevel: Math.min(100, 12 + run.depth * 6 + nextState.chapterCleared * 8) },
+      { itemLevel: calcDropIlvl(isBoss ? 4 : 0) },
       true,
       rng.pick(CORE_EQUIP_SLOTS),
     );
@@ -1613,7 +1746,7 @@ function executeExpeditionBattle(
     const bonusEq = generateSourceDrop(
       realm.baseDungeonId,
       rng,
-      { itemLevel: Math.min(100, 18 + run.depth * 6 + nextState.chapterCleared * 8) },
+      { itemLevel: calcDropIlvl(6) },
       true,
       rng.pick(CORE_EQUIP_SLOTS),
     );

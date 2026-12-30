@@ -21,7 +21,7 @@ type Props = {
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   onEnter: EnterHunt;
   onHunt: StartHunt;
-  onChallenge?: (challengeId: string) => void;
+  onChallenge?: (challengeId: string, thunderMarks?: 0 | 1 | 2 | 3) => void;
   onOpeningTechnique: (key: keyof typeof OPENING_TECHNIQUES) => void;
   onFormation: () => void;
   onCharacter: (id: string) => void;
@@ -182,7 +182,7 @@ export function TrialsScreen({
             <AscensionTribulationScreen
               player={player}
               setPlayer={setPlayer}
-              onChallenge={(id) => onChallenge?.(id)}
+              onChallenge={(id, marks) => onChallenge?.(id, marks)}
               onReality={onReality}
               onFormation={onFormation}
               pushNotice={pushNotice}

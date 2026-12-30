@@ -2,6 +2,9 @@ import { transactItems } from '../items/ledger.js';
 import { GATHER_CAP, GATHER_HOUR, HERB_ID, normalizeGathering } from '../reward/gathering.js';
 import { ascensionTierCount, normalizeExpeditionMeta } from '../expedition/realms.js';
 import { daoHeartDojoMultiplier, normalizeKarmaState } from '../expedition/karmaTribulation.js';
+import { grantSecretDiscovery, isPrimaryDaoBranch, normalizeDaoOpen } from '../chapter/daoOpen.js';
+import { grantHeavenlyTreasure, rollHeavenlyTreasure } from '../equipment/natalArtifact.js';
+import { createRng } from '../shared/rng.js';
 import type { PlayerState } from '../shared/types.js';
 
 /**
@@ -18,6 +21,11 @@ export interface IdleDojoState {
   quickDay?: string;
   quickCount?: number;
   recentAnecdotes?: string[];
+  /** 带薪摸鱼赌局（Push-Your-Luck）：当前连押轮次 0=未押 1=稳健(×1.0) 2=神游(×1.8) */
+  gambleStreak?: 0 | 1 | 2;
+  /** 老板键假文档每日静默热区限次追踪 */
+  stealthDay?: string;
+  stealthTapsToday?: number;
 }
 
 export interface DojoRealmTier {
@@ -72,7 +80,19 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
   const recentAnecdotes = Array.isArray(raw.recentAnecdotes)
     ? raw.recentAnecdotes.filter((s): s is string => typeof s === 'string').slice(-6)
     : [];
-  return { quickDay, quickCount, recentAnecdotes };
+  const gambleStreak = raw.gambleStreak === 1 || raw.gambleStreak === 2 ? raw.gambleStreak : 0;
+  const stealthDay = typeof raw.stealthDay === 'string' ? raw.stealthDay : undefined;
+  const stealthTapsToday =
+    typeof raw.stealthTapsToday === 'number' && Number.isInteger(raw.stealthTapsToday) && raw.stealthTapsToday >= 0
+      ? Math.min(3, raw.stealthTapsToday)
+      : 0;
+  return {
+    quickDay,
+    quickCount,
+    recentAnecdotes,
+    ...(gambleStreak ? { gambleStreak } : {}),
+    ...(stealthDay ? { stealthDay, stealthTapsToday } : {}),
+  };
 }
 
 export function getDojoRealmTier(player: PlayerState): DojoRealmTier {
@@ -87,12 +107,13 @@ export interface IdleDojoYield {
   fragments: number;
   herbs: number;
   daoSeals: number;
+  expPills: number;
 }
 
 export function computeIdleDojoYield(hours: number, multiplier: number): IdleDojoYield {
   const h = Math.max(0, Math.floor(hours));
   if (h <= 0) {
-    return { xiuwei: 0, gold: 0, enhanceStones: 0, fragments: 0, herbs: 0, daoSeals: 0 };
+    return { xiuwei: 0, gold: 0, enhanceStones: 0, fragments: 0, herbs: 0, daoSeals: 0, expPills: 0 };
   }
   return {
     xiuwei: Math.max(1, Math.round(h * 18 * multiplier)),
@@ -101,6 +122,7 @@ export function computeIdleDojoYield(hours: number, multiplier: number): IdleDoj
     fragments: Math.max(0, Math.round(h * 0.65 * multiplier)),
     herbs: Math.max(0, Math.round(h * 1.1)),
     daoSeals: Math.floor(h / 2) + (multiplier >= 2 ? Math.floor(h / 4) : 0),
+    expPills: Math.max(1, Math.round(h * 0.75 * Math.min(2.5, multiplier))),
   };
 }
 
@@ -169,23 +191,32 @@ function applyDojoPayout(
     ...(payout.enhanceStones > 0 ? [{ itemId: 'enhance_stone', count: payout.enhanceStones }] : []),
     ...(payout.fragments > 0 ? [{ itemId: 'equipment_fragments', count: payout.fragments }] : []),
     ...(payout.herbs > 0 ? [{ itemId: HERB_ID, count: payout.herbs }] : []),
+    ...(payout.expPills > 0 ? [{ itemId: 'exp_pill_1', count: payout.expPills }] : []),
   ];
   const tx = transactItems(player, { gain: gains });
   if (!tx.ok) return { ok: false, state: player, message: tx.message, anecdote: '' };
 
   let next = tx.state;
-  if (payout.daoSeals > 0) {
+  const extraCausalSeal = isPrimaryDaoBranch(player, 'causal') ? 1 : 0;
+  const totalSeals = payout.daoSeals + extraCausalSeal;
+  if (totalSeals > 0) {
     const meta = normalizeExpeditionMeta(next.expeditionMeta);
-    next = { ...next, expeditionMeta: { ...meta, seals: meta.seals + payout.daoSeals } };
+    next = { ...next, expeditionMeta: { ...meta, seals: meta.seals + totalSeals } };
+  }
+  // 主修劫海魔修道：每次收菜暗聚 +8 天机劫气（上班摸鱼攒劫，下班直接斩心魔！）
+  if (isPrimaryDaoBranch(player, 'demon')) {
+    const prevK = normalizeKarmaState(next.karma);
+    next = { ...next, karma: { ...prevK, heat: Math.min(100, prevK.heat + 8) } };
   }
 
   const anecdoteBase = MOYU_ANECDOTES[Math.abs(anecdoteSeed) % MOYU_ANECDOTES.length]!;
   const parts = [
     `修为 +${payout.xiuwei}`,
     `灵石 +${payout.gold}`,
+    ...(payout.expPills > 0 ? [`经验丹 ×${payout.expPills}`] : []),
     ...(payout.enhanceStones > 0 ? [`淬灵石 +${payout.enhanceStones}`] : []),
     ...(payout.fragments > 0 ? [`碎片 +${payout.fragments}`] : []),
-    ...(payout.daoSeals > 0 ? [`悟道印 +${payout.daoSeals}`] : []),
+    ...(totalSeals > 0 ? [`悟道印 +${totalSeals}`] : []),
   ];
   const anecdote = `${anecdoteBase}（${parts.join(' · ')}）`;
 
@@ -239,7 +270,8 @@ export function collectIdleDojo(
     hours: job.hours + view.readyHours,
   };
   const res = applyDojoPayout(player, view.pendingYield, player.seed + job.hours + view.readyHours, undefined, nextGathering);
-  return { ok: res.ok, state: res.state, message: res.message };
+  const nudged = res.ok ? nudgeParallelAxes(res.state, { grit: 5, officeGrind: -3 }) : res.state;
+  return { ok: res.ok, state: nudged, message: res.message };
 }
 
 /** 0 体力「带薪小憩」（每日 3 次，立刻按当前工位道场倍率结算 2 小时收益 + 摸鱼奇闻） */
@@ -265,4 +297,203 @@ export function quickIdleDojo(
     { quickDay: day, quickCount: used + 1 },
   );
   return { ok: res.ok, state: res.state, message: res.message };
+}
+
+function scaleDojoYield(base: IdleDojoYield, factor: number): IdleDojoYield {
+  return {
+    xiuwei: Math.max(1, Math.round(base.xiuwei * factor)),
+    gold: Math.max(1, Math.round(base.gold * factor)),
+    enhanceStones: Math.round(base.enhanceStones * factor),
+    fragments: Math.round(base.fragments * factor),
+    herbs: Math.round(base.herbs * factor),
+    daoSeals: Math.max(0, Math.round(base.daoSeals * factor)),
+    expPills: Math.max(1, Math.round(base.expPills * factor)),
+  };
+}
+
+/**
+ * 带薪摸鱼赌局（Push-Your-Luck）：
+ * - 0 → 1 轮：消耗 1 次今日带薪小憩，稳锁 ×1.0 收益（可立刻见好就收，也可继续加码！）
+ * - 1 → 2 轮（开会神游）：收益跃升至 ×1.8 + 额外悟道印，但天机劫气 +20
+ * - 2 → 3 轮（带薪渡劫·极危）：直接结算！65% 大胜收 ×3.0 + 随机天材地宝；35% 触发「突发需求评审会」（保底拿 ×1.0 + 劫气 +30！）
+ */
+function nudgeParallelAxes(
+  player: PlayerState,
+  delta: { grit?: number; officeGrind?: number },
+): PlayerState {
+  const prevNar = player.narrative ?? { phase: 'mainline' as const };
+  const prevAxes = prevNar.parallelWorldAxes ?? { grit: 28, officeGrind: 52, backup: 20, resonance: 20 };
+  const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+  return {
+    ...player,
+    narrative: {
+      ...prevNar,
+      parallelWorldAxes: {
+        ...prevAxes,
+        grit: clamp(prevAxes.grit + (delta.grit ?? 0)),
+        officeGrind: clamp(prevAxes.officeGrind + (delta.officeGrind ?? 0)),
+      },
+    },
+  };
+}
+
+export function pushMoyuGamble(
+  player: PlayerState,
+  now = Date.now(),
+): { ok: boolean; state: PlayerState; message: string; bust?: boolean } {
+  if (player.battleSession) return { ok: false, state: player, message: '战斗中无法摸鱼。' };
+  const day = todayKey(now);
+  const dojo = normalizeIdleDojo(player.idleDojo);
+  const streak = dojo.gambleStreak ?? 0;
+
+  if (streak === 0) {
+    const used = dojo.quickDay === day ? (dojo.quickCount ?? 0) : 0;
+    if (used >= IDLE_DOJO_QUICK_LIMIT) {
+      return { ok: false, state: player, message: '今日 3 次「带薪小憩」已用完，明日零点刷新。' };
+    }
+    const ensured = player.gathering ? player : startIdleDojo(player, now);
+    const nextDojo: IdleDojoState = { ...dojo, quickDay: day, quickCount: used + 1, gambleStreak: 1 };
+    return {
+      ok: true,
+      state: { ...ensured, idleDojo: nextDojo },
+      message: '✦ 第 1 轮【稳健摸鱼】已蓄势（×1.0）！可直接收手降压，或加码「再摸一轮」搏 ×1.8！',
+    };
+  }
+
+  if (streak === 1) {
+    const prevK = normalizeKarmaState(player.karma);
+    const nextK = { ...prevK, heat: Math.min(100, prevK.heat + 20) };
+    const nextDojo: IdleDojoState = { ...dojo, gambleStreak: 2 };
+    const nudged = nudgeParallelAxes({ ...player, karma: nextK, idleDojo: nextDojo }, { officeGrind: 8 });
+    return {
+      ok: true,
+      state: nudged,
+      message: '✦ 第 2 轮【开会神游】加码成功（×1.8 · 劫气 +20）！可立刻见好就收，或孤注一掷搏 ×3.0 + 奇珍！',
+    };
+  }
+
+  // streak === 2 → 第 3 轮极限收口
+  const view = getIdleDojoView(player, now);
+  const rng = createRng((player.seed * 7919 + Math.floor(now / 1000)) >>> 0);
+  const ambushed = rng.next() < 0.35;
+  if (ambushed) {
+    const prevK = normalizeKarmaState(player.karma);
+    const res = applyDojoPayout(
+      nudgeParallelAxes(
+        { ...player, karma: { ...prevK, heat: Math.min(100, prevK.heat + 30) } },
+        { officeGrind: 14 },
+      ),
+      view.quickYield,
+      player.seed + 91,
+      { gambleStreak: 0 },
+    );
+    return {
+      ok: true,
+      bust: true,
+      state: res.state,
+      message: `⚡ 【突发需求评审会】惊动会议心魔！劫气 +30、班味飙升，仓促保底收走 ×1.0 收益（${res.message}）`,
+    };
+  }
+
+  const grandYield = scaleDojoYield(view.quickYield, 3);
+  const res = applyDojoPayout(nudgeParallelAxes(player, { grit: 10 }), grandYield, player.seed + 777, { gambleStreak: 0 });
+  const treasure = rollHeavenlyTreasure(rng, (player.chapterCleared ?? 0) >= 2);
+  const withTreasure = grantHeavenlyTreasure(res.state, treasure.id, 1);
+  return {
+    ok: true,
+    state: withTreasure,
+    message: `✦ 【带薪渡劫大成 ×3.0！】神游天外顺手牵回天材地宝【${treasure.name}】！${res.message}`,
+  };
+}
+
+export function cashOutMoyuGamble(
+  player: PlayerState,
+  now = Date.now(),
+): { ok: boolean; state: PlayerState; message: string } {
+  if (player.battleSession?.phase === 'running') {
+    return { ok: false, state: player, message: '战斗中无法结算摸鱼收益。' };
+  }
+  const dojo = normalizeIdleDojo(player.idleDojo);
+  const streak = dojo.gambleStreak ?? 0;
+  if (streak === 0) return { ok: false, state: player, message: '当前未在摸鱼连押中。' };
+  const view = getIdleDojoView(player, now);
+  const mult = streak === 2 ? 1.8 : 1.0;
+  let basePlayer = nudgeParallelAxes(player, { grit: streak === 1 ? 6 : 4, officeGrind: streak === 1 ? -6 : 0 });
+  if (streak === 1) {
+    const prevK = normalizeKarmaState(basePlayer.karma);
+    basePlayer = { ...basePlayer, karma: { ...prevK, heat: Math.max(0, prevK.heat - 10) } };
+  }
+  const scaled = scaleDojoYield(view.quickYield, mult);
+  if (streak === 2) scaled.daoSeals += 2;
+  const res = applyDojoPayout(basePlayer, scaled, player.seed + streak * 31, { gambleStreak: 0 });
+  const demonPrimary = isPrimaryDaoBranch(player, 'demon');
+  return {
+    ok: res.ok,
+    state: res.state,
+    message: `✦ 见好就收（×${mult.toFixed(1)}）！${res.message}${streak === 1 ? (demonPrimary ? ' · 净劫气 -2（魔修聚劫）' : ' · 劫气 -10') : ' · 额外悟道印 +2'}`,
+  };
+}
+
+/** 隐秘①：老板键伪装 RFC 文档停留 ≥20 秒切回，蓄出【暗度陈仓】隐匿增幅 */
+export function recordBossKeyStealth(
+  player: PlayerState,
+  elapsedSec: number,
+): { state: PlayerState; triggered: boolean; message?: string } {
+  const sec = Math.max(0, Math.floor(elapsedSec));
+  if (sec < 20) return { state: player, triggered: false };
+  const open = normalizeDaoOpen(player.daoOpen);
+  let next: PlayerState = {
+    ...player,
+    daoOpen: {
+      ...open,
+      bossKeyStealthSec: (open.bossKeyStealthSec ?? 0) + sec,
+      bossKeyBuffReady: true,
+    },
+  };
+  const disc = grantSecretDiscovery(next, 'secret_boss_key_stealth');
+  next = nudgeParallelAxes(disc.state, { grit: 6, officeGrind: -4 });
+  return {
+    state: next,
+    triggered: true,
+    message: `✦ 【暗度陈仓 ${sec} 秒】下场首战全队获 16% 隐匿护盾与 +12 灵气！`,
+  };
+}
+
+/** 隐秘①：老板键假文档 API 表格里的隐蔽静默热区（每日上限 3 次，零无限刷漏洞！） */
+export function performBossKeySilentAction(
+  player: PlayerState,
+  action: 'cultivate' | 'pacify' | 'seal',
+  now = Date.now(),
+): { ok: boolean; state: PlayerState; statusText: string } {
+  const day = todayKey(now);
+  const dojo = normalizeIdleDojo(player.idleDojo);
+  const used = dojo.stealthDay === day ? (dojo.stealthTapsToday ?? 0) : 0;
+  if (used >= 3) {
+    return { ok: false, state: player, statusText: '200 OK (rate-limited · 3/3 cached)' };
+  }
+  let next: PlayerState = {
+    ...player,
+    idleDojo: { ...dojo, stealthDay: day, stealthTapsToday: used + 1 },
+  };
+  let tag = '';
+  if (action === 'cultivate') {
+    const tx = transactItems(next, { gain: [{ itemId: 'xiuwei', count: 14 }] });
+    if (tx.ok) next = tx.state;
+    tag = '200 OK · synced +14 xw';
+  } else if (action === 'pacify') {
+    const prevK = normalizeKarmaState(next.karma);
+    next = { ...next, karma: { ...prevK, heat: Math.max(0, prevK.heat - 15) } };
+    tag = '200 OK · checkpoint -15 heat';
+  } else {
+    const meta = normalizeExpeditionMeta(next.expeditionMeta);
+    next = { ...next, expeditionMeta: { ...meta, seals: meta.seals + 2 } };
+    tag = '200 OK · bus +2 seals';
+  }
+  const open = normalizeDaoOpen(next.daoOpen);
+  const totalTaps = (open.bossKeySilentTaps ?? 0) + 1;
+  next = { ...next, daoOpen: { ...open, bossKeySilentTaps: totalTaps } };
+  if (totalTaps >= 3) {
+    next = grantSecretDiscovery(next, 'secret_boss_key_stealth', { bonusSeals: 8 }).state;
+  }
+  return { ok: true, state: next, statusText: `${tag} (${used + 1}/3)` };
 }

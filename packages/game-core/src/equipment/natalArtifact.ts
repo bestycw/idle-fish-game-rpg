@@ -2,6 +2,7 @@ import { isLiving } from '../combat/lifecycle.js';
 import { registerBusRule, scaleChainValue, type RuleBusContext } from '../combat/ruleBus.js';
 import { isAdjacent } from '../formation/grid.js';
 import { transactItems } from '../items/ledger.js';
+import { grantSecretDiscovery, isPrimaryDaoBranch } from '../chapter/daoOpen.js';
 import type { BattleState, Equipment, EquipSlot, PlayerState, Rarity, Rng, UnitRuntime } from '../shared/types.js';
 
 function wornItemIds(player: PlayerState): Set<string> {
@@ -421,6 +422,18 @@ export function resolveArtifactTemperament(affinities: ArtifactAffinities): Arti
   return ARTIFACT_TEMPERAMENTS.soul_reaver;
 }
 
+export type HiddenArtifactRecipeId = 'extremist' | 'chaos_balance';
+
+/** 隐藏食谱检测（不写进说明书！）：极偏喂养触发【偏执剑魔异变】，四脉绝对均衡触发【混沌道胎】 */
+export function detectHiddenArtifactRecipe(affinities: ArtifactAffinities): HiddenArtifactRecipeId | null {
+  const vals = [affinities.feng, affinities.gang, affinities.ling, affinities.sha].sort((a, b) => b - a);
+  const total = vals[0]! + vals[1]! + vals[2]! + vals[3]!;
+  if (total < 120) return null;
+  if (vals[3]! >= 80 && vals[0]! - vals[3]! <= 10) return 'chaos_balance';
+  if (vals[0]! >= 100 && vals[0]! >= Math.max(1, vals[1]!) * 2.5) return 'extremist';
+  return null;
+}
+
 export function getNatalArtifactTier(level: number): NatalArtifactTierDef {
   if (level >= 30) return NATAL_ARTIFACT_TIERS[3]!;
   if (level >= 20) return NATAL_ARTIFACT_TIERS[2]!;
@@ -428,8 +441,15 @@ export function getNatalArtifactTier(level: number): NatalArtifactTierDef {
   return NATAL_ARTIFACT_TIERS[0]!;
 }
 
-export function artifactPowerSlotCount(level: number): number {
-  return getNatalArtifactTier(level).powerSlots;
+export function artifactPowerSlotCount(level: number, player?: PlayerState): number {
+  const base = getNatalArtifactTier(level).powerSlots;
+  if (!player) return base;
+  const art = player.natalArtifact;
+  const aff = normalizeAffinities(art?.affinities);
+  // 隐藏食谱【混沌道胎】直接无视等级提前解封双神通槽！
+  if (detectHiddenArtifactRecipe(aff) === 'chaos_balance') return 2;
+  const primaryArtifactBonus = isPrimaryDaoBranch(player, 'artifact') ? 1 : 0;
+  return Math.min(2, base + primaryArtifactBonus);
 }
 
 export function expForArtifactLevel(level: number): number {
@@ -460,9 +480,9 @@ export function normalizeNatalArtifact(raw: unknown): NatalArtifactState | undef
   const unlockedPowers = Array.isArray(o.unlockedPowers)
     ? [...new Set(o.unlockedPowers.filter((id): id is TreasureId => HEAVENLY_TREASURE_MAP.has(id as TreasureId)))]
     : [];
-  const cap = artifactPowerSlotCount(level);
+  // 上限保留全局最大 2 槽，避免主修器灵道或混沌道胎提前开启的神通槽在无上下文 normalize 时被误清空！
   const equippedPowers = Array.isArray(o.equippedPowers)
-    ? [...new Set(o.equippedPowers.filter((id): id is TreasureId => unlockedPowers.includes(id as TreasureId)))].slice(0, cap)
+    ? [...new Set(o.equippedPowers.filter((id): id is TreasureId => unlockedPowers.includes(id as TreasureId)))].slice(0, 2)
     : [];
   const name = typeof o.name === 'string' && o.name.trim() ? o.name.trim().slice(0, 14) : '青竹本命剑';
   const form: NatalArtifactForm =
@@ -726,26 +746,47 @@ export function feedEquipmentToArtifact(
       remaining.push(item);
     }
   }
+  const veinMult = isPrimaryDaoBranch(player, 'artifact') ? 1.25 : 1;
+  const scaledAffinity: ArtifactAffinities = {
+    feng: Math.round(affinityGained.feng * veinMult),
+    gang: Math.round(affinityGained.gang * veinMult),
+    ling: Math.round(affinityGained.ling * veinMult),
+    sha: Math.round(affinityGained.sha * veinMult),
+  };
   const prevTemp = resolveArtifactTemperament(art.affinities ?? emptyAffinities());
   const leveled = addArtifactExp(art, expGained);
-  const nextAffinities = addAffinities(art.affinities ?? emptyAffinities(), affinityGained);
+  const nextAffinities = addAffinities(art.affinities ?? emptyAffinities(), scaledAffinity);
   const nextArt: NatalArtifactState = { ...leveled, affinities: nextAffinities };
   const nextTemp = resolveArtifactTemperament(nextAffinities);
   const tierUp = getNatalArtifactTier(nextArt.level).id !== getNatalArtifactTier(art.level).id;
   const tempChanged = nextTemp.id !== prevTemp.id && nextTemp.id !== 'unformed';
-  const veinText = summarizeAffinityGain(affinityGained);
+  const veinText = summarizeAffinityGain(scaledAffinity);
 
-  const note = tierUp
-    ? `✦ 【${nextArt.name}】吞噬 ${targetIds.size} 件器物晋升【${getNatalArtifactTier(nextArt.level).label} Lv.${nextArt.level}】（${veinText}）！`
-    : tempChanged
-      ? `✦ 【${nextArt.name}】灵性蜕变为【${nextTemp.name}】！（${veinText}）`
-      : `✦ 【${nextArt.name}】吞噬 ${targetIds.size} 件装备：灵蕴 +${expGained}（${veinText}）。`;
+  let nextState: PlayerState = { ...player, inventory: remaining, natalArtifact: nextArt };
+  let secretNote = '';
+  const hiddenRecipe = detectHiddenArtifactRecipe(nextAffinities);
+  if (hiddenRecipe === 'extremist') {
+    const disc = grantSecretDiscovery(nextState, 'secret_artifact_extremist');
+    nextState = disc.state;
+    if (disc.newlyDiscovered) secretNote = ' ✦ 触发隐藏异变【偏执器灵·剑魔入道】！';
+  } else if (hiddenRecipe === 'chaos_balance') {
+    const disc = grantSecretDiscovery(nextState, 'secret_artifact_chaos');
+    nextState = disc.state;
+    if (disc.newlyDiscovered) secretNote = ' ✦ 触发隐藏食谱【混沌道胎·四脉绝衡】！';
+  }
+
+  const note =
+    (tierUp
+      ? `✦ 【${nextArt.name}】吞噬 ${targetIds.size} 件器物晋升【${getNatalArtifactTier(nextArt.level).label} Lv.${nextArt.level}】（${veinText}）！`
+      : tempChanged
+        ? `✦ 【${nextArt.name}】灵性蜕变为【${nextTemp.name}】！（${veinText}）`
+        : `✦ 【${nextArt.name}】吞噬 ${targetIds.size} 件装备：灵蕴 +${expGained}（${veinText}）。`) + secretNote;
 
   return {
     ok: true,
-    state: { ...player, inventory: remaining, natalArtifact: nextArt },
+    state: nextState,
     expGained,
-    affinityGained,
+    affinityGained: scaledAffinity,
     message: note,
   };
 }
@@ -778,10 +819,22 @@ export function feedGearMatsToArtifact(
   const veinLabel = targetAffinity ? ARTIFACT_AFFINITY_MAP.get(targetAffinity)?.name ?? targetAffinity : '四脉均衡';
   const tempNote =
     nextTemp.id !== prevTemp.id && nextTemp.id !== 'unformed' ? ` · 器灵化为【${nextTemp.name}】` : '';
+  let nextState: PlayerState = { ...tx.state, natalArtifact: nextArt };
+  let secretNote = '';
+  const hiddenRecipe = detectHiddenArtifactRecipe(nextAffinities);
+  if (hiddenRecipe === 'extremist') {
+    const disc = grantSecretDiscovery(nextState, 'secret_artifact_extremist');
+    nextState = disc.state;
+    if (disc.newlyDiscovered) secretNote = ' ✦ 触发隐藏异变【偏执器灵·剑魔入道】！';
+  } else if (hiddenRecipe === 'chaos_balance') {
+    const disc = grantSecretDiscovery(nextState, 'secret_artifact_chaos');
+    nextState = disc.state;
+    if (disc.newlyDiscovered) secretNote = ' ✦ 触发隐藏食谱【混沌道胎·四脉绝衡】！';
+  }
   return {
     ok: true,
-    state: { ...tx.state, natalArtifact: nextArt },
-    message: `✦ 耗 ${n} 颗淬灵石注入【${veinLabel}】，灵蕴 +${expGain}（Lv.${nextArt.level}${tempNote}）！`,
+    state: nextState,
+    message: `✦ 耗 ${n} 颗淬灵石注入【${veinLabel}】，灵蕴 +${expGain}（Lv.${nextArt.level}${tempNote}）！${secretNote}`,
   };
 }
 
@@ -802,9 +855,13 @@ export function absorbLegacySpiritOre(player: PlayerState): { ok: boolean; state
     ling: Math.round(expGain * 0.35),
   });
   const nextArt: NatalArtifactState = { ...leveled, affinities: nextAffinities };
+  let nextState: PlayerState = { ...tx.state, natalArtifact: nextArt };
+  const hiddenRecipe = detectHiddenArtifactRecipe(nextAffinities);
+  if (hiddenRecipe === 'extremist') nextState = grantSecretDiscovery(nextState, 'secret_artifact_extremist').state;
+  else if (hiddenRecipe === 'chaos_balance') nextState = grantSecretDiscovery(nextState, 'secret_artifact_chaos').state;
   return {
     ok: true,
-    state: { ...tx.state, natalArtifact: nextArt },
+    state: nextState,
     message: `✦ 已将 ${ore} 块旧版留影矿化入【${nextArt.name}】，灵蕴 +${expGain}（煞蚀+${Math.round(expGain * 0.65)} · 灵枢+${Math.round(expGain * 0.35)}）！`,
   };
 }
@@ -842,7 +899,11 @@ export function useHeavenlyTreasure(
     const unlocked = leveled.unlockedPowers.includes(treasureId)
       ? leveled.unlockedPowers
       : [...leveled.unlockedPowers, treasureId];
-    const slotCap = artifactPowerSlotCount(leveled.level);
+    const previewState: PlayerState = {
+      ...ensured,
+      natalArtifact: { ...leveled, affinities: nextAffinities, unlockedPowers: unlocked },
+    };
+    const slotCap = artifactPowerSlotCount(leveled.level, previewState);
     const equipped =
       !leveled.equippedPowers.includes(treasureId) && leveled.equippedPowers.length < slotCap
         ? [...leveled.equippedPowers, treasureId]
@@ -853,11 +914,15 @@ export function useHeavenlyTreasure(
       unlockedPowers: unlocked,
       equippedPowers: equipped,
     };
+    let nextState: PlayerState = { ...ensured, treasures: nextBag, natalArtifact: nextArt };
+    const hiddenRecipe = detectHiddenArtifactRecipe(nextAffinities);
+    if (hiddenRecipe === 'extremist') nextState = grantSecretDiscovery(nextState, 'secret_artifact_extremist').state;
+    else if (hiddenRecipe === 'chaos_balance') nextState = grantSecretDiscovery(nextState, 'secret_artifact_chaos').state;
     const newPower = !baseArt.unlockedPowers.includes(treasureId);
     const veinText = summarizeAffinityGain(normalizeAffinities(def.affinityBias));
     return {
       ok: true,
-      state: { ...ensured, treasures: nextBag, natalArtifact: nextArt },
+      state: nextState,
       message: newPower
         ? `✦ 将【${def.name}】祭入【${nextArt.name}】：灵蕴 +${def.artifactExp}（${veinText}），永久解锁神通「${def.powerName}」！`
         : `✦ 将【${def.name}】祭入【${nextArt.name}】：灵蕴 +${def.artifactExp}（${veinText}，Lv.${nextArt.level}）！`,
@@ -924,9 +989,9 @@ export function toggleArtifactPower(
       message: `已卸下法宝神通【${def.powerName}】。`,
     };
   }
-  const cap = artifactPowerSlotCount(art.level);
+  const cap = artifactPowerSlotCount(art.level, player);
   if (cap <= 0) {
-    return { ok: false, state: player, message: '本命法宝升至「灵宝 Lv.10」即可开启第 1 个神通槽！' };
+    return { ok: false, state: player, message: '本命法宝升至「灵宝 Lv.10」、主修万物器灵道或喂出【混沌道胎】即可开启神通槽！' };
   }
   const nextEquipped =
     art.equippedPowers.length >= cap
@@ -996,12 +1061,27 @@ export function applyNatalArtifactOnStart(player: PlayerState, state: BattleStat
     owner.lifesteal = Math.min(0.55, owner.lifesteal + Number((shaB * 0.22).toFixed(3)));
   }
 
-  // 2. 器灵品格开战质变
+  // 2. 器灵品格开战质变 + 隐藏食谱异变
+  const hiddenRecipe = detectHiddenArtifactRecipe(affinities);
+  if (hiddenRecipe === 'extremist') {
+    owner.hp = Math.max(1, Math.floor(owner.hp * 0.95));
+    owner.critDmgRating += 220;
+    owner.lifesteal = Math.min(0.65, owner.lifesteal + 0.18);
+    state.log.push(`✦ 【隐藏异变·偏执器灵】${art.name}嗜灵发狂：开战损 5% 血，暴伤 +220、吸血 +18%！`);
+  } else if (hiddenRecipe === 'chaos_balance') {
+    for (const u of state.player.units) {
+      if (u.shadeOf) continue;
+      u.atk = Math.max(1, Math.round(u.atk * 1.1));
+      u.maxHp = Math.max(1, Math.round(u.maxHp * 1.1));
+      u.hp = Math.min(u.maxHp, Math.round(u.hp * 1.1));
+    }
+    state.log.push(`✦ 【隐藏食谱·混沌道胎】四脉绝衡共生，全队攻血 +10%！`);
+  }
   if (temp.id === 'mountain_ward') {
     owner.shield += Math.max(1, Math.floor(owner.maxHp * 0.14));
   } else if (temp.id === 'celestial_loom') {
     owner.qi = Math.min(owner.maxQi, owner.qi + 18);
-  } else if (temp.id === 'chaos_embryo') {
+  } else if (temp.id === 'chaos_embryo' && hiddenRecipe !== 'chaos_balance') {
     for (const u of state.player.units) {
       if (u.shadeOf) continue;
       u.atk = Math.max(1, Math.round(u.atk * 1.08));

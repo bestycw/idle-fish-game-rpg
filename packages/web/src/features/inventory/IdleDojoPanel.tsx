@@ -1,12 +1,13 @@
 import {
   ascensionLootMultiplier,
   canClaimDaily,
+  cashOutMoyuGamble,
   collectIdleDojo,
   consolidateLegacyResources,
   CORE_RESOURCE_PILLARS,
   getCoreResourceSnapshot,
   getIdleDojoView,
-  quickIdleDojo,
+  pushMoyuGamble,
   tryClaimDaily,
   type PlayerState,
 } from '@moyu/game-core';
@@ -69,11 +70,24 @@ export function IdleDojoPanel({
     pushNotice(res.message);
   };
 
-  const onQuickRest = () => {
-    const res = quickIdleDojo(player, Date.now());
+  const gambleStreak = player.idleDojo?.gambleStreak ?? 0;
+
+  const onPushMoyu = () => {
+    const res = pushMoyuGamble(player, Date.now());
     if (res.ok) {
       setPlayer(res.state);
-      playSfx('win');
+      playSfx(res.bust ? 'crit' : 'win');
+    } else {
+      playSfx('click');
+    }
+    pushNotice(res.message);
+  };
+
+  const onCashOutMoyu = () => {
+    const res = cashOutMoyuGamble(player, Date.now());
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('coin');
     } else {
       playSfx('click');
     }
@@ -141,15 +155,34 @@ export function IdleDojoPanel({
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <button
-              type="button"
-              data-guide-id="guide-dojo-rest"
-              disabled={view.quickLeft <= 0}
-              onClick={onQuickRest}
-              className="btn-seal col-span-2 whitespace-nowrap px-3.5 py-2 text-xs sm:col-auto"
-            >
-              带薪小憩 · 2时辰 ({view.quickLeft}/{view.quickLimit})
-            </button>
+            {gambleStreak === 0 ? (
+              <button
+                type="button"
+                data-guide-id="guide-dojo-rest"
+                disabled={view.quickLeft <= 0}
+                onClick={onPushMoyu}
+                className="btn-seal col-span-2 whitespace-nowrap px-3.5 py-2 text-xs sm:col-auto"
+              >
+                带薪摸鱼 · 2时辰 ({view.quickLeft}/{view.quickLimit})
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onCashOutMoyu}
+                  className="btn-gilt whitespace-nowrap px-3.5 py-2 text-xs"
+                >
+                  ✓ {gambleStreak === 2 ? '稳收 ×1.8 (+2印)' : '稳收 ×1.0 (-10劫)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onPushMoyu}
+                  className="btn-seal whitespace-nowrap px-3.5 py-2 text-xs"
+                >
+                  {gambleStreak === 1 ? '🔥 再摸一轮 ×1.8 (+20劫)' : '⚡ 孤注一掷 ×3.0+奇珍'}
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={onCollect}
@@ -180,6 +213,7 @@ export function IdleDojoPanel({
             <div className="text-[11px] text-muted-foreground">每时辰吐纳</div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-stone-200">
               <span>修为 <b className="text-sky-200">+{view.hourlyYield.xiuwei}</b></span>
+              <span>经验丹 <b className="text-violet-200">×{view.hourlyYield.expPills}</b></span>
               <span>灵石 <b className="text-amber-200">+{view.hourlyYield.gold}</b></span>
               <span>淬灵石 <b className="text-emerald-200">+{view.hourlyYield.enhanceStones}</b></span>
               <span>碎片 <b className="text-stone-100">+{view.hourlyYield.fragments}</b></span>
@@ -197,6 +231,7 @@ export function IdleDojoPanel({
             {view.readyHours > 0 ? (
               <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-emerald-200">
                 <span>修为 +{view.pendingYield.xiuwei}</span>
+                {view.pendingYield.expPills > 0 ? <span className="text-violet-200">丹 ×{view.pendingYield.expPills}</span> : null}
                 <span>灵石 +{view.pendingYield.gold}</span>
                 {view.pendingYield.enhanceStones > 0 ? <span>淬 +{view.pendingYield.enhanceStones}</span> : null}
                 {view.pendingYield.fragments > 0 ? <span>碎 +{view.pendingYield.fragments}</span> : null}

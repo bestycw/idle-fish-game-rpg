@@ -210,21 +210,10 @@ export interface CoreResourceSnapshot {
   legacyClutterCount: number;
 }
 
-const EXP_PILL_XIUWEI_VALUE: Record<string, number> = {
-  exp_pill_1: 12,
-  exp_pill_2: 45,
-  exp_pill_3: 150,
-  exp_pill_4: 450,
-};
-
 export function getCoreResourceSnapshot(player: PlayerState): CoreResourceSnapshot {
   const stardust = player.currencies?.stardust ?? 0;
   const rerollDust = player.rerollDust ?? 0;
   const gemCount = (player.gems ?? []).reduce((sum, g) => sum + Math.max(0, g.count), 0);
-  const expPillCount = Object.keys(EXP_PILL_XIUWEI_VALUE).reduce(
-    (sum, id) => sum + getItemCount(player, id),
-    0,
-  );
   return {
     gold: player.gold ?? 0,
     fateToken: getItemCount(player, 'fate_token'),
@@ -232,12 +221,12 @@ export function getCoreResourceSnapshot(player: PlayerState): CoreResourceSnapsh
     fragments: player.equipmentFragments ?? 0,
     enhanceStones: player.enhanceStones ?? 0,
     daoSeals: getDaoSealBalance(player),
-    legacyClutterCount: stardust + rerollDust + gemCount + expPillCount,
+    legacyClutterCount: stardust + rerollDust + gemCount,
   };
 }
 
 /**
- * 一键无损归并旧版零散材料（星尘→命缘币、洗练砂/旧宝石→淬灵石、旧经验丹→修为）
+ * 一键无损归并旧版零散材料（星尘→命缘币、洗练砂/旧宝石→淬灵石；经验丹为合法养人资产不再销毁！）
  * 让旧档资产无缝进入五大统一资源体系，只增不减！
  */
 export function consolidateLegacyResources(player: PlayerState): {
@@ -250,19 +239,7 @@ export function consolidateLegacyResources(player: PlayerState): {
   const gemRows = (player.gems ?? []).filter((g) => g.count > 0);
   const gemTotal = gemRows.reduce((s, g) => s + g.count, 0);
 
-  let expPillTotalCount = 0;
-  let xiuweiFromPills = 0;
-  const pillCosts: ItemStack[] = [];
-  for (const [id, val] of Object.entries(EXP_PILL_XIUWEI_VALUE)) {
-    const cnt = getItemCount(player, id);
-    if (cnt > 0) {
-      expPillTotalCount += cnt;
-      xiuweiFromPills += cnt * val;
-      pillCosts.push({ itemId: id, count: cnt });
-    }
-  }
-
-  if (stardust + rerollDust + gemTotal + expPillTotalCount <= 0) {
+  if (stardust + rerollDust + gemTotal <= 0) {
     return { ok: false, state: player, message: '行囊已十分整洁，无需归并旧材。' };
   }
 
@@ -277,15 +254,10 @@ export function consolidateLegacyResources(player: PlayerState): {
     gains.push({ itemId: 'enhance_stone', count: stonesGained });
     notes.push(`淬灵石 +${stonesGained}`);
   }
-  if (xiuweiFromPills > 0) {
-    gains.push({ itemId: 'xiuwei', count: xiuweiFromPills });
-    notes.push(`修为 +${xiuweiFromPills}`);
-  }
 
   const costs: ItemStack[] = [
     ...(stardust > 0 ? [{ itemId: 'stardust', count: stardust }] : []),
     ...(rerollDust > 0 ? [{ itemId: 'reroll_dust', count: rerollDust }] : []),
-    ...pillCosts,
   ];
   // 宝石直接清空并用 gains 发放对应淬灵石
   const strippedGems: PlayerState = gemTotal > 0 ? { ...player, gems: [] } : player;

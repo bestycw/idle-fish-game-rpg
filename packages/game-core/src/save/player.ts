@@ -37,6 +37,7 @@ import { normalizeDaoCodex } from '../traits/enlightenment.js';
 import { normalizeExpeditionRun } from '../expedition/expedition.js';
 import { normalizeExpeditionMeta } from '../expedition/realms.js';
 import { normalizeKarmaState } from '../expedition/karmaTribulation.js';
+import { normalizeDaoOpen, normalizeRealmGrades } from '../chapter/daoOpen.js';
 import { normalizeIdleDojo } from '../economy/idleDojo.js';
 import { normalizeNatalArtifact, normalizeTreasures } from '../equipment/natalArtifact.js';
 import { normalizeSoulAspects } from '../character/soulAspects.js';
@@ -463,11 +464,17 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
     const normalizedArtifact = normalizeNatalArtifact(loaded.natalArtifact);
     const normalizedTreasures = normalizeTreasures(loaded.treasures);
     const normalizedKarma = loaded.karma ? normalizeKarmaState(loaded.karma) : undefined;
+    const normalizedDaoOpen = loaded.daoOpen ? normalizeDaoOpen(loaded.daoOpen) : undefined;
+    const normalizedRealmGrades = loaded.realmGrades ? normalizeRealmGrades(loaded.realmGrades) : undefined;
     const baseLoaded: PlayerState = {
       ...withDojo,
       ...(normalizedArtifact ? { natalArtifact: normalizedArtifact } : {}),
       ...(Object.keys(normalizedTreasures).length > 0 ? { treasures: normalizedTreasures } : {}),
       ...(normalizedKarma ? { karma: normalizedKarma } : {}),
+      ...(normalizedDaoOpen ? { daoOpen: normalizedDaoOpen } : {}),
+      ...(normalizedRealmGrades && Object.keys(normalizedRealmGrades).length > 0
+        ? { realmGrades: normalizedRealmGrades }
+        : {}),
     };
     return runSaveMigrateHooks(baseLoaded, { loadedVersion });
   }

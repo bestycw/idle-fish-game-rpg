@@ -53,7 +53,6 @@ export function useBattleController<TScreen extends string>(deps: {
     initialPlayer,
     playerRef,
     pendingWriteRef,
-    setPlayer,
     savePlayerNow,
     setScreen,
     setTrialsCategory,
@@ -244,7 +243,7 @@ export function useBattleController<TScreen extends string>(deps: {
     setScreen('battle_prep' as TScreen);
   };
 
-  const openChapterPrep = (challengeId?: string) => {
+  const openChapterPrep = (challengeId?: string, thunderMarks: 0 | 1 | 2 | 3 = 0) => {
     stopPlayback();
     prepReturnScreenRef.current = 'trials' as TScreen;
     if (
@@ -254,9 +253,9 @@ export function useBattleController<TScreen extends string>(deps: {
       return;
     }
     const current = playerRef.current;
-    const selected = challengeId ? selectRegionChallenge(current, challengeId) : current;
+    const selected = challengeId ? selectRegionChallenge(current, challengeId, thunderMarks) : current;
     if (!selected) return;
-    if (challengeId) setPlayer(selected);
+    if (challengeId && !savePlayerNow(selected)) return;
     regionChallengeIdRef.current = challengeId ?? regionChallengeIdRef.current;
     const encIdx = currentChapterEncounterIndex(selected);
     if (encIdx == null) {
@@ -323,12 +322,13 @@ export function useBattleController<TScreen extends string>(deps: {
         playerRef.current.battleSession?.regionChallenge ?? playerRef.current.regionChallenge;
       const key = context ? regionChallengeKey(context) : regionChallengeIdRef.current;
       if (key) {
-        const available = selectRegionChallenge(playerRef.current, key);
+        const marks = context?.thunderMarks ?? 0;
+        const available = selectRegionChallenge(playerRef.current, key, marks);
         if (!available) {
           setScreen('trials' as TScreen);
           return;
         }
-        openChapterPrep(key);
+        openChapterPrep(key, marks);
       } else {
         openChapterPrep();
       }

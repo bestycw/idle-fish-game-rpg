@@ -17,6 +17,7 @@ import {
   rollHeavenlyTreasure,
   type TreasureId,
 } from '../equipment/natalArtifact.js';
+import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
 
 export const CAVE_MARKET_REFRESH_GOLD = 150;
 export const CAVE_MARKET_MAX_REFRESH_PER_DAY = 3;
@@ -190,11 +191,38 @@ export function getCaveMarketStock(
     },
   ];
 
+  const extraBranchOffers: CaveMarketOffer[] = [];
+  if (isPrimaryDaoBranch(state, 'aspect')) {
+    const bonusPool = aspectCandidates.filter((a) => a.id !== pickedAspect.id && a.rarity === 'legendary');
+    const bonusAspect = rng.pick(bonusPool.length ? bonusPool : aspectCandidates);
+    extraBranchOffers.push({
+      id: `offer_primary_aspect_${bonusAspect.id}_${market.refreshCount}`,
+      kind: 'aspect_shard',
+      title: `✦ 主修法相特供 · ${bonusAspect.shortTitle}残魂 ×1`,
+      subtitle: `诸圣法相道主修专属高品加货：【${bonusAspect.name}】`,
+      goldCost: 360,
+      maxStock: 1,
+      aspectId: bonusAspect.id,
+    });
+  }
+  if (isPrimaryDaoBranch(state, 'artifact')) {
+    const bonusTreasure = rollHeavenlyTreasure(rng, true);
+    extraBranchOffers.push({
+      id: `offer_primary_treasure_${bonusTreasure.id}_${market.refreshCount}`,
+      kind: 'treasure',
+      title: `✦ 主修器灵特供 · ${bonusTreasure.name}`,
+      subtitle: `万物器灵道主修专属奇珍黑货：可祭炼解锁【${bonusTreasure.powerName}】`,
+      goldCost: 320,
+      maxStock: 1,
+      treasureId: bonusTreasure.id,
+    });
+  }
+
   const pluginOffers = runCaveMarketOfferProviders(state, {
     day: market.day,
     refreshCount: market.refreshCount,
   });
-  const allOffers: CaveMarketOffer[] = [...rawOffers, ...pluginOffers];
+  const allOffers: CaveMarketOffer[] = [...rawOffers, ...extraBranchOffers, ...pluginOffers];
 
   const offers = allOffers.map((offer) => {
     const bought = market.purchased[offer.id] ?? 0;
