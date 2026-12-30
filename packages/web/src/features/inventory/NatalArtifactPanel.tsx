@@ -44,17 +44,10 @@ import { InfoTip } from '@/components/game/InfoTip';
 import { playSfx } from '@/lib/sfx';
 
 const TIER_SEAL_CLS: Record<string, string> = {
-  mortal: 'border border-stone-400/45 bg-stone-800/80 text-stone-200',
-  spirit: 'border border-emerald-400/55 bg-emerald-950/75 text-emerald-200',
-  immortal: 'border border-amber-400/65 bg-amber-950/75 text-amber-200',
-  primordial: 'vermilion-seal',
-};
-
-const VEIN_BAR_CLS: Record<ArtifactAffinityKey, { text: string; bar: string; tipTone: 'amber' | 'emerald' | 'sky' | 'rose' }> = {
-  feng: { text: 'text-amber-200', bar: 'from-amber-600 to-amber-300', tipTone: 'amber' },
-  gang: { text: 'text-emerald-200', bar: 'from-emerald-600 to-emerald-300', tipTone: 'emerald' },
-  ling: { text: 'text-sky-200', bar: 'from-sky-600 to-sky-300', tipTone: 'sky' },
-  sha: { text: 'text-rose-200', bar: 'from-rose-600 to-rose-300', tipTone: 'rose' },
+  mortal: 'border border-white/15 bg-[#152027] text-stone-300',
+  spirit: 'border border-amber-300/35 bg-[#172229] text-amber-100',
+  immortal: 'border border-amber-300/55 bg-[#1c262b] text-amber-200',
+  primordial: 'border border-amber-300/75 bg-[#232524] text-amber-100',
 };
 
 const VEIN_FEED_LABEL: Record<'all' | ArtifactAffinityKey, string> = {
@@ -441,16 +434,16 @@ export function NatalArtifactPanel({
           <div className="space-y-3 border-t border-white/[0.08] pt-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
-                <strong className="font-display text-sm text-amber-100">器灵四脉</strong>
+                <strong className="font-display text-sm text-stone-100">器灵四脉</strong>
                 <InfoTip
-                  tone="rose"
-                  label={<span className="vermilion-seal rounded px-1.5 py-0.5 text-[10px]">{temperament.name}</span>}
+                  tone="stone"
+                  label={<span className="seal-tag">{temperament.name}</span>}
                   title={`器灵品格 · ${temperament.name}`}
                   body={temperament.blurb}
                   meta="吞噬不同部位装备或定向注灵石即可重塑品格"
                 />
               </div>
-              <span className="text-[10px] text-stone-400">点脉名查属性</span>
+              <span className="text-[10px] text-stone-400">主脉暖金高亮 · 点脉名查属性</span>
             </div>
 
             <div className="grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-4">
@@ -459,14 +452,13 @@ export function NatalArtifactPanel({
                 const pct = Math.min(100, Math.round((val / maxAffinity) * 100));
                 const bonusPct = Math.round(affinityScaleBonus(val) * 100);
                 const isDom = temperament.dominant === a.key || temperament.dominant === 'balanced';
-                const tone = VEIN_BAR_CLS[a.key];
                 return (
                   <div key={a.key} className="space-y-1">
                     <div className="flex items-baseline justify-between gap-1 text-[11px]">
                       <InfoTip
-                        tone={tone.tipTone}
+                        tone={isDom ? 'amber' : 'stone'}
                         label={
-                          <strong className={`font-display ${isDom ? tone.text : 'text-stone-300'}`}>
+                          <strong className={`font-display ${isDom ? 'text-amber-200' : 'text-stone-300'}`}>
                             {isDom ? '✦ ' : ''}
                             {a.name}
                           </strong>
@@ -477,12 +469,18 @@ export function NatalArtifactPanel({
                       />
                       <span className="font-mono text-[10px] text-stone-300">
                         {val}
-                        {bonusPct > 0 ? <small className={`ml-1 ${tone.text}`}>+{bonusPct}%</small> : null}
+                        {bonusPct > 0 ? (
+                          <small className={`ml-1 ${isDom ? 'text-amber-300' : 'text-stone-400'}`}>
+                            +{bonusPct}%
+                          </small>
+                        ) : null}
                       </span>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-black/45">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
                       <div
-                        className={`h-full rounded-full bg-gradient-to-r transition-all ${tone.bar}`}
+                        className={`h-full rounded-full transition-all ${
+                          isDom ? 'bg-amber-300/85' : 'bg-stone-400/50'
+                        }`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -582,7 +580,7 @@ export function NatalArtifactPanel({
                           body={def.powerBlurb}
                           meta={`联动信号：${def.emitsHint} · 来源：${def.name}`}
                         />
-                        <span className="shrink-0 text-[10px] font-medium text-emerald-300">[{def.emitsHint}]</span>
+                        <span className="meta-pill shrink-0">{def.emitsHint}</span>
                       </div>
                       <button
                         type="button"
@@ -658,9 +656,9 @@ export function NatalArtifactPanel({
                       }
                       meta={`祭炼脉络：${biasText} · 信号：${def.emitsHint}`}
                     />
-                    <span className="seal-tag">{def.schoolTag}系</span>
-                    <span className="font-mono text-xs font-semibold text-amber-300">×{count}</span>
-                    <span className="text-[11px] text-emerald-300">{def.powerName}</span>
+                    <span className="meta-pill">{def.schoolTag}系</span>
+                    <span className="font-mono text-xs font-semibold text-stone-100">×{count}</span>
+                    <span className="text-[11px] text-stone-300">{def.powerName}</span>
                     {unlocked ? <span className="text-[10px] text-stone-400">已融</span> : null}
                   </div>
 
@@ -669,14 +667,14 @@ export function NatalArtifactPanel({
                       type="button"
                       data-guide-id={idx === 0 ? 'guide-treasure-infuse' : undefined}
                       onClick={() => handleUseTreasure(def.id, 'infuse_artifact')}
-                      className="btn-seal px-3 py-1.5 text-[11px]"
+                      className="btn-gilt px-3 py-1.5 text-[11px]"
                     >
                       祭炼 (+{def.artifactExp}{unlocked ? '蕴' : '·解锁'})
                     </button>
                     <button
                       type="button"
                       onClick={() => handleUseTreasure(def.id, 'consume_dao')}
-                      className="btn-jade btn-jade--gold px-2.5 py-1.5 text-[11px]"
+                      className="btn-jade px-2.5 py-1.5 text-[11px]"
                     >
                       吞服 (修+{daoReward.xiuwei}·印+{daoReward.seals})
                     </button>

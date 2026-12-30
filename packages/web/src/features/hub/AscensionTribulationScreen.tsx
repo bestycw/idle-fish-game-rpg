@@ -254,26 +254,24 @@ export function AscensionTribulationScreen({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedOrder(tier.order)}
-                className={`flex w-full items-center justify-between gap-2 px-2.5 py-2.5 text-left text-xs transition ${
+                className={`flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2.5 text-left text-xs transition ${
                   active
-                    ? isFrontier
-                      ? 'border-l-2 border-l-rose-400 bg-rose-500/[0.1] text-rose-100'
-                      : 'border-l-2 border-l-amber-400 bg-amber-500/[0.09] text-amber-100'
-                    : isFrontier
-                      ? 'border-l-2 border-l-rose-400/50 bg-rose-950/20 text-amber-100 hover:bg-rose-950/35'
-                      : cleared
-                        ? 'border-l-2 border-l-transparent text-foreground hover:bg-white/[0.03]'
-                        : 'border-l-2 border-l-transparent text-muted-foreground opacity-60 hover:opacity-85'
+                    ? 'border-l-2 border-l-amber-400 bg-amber-500/[0.08] text-amber-100'
+                    : cleared
+                      ? 'border-l-2 border-l-transparent text-stone-200 hover:bg-white/[0.03]'
+                      : isFrontier
+                        ? 'border-l-2 border-l-amber-400/35 text-stone-100 hover:bg-white/[0.04]'
+                        : 'border-l-2 border-l-transparent text-muted-foreground opacity-55 hover:opacity-80'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded font-display text-[10px] font-bold ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-semibold ${
                       cleared
-                        ? 'bg-emerald-500/20 text-emerald-300'
+                        ? 'bg-white/[0.06] text-stone-300'
                         : isFrontier
-                          ? 'vermilion-seal'
-                          : 'bg-black/35 text-muted-foreground'
+                          ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
+                          : 'bg-white/[0.04] text-stone-500'
                     }`}
                   >
                     {cleared ? '✓' : tier.order}
@@ -287,13 +285,13 @@ export function AscensionTribulationScreen({
                 </div>
                 <span className="shrink-0 text-[10px]">
                   {cleared ? (
-                    <span className="text-emerald-300">已破</span>
+                    <span className="text-stone-400">已破</span>
                   ) : isFrontier ? (
-                    <span className="font-semibold text-amber-300">✦ 当前</span>
+                    <span className="font-semibold text-amber-300">当前</span>
                   ) : open ? (
-                    <span className="text-amber-200">可战</span>
+                    <span className="text-stone-300">可战</span>
                   ) : (
-                    <span>未启</span>
+                    <span className="text-stone-500">未启</span>
                   )}
                 </span>
               </button>
@@ -306,9 +304,7 @@ export function AscensionTribulationScreen({
       <div className="min-w-0 space-y-4">
         <article
           key={selectedOrder}
-          className={`folio-frame reveal-up px-4 py-4 sm:px-6 sm:py-5 space-y-4 ${
-            !isCleared && isOpen ? 'folio-frame--crimson' : ''
-          }`}
+          className="folio-frame reveal-up px-4 py-4 sm:px-6 sm:py-5 space-y-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-2.5">
             <div className="flex items-center gap-3">
@@ -316,43 +312,35 @@ export function AscensionTribulationScreen({
                 劫
               </span>
               <div>
-                <div className="text-[11px] font-mono text-amber-300/85">
+                <div className="text-[11px] font-mono text-stone-400">
                   第{currentMeta.tierLabel}境界 · {currentRegion.name} · 0 体力验构筑
                 </div>
-                <h3 className="font-display text-xl font-bold tracking-wide text-amber-100 sm:text-2xl">
+                <h3 className="font-display text-xl font-bold tracking-wide text-stone-100 sm:text-2xl">
                   {currentMeta.realmTitle}
                 </h3>
               </div>
             </div>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                isCleared
-                  ? 'bg-emerald-500/20 text-emerald-200'
-                  : isOpen
-                    ? 'bg-rose-500/22 text-rose-200'
-                    : 'bg-white/10 text-stone-400'
-              }`}
-            >
+            <span className={`meta-pill ${isOpen && !isCleared ? 'meta-pill--gold' : ''}`}>
               {isCleared ? '已渡此劫' : isOpen ? '待破劫' : '未开放'}
             </span>
           </div>
 
-          {/* 守劫大妖与破劫收益：极简印签 + 点击/悬浮玉简查看机制 */}
+          {/* 守劫大妖与破劫收益：静/动彻底分明（词缀为无框纯展示，绝不冒充按钮） */}
           <div className="space-y-2.5 border-y border-white/[0.08] py-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <strong className="font-display text-sm text-amber-200 sm:text-base">
+                <strong className="font-display text-sm text-stone-100 sm:text-base">
                   守劫大妖 · {bossChoice?.title ?? '劫域首领'}
                 </strong>
                 <InfoTip
                   label={`劫主 · ${tribMechanic.affixTitle}`}
                   title={`${bossChoice?.title ?? '守劫大妖'} · ${tribMechanic.affixTitle}`}
-                  tone="rose"
+                  tone="stone"
                   body={
                     <div className="space-y-1.5">
                       {bossChoice?.hint ? <p>{bossChoice.hint}</p> : null}
-                      <p className="text-rose-200">机制：{tribMechanic.affixRule}</p>
-                      <p className="text-amber-200">✦ 破局：{tribMechanic.counterTip}</p>
+                      <p className="text-stone-200">机制：{tribMechanic.affixRule}</p>
+                      <p className="text-amber-200">破局：{tribMechanic.counterTip}</p>
                     </div>
                   }
                   meta={`主题 · ${currentRegion.theme}`}
@@ -360,21 +348,18 @@ export function AscensionTribulationScreen({
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {modifiers.map((m) => (
-                  <span
-                    key={m}
-                    className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] text-amber-200"
-                  >
+                  <span key={m} className="meta-pill">
                     {m}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-stone-300">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-stone-400">
               <InfoTip
-                label={firstClearPack ? '✦ 首通大包' : isCleared ? '✓ 已领首通' : '境界收益'}
+                label={firstClearPack ? '首通大包' : isCleared ? '✓ 已领首通' : '境界收益'}
                 title="首通与境界收益"
-                tone="amber"
+                tone="stone"
                 body={
                   <div className="space-y-1">
                     <p>
@@ -385,13 +370,13 @@ export function AscensionTribulationScreen({
                           : '通关后永久抬升装等、摸鱼台产率与秘境深度。'}
                     </p>
                     {unlockedDungeons.length > 0 ? (
-                      <p className="text-emerald-300">解锁高阶猎装：{unlockedDungeons.join(' / ')}</p>
+                      <p className="text-amber-200">解锁高阶猎装：{unlockedDungeons.join(' / ')}</p>
                     ) : null}
                   </div>
                 }
               />
               {unlockedDungeons.length > 0 ? (
-                <span className="text-emerald-300/90">解锁 · {unlockedDungeons.join(' / ')}</span>
+                <span className="text-stone-300">解锁 · {unlockedDungeons.join(' / ')}</span>
               ) : null}
               <InfoTip
                 label={isCleared ? '人间回响' : '待启人间回响'}
@@ -406,21 +391,13 @@ export function AscensionTribulationScreen({
             </div>
           </div>
 
-          {/* 天劫雷纹加码（0~3纹自选冲凡/地/天品道基，0体力随时重渡补证！） */}
-          <div className="space-y-2 border-b border-white/[0.08] pb-3 text-xs">
+          {/* 天劫雷纹加码：统一分段选择条，一眼看出 4 选 1 单选开关 */}
+          <div className="space-y-2.5 border-b border-white/[0.08] pb-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <strong className="font-display text-xs text-amber-200">⚡ 天劫雷纹加码</strong>
+                <strong className="font-display text-xs text-stone-100">天劫雷纹加码</strong>
                 {earnedGrade ? (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      earnedGrade === 'heaven'
-                        ? 'bg-amber-400/25 text-amber-200 ring-1 ring-amber-300/50'
-                        : earnedGrade === 'earth'
-                          ? 'bg-emerald-500/20 text-emerald-200'
-                          : 'bg-white/10 text-stone-300'
-                    }`}
-                  >
+                  <span className={`meta-pill ${earnedGrade === 'heaven' ? 'meta-pill--gold' : ''}`}>
                     已证 · {gradeLabelForOrder(selectedOrder, earnedGrade)}
                   </span>
                 ) : null}
@@ -430,11 +407,11 @@ export function AscensionTribulationScreen({
                   body="0纹轻松过劫拿大道道果；1~2纹证地品解锁【雷纹超频印（法阵1槽免衰减）】与【破境逆天改命】；3纹证天品无暇道基永久撬开规则总线【4段连携·125%暴走】！已通旧劫随时 0 体力重渡补证。"
                 />
               </div>
-              <span className="font-mono text-[11px] text-amber-200/85">
+              <span className="font-mono text-[11px] text-stone-300">
                 {selectedThunder.gradeTitle} · 敌压 ×{selectedThunder.pressureMult.toFixed(2)}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="jade-segment flex-wrap text-[11px]" role="group" aria-label="天劫雷纹档位">
               {THUNDER_MARK_SPECS.map((sp) => {
                 const active = thunderMarks === sp.marks;
                 return (
@@ -443,21 +420,18 @@ export function AscensionTribulationScreen({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setThunderMarks(sp.marks)}
-                    className={`btn-tablet px-2.5 py-1 text-[11px] ${
-                      sp.marks === 3 ? 'btn-tablet--crimson' : ''
-                    }`}
                   >
-                    <span>{sp.marks === 0 ? '0纹·顺天' : sp.label}</span>
+                    {sp.marks === 0 ? '0纹·顺天' : sp.label}
                   </button>
                 );
               })}
             </div>
-            <p className="text-[11px] text-stone-300/85">{selectedThunder.rewardSummary}</p>
+            <p className="text-[11px] text-stone-400">{selectedThunder.rewardSummary}</p>
 
-            {/* 若身上藏有元婴走私的肉鸽秘宝，可一键勾选携入天劫战！ */}
+            {/* 若身上藏有元婴携回的秘宝残韵，用统一暖金勾选键携带 */}
             {(daoOpen.smuggledBlessings?.length ?? 0) > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-                <span className="text-violet-200/90">元婴走私神物：</span>
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
+                <span className="text-stone-400">携入秘宝残韵：</span>
                 {(daoOpen.smuggledBlessings ?? []).map((bid, idx) => {
                   const active = daoOpen.activeSmuggledBlessing === bid;
                   const bName = EXPEDITION_BLESSING_MAP.get(bid)?.name ?? '秘境秘宝残韵';
@@ -465,14 +439,11 @@ export function AscensionTribulationScreen({
                     <button
                       key={`${bid}_${idx}`}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setPlayer((p) => setActiveSmuggledBlessing(p, active ? undefined : bid))}
-                      className={`rounded-full border px-2.5 py-0.5 text-[10px] transition ${
-                        active
-                          ? 'border-violet-300 bg-violet-500/25 text-violet-100'
-                          : 'border-white/15 bg-black/25 text-stone-300 hover:border-violet-400/50'
-                      }`}
+                      className="btn-tablet px-2.5 py-0.5 text-[11px]"
                     >
-                      {active ? `✦ 已携 · ${bName}` : `携入 · ${bName}`}
+                      {active ? `✓ 已携 · ${bName}` : `+ 携入 · ${bName}`}
                     </button>
                   );
                 })}
@@ -527,11 +498,9 @@ export function AscensionTribulationScreen({
                 />
               </div>
               {foundation.maxChainDepth > 3 ? (
-                <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-mono text-[10px] text-amber-200">
-                  天品破限 · 4段 125%
-                </span>
+                <span className="meta-pill meta-pill--gold">天品破限 · 4段 125%</span>
               ) : (
-                <span className="font-mono text-[10px] text-emerald-300">地品超频印生效中</span>
+                <span className="meta-pill">地品超频印生效</span>
               )}
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -556,11 +525,9 @@ export function AscensionTribulationScreen({
                       pushNotice(res.message);
                     }}
                     title={law.detail}
-                    className={`btn-tablet px-2.5 py-1 text-[11px] ${
-                      picked ? 'btn-tablet--crimson' : ''
-                    }`}
+                    className="btn-tablet px-2.5 py-1 text-[11px]"
                   >
-                    <span>{picked ? `✦ ${law.name}` : law.name}</span>
+                    <span>{picked ? `✓ ${law.name}` : law.name}</span>
                   </button>
                 );
               })}
@@ -571,8 +538,8 @@ export function AscensionTribulationScreen({
         {/* 每日同种天劫试炼（Daily Seed · 单行极简条） */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <strong className="font-display text-sm text-amber-100">
-              ⚡ 每日天劫 · {dailySpec.title}
+            <strong className="font-display text-sm text-stone-100">
+              每日天劫 · {dailySpec.title}
             </strong>
             <InfoTip
               label={dailySpec.affixName}
@@ -581,7 +548,7 @@ export function AscensionTribulationScreen({
               meta={`${dailySpec.day} · 0 体力不限次验构筑`}
             />
             {todayBest ? (
-              <span className="font-mono text-[11px] text-emerald-200">
+              <span className="font-mono text-[11px] text-stone-300">
                 {todayBest.won ? `${todayBest.bestTurns}回合破` : '待破'} · 因果 {todayBest.bestRuleDamage.toLocaleString()}
               </span>
             ) : null}
@@ -589,14 +556,14 @@ export function AscensionTribulationScreen({
           <button
             type="button"
             onClick={handleRunDailyTrial}
-            className="btn-jade btn-jade--gold shrink-0 px-3.5 py-1.5 text-xs"
+            className="btn-jade shrink-0 px-3.5 py-1.5 text-xs"
           >
             0 体力冲榜 →
           </button>
           {dailyLast && dailyLast.ruleTriggers.length > 0 ? (
-            <div className="flex w-full flex-wrap gap-1 pt-0.5">
+            <div className="flex w-full flex-wrap gap-1.5 pt-0.5">
               {dailyLast.ruleTriggers.slice(0, 4).map((t) => (
-                <span key={t.name} className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-amber-200">
+                <span key={t.name} className="meta-pill">
                   {t.name} ×{t.count}
                 </span>
               ))}
@@ -606,16 +573,16 @@ export function AscensionTribulationScreen({
 
         {/* 双界人间录（单句诗意引文） */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3 text-xs">
-          <p className="min-w-0 flex-1 italic text-stone-300/85">
+          <p className="min-w-0 flex-1 italic text-stone-400">
             「{latestEcho ? latestEcho.mortalEcho : '工位没变，你有了另一种活法。'}」
           </p>
           {onReality ? (
             <button
               type="button"
               onClick={onReality}
-              className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-xs"
+              className="btn-jade shrink-0 px-3 py-1 text-xs"
             >
-              双界摸鱼台（×{dojoTier.multiplier.toFixed(2)}）→
+              双界摸鱼台 (×{dojoTier.multiplier.toFixed(2)}) →
             </button>
           ) : null}
         </div>

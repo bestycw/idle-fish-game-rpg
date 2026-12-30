@@ -48,15 +48,15 @@ const EXTRA_TRAIT_LABELS: Record<string, string> = {
 };
 
 const FAMILY_BADGE: Record<TraitFamily, { label: string; cls: string }> = {
-  twin: { label: '影系', cls: 'border-sky-400/40 bg-sky-500/15 text-sky-200' },
-  regen: { label: '生系', cls: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' },
-  chain: { label: '雷系', cls: 'border-amber-400/45 bg-amber-500/15 text-amber-200' },
+  twin: { label: '影系', cls: 'border-white/15 bg-white/[0.04] text-stone-300' },
+  regen: { label: '生系', cls: 'border-white/15 bg-white/[0.04] text-stone-300' },
+  chain: { label: '雷系', cls: 'border-amber-400/30 bg-amber-500/10 text-amber-200' },
 };
 
 const ROLE_BADGE: Record<BlockRole, { label: string; cls: string }> = {
-  engine: { label: '造因', cls: 'border-sky-400/40 bg-sky-500/15 text-sky-200' },
-  converter: { label: '转化', cls: 'border-amber-400/50 bg-amber-500/20 text-amber-200' },
-  payoff: { label: '引爆', cls: 'border-rose-400/45 bg-rose-500/18 text-rose-200' },
+  engine: { label: '造因', cls: 'border-white/15 bg-white/[0.04] text-stone-300' },
+  converter: { label: '转化', cls: 'border-amber-400/30 bg-amber-500/10 text-amber-200' },
+  payoff: { label: '引爆', cls: 'border-amber-400/40 bg-amber-500/14 text-amber-100' },
 };
 
 const KIND_LABEL: Record<'law' | 'set' | 't3' | 'art' | 'aspect', string> = {
@@ -207,9 +207,9 @@ export function DaoCodexScreen({
             />
           </div>
           <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
-            <span>法阵 <b className="text-amber-200">{customLaws.length}/{slotCap}</b></span>
-            <span>连锁边 <b className="text-emerald-300">{causalGraph.edges.length}</b></span>
-            <span>共鸣 <b className="text-sky-300">{codex.discoveredResonances.length}/{DAO_RESONANCES.length}</b></span>
+            <span>法阵 <b className="text-stone-100">{customLaws.length}/{slotCap}</b></span>
+            <span>连锁边 <b className="text-stone-100">{causalGraph.edges.length}</b></span>
+            <span>共鸣 <b className="text-stone-100">{codex.discoveredResonances.length}/{DAO_RESONANCES.length}</b></span>
           </div>
         </div>
 

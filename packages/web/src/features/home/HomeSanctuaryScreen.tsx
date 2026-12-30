@@ -351,7 +351,7 @@ export function HomeSanctuaryScreen({
               </p>
             </div>
 
-            {/* 原地一步修炼/升级/调阵（不切页即可变强！） */}
+            {/* 原地一步修炼/升级/调阵（统一次级实体按钮，绝不抢下方唯一朱砂主印焦点） */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:justify-start">
               <button
                 type="button"
@@ -360,11 +360,11 @@ export function HomeSanctuaryScreen({
                 onClick={onCultivateOrBreak}
                 className={
                   canCultOrBreak
-                    ? 'btn-gilt cursor-pointer px-3.5 py-1.5 text-xs'
-                    : 'btn-subtle px-3.5 py-1.5 text-xs opacity-50'
+                    ? 'btn-jade btn-jade--gold px-3.5 py-1.5 text-xs'
+                    : 'btn-subtle px-3.5 py-1.5 text-xs'
                 }
               >
-                {nodesFull ? `🔥 破境 (${cultCost}修为)` : `✦ 吐纳修炼 (${cultCost}修为)`}
+                {nodesFull ? `破境突破 (${cultCost}修为)` : `吐纳修炼 (${cultCost}修为)`}
               </button>
               <button
                 type="button"
@@ -373,8 +373,8 @@ export function HomeSanctuaryScreen({
                 onClick={onLevelUp}
                 className={
                   pill1.ready
-                    ? 'btn-jade btn-jade--gold cursor-pointer px-3 py-1.5 text-xs'
-                    : 'btn-subtle px-3 py-1.5 text-xs opacity-50'
+                    ? 'btn-jade px-3.5 py-1.5 text-xs'
+                    : 'btn-subtle px-3.5 py-1.5 text-xs'
                 }
                 title={pill1.costLine}
               >
@@ -383,7 +383,7 @@ export function HomeSanctuaryScreen({
               <button
                 type="button"
                 onClick={onOpenFormation}
-                className="btn-jade px-3 py-1.5 text-xs"
+                className="btn-jade px-3.5 py-1.5 text-xs"
               >
                 ❖ 九宫阵盘
               </button>
@@ -396,21 +396,21 @@ export function HomeSanctuaryScreen({
        * 一·补、破境择道星盘（有待拍板的【大道道果】时自动浮现，拍完即隐零杂音！）
        * ═══════════════════════════════════════════════════════════════════════ */}
       {progression.availableBranchPoints > 0 ? (
-        <section className="folio-frame folio-frame--crimson reveal-up space-y-3 px-4 py-4 sm:px-5">
+        <section className="folio-frame reveal-up space-y-3 px-4 py-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="font-mono text-[11px] font-semibold text-amber-300">
-                ✦ 天道道果 ×{progression.availableBranchPoints} · 亲手拍板你的修仙路线
+              <div className="font-mono text-[11px] font-medium text-amber-300/90">
+                天道道果 ×{progression.availableBranchPoints} · 请择定下一条主修路线
               </div>
-              <h3 className="font-display text-lg font-bold text-amber-100">
+              <h3 className="font-display text-lg font-bold text-stone-100">
                 破境择道 · 四枝星盘
               </h3>
             </div>
-            <span className="text-[11px] text-stone-300">
-              前 2 枝自动入驻【主修道果】享专属联动
+            <span className="text-[11px] text-stone-400">
+              前 2 枝自动成为主修享专属特权
             </span>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2">
             {DAO_BRANCHES.map((branch) => {
               const unlocked = progression.chosenBranches.includes(branch.id);
               const isPrimary = progression.primaryBranches.includes(branch.id);
@@ -420,26 +420,26 @@ export function HomeSanctuaryScreen({
                   type="button"
                   disabled={unlocked}
                   onClick={() => onChooseBranch(branch.id)}
-                  className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${
+                  className={`flex items-start gap-3 rounded-lg p-3 text-left transition ${
                     unlocked
-                      ? 'border-emerald-400/35 bg-emerald-950/20 opacity-75'
-                      : 'cursor-pointer border-amber-400/30 bg-black/25 hover:border-amber-300/75 hover:bg-amber-500/10'
+                      ? 'border border-white/[0.08] bg-white/[0.02] opacity-55'
+                      : 'clickable-card'
                   }`}
                 >
-                  <span className="vermilion-seal h-9 w-9 shrink-0 rounded-lg text-sm">
+                  <span className="vermilion-seal h-9 w-9 shrink-0 rounded-md text-sm">
                     {branch.sealChar}
                   </span>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
-                      <strong className="font-display text-sm text-amber-100">
+                      <strong className="font-display text-sm text-stone-100">
                         {branch.name}
                       </strong>
-                      <span className="font-mono text-[10px] text-amber-300">
+                      <span className="font-mono text-[11px] text-amber-300">
                         {unlocked ? (isPrimary ? '✓ 主修' : '✓ 已启') : '点亮 →'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-stone-300/90">{branch.unlocksSummary}</p>
-                    <p className="text-[10px] text-emerald-300/85">{branch.primaryBonus}</p>
+                    <p className="text-[11px] text-stone-300/85">{branch.unlocksSummary}</p>
+                    <p className="text-[10px] text-stone-400">{branch.primaryBonus}</p>
                   </div>
                 </button>
               );
@@ -449,37 +449,31 @@ export function HomeSanctuaryScreen({
       ) : null}
 
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 二、唯一焦点「天命主印」（当前最值得做的 1 件事）
+       * 二、唯一焦点「天命主印」（全屏唯一朱砂主按钮，视线一眼落点！）
        * ═══════════════════════════════════════════════════════════════════════ */}
       {curStep ? (
-        <section
-          className={`folio-frame reveal-up px-4 py-3.5 sm:px-5 sm:py-4 ${
-            curStep.ready ? 'folio-frame--crimson' : ''
-          }`}
-        >
+        <section className="folio-frame reveal-up px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[11px] font-semibold text-amber-300">
-                  仙途第 {curStep.order}/{guide.totalCount} 步
+                <span className="font-mono text-[11px] font-medium text-amber-300/90">
+                  仙途 {curStep.order}/{guide.totalCount}
                 </span>
-                <strong className="font-display text-base font-bold text-amber-100">
+                <strong className="font-display text-base font-bold text-stone-100">
                   {curStep.title}
                 </strong>
-                <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-200">
-                  赠 {curStep.rewardLabel}
-                </span>
+                <span className="meta-pill">赠 {curStep.rewardLabel}</span>
               </div>
-              <p className="text-xs text-stone-300/90">{curStep.actionHint}</p>
+              <p className="text-xs text-stone-400">{curStep.actionHint}</p>
             </div>
 
             {curStep.ready ? (
               <button
                 type="button"
                 onClick={onClaimGuide}
-                className="btn-seal shrink-0 cursor-pointer px-5 py-2 text-xs sm:text-sm"
+                className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
               >
-                ✦ 领取天命奖励 →
+                领取天命奖励 →
               </button>
             ) : (
               <button
@@ -488,7 +482,7 @@ export function HomeSanctuaryScreen({
                   playSfx('click');
                   onNavigate(curStep.target);
                 }}
-                className="btn-seal shrink-0 cursor-pointer px-5 py-2 text-xs sm:text-sm"
+                className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
               >
                 {curStep.targetLabel} →
               </button>
@@ -496,20 +490,16 @@ export function HomeSanctuaryScreen({
           </div>
         </section>
       ) : (
-        <section
-          className={`folio-frame reveal-up px-4 py-3.5 sm:px-5 sm:py-4 ${
-            endgameCallout.crimson ? 'folio-frame--crimson' : ''
-          }`}
-        >
+        <section className="folio-frame reveal-up px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-0.5">
-              <span className="text-[11px] font-medium text-amber-300/85">
+              <span className="text-[11px] text-amber-300/85">
                 {endgameCallout.eyebrow}
               </span>
-              <h3 className="font-display text-base font-bold text-amber-100">
+              <h3 className="font-display text-base font-bold text-stone-100">
                 {endgameCallout.title}
               </h3>
-              <p className="text-xs text-stone-300/85">{endgameCallout.sub}</p>
+              <p className="text-xs text-stone-400">{endgameCallout.sub}</p>
             </div>
             <button
               type="button"
@@ -517,7 +507,7 @@ export function HomeSanctuaryScreen({
                 playSfx('click');
                 onNavigate(endgameCallout.target);
               }}
-              className="btn-seal shrink-0 cursor-pointer px-5 py-2 text-xs sm:text-sm"
+              className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
             >
               {endgameCallout.cta}
             </button>
@@ -526,14 +516,14 @@ export function HomeSanctuaryScreen({
       )}
 
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 三、双界灵脉（第二幕起自动现身 · 首页一键收菜，告别翻二级菜单）
+       * 三、双界灵脉（次级常驻行：统一宣纸白数字 + 统一次级实体钮，不抢主印焦）
        * ═══════════════════════════════════════════════════════════════════════ */}
       {progression.features.idleDojo ? (
         <section className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4 text-xs">
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <strong className="font-display text-sm text-amber-100">双界摸鱼灵脉</strong>
-              <span className="font-mono text-[11px] text-emerald-300">
+              <strong className="font-display text-sm text-stone-100">双界摸鱼灵脉</strong>
+              <span className="font-mono text-[11px] text-stone-400">
                 {dojo.active ? `吐纳中 · ×${dojo.effectiveMultiplier.toFixed(2)}` : '待接通'}
               </span>
               <InfoTip
@@ -542,17 +532,17 @@ export function HomeSanctuaryScreen({
                 body="离线或切老板键期间持续积蓄灵石、修为与悟道印，随破劫飞升重数与道心阶位永久放大倍率。"
               />
             </div>
-            <div className="font-mono text-[11px] text-stone-300/90">
+            <div className="font-mono text-[11px] text-stone-400">
               {dojo.readyHours > 0 ? (
                 <>
-                  可收 灵石 <b className="text-amber-200">+{dojo.pendingYield.gold}</b> · 修为{' '}
-                  <b className="text-emerald-300">+{dojo.pendingYield.xiuwei}</b>
+                  可收 灵石 <b className="text-stone-100">+{dojo.pendingYield.gold}</b> · 修为{' '}
+                  <b className="text-stone-100">+{dojo.pendingYield.xiuwei}</b>
                   {dojo.pendingYield.daoSeals > 0 ? ` · 悟道印 +${dojo.pendingYield.daoSeals}` : ''}
                 </>
               ) : dojo.active ? (
                 `每时辰产 灵石 +${dojo.hourlyYield.gold} · 修为 +${dojo.hourlyYield.xiuwei}（距下轮 ${Math.max(1, Math.ceil(dojo.nextMs / 60_000))} 分钟）`
               ) : (
-                '点击右侧接通灵脉，上班离线也能稳涨修为与灵石'
+                '点击右侧开启灵脉，上班离线也能稳涨修为与灵石'
               )}
             </div>
           </div>
@@ -564,11 +554,11 @@ export function HomeSanctuaryScreen({
               onClick={onDojoCollect}
               className={
                 !dojo.active || dojo.readyHours > 0
-                  ? 'btn-gilt cursor-pointer px-3.5 py-1.5 text-xs'
-                  : 'btn-subtle px-3.5 py-1.5 text-xs opacity-55'
+                  ? 'btn-jade btn-jade--gold px-3.5 py-1.5 text-xs'
+                  : 'btn-subtle px-3.5 py-1.5 text-xs'
               }
             >
-              {!dojo.active ? '开启灵脉吐纳' : dojo.readyHours > 0 ? '✦ 收取灵脉' : '灵气蓄积中'}
+              {!dojo.active ? '开启灵脉吐纳' : dojo.readyHours > 0 ? '收取灵脉' : '灵气蓄积中'}
             </button>
             {gambleStreak === 0 ? (
               <button
@@ -576,7 +566,7 @@ export function HomeSanctuaryScreen({
                 data-guide-id="guide-dojo-rest"
                 disabled={dojo.quickLeft <= 0}
                 onClick={onDojoQuick}
-                className="btn-jade btn-jade--gold px-3 py-1.5 text-xs"
+                className="btn-jade px-3.5 py-1.5 text-xs"
               >
                 带薪摸鱼 ({dojo.quickLeft}/{dojo.quickLimit})
               </button>
@@ -585,16 +575,16 @@ export function HomeSanctuaryScreen({
                 <button
                   type="button"
                   onClick={onDojoCashOut}
-                  className="btn-gilt px-3 py-1.5 text-xs"
+                  className="btn-jade px-3 py-1.5 text-xs"
                 >
-                  ✓ {gambleStreak === 2 ? '稳收 ×1.8 (+2印)' : '稳收 ×1.0 (-10劫)'}
+                  {gambleStreak === 2 ? '稳收 ×1.8 (+2印)' : '稳收 ×1.0 (-10劫)'}
                 </button>
                 <button
                   type="button"
                   onClick={onDojoQuick}
-                  className="btn-seal px-3 py-1.5 text-xs"
+                  className="btn-jade btn-jade--gold px-3 py-1.5 text-xs"
                 >
-                  {gambleStreak === 1 ? '🔥 再摸 ×1.8 (+20劫)' : '⚡ 孤注 ×3.0+奇珍'}
+                  {gambleStreak === 1 ? '再摸 ×1.8 (+20劫)' : '孤注 ×3.0+奇珍'}
                 </button>
               </>
             )}
@@ -603,31 +593,32 @@ export function HomeSanctuaryScreen({
       ) : null}
 
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 四、出战阵容 × 本命法宝（无框实景陈列）
+       * 四、出战阵容 × 本命法宝（明确可点击实体卡 + 右箭头提示）
        * ═══════════════════════════════════════════════════════════════════════ */}
       <section className="space-y-3 border-t border-white/[0.08] pt-4">
         <div className="flex items-center justify-between text-xs">
-          <strong className="font-display text-sm text-amber-100">随战道友</strong>
+          <strong className="font-display text-sm text-stone-100">随战道友</strong>
           {progression.features.natalArtifact ? (
             <button
               type="button"
               onClick={() => onNavigate('workshop:artifact')}
-              className="inline-flex items-center gap-1.5 text-xs text-amber-200/90 hover:text-amber-100 hover:underline"
+              className="btn-subtle px-2.5 py-1 text-[11px]"
             >
               {artifact && artifactForm ? (
                 <>
                   <span>本命·{artifactForm.shortLabel}</span>
-                  <span className="font-mono text-[11px] text-amber-300">Lv.{artifact.level}</span>
-                  {artifactTemp ? <span className="text-[10px] text-emerald-300">· {artifactTemp.name}</span> : null}
+                  <span className="font-mono text-amber-200">Lv.{artifact.level}</span>
+                  {artifactTemp ? <span className="text-stone-400">· {artifactTemp.name}</span> : null}
+                  <span className="text-amber-300/80">›</span>
                 </>
               ) : (
-                <span className="font-semibold text-amber-300">✦ 本命器胚待滴血认主 →</span>
+                <span className="text-amber-200">本命器胚待认主 ›</span>
               )}
             </button>
           ) : null}
         </div>
 
-        <div className="no-scrollbar flex items-stretch gap-2 overflow-x-auto pb-0.5 sm:grid sm:grid-cols-5 sm:gap-0 sm:divide-x sm:divide-white/[0.07]">
+        <div className="no-scrollbar flex items-stretch gap-2 overflow-x-auto pb-0.5 sm:grid sm:grid-cols-5 sm:gap-2">
           {squad.map((m) => {
             const mounted = progression.features.soulAspects
               ? getMountedSoulAspect(player, m.template.id)
@@ -637,21 +628,24 @@ export function HomeSanctuaryScreen({
                 key={m.template.id}
                 type="button"
                 onClick={() => onOpenCharacter(m.template.id)}
-                className="group flex min-w-[126px] shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-white/[0.04] sm:min-w-0 sm:rounded-none sm:px-3"
+                className="clickable-card group flex min-w-[136px] shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left sm:min-w-0"
               >
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-amber-400/30 bg-[#112025] font-display text-base group-hover:border-amber-400/60 ${rarityNameTone(
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/15 bg-[#0f181e] font-display text-sm group-hover:border-amber-400/55 ${rarityNameTone(
                     m.template.rarity,
                   )}`}
                 >
                   {m.template.name.slice(0, 1)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <strong className="block truncate text-xs text-amber-100">{m.template.name}</strong>
-                  <span className="block truncate font-mono text-[10px] text-muted-foreground">
+                  <strong className="block truncate text-xs text-stone-100 group-hover:text-amber-100">
+                    {m.template.name}
+                  </strong>
+                  <span className="block truncate font-mono text-[10px] text-stone-400">
                     {mounted ? mounted.def.shortTitle : `Lv${m.progress.level} · ★${m.progress.star}`}
                   </span>
                 </div>
+                <span className="text-xs text-stone-500 transition group-hover:text-amber-300">›</span>
               </button>
             );
           })}
@@ -659,7 +653,7 @@ export function HomeSanctuaryScreen({
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 五、天道破境长卷 & 隐藏天机秘闻录（发现第 1 条隐秘后才悄然现身！）
+       * 五、天道破境长卷 & 隐藏天机秘闻录
        * ═══════════════════════════════════════════════════════════════════════ */}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3 text-[11px]">
         <div className="flex flex-wrap items-center gap-2">
@@ -669,9 +663,9 @@ export function HomeSanctuaryScreen({
               setScrollOpen((v) => !v);
               setSecretsOpen(false);
             }}
-            className="btn-jade px-2.5 py-1 text-[11px]"
+            className="btn-subtle px-2.5 py-1 text-[11px]"
           >
-            📜 天道破境长卷 ({progression.chosenBranches.length}/4 枝)
+            天道破境长卷 ({progression.chosenBranches.length}/4) {scrollOpen ? '▴' : '▾'}
           </button>
           {progression.discoveredSecrets.length > 0 ? (
             <button
@@ -680,15 +674,15 @@ export function HomeSanctuaryScreen({
                 setSecretsOpen((v) => !v);
                 setScrollOpen(false);
               }}
-              className="btn-tablet px-2.5 py-1 text-[11px] !border-amber-400/50 !text-amber-200"
+              className="btn-subtle px-2.5 py-1 text-[11px]"
             >
-              ✦ 天机秘闻录 ({progression.discoveredSecrets.length}/{SECRET_DISCOVERIES.length})
+              天机秘闻录 ({progression.discoveredSecrets.length}/{SECRET_DISCOVERIES.length}) {secretsOpen ? '▴' : '▾'}
             </button>
           ) : null}
           {progression.foundation.maxChainDepth > 3 ? (
-            <span className="font-mono text-[10px] text-amber-300">✦ 天品 4段破限</span>
+            <span className="meta-pill meta-pill--gold">天品 4段破限</span>
           ) : progression.foundation.hasOverclockSeal ? (
-            <span className="font-mono text-[10px] text-emerald-300">✦ 地品超频印</span>
+            <span className="meta-pill">地品超频印</span>
           ) : null}
         </div>
         {progression.nextActHint ? (

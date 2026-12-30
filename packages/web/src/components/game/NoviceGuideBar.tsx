@@ -197,21 +197,15 @@ export function NoviceGuideBar({
         {/* 单行极简任务追踪条 */}
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
-            <span
-              className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
-                cur.ready
-                  ? 'vermilion-seal animate-pulse'
-                  : 'border border-amber-400/50 bg-amber-500/18 text-amber-200'
-              }`}
-            >
-              {cur.ready ? '✦ 可领' : `任务 ${cur.order}/${view.totalCount}`}
+            <span className="shrink-0 font-mono text-[11px] font-semibold text-amber-300">
+              {cur.ready ? '✦ 可领' : `${cur.order}/${view.totalCount}`}
             </span>
-            <strong className="shrink-0 font-display text-xs text-amber-100 sm:text-sm">
+            <strong className="shrink-0 font-display text-xs text-stone-100 sm:text-sm">
               {cur.title}
             </strong>
-            <span className="min-w-0 truncate text-[11px] text-stone-300/90">
+            <span className="min-w-0 truncate text-[11px] text-stone-400">
               {cur.ready
-                ? `已达成 · 领 ${cur.rewardLabel}`
+                ? `已达成 · ${cur.rewardLabel}`
                 : beaconMeta?.shortGoal ?? cur.actionHint}
             </span>
           </div>
@@ -238,8 +232,8 @@ export function NoviceGuideBar({
                 {cur.targetLabel} →
               </button>
             ) : (
-              <span className="hidden rounded border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200 sm:inline">
-                👇 见下方高亮
+              <span className="hidden text-[11px] text-amber-300/90 sm:inline">
+                见下方高亮按钮
               </span>
             )}
             <button

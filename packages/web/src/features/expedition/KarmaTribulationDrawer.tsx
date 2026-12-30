@@ -99,7 +99,7 @@ export function KarmaTribulationDrawer({
         onClick={onClose}
       >
         <div
-          className="folio-frame folio-frame--crimson reveal-up max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[#0e1a1f] p-4 shadow-2xl sm:p-6 space-y-4"
+          className="folio-frame reveal-up max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[#0f171d] p-4 shadow-2xl sm:p-6 space-y-4"
           onClick={(e) => e.stopPropagation()}
         >
           {/* 卷首 */}
@@ -176,11 +176,7 @@ export function KarmaTribulationDrawer({
             <div className="h-2 overflow-hidden rounded-full bg-black/50 ring-1 ring-white/10">
               <div
                 className={`h-full rounded-full transition-all ${
-                  demonReady
-                    ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-red-400'
-                    : state.heat >= 60
-                      ? 'bg-gradient-to-r from-amber-600 via-orange-500 to-rose-400'
-                      : 'bg-gradient-to-r from-emerald-600 via-amber-500 to-amber-300'
+                  demonReady ? 'bg-rose-400/85' : 'bg-amber-300/80'
                 }`}
                 style={{ width: `${pct}%` }}
               />
@@ -242,21 +238,15 @@ export function KarmaTribulationDrawer({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="rounded bg-amber-500/18 px-2 py-0.5 text-amber-200">奇珍 ×1</span>
-              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-200">道心 +1重</span>
-              <span className="rounded bg-white/[0.06] px-2 py-0.5 font-mono text-stone-200">
-                悟道印 +{HEART_DEMON_REWARDS.daoSeals}
-              </span>
-              <span className="rounded bg-white/[0.06] px-2 py-0.5 font-mono text-stone-200">
-                命缘币 +{HEART_DEMON_REWARDS.fateToken}
-              </span>
-              <span className="rounded bg-white/[0.06] px-2 py-0.5 font-mono text-stone-200">
-                灵石 +{HEART_DEMON_REWARDS.gold}
-              </span>
+              <span className="meta-pill meta-pill--gold">奇珍 ×1</span>
+              <span className="meta-pill">道心 +1重</span>
+              <span className="meta-pill font-mono">悟道印 +{HEART_DEMON_REWARDS.daoSeals}</span>
+              <span className="meta-pill font-mono">命缘币 +{HEART_DEMON_REWARDS.fateToken}</span>
+              <span className="meta-pill font-mono">灵石 +{HEART_DEMON_REWARDS.gold}</span>
               <InfoTip
                 label="道心通明"
                 title="斩魔顺风祝福 · 道心通明"
-                tone="emerald"
+                tone="stone"
                 body="下趟秘境开局全队 +20 灵气、+12% 护盾，并额外获 1 次免费洗签。"
               />
             </div>

@@ -79,24 +79,24 @@ const TIER_CARD_STYLE: Record<
   { card: string; badge: string; chip: string }
 > = {
   mortal: {
-    card: 'xuan-scroll-panel hover:border-stone-300/55',
-    badge: 'bg-stone-500/20 text-stone-200',
-    chip: 'border-stone-400/35 bg-stone-500/15 text-stone-200',
+    card: 'clickable-card',
+    badge: 'meta-pill',
+    chip: 'meta-pill',
   },
   spirit: {
-    card: 'border-sky-400/50 bg-gradient-to-b from-sky-500/16 via-[#14252c] to-[#0f1d23] hover:border-sky-300/75',
-    badge: 'bg-sky-500/25 text-sky-200',
-    chip: 'border-sky-400/45 bg-sky-500/15 text-sky-200',
+    card: 'clickable-card border-white/15',
+    badge: 'meta-pill',
+    chip: 'meta-pill',
   },
   immortal: {
-    card: 'border-amber-400/70 bg-gradient-to-b from-amber-500/22 via-[#1d2a2d] to-[#112025] hover:border-amber-300/90',
-    badge: 'bg-amber-500/28 font-semibold text-amber-200',
-    chip: 'border-amber-400/55 bg-amber-500/18 text-amber-200',
+    card: 'clickable-card border-amber-400/40',
+    badge: 'meta-pill meta-pill--gold',
+    chip: 'meta-pill meta-pill--gold',
   },
   primordial: {
-    card: 'border-rose-400/80 bg-gradient-to-b from-rose-500/28 via-[#261a26] to-[#131822] shadow-[0_0_24px_rgba(244,63,94,0.18)] hover:border-amber-300',
-    badge: 'bg-gradient-to-r from-rose-500/40 to-amber-500/40 font-bold text-amber-100 ring-1 ring-amber-300/50',
-    chip: 'border-rose-400/65 bg-rose-500/22 text-rose-100',
+    card: 'clickable-card border-amber-300/65 bg-[#182127]',
+    badge: 'seal-tag',
+    chip: 'meta-pill meta-pill--gold',
   },
 };
 
@@ -104,14 +104,14 @@ const NODE_STYLE: Record<
   ExpeditionNodeKind,
   { label: string; actionText: string; summaryTag: string; stripe: string; pill: string }
 > = {
-  skirmish: { label: '常规战斗', actionText: '自动开打 →', summaryTag: '稳拿灵石与碎片', stripe: 'bg-slate-400/70', pill: 'bg-slate-500/20 text-slate-200 border-slate-400/40' },
-  elite: { label: '精英强敌', actionText: '迎战精英 →', summaryTag: '胜后三选一局内祝福', stripe: 'bg-orange-400', pill: 'bg-orange-500/20 text-orange-200 border-orange-400/45' },
-  stele: { label: '奇遇事件', actionText: '查看抉择 →', summaryTag: '二选一换祝福或心境', stripe: 'bg-amber-400', pill: 'bg-amber-500/20 text-amber-200 border-amber-400/45' },
-  anomaly: { label: '异象挑战', actionText: '踏入异象 →', summaryTag: '高风险高倍率+三选一祝福', stripe: 'bg-rose-400', pill: 'bg-rose-500/20 text-rose-200 border-rose-400/45' },
-  campfire: { label: '营火休整', actionText: '进营火休整 →', summaryTag: '回血 45% 或下战加气', stripe: 'bg-emerald-400', pill: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45' },
-  merchant: { label: '秘境行脚商', actionText: '逛行脚商 →', summaryTag: '花灵石买本局祝福/丹药', stripe: 'bg-yellow-400', pill: 'bg-yellow-500/20 text-yellow-200 border-yellow-400/45' },
-  retreat: { label: '古传送阵', actionText: '前往传送阵 →', summaryTag: '可平安带宝撤离或加码', stripe: 'bg-cyan-400', pill: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/45' },
-  boss: { label: '关底魔主', actionText: '决战魔主 →', summaryTag: '击败满载通关掉残魂', stripe: 'bg-red-500', pill: 'bg-red-500/25 text-red-200 border-red-400/55' },
+  skirmish: { label: '常规战斗', actionText: '进入战斗 →', summaryTag: '灵石与碎片', stripe: 'bg-white/15', pill: 'meta-pill' },
+  elite: { label: '精英强敌', actionText: '迎战精英 →', summaryTag: '胜后三选一赐福', stripe: 'bg-amber-400/55', pill: 'meta-pill meta-pill--gold' },
+  stele: { label: '奇遇事件', actionText: '查看抉择 →', summaryTag: '二选一机缘', stripe: 'bg-amber-300/45', pill: 'meta-pill' },
+  anomaly: { label: '异象挑战', actionText: '踏入异象 →', summaryTag: '高倍率 + 赐福', stripe: 'bg-amber-400/75', pill: 'meta-pill meta-pill--gold' },
+  campfire: { label: '营火休整', actionText: '进入休整 →', summaryTag: '回血或加气', stripe: 'bg-white/25', pill: 'meta-pill' },
+  merchant: { label: '行脚商', actionText: '浏览商铺 →', summaryTag: '灵石购秘宝', stripe: 'bg-amber-300/40', pill: 'meta-pill' },
+  retreat: { label: '古传送阵', actionText: '选择进退 →', summaryTag: '可撤离或加码', stripe: 'bg-white/30', pill: 'meta-pill' },
+  boss: { label: '关底魔主', actionText: '决战魔主 →', summaryTag: '通关满载收官', stripe: 'bg-rose-400/75', pill: 'seal-tag' },
 };
 
 export function ExpeditionScreen({
@@ -225,7 +225,6 @@ export function ExpeditionScreen({
     const daoOpen = normalizeDaoOpen(player.daoOpen);
     const avatarReady = canDispatchAvatar(player, activeRealmId);
     const idleAspects = listIdleAspectsForAvatar(player);
-    const isAbyss = activeRealmId === 'realm_void_abyss';
     const realmMatchesBuild = getRealmMechanisms(activeRealmId).some((m) => targetMechanisms.includes(m));
     const selectRealm = (realmId: ExpeditionRealmId) => {
       setSelectedRealm(realmId);
@@ -303,7 +302,6 @@ export function ExpeditionScreen({
               {visibleRealms.map((r, idx) => {
                 const active = r.id === activeRealmId;
                 const match = getRealmMechanisms(r.id).some((m) => targetMechanisms.includes(m));
-                const abyss = r.id === 'realm_void_abyss';
                 return (
                   <button
                     key={r.id}
@@ -314,17 +312,15 @@ export function ExpeditionScreen({
                       selectRealm(r.id);
                       enterRealm(r.id);
                     }}
-                    className={`group flex w-full items-center justify-between gap-2 px-2.5 py-3 text-left transition ${
+                    className={`group flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-3 text-left transition ${
                       active
-                        ? abyss
-                          ? 'border-l-2 border-l-rose-400 bg-rose-500/[0.09] text-rose-100'
-                          : 'border-l-2 border-l-amber-400 bg-amber-500/[0.08] text-amber-100'
-                        : 'border-l-2 border-l-transparent text-stone-300 hover:bg-white/[0.03] hover:text-amber-100'
+                        ? 'border-l-2 border-l-amber-400 bg-amber-500/[0.08] text-amber-100'
+                        : 'border-l-2 border-l-transparent text-stone-300 hover:bg-white/[0.03] hover:text-stone-100'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-display text-[11px] text-amber-300/65">{CN_NUM[idx + 1] ?? idx + 1}</span>
+                        <span className="font-display text-[11px] text-stone-500">{CN_NUM[idx + 1] ?? idx + 1}</span>
                         <strong className="truncate font-display text-sm font-semibold">{r.name}</strong>
                         {match ? <span className="text-[10px] text-amber-300" title="契合构筑">★</span> : null}
                       </div>
@@ -332,7 +328,7 @@ export function ExpeditionScreen({
                     </div>
                     <span
                       className={`shrink-0 font-display text-[11px] ${
-                        abyss ? 'text-rose-300' : active ? 'text-amber-200' : 'text-stone-400'
+                        active ? 'text-amber-200' : 'text-stone-500'
                       }`}
                     >
                       {CN_NUM[r.depth] ?? r.depth}层
@@ -346,22 +342,18 @@ export function ExpeditionScreen({
           {/* 中央展卷正文：一页古籍卷宗（四角鎏金回纹 + 魔主谶言 + 献祭养魔 + 拇指启程区） */}
           <article
             key={activeRealm.id}
-            className={`folio-frame reveal-up relative overflow-hidden px-3.5 py-3 sm:px-6 sm:py-5 space-y-2.5 sm:space-y-4 ${
-              activeInfusions.length > 0 || isAbyss ? 'folio-frame--crimson' : ''
-            }`}
+            className="folio-frame reveal-up relative overflow-hidden px-3.5 py-3 sm:px-6 sm:py-5 space-y-2.5 sm:space-y-4"
           >
             {/* 卷首：地名、意境图腾与古卷题记 */}
             <header className="space-y-1.5 sm:space-y-2">
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0 space-y-0.5 sm:space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] tracking-wide text-amber-300/85">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] tracking-wide text-stone-400">
                     <span>{CN_NUM[activeRealm.depth] ?? activeRealm.depth}层秘境</span>
                     <span className="opacity-40">·</span>
                     <span>{activeRealm.subtitle}</span>
                     {realmMatchesBuild ? (
-                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                        ★ 契合当前构筑
-                      </span>
+                      <span className="meta-pill meta-pill--gold">★ 契合当前构筑</span>
                     ) : null}
                   </div>
                   <h2 className="font-display text-xl font-bold tracking-[0.12em] text-amber-100 sm:text-3xl">
@@ -546,22 +538,22 @@ export function ExpeditionScreen({
                 </div>
               ) : null}
 
-              {/* 掉落预期与引魔香（精炼数值） */}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-300/90">
+              {/* 掉落预期与引魔香（统一宣纸白数值，不混红绿） */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-400">
                 <span>
-                  每层 灵石 <b className="font-mono text-amber-200">{activeRealm.baseGoldPerDepth}+</b> · 碎片{' '}
-                  <b className="font-mono text-amber-200">{activeRealm.baseFragmentsPerDepth}+</b>
+                  每层 灵石 <b className="font-mono text-stone-100">{activeRealm.baseGoldPerDepth}+</b> · 碎片{' '}
+                  <b className="font-mono text-stone-100">{activeRealm.baseFragmentsPerDepth}+</b>
                   {ascMult > 1 ? (
-                    <span className="ml-1.5 font-mono text-amber-300">破劫 ×{ascMult.toFixed(1)}</span>
+                    <span className="ml-2 font-mono text-stone-300">破劫 ×{ascMult.toFixed(1)}</span>
                   ) : null}
                   {karma.tier.lootBonus > 0 ? (
-                    <span className="ml-1.5 font-mono text-rose-300">
+                    <span className="ml-2 font-mono text-amber-300">
                       劫势 +{Math.round(karma.tier.lootBonus * 100)}%
                     </span>
                   ) : null}
                 </span>
                 {charmCount > 0 ? (
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-amber-200">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-stone-200 hover:text-amber-200">
                     <input type="checkbox" checked={useCharm} onChange={(e) => setUseCharm(e.target.checked)} />
                     <span>燃引魔香 +25% ({charmCount})</span>
                   </label>
@@ -569,28 +561,28 @@ export function ExpeditionScreen({
               </div>
 
               {progression.features.karmaTribulation && (karma.demonReady || karma.state.lucidRunsLeft > 0) ? (
-                <div className="hidden flex-wrap items-center justify-between gap-2 border-l-2 border-rose-400/70 bg-rose-500/[0.08] px-2.5 py-1.5 text-[11px] sm:flex">
+                <div className="hidden flex-wrap items-center justify-between gap-2 border-l-2 border-amber-400/55 bg-white/[0.03] px-3 py-2 text-[11px] sm:flex">
                   {karma.demonReady ? (
-                    <span className="font-medium text-rose-200">
-                      🔥 心魔临凡（劫气 {karma.state.heat}）· 0 体力直面【{karma.nextAffix.name}】斩魔必掉天材地宝！
+                    <span className="text-stone-200">
+                      心魔临凡（劫气 {karma.state.heat}）· 0 体力直面【{karma.nextAffix.name}】斩魔必掉天材地宝
                     </span>
                   ) : (
-                    <span className="font-medium text-emerald-200">
-                      ✦ 道心通明加持（余 {karma.state.lucidRunsLeft} 局）：下趟秘境每战开局 +20 气 +12% 护盾 +1 免费洗签
+                    <span className="text-stone-200">
+                      道心通明加持（余 {karma.state.lucidRunsLeft} 局）：下趟开局 +20 气 +12% 护盾 +1 免费洗签
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setKarmaOpen(true)}
-                    className="shrink-0 font-semibold text-amber-200 underline underline-offset-4 hover:text-amber-100"
+                    className="btn-subtle shrink-0 px-2.5 py-1 text-[11px] text-amber-200"
                   >
-                    {karma.demonReady ? '立即渡心魔劫 →' : '查看天机劫盘 →'}
+                    {karma.demonReady ? '渡心魔劫 →' : '看天机劫盘 →'}
                   </button>
                 </div>
               ) : null}
             </section>
 
-            {/* 卷尾：桌面均衡操盘底栏 / 手机拇指主印 */}
+            {/* 卷尾：统一材质次级功能钮 + 全屏唯一朱砂启程主印 */}
             <footer className="flex flex-col gap-2.5 border-t border-white/[0.08] pt-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:justify-start">
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -599,20 +591,18 @@ export function ExpeditionScreen({
                     onClick={() => setFormationOpen(true)}
                     className="btn-jade px-2.5 py-1.5 text-xs sm:px-3"
                   >
-                    <span className="text-amber-300/85">❖</span>
-                    <span>九宫阵盘</span>
+                    <span>❖ 九宫阵盘</span>
                   </button>
                   {progression.features.expeditionTalents ? (
                     <button
                       type="button"
                       onClick={() => setTalentOpen(true)}
-                      className="btn-jade btn-jade--gold px-2.5 py-1.5 text-xs sm:px-3"
+                      className="btn-jade px-2.5 py-1.5 text-xs sm:px-3"
                     >
-                      <span className="text-amber-300">✦</span>
                       <span>秘境灵枢</span>
-                      <span className="font-mono text-[10px] text-amber-300/90">印 {daoSeals}</span>
+                      <span className="font-mono text-[10px] text-stone-400">{daoSeals}印</span>
                       {canUpgradeAnyTalent ? (
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-label="可点亮天赋" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-label="可点亮天赋" />
                       ) : null}
                     </button>
                   ) : null}
@@ -620,13 +610,15 @@ export function ExpeditionScreen({
                     <button
                       type="button"
                       onClick={() => setKarmaOpen(true)}
-                      className={`px-2.5 py-1.5 text-xs sm:px-3 ${
-                        karma.demonReady ? 'btn-tablet btn-tablet--crimson !border-rose-400/70 !text-rose-100' : 'btn-jade'
+                      className={`btn-jade px-2.5 py-1.5 text-xs sm:px-3 ${
+                        karma.demonReady ? 'btn-jade--gold' : ''
                       }`}
                     >
-                      <span>{karma.demonReady ? '🔥' : '☯'}</span>
                       <span>天机劫盘</span>
-                      <span className="font-mono text-[10px] opacity-90">{karma.state.heat}</span>
+                      <span className="font-mono text-[10px] text-stone-400">{karma.state.heat}</span>
+                      {karma.demonReady ? (
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-label="可渡心魔劫" />
+                      ) : null}
                     </button>
                   ) : null}
                   {avatarReady && !daoOpen.rogueAvatar ? (
@@ -635,9 +627,8 @@ export function ExpeditionScreen({
                       disabled={stamina.current < 10}
                       onClick={handleAvatarRoam}
                       title="遣元婴携闲置法相云游已通秘境，10体秒结 85% 基础收益并偶携秘宝残韵！"
-                      className="btn-jade btn-jade--gold px-2.5 py-1.5 text-xs sm:px-3"
+                      className="btn-jade px-2.5 py-1.5 text-xs sm:px-3"
                     >
-                      <span>☯</span>
                       <span>元婴云游 (10体)</span>
                     </button>
                   ) : null}
@@ -951,27 +942,23 @@ export function ExpeditionScreen({
               {CN_NUM[run.depth] ?? run.depth}
             </span>
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <strong className="font-display text-base font-bold text-amber-100">{realm.name}</strong>
+              <strong className="font-display text-base font-bold text-stone-100">{realm.name}</strong>
               {runShaTier > 0 ? (
-                <span className="rounded-full bg-rose-500/25 px-2 py-0.5 text-[10px] font-semibold text-rose-200 ring-1 ring-rose-400/50">
-                  {getShaTierSpec(runShaTier).label}
-                </span>
+                <span className="meta-pill meta-pill--gold">{getShaTierSpec(runShaTier).label}</span>
               ) : null}
               {runRealmLaw ? (
                 <InfoTip
                   label={runRealmLaw.shortTag}
                   title={`本卷天道 · ${runRealmLaw.shortTag}`}
-                  tone="sky"
+                  tone="stone"
                   body={runRealmLaw.blurb}
                 />
               ) : null}
               {run.focusTag ? (
-                <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-amber-200">
-                  祈愿·{run.focusTag}
-                </span>
+                <span className="meta-pill">祈愿·{run.focusTag}</span>
               ) : null}
               <span className="text-xs text-muted-foreground">
-                第 {run.depth}/{run.maxDepth} 层 · 倍率 <b className="font-mono text-amber-300">×{run.riskMultiplier.toFixed(2)}</b>
+                第 {run.depth}/{run.maxDepth} 层 · 倍率 <b className="font-mono text-stone-100">×{run.riskMultiplier.toFixed(2)}</b>
               </span>
             </div>
           </div>
@@ -1049,22 +1036,22 @@ export function ExpeditionScreen({
                   type="button"
                   onClick={() => applyResult(chooseExpeditionNode(player, node.id))}
                   style={{ animationDelay: `${idx * 45}ms` }}
-                  className="xuan-scroll-panel omen-card reveal-up flex flex-row items-stretch overflow-hidden rounded-xl p-0 text-left hover:border-amber-400/60 sm:min-h-[156px] sm:flex-col sm:justify-between"
+                  className="clickable-card omen-card reveal-up flex flex-row items-stretch overflow-hidden rounded-xl p-0 text-left sm:min-h-[152px] sm:flex-col sm:justify-between"
                 >
                   {/* 手机端：左侧纤细色条；桌面端：顶部色条 */}
-                  <div className={`w-1 shrink-0 sm:h-1 sm:w-full ${style.stripe}`} />
+                  <div className={`w-1 shrink-0 sm:h-0.5 sm:w-full ${style.stripe}`} />
                   <div className="flex flex-1 items-center justify-between gap-3 px-3 py-2.5 sm:flex-col sm:items-stretch sm:justify-between sm:p-4">
                     <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:block">
                       <div className="shrink-0 sm:flex sm:items-start sm:justify-between sm:gap-2">
                         <NodeSigilSvg kind={node.kind} />
-                        <span className={`hidden rounded border px-1.5 py-0.5 text-[10px] font-medium sm:inline ${style.pill}`}>
+                        <span className={`hidden sm:inline ${style.pill}`}>
                           {style.label}
                         </span>
                       </div>
                       <div className="min-w-0 flex-1 sm:mt-2.5">
                         <div className="flex flex-wrap items-baseline gap-1.5">
-                          <strong className="font-display text-sm text-amber-100 sm:text-base">{node.title}</strong>
-                          <span className="text-[11px] font-medium text-amber-300/85">{style.summaryTag}</span>
+                          <strong className="font-display text-sm text-stone-100 sm:text-base">{node.title}</strong>
+                          <span className="text-[11px] text-stone-400">{style.summaryTag}</span>
                         </div>
                         <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground sm:mt-1.5 sm:line-clamp-2 sm:text-xs sm:leading-relaxed">
                           {node.hint}
@@ -1233,20 +1220,12 @@ export function ExpeditionScreen({
           </div>
 
           {run.pendingPoolOdds ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-black/30 px-3 py-1.5 text-[11px]">
-              <span className="text-muted-foreground">当前气运池：</span>
-              <span className="text-stone-300">
-                凡品 <b className="font-mono">{run.pendingPoolOdds.mortal}%</b>
-              </span>
-              <span className="text-sky-300">
-                灵品 <b className="font-mono">{run.pendingPoolOdds.spirit}%</b>
-              </span>
-              <span className="text-amber-300">
-                仙品 <b className="font-mono">{run.pendingPoolOdds.immortal}%</b>
-              </span>
-              <span className="font-semibold text-rose-300">
-                鸿蒙 <b className="font-mono">{run.pendingPoolOdds.primordial}%</b>
-              </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-400">
+              <span>气运池：</span>
+              <span>凡品 <b className="font-mono text-stone-200">{run.pendingPoolOdds.mortal}%</b></span>
+              <span>灵品 <b className="font-mono text-stone-200">{run.pendingPoolOdds.spirit}%</b></span>
+              <span>仙品 <b className="font-mono text-amber-200">{run.pendingPoolOdds.immortal}%</b></span>
+              <span>鸿蒙 <b className="font-mono text-amber-300">{run.pendingPoolOdds.primordial}%</b></span>
             </div>
           ) : null}
 

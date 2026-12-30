@@ -57,8 +57,8 @@ export function PartyReadinessStrip({
         ) : null}
       </div>
 
-      {/* 无框五印横廊：去大灰盒子，改细线分隔玉印条带（移动端平滑横滑不撑高） */}
-      <div className="no-scrollbar -mx-1 flex items-stretch gap-1 overflow-x-auto border-y border-white/[0.08] px-1 py-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-0 sm:divide-x sm:divide-white/[0.07] sm:px-0">
+      {/* 五印横廊：每张出战卡均为清晰可点实体卡 + 右箭头 */}
+      <div className="no-scrollbar -mx-1 flex items-stretch gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-2 sm:px-0">
         {members.map((member) => {
           if (!member) return null;
           const mounted = getMountedSoulAspect(player, member.template.id);
@@ -70,31 +70,27 @@ export function PartyReadinessStrip({
               key={member.template.id}
               onClick={() => onOpen(member.template.id)}
               aria-label={`查看${member.template.name}`}
-              className={`group flex min-w-[144px] shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition sm:min-w-0 sm:rounded-none sm:px-3 ${
-                duo
-                  ? 'bg-gradient-to-r from-rose-950/35 to-transparent hover:from-rose-950/50'
-                  : 'hover:bg-white/[0.04]'
-              }`}
+              className="clickable-card group flex min-w-[144px] shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left sm:min-w-0"
             >
               <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-[#122227] font-display text-base transition group-hover:border-amber-400/60 ${
-                  duo ? 'border-rose-400/55' : 'border-amber-400/30'
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-[#0f181e] font-display text-sm transition group-hover:border-amber-400/55 ${
+                  duo ? 'border-amber-300/55' : 'border-white/15'
                 } ${rarityNameTone(member.template.rarity)}`}
               >
                 {member.template.name.slice(0, 1)}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-1">
-                  <strong className="truncate text-xs font-semibold text-amber-100 group-hover:text-amber-200">
+                  <strong className="truncate text-xs font-semibold text-stone-100 group-hover:text-amber-100">
                     {member.template.name}
                   </strong>
-                  <span className="shrink-0 font-mono text-[10px] text-amber-200/75">{power}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-stone-400">{power}</span>
                 </div>
                 <div className="mt-0.5 flex items-center gap-1 truncate text-[10px]">
                   {duo ? (
-                    <span className="truncate font-medium text-rose-300">◈ {duo.title}</span>
+                    <span className="truncate font-medium text-amber-300">◈ {duo.title}</span>
                   ) : mounted ? (
-                    <span className="truncate text-amber-300/85">{mounted.def.shortTitle}</span>
+                    <span className="truncate text-stone-300">{mounted.def.shortTitle}</span>
                   ) : (
                     <span className="truncate text-muted-foreground">
                       Lv{member.progress.level} · {roleLabel(member.template.role)}
@@ -102,6 +98,7 @@ export function PartyReadinessStrip({
                   )}
                 </div>
               </div>
+              <span className="text-xs text-stone-600 transition group-hover:text-amber-300">›</span>
             </button>
           );
         })}

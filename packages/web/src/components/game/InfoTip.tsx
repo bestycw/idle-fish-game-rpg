@@ -107,12 +107,13 @@ export function InfoTip({
     }, 150);
   };
 
+  // 全站说明浮窗统一克制暖灰/淡金语义，不再出现蓝/绿/粉彩虹虚线干扰主按钮识别
   const toneCls: Record<string, string> = {
-    amber: 'text-amber-200/95 border-amber-400/40 hover:border-amber-300',
-    sky: 'text-sky-200/95 border-sky-400/40 hover:border-sky-300',
-    emerald: 'text-emerald-200/95 border-emerald-400/40 hover:border-emerald-300',
-    rose: 'text-rose-200/95 border-rose-400/40 hover:border-rose-300',
-    stone: 'text-stone-300 border-white/20 hover:border-amber-300/60 hover:text-amber-200',
+    amber: 'text-amber-100/90 border-amber-300/30 hover:border-amber-300/75 hover:text-amber-100',
+    sky: 'text-stone-200 border-white/25 hover:border-amber-300/65 hover:text-amber-100',
+    emerald: 'text-stone-200 border-white/25 hover:border-amber-300/65 hover:text-amber-100',
+    rose: 'text-stone-200 border-white/25 hover:border-amber-300/65 hover:text-amber-100',
+    stone: 'text-stone-300 border-white/20 hover:border-amber-300/60 hover:text-amber-100',
   };
 
   return (
@@ -136,8 +137,8 @@ export function InfoTip({
         }}
         className={
           iconOnly
-            ? `inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border text-[10px] leading-none transition ${toneCls[tone]} ${className}`
-            : `inline-flex cursor-pointer items-center gap-1 border-b border-dashed pb-px text-left transition ${toneCls[tone]} ${className}`
+            ? `inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 text-[10px] leading-none text-stone-400 transition hover:border-amber-300/70 hover:text-amber-200 ${className}`
+            : `inline-flex cursor-pointer items-center gap-1 border-b border-dotted pb-px text-left transition ${toneCls[tone]} ${className}`
         }
       >
         {iconOnly ? (
@@ -145,7 +146,7 @@ export function InfoTip({
         ) : (
           <>
             <span>{label ?? title}</span>
-            <span className="text-[10px] opacity-65" aria-hidden="true">ⓘ</span>
+            <span className="text-[9px] text-stone-400/75" aria-hidden="true">?</span>
           </>
         )}
       </button>

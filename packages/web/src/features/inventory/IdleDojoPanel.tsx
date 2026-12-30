@@ -144,14 +144,14 @@ export function IdleDojoPanel({
                 }
               />
               {view.demonClears > 0 ? (
-                <span className="font-mono text-rose-300">道心 ×{view.daoHeartMultiplier.toFixed(2)}</span>
+                <span className="font-mono text-stone-400">道心 ×{view.daoHeartMultiplier.toFixed(2)}</span>
               ) : null}
-              <span className="font-mono text-emerald-300">秘境 ×{ascMult.toFixed(2)}</span>
+              <span className="font-mono text-stone-400">秘境 ×{ascMult.toFixed(2)}</span>
             </div>
-            <h3 className="font-display text-xl font-bold tracking-wider text-amber-100 sm:text-2xl">
+            <h3 className="font-display text-xl font-bold tracking-wider text-stone-100 sm:text-2xl">
               {view.tier.title}
             </h3>
-            <p className="text-xs text-stone-300/85">「{view.tier.workstation}」</p>
+            <p className="text-xs text-stone-400">「{view.tier.workstation}」</p>
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
@@ -170,16 +170,16 @@ export function IdleDojoPanel({
                 <button
                   type="button"
                   onClick={onCashOutMoyu}
-                  className="btn-gilt whitespace-nowrap px-3.5 py-2 text-xs"
+                  className="btn-jade btn-jade--gold whitespace-nowrap px-3.5 py-2 text-xs"
                 >
-                  ✓ {gambleStreak === 2 ? '稳收 ×1.8 (+2印)' : '稳收 ×1.0 (-10劫)'}
+                  {gambleStreak === 2 ? '稳收 ×1.8 (+2印)' : '稳收 ×1.0 (-10劫)'}
                 </button>
                 <button
                   type="button"
                   onClick={onPushMoyu}
                   className="btn-seal whitespace-nowrap px-3.5 py-2 text-xs"
                 >
-                  {gambleStreak === 1 ? '🔥 再摸一轮 ×1.8 (+20劫)' : '⚡ 孤注一掷 ×3.0+奇珍'}
+                  {gambleStreak === 1 ? '再摸一轮 ×1.8 (+20劫)' : '孤注一掷 ×3.0+奇珍'}
                 </button>
               </>
             )}
@@ -187,7 +187,7 @@ export function IdleDojoPanel({
               type="button"
               onClick={onCollect}
               disabled={view.active && view.readyHours <= 0}
-              className={`btn-gilt whitespace-nowrap px-3.5 py-2 text-xs ${dailyAvailable ? '' : 'col-span-2 sm:col-auto'}`}
+              className={`btn-jade whitespace-nowrap px-3.5 py-2 text-xs ${dailyAvailable ? '' : 'col-span-2 sm:col-auto'}`}
             >
               {!view.active
                 ? '开启吐纳'
@@ -199,39 +199,39 @@ export function IdleDojoPanel({
               <button
                 type="button"
                 onClick={onClaimDaily}
-                className="btn-jade btn-jade--gold whitespace-nowrap px-3 py-2 text-xs"
+                className="btn-jade whitespace-nowrap px-3 py-2 text-xs"
               >
-                ✦ 每日补给
+                每日补给
               </button>
             ) : null}
           </div>
         </header>
 
-        {/* 每时辰产率 + 当前蓄灵（纯数据，无废话） */}
+        {/* 每时辰产率 + 当前蓄灵（统一宣纸白数字 + 灰标签，彻底去除五色彩虹字） */}
         <section className="grid gap-3 border-y border-white/[0.08] py-3 text-xs sm:grid-cols-2">
           <div className="space-y-1">
             <div className="text-[11px] text-muted-foreground">每时辰吐纳</div>
-            <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-stone-200">
-              <span>修为 <b className="text-sky-200">+{view.hourlyYield.xiuwei}</b></span>
-              <span>经验丹 <b className="text-violet-200">×{view.hourlyYield.expPills}</b></span>
-              <span>灵石 <b className="text-amber-200">+{view.hourlyYield.gold}</b></span>
-              <span>淬灵石 <b className="text-emerald-200">+{view.hourlyYield.enhanceStones}</b></span>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-stone-400">
+              <span>修为 <b className="text-stone-100">+{view.hourlyYield.xiuwei}</b></span>
+              <span>经验丹 <b className="text-stone-100">×{view.hourlyYield.expPills}</b></span>
+              <span>灵石 <b className="text-stone-100">+{view.hourlyYield.gold}</b></span>
+              <span>淬灵石 <b className="text-stone-100">+{view.hourlyYield.enhanceStones}</b></span>
               <span>碎片 <b className="text-stone-100">+{view.hourlyYield.fragments}</b></span>
-              <span className="text-amber-300">2时辰 +1 印</span>
+              <span className="text-amber-200/90">2时辰 +1 印</span>
             </div>
           </div>
 
           <div className="space-y-1 sm:border-l sm:border-white/[0.07] sm:pl-4">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span>已蓄灵气</span>
-              <span className="font-mono text-amber-200">
+              <span className="font-mono text-stone-200">
                 {view.readyHours}/{view.capHours} 时辰
               </span>
             </div>
             {view.readyHours > 0 ? (
-              <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-emerald-200">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-stone-200">
                 <span>修为 +{view.pendingYield.xiuwei}</span>
-                {view.pendingYield.expPills > 0 ? <span className="text-violet-200">丹 ×{view.pendingYield.expPills}</span> : null}
+                {view.pendingYield.expPills > 0 ? <span>丹 ×{view.pendingYield.expPills}</span> : null}
                 <span>灵石 +{view.pendingYield.gold}</span>
                 {view.pendingYield.enhanceStones > 0 ? <span>淬 +{view.pendingYield.enhanceStones}</span> : null}
                 {view.pendingYield.fragments > 0 ? <span>碎 +{view.pendingYield.fragments}</span> : null}

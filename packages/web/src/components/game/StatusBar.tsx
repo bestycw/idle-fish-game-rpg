@@ -76,22 +76,22 @@ export function StatusBar({
 
   return (
     <div className={cn('flex flex-nowrap items-center justify-between gap-2 md:gap-x-4', className)}>
-      {/* 通透玉带资源条：去掉硬方框，靠图标色阶与间距直接落底 */}
+      {/* 极简素雅资源条：收掉四色彩虹字，统一宣纸白数值 + 灰标签 */}
       <div className="flex min-w-0 flex-nowrap items-center gap-2.5 text-[11px] md:gap-4 md:text-xs">
         <div
           className="flex shrink-0 items-center gap-1 md:gap-2"
           title={`体力 ${stamina.current}/${stamina.max}`}
         >
-          <Zap size={12} className="text-emerald-400" aria-hidden="true" />
+          <Zap size={12} className="text-amber-300/80" aria-hidden="true" />
           <span className="hidden text-[11px] text-muted-foreground md:inline">体力</span>
           <div className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-white/10 md:block">
             <div
-              className="h-full rounded-full bg-emerald-400 transition-all"
+              className="h-full rounded-full bg-amber-300/80 transition-all"
               style={{ width: `${staminaPct}%` }}
             />
           </div>
-          <span className="font-mono text-xs font-semibold tabular-nums text-emerald-200">
-            {stamina.current}<span className="hidden text-[11px] opacity-70 sm:inline">/{stamina.max}</span>
+          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">
+            {stamina.current}<span className="hidden text-[11px] text-stone-400 sm:inline">/{stamina.max}</span>
           </span>
         </div>
 
@@ -101,9 +101,9 @@ export function StatusBar({
           className="flex shrink-0 items-center gap-1"
           title={`${tItem('gold', preset)} ${player.gold}`}
         >
-          <span className="text-[10px] text-amber-300/75 md:hidden">灵</span>
+          <span className="text-[10px] text-stone-400 md:hidden">灵</span>
           <span className="hidden text-[11px] text-muted-foreground md:inline">{tItem('gold', preset)}</span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-amber-200">{player.gold}</span>
+          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{player.gold}</span>
         </div>
 
         <span className="h-3 w-px bg-white/10" aria-hidden="true" />
@@ -112,9 +112,9 @@ export function StatusBar({
           className="flex shrink-0 items-center gap-1"
           title={`命缘币 ${fateTokens}`}
         >
-          <span className="text-[10px] text-rose-300/75 md:hidden">缘</span>
+          <span className="text-[10px] text-stone-400 md:hidden">缘</span>
           <span className="hidden text-[11px] text-muted-foreground md:inline">命缘币</span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-rose-200">{fateTokens}</span>
+          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{fateTokens}</span>
         </div>
 
         <span className="h-3 w-px bg-white/10" aria-hidden="true" />
@@ -123,15 +123,15 @@ export function StatusBar({
           className="flex shrink-0 items-center gap-1"
           title={`悟道印 ${daoSeals}（秘境灵枢 · 开局祈愿 · 道藏揭秘 · 宝库兑换通用）`}
         >
-          <span className="text-[10px] text-sky-300/80 md:hidden">印</span>
+          <span className="text-[10px] text-stone-400 md:hidden">印</span>
           <span className="hidden text-[11px] text-muted-foreground md:inline">悟道印</span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-sky-200">{daoSeals}</span>
+          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{daoSeals}</span>
         </div>
 
         <div className="hidden items-center gap-1.5 pl-1 lg:flex">
           <span className="h-3 w-px bg-white/10" aria-hidden="true" />
           <span className="pl-1.5 text-[11px] text-muted-foreground">战力</span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-foreground">{deployedPower}</span>
+          <span className="font-mono text-xs font-semibold tabular-nums text-amber-200">{deployedPower}</span>
         </div>
       </div>
 

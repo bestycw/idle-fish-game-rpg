@@ -26,31 +26,19 @@ function offerTag(
   const alignedAspect =
     offer.kind === 'aspect_shard' && offer.aspectId && isAspectAlignedWithMechanisms(offer.aspectId, wishlist);
   if (offer.kind === 'treasure') {
-    return { label: '奇珍黑货', cls: 'vermilion-seal rounded px-1.5 py-0.5 text-[10px]', featured: true };
+    return { label: '奇珍黑货', cls: 'seal-tag', featured: true };
   }
   if (alignedAspect) {
-    return {
-      label: '★ 契合心愿',
-      cls: 'rounded bg-amber-500/22 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200',
-      featured: true,
-    };
+    return { label: '★ 契合心愿', cls: 'meta-pill meta-pill--gold', featured: true };
   }
   if (offer.id.startsWith('plugin_')) {
-    return { label: '宿命特供', cls: 'vermilion-seal rounded px-1.5 py-0.5 text-[10px]', featured: true };
+    return { label: '宿命特供', cls: 'seal-tag', featured: true };
   }
   if (offer.kind === 'aspect_shard') {
-    return {
-      label: '残魂',
-      cls: 'rounded bg-amber-500/18 px-1.5 py-0.5 text-[10px] font-medium text-amber-200',
-      featured: true,
-    };
+    return { label: '残魂', cls: 'meta-pill', featured: true };
   }
   if (offer.kind === 'equipment') {
-    return {
-      label: '秘藏',
-      cls: 'rounded bg-emerald-500/18 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200',
-      featured: true,
-    };
+    return { label: '秘藏', cls: 'meta-pill', featured: true };
   }
   return null;
 }
@@ -183,13 +171,13 @@ export function CaveMarketPanel({
                 <div
                   key={offer.id}
                   className={`flex items-center justify-between gap-3 py-3 text-xs ${
-                    isTreasure ? 'border-l-2 border-l-rose-400/75 pl-3 -ml-1' : ''
+                    isTreasure ? 'border-l-2 border-l-amber-400/70 pl-3 -ml-1' : ''
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     <InfoTip
                       tone={isTreasure ? 'amber' : 'stone'}
-                      label={<strong className="font-display text-sm text-amber-100">{offer.title}</strong>}
+                      label={<strong className="font-display text-sm text-stone-100">{offer.title}</strong>}
                       title={offer.title}
                       body={offer.subtitle}
                       meta={`今日库存：${offer.remaining}/${offer.maxStock}`}
@@ -198,9 +186,9 @@ export function CaveMarketPanel({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="font-mono text-sm font-semibold text-amber-300">
+                    <span className="font-mono text-sm font-semibold text-stone-100">
                       {offer.goldCost}
-                      <small className="ml-0.5 font-body text-[10px] font-normal text-amber-200/70">石</small>
+                      <small className="ml-0.5 font-body text-[10px] font-normal text-stone-400">石</small>
                     </span>
                     <button
                       type="button"
@@ -208,10 +196,10 @@ export function CaveMarketPanel({
                       onClick={() => handleBuy(offer.id)}
                       className={
                         soldOut
-                          ? 'btn-subtle px-3 py-1.5 text-xs opacity-45'
+                          ? 'btn-subtle px-3 py-1.5 text-xs'
                           : isTreasure
-                            ? 'btn-seal px-3.5 py-1.5 text-xs'
-                            : 'btn-gilt px-3.5 py-1.5 text-xs'
+                            ? 'btn-gilt px-3.5 py-1.5 text-xs'
+                            : 'btn-jade px-3.5 py-1.5 text-xs'
                       }
                     >
                       {soldOut ? '售罄' : '购入'}

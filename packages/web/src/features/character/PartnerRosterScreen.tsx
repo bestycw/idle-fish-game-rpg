@@ -205,17 +205,15 @@ export function PartnerRosterScreen({
                 data-guide-id={idx === 0 ? 'guide-char-first' : undefined}
                 onClick={() => onOpen(summary.template.id)}
                 aria-label={`查看${summary.template.name}详情`}
-                className={`group flex items-center gap-3 border-b border-white/[0.07] px-2 py-3 text-left transition ${
+                className={`group flex cursor-pointer items-center gap-3 border-b border-white/[0.07] px-2.5 py-3 text-left transition ${
                   summary.owned
-                    ? duo
-                      ? 'bg-gradient-to-r from-rose-950/22 via-transparent to-transparent hover:bg-rose-950/32'
-                      : 'hover:bg-white/[0.035]'
-                    : 'opacity-55 hover:bg-white/[0.025] hover:opacity-85'
+                    ? 'hover:bg-white/[0.04]'
+                    : 'opacity-50 hover:bg-white/[0.025] hover:opacity-80'
                 }`}
               >
                 <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-[#112025] font-display text-base transition group-hover:border-amber-400/55 ${
-                    duo ? 'border-rose-400/55' : 'border-amber-400/25'
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-[#111b21] font-display text-base transition group-hover:border-amber-400/55 ${
+                    duo ? 'border-amber-300/55' : 'border-white/15'
                   } ${rarityNameTone(summary.template.rarity)}`}
                 >
                   {summary.template.name.slice(0, 1)}
@@ -227,14 +225,14 @@ export function PartnerRosterScreen({
                       {summary.template.name}
                     </strong>
                     {summary.onField ? (
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]" title="出战中" />
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" title="出战中" />
                     ) : null}
                     {duo ? (
-                      <span className="seal-tag shrink-0 px-1.5 py-0.5 text-[10px]">
+                      <span className="meta-pill meta-pill--gold shrink-0">
                         ◈ {duo.title}
                       </span>
                     ) : mounted ? (
-                      <span className="shrink-0 text-[10px] text-amber-300/85">
+                      <span className="shrink-0 text-[10px] text-stone-400">
                         · {mounted.def.shortTitle}
                       </span>
                     ) : null}
@@ -244,23 +242,26 @@ export function PartnerRosterScreen({
                   </p>
                 </div>
 
-                <div className="shrink-0 text-right">
-                  <div className="font-mono text-xs text-amber-100/90">
-                    {summary.owned ? power : RARITY_LABELS[summary.template.rarity]}
-                  </div>
-                  <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                    {summary.owned ? (
-                      summary.canStarUp ? (
-                        <span className="text-amber-300">可升星 →</span>
-                      ) : summary.training.ready ? (
-                        <span className="text-emerald-300">可训练 →</span>
+                <div className="flex shrink-0 items-center gap-2 text-right">
+                  <div>
+                    <div className="font-mono text-xs text-stone-100">
+                      {summary.owned ? power : RARITY_LABELS[summary.template.rarity]}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                      {summary.owned ? (
+                        summary.canStarUp ? (
+                          <span className="text-amber-300">可升星</span>
+                        ) : summary.training.ready ? (
+                          <span className="text-amber-200">可训练</span>
+                        ) : (
+                          `Lv${summary.progress.level} · ★${summary.progress.star}`
+                        )
                       ) : (
-                        `Lv${summary.progress.level} · ★${summary.progress.star}`
-                      )
-                    ) : (
-                      <span className="group-hover:text-amber-200">预览 →</span>
-                    )}
+                        <span className="group-hover:text-amber-200">预览</span>
+                      )}
+                    </div>
                   </div>
+                  <span className="text-sm text-stone-600 transition group-hover:text-amber-300">›</span>
                 </div>
               </button>
             );
