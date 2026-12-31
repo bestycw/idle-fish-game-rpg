@@ -1,5 +1,7 @@
 import { transactItems } from '../items/ledger.js';
 import { expToNextLevel, getProgress, grantCharacterExpAndLevel, syncRosterResonance } from '../character/growth.js';
+import { grantCrossedMilestones } from '../character/milestones.js';
+import { realmExpPillFor } from '../reward/expPills.js';
 import { GATHER_CAP, GATHER_HOUR, HERB_ID, normalizeGathering } from '../reward/gathering.js';
 import { ascensionTierCount, normalizeExpeditionMeta } from '../expedition/realms.js';
 import { daoHeartDojoMultiplier, normalizeKarmaState } from '../expedition/karmaTribulation.js';
@@ -113,9 +115,27 @@ export function canUseMoyuGamble(player: PlayerState): boolean {
   return cult.maxTier >= 1 || cult.maxLevel >= 100 || ascensionTierCount(player) >= 1 || hasDaoBranch(player, 'demon');
 }
 
+/** V22.1 G4：摸鱼台倍率与大境界/压境等级双轨取高，避免纯修/压境玩家产率卡死 ×1.0 */
+export function realmDojoOrder(player: PlayerState): number {
+  const cult = getCultivationMetrics(player);
+  const t = cult.maxTier;
+  const lv = cult.maxLevel;
+  if (t >= 10 || lv >= 2140) return 10;
+  if (t >= 9 || lv >= 1760) return 9;
+  if (t >= 8 || lv >= 1420) return 8;
+  if (t >= 7 || lv >= 1120) return 7;
+  if (t >= 6 || lv >= 860) return 6;
+  if (t >= 5 || lv >= 640) return 5;
+  if (t >= 4 || lv >= 460) return 4;
+  if (t >= 3 || lv >= 320) return 3;
+  if (t >= 2 || lv >= 200) return 2;
+  if (t >= 1 || lv >= 100) return 1;
+  return 0;
+}
+
 export function getDojoRealmTier(player: PlayerState): DojoRealmTier {
-  const cleared = Math.max(0, Math.min(10, ascensionTierCount(player)));
-  return DOJO_REALM_TIERS[cleared] ?? DOJO_REALM_TIERS[0]!;
+  const order = Math.max(0, Math.min(10, Math.max(ascensionTierCount(player), realmDojoOrder(player))));
+  return DOJO_REALM_TIERS[order] ?? DOJO_REALM_TIERS[0]!;
 }
 
 export interface IdleDojoYield {
@@ -206,22 +226,9 @@ function applyDojoPayout(
 ): { ok: boolean; state: PlayerState; message: string; anecdote: string } {
   const cult = getCultivationMetrics(player);
   const pillRank = Math.max(cult.maxTier, ascensionTierCount(player));
-  const pillItemId =
-    pillRank >= 6 || cult.maxLevel >= 860
-      ? 'exp_pill_4'
-      : pillRank >= 4 || cult.maxLevel >= 460
-        ? 'exp_pill_3'
-        : pillRank >= 2 || cult.maxLevel >= 200
-          ? 'exp_pill_2'
-          : 'exp_pill_1';
-  const pillLabel =
-    pillItemId === 'exp_pill_4'
-      ? '特级培元丹'
-      : pillItemId === 'exp_pill_3'
-        ? '大培元丹'
-        : pillItemId === 'exp_pill_2'
-          ? '中培元丹'
-          : '小培元丹';
+  const pill = realmExpPillFor(pillRank, cult.maxLevel);
+  const pillItemId = pill.id;
+  const pillLabel = pill.label;
   const gains = [
     ...(payout.xiuwei > 0 ? [{ itemId: 'xiuwei', count: payout.xiuwei }] : []),
     ...(payout.gold > 0 ? [{ itemId: 'gold', count: payout.gold }] : []),
@@ -240,9 +247,13 @@ function applyDojoPayout(
     ? Math.max(40, Math.round(expToNextLevel(heroNow.level, heroNow.breakthroughTier) * payout.expPills * 1.15))
     : 0;
   let dojoLevelsGained = 0;
+  let milestoneNote = '';
   if (directDojoExp > 0) {
     const leveled = grantCharacterExpAndLevel(next, 'hero', directDojoExp);
-    next = checkOverLevelSecrets(syncRosterResonance(leveled.state));
+    const synced = checkOverLevelSecrets(syncRosterResonance(leveled.state));
+    const ms = grantCrossedMilestones(next, synced);
+    next = ms.state;
+    milestoneNote = ms.note;
     dojoLevelsGained = leveled.levelsGained;
   }
   const extraCausalSeal = isPrimaryDaoBranch(player, 'causal') ? 1 : 0;
@@ -289,7 +300,7 @@ function applyDojoPayout(
   return {
     ok: true,
     state: next,
-    message: `✦ 摸鱼收获：${parts.join(' · ')}`,
+    message: milestoneNote ? `✦ 摸鱼收获：${parts.join(' · ')}；${milestoneNote}` : `✦ 摸鱼收获：${parts.join(' · ')}`,
     anecdote,
   };
 }

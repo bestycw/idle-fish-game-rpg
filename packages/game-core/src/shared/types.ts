@@ -529,6 +529,10 @@ export interface PlayerState {
   caveMarket?: import('../economy/caveMarket.js').CaveMarketState;
   /** 仙途三步冷启动礼引已领取记录。 */
   onboardingClaims?: string[];
+  /** V22.1 G5：已领取的首次大境破境里程碑（1=筑基 … 16=大罗）。 */
+  claimedRealmMilestones?: number[];
+  /** V22.1 G5：已领取的整百级里程碑（100, 200, 300 …）。 */
+  claimedLevelMilestones?: number[];
   /** 玩家选定的构筑方向（旧字段兼容保留）。 */
   activeDaoSchool?: import('../traits/daoSchools.js').DaoSchoolId;
   /** 玩家自由装载的逆天法则改写器（旧版兼容）。 */

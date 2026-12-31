@@ -183,11 +183,38 @@ export const DAO_SEAL_EXCHANGE_OFFERS: readonly DaoSealExchangeOffer[] = [
   },
 ] as const;
 
+function treasuryScaleTier(player: PlayerState): number {
+  let maxTier = 0;
+  let maxLv = 1;
+  for (const r of Object.values(player.roster ?? {})) {
+    if (!r || !r.owned) continue;
+    if ((r.breakthroughTier ?? 0) > maxTier) maxTier = r.breakthroughTier ?? 0;
+    if ((r.level ?? 1) > maxLv) maxLv = r.level ?? 1;
+  }
+  return Math.max(maxTier, Math.floor(maxLv / 120));
+}
+
+/** V22.1 G4：悟道宝库动态货单（凝神灌顶修为随大境/千级扩容，120 → 最高 600） */
+export function getDaoSealExchangeOffers(player: PlayerState): DaoSealExchangeOffer[] {
+  const scale = Math.min(5, 1 + treasuryScaleTier(player) * 0.45);
+  const scaledXiuwei = Math.round(120 * scale);
+  return DAO_SEAL_EXCHANGE_OFFERS.map((offer) =>
+    offer.id === 'dao_ex_xiuwei'
+      ? {
+          ...offer,
+          name: `凝神灌顶 · 修为 +${scaledXiuwei}`,
+          blurb: '化悟道印为精纯修为（随大境扩容），直助破境与修为化气。',
+          gains: [{ itemId: 'xiuwei', count: scaledXiuwei }],
+        }
+      : offer,
+  );
+}
+
 export function exchangeDaoSeals(
   player: PlayerState,
   offerId: string,
 ): { ok: boolean; state: PlayerState; message: string } {
-  const offer = DAO_SEAL_EXCHANGE_OFFERS.find((o) => o.id === offerId);
+  const offer = getDaoSealExchangeOffers(player).find((o) => o.id === offerId);
   if (!offer) return { ok: false, state: player, message: '未知宝库兑换项。' };
   const spent = spendDaoSeals(player, offer.costSeals, 'seals');
   if (!spent.ok) return spent;

@@ -13,6 +13,7 @@ import {
   exchangeDaoSeals,
   getCoreResourceSnapshot,
   getDaoSealBalance,
+  getDaoSealExchangeOffers,
   grantDaoSeals,
   spendDaoSeals,
 } from './resourceSpine.js';
@@ -22,7 +23,14 @@ import {
   collectIdleDojo,
   getIdleDojoView,
   quickIdleDojo,
+  realmDojoOrder,
 } from './idleDojo.js';
+import { getCaveMarketStock, buyCaveMarketOffer } from './caveMarket.js';
+import { effectivePillExp, levelUpWithExpPills, maxAffordablePillLevels, previewPillLevelUp } from '../reward/expPills.js';
+import { channelXiuweiToExp, expToNextLevel, getProgress, grantCurrency, tryBreakthrough } from '../character/growth.js';
+import { claimProgressionMilestones, getProgressionMilestoneView } from '../character/milestones.js';
+import { grantTowerVictory } from '../dungeon/towerBattle.js';
+import { xiuweiForFloor } from '../dungeon/tower.js';
 import { GATHER_HOUR } from '../reward/gathering.js';
 
 describe('Unified Resource Spine & Idle Dojo Foundation', () => {
@@ -136,5 +144,124 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     const collected = collectIdleDojo(cur, later);
     assert.equal(collected.ok, true);
     assert.ok(collected.state.gold > beforeGold);
+  });
+
+  it('V22.1 G1~G5 千级经济闭环仿真：双轨培元丹、修为化气、无尽塔、大境摸鱼倍率、坊市/宝库扩容与百级/首破里程碑', () => {
+    // G1: 双轨培元丹在 Lv.1 严守旧保底，在 Lv.1000+ 依旧大丹 1 颗 1 级、特级丹 1 颗 3 级！
+    assert.equal(effectivePillExp('exp_pill_1', 1, 0), 25);
+    assert.equal(effectivePillExp('exp_pill_4', 1, 0), 600);
+    const step1000 = expToNextLevel(1000, 6);
+    assert.ok(effectivePillExp('exp_pill_3', 1000, 6) >= step1000, 'Lv.1000 大培元丹必须 1 颗稳升 1 级');
+    assert.ok(effectivePillExp('exp_pill_4', 1000, 6) >= step1000 * 3, 'Lv.1000 特级培元丹必须 1 颗连升 3 级');
+
+    let high = createInitialPlayer(9001);
+    high = {
+      ...high,
+      roster: {
+        ...high.roster,
+        hero: { ...high.roster.hero!, level: 1000, breakthroughTier: 6, cultivationNodes: 10 },
+      },
+      materials: { exp_pill_4: 5 },
+    };
+    assert.ok(maxAffordablePillLevels(high, 'hero') >= 15, '5 颗特级丹在 Lv.1000 应可连升 ≥15 级');
+    assert.equal(previewPillLevelUp(high, 'hero', 10).ready, true);
+    const pillRes = levelUpWithExpPills(high, 'hero', 10);
+    assert.equal(pillRes.ok, true);
+    if (pillRes.ok) {
+      assert.ok(getProgress(pillRes.state, 'hero').level >= 1010);
+    }
+
+    // G2: 修为化气在 Lv.220 压境与 Lv.1000 均能切实推动升级（不再 4% 蚊子腿）
+    let chP = grantCurrency(
+      {
+        ...createInitialPlayer(9002),
+        roster: {
+          ...createInitialPlayer(9002).roster,
+          hero: { ...createInitialPlayer(9002).roster.hero!, level: 220, breakthroughTier: 0, cultivationNodes: 10 },
+        },
+      },
+      'xiuwei',
+      500,
+    );
+    const chRes = channelXiuweiToExp(chP, 120);
+    assert.equal(chRes.ok, true);
+    if (chRes.ok) {
+      assert.ok((chRes.levelsGained ?? 0) >= 1, `压境 Lv.220 化气 120 修为应至少升 1 级，实际 +${chRes.levelsGained}`);
+    }
+
+    // G3: 无尽天劫塔 35 层修为幂次抬升、单层经验 ≥ 0.7 级，且 5 层守关赠培元丹 ×2
+    assert.ok(xiuweiForFloor(40) > 10 + 40 * 3, '30 层之上修为应开启无尽幂次抬升');
+    let towerP = {
+      ...createInitialPlayer(9003),
+      towerFloor: 35,
+      roster: {
+        ...createInitialPlayer(9003).roster,
+        hero: { ...createInitialPlayer(9003).roster.hero!, level: 640, breakthroughTier: 5 },
+      },
+    };
+    const tv = grantTowerVictory(towerP, 35)!;
+    assert.ok(tv.perMember >= expToNextLevel(640, 5), '35 层单层经验应稳涨 ≥1 级');
+    assert.equal(tv.milestonePill?.count, 2);
+    assert.equal(getItemCount(tv.state, tv.milestonePill!.itemId), 2);
+
+    // G4: 摸鱼台大境倍率兜底 + 坊市培元丹匣/修为囊扩容 + 悟道宝库修为扩容
+    const qiMaster = {
+      ...createInitialPlayer(9004),
+      chapterCleared: 0, // 故意不打破劫，检验纯压境不卡 ×1.0！
+      roster: {
+        ...createInitialPlayer(9004).roster,
+        hero: { ...createInitialPlayer(9004).roster.hero!, level: 220, breakthroughTier: 0 },
+      },
+    };
+    assert.equal(realmDojoOrder(qiMaster), 2);
+    assert.equal(getIdleDojoView(qiMaster).tier.order, 2);
+    assert.ok(getIdleDojoView(qiMaster).effectiveMultiplier >= 1.32);
+
+    const richHigh = transactItems(high, { gain: [{ itemId: 'gold', count: 1000 }] }).state;
+    const market = getCaveMarketStock(richHigh, Date.UTC(2026, 6, 20));
+    const pillOffer = market.offers.find((o) => o.id === 'offer_exp_pills')!;
+    const xiuweiOffer = market.offers.find((o) => o.id === 'offer_xiuwei')!;
+    assert.ok(pillOffer && pillOffer.itemId === 'exp_pill_4' && pillOffer.itemCount === 3);
+    assert.ok((xiuweiOffer.itemCount ?? 0) >= 350, '化神千级坊市修为囊应大幅扩容');
+    const boughtPills = buyCaveMarketOffer(richHigh, 'offer_exp_pills', Date.UTC(2026, 6, 20));
+    assert.equal(boughtPills.ok, true);
+
+    const scaledTreasury = getDaoSealExchangeOffers(high).find((o) => o.id === 'dao_ex_xiuwei')!;
+    assert.ok((scaledTreasury.gains[0]?.count ?? 0) >= 450, '高境悟道宝库修为应同步扩容');
+
+    // G5: 首破大境 & 整百级里程碑（自动发放 + 老档一键补领 + 严格防重领）
+    let msP = grantCurrency(createInitialPlayer(9005), 'xiuwei', 2000);
+    msP = {
+      ...msP,
+      roster: {
+        ...msP.roster,
+        hero: { ...msP.roster.hero!, level: 99, breakthroughTier: 0, cultivationNodes: 9 },
+      },
+      materials: { exp_pill_3: 2 },
+    };
+    const cross100 = levelUpWithExpPills(msP, 'hero', 1);
+    assert.equal(cross100.ok, true);
+    if (cross100.ok) {
+      assert.ok(cross100.state.claimedLevelMilestones?.includes(100));
+      assert.ok(getItemCount(cross100.state, 'fate_token') >= 50);
+      assert.ok(getDaoSealBalance(cross100.state) >= 10);
+      const bt = tryBreakthrough(cross100.state, 'hero');
+      assert.equal(bt.ok, true);
+      if (bt.ok) {
+        assert.ok(bt.state.claimedRealmMilestones?.includes(1));
+        assert.ok(getItemCount(bt.state, 'fate_token') >= 130, '百级 50 + 首破筑基 80 = 130 命缘币');
+        // 不可重复领取
+        assert.equal(getProgressionMilestoneView(bt.state).pendingCount, 0);
+        assert.equal(claimProgressionMilestones(bt.state).ok, false);
+      }
+    }
+
+    // 老档一键补领历史未领里程碑
+    const veteranView = getProgressionMilestoneView(high);
+    assert.ok(veteranView.pendingRealmTiers.length === 6 && veteranView.pendingLevels.length === 10);
+    const claimed = claimProgressionMilestones(high);
+    assert.equal(claimed.ok, true);
+    assert.equal(claimed.grantedCount, 16);
+    assert.equal(getProgressionMilestoneView(claimed.state).pendingCount, 0);
   });
 });

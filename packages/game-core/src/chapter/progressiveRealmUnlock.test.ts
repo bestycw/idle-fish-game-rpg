@@ -300,7 +300,7 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(overLevelThunderRelief(withLv(200)), 0.12);
     assert.equal(overLevelThunderRelief(withLv(260)), 0.15);
 
-    // 经验丹同样支持在 Lv.200+ 无限继续升级，不被境限卡死
+    // 经验丹同样支持在 Lv.200+ 无限继续升级，不被境限卡死（1 颗特级丹直涨 ≥3 级！）
     const withPills: PlayerState = {
       ...p,
       materials: { ...(p.materials ?? {}), exp_pill_4: 50 },
@@ -308,7 +308,7 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     const pillRes = levelUpWithExpPills(withPills, 'hero', 1);
     assert.equal(pillRes.ok, true);
     if (pillRes.ok) {
-      assert.equal(getProgress(pillRes.state, 'hero').level, hero.level + 1);
+      assert.ok(getProgress(pillRes.state, 'hero').level >= hero.level + 3);
     }
   });
 

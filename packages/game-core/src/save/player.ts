@@ -270,6 +270,12 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
       onboardingClaims: Array.isArray(loaded.onboardingClaims)
         ? [...new Set(loaded.onboardingClaims.filter((id): id is string => typeof id === 'string'))]
         : undefined,
+      claimedRealmMilestones: Array.isArray(loaded.claimedRealmMilestones)
+        ? [...new Set(loaded.claimedRealmMilestones.filter((n): n is number => Number.isInteger(n) && n >= 1))].sort((a, b) => a - b)
+        : undefined,
+      claimedLevelMilestones: Array.isArray(loaded.claimedLevelMilestones)
+        ? [...new Set(loaded.claimedLevelMilestones.filter((n): n is number => Number.isInteger(n) && n >= 100 && n % 100 === 0))].sort((a, b) => a - b)
+        : undefined,
       activeDaoSchool:
         loaded.activeDaoSchool === 'shadow' ||
         loaded.activeDaoSchool === 'thunder' ||

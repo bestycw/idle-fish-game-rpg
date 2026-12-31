@@ -29,7 +29,7 @@ export function TowerTrialPanel({ player, setPlayer, onChallenge, onCharacter, p
         <div className="tower-enemy-mechanic"><span>守敌机制</span><p>{stage.hint}</p></div>
         {stage.modifierIds.length ? <p className="stage-help">本层固定环境：{stage.modifierIds.map(id => getEncounterModifier(id)?.label).join(' · ')}</p> : null}
         <dl className="stage-facts"><div><dt>消耗</dt><dd>体力 5</dd></div><div><dt>通层修为</dt><dd>基础 +{stage.xiuwei}</dd></div>
-          <div><dt>{stage.milestone ? '本层首通' : `第${milestone}层首通`}</dt><dd>星尘 +{TOWER_MILESTONE_STARDUST}</dd></div></dl>
+          <div><dt>{stage.milestone ? '本层首通' : `第${milestone}层首通`}</dt><dd>星尘 +{TOWER_MILESTONE_STARDUST} · 培元丹 ×2</dd></div></dl>
         <p className="stage-help">
           {floor > 30
             ? '已踏入 30 层之上的无尽天劫域：敌势随层数持续攀升，通层兼得丰厚修为与道脉经验。'

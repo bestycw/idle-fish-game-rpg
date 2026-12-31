@@ -1,8 +1,8 @@
 import type { PlayerState } from '../shared/types.js';
-import { grantCharacterExpAndLevel, syncRosterResonance } from '../character/growth.js';
+import { getProgress, grantCharacterExpAndLevel, syncRosterResonance } from '../character/growth.js';
 import { checkOverLevelSecrets } from '../chapter/daoOpen.js';
 import { transactItems } from '../items/ledger.js';
-import { expNeededForLevels, getExpPillDef, levelUpWithExpPills, materialCount } from './expPills.js';
+import { effectivePillExp, expNeededForLevels, levelUpWithExpPills, materialCount } from './expPills.js';
 
 import { GATHER_MILESTONES, HERB_ID, normalizeGathering } from './gathering.js';
 export { HERB_ID } from './gathering.js';
@@ -18,7 +18,8 @@ export function brewPreview(state: PlayerState, id: Recipe = BREW_PILL_ID) {
   const unitCost = id === ADVANCED_PILL_ID ? 6 : HERBS_PER_PILL;
   const unlocked = id === BREW_PILL_ID || (normalizeGathering(state.gathering)?.hours ?? 0) >= GATHER_MILESTONES[1];
   const count = unlocked && Number.isSafeInteger(herbs) ? Math.floor(herbs / unitCost) : 0;
-  return { herbs, stock, count, cost: count * unitCost, unitCost, unlocked, exp: getExpPillDef(id)!.exp };
+  const hero = getProgress(state, 'hero');
+  return { herbs, stock, count, cost: count * unitCost, unitCost, unlocked, exp: effectivePillExp(id, hero.level, hero.breakthroughTier) };
 }
 
 /** 工坊显式选择历练丹才消耗该档；无限升级下不再被境界上限拦住。 */

@@ -4,7 +4,9 @@ import { buildPlayerParty } from '../formation/formation.js';
 import { grantDeployedBattleExp } from '../reward/battleExp.js';
 import { isContentUnlocked } from '../chapter/progress.js';
 import { trySpendStamina } from '../stamina/stamina.js';
-import { grantCurrency } from '../character/growth.js';
+import { expToNextLevel, getProgress, grantCurrency } from '../character/growth.js';
+import { realmExpPillFor } from '../reward/expPills.js';
+import { transactItems } from '../items/ledger.js';
 import { deployedHasT3 } from '../equipment/loadout.js';
 import { ENCOUNTERS } from './encounters.js';
 import { climbTower, getTowerFloor, isTowerMilestone, xiuweiForFloor } from './tower.js';
@@ -57,9 +59,25 @@ export function buildTowerBattle(state: PlayerState): BattleState {
 export function grantTowerVictory(state: PlayerState, floor: number) {
   if (floor !== getTowerFloor(state) || !Number.isSafeInteger(floor)) return null;
   const reward = climbTower(state);
-  const expGain = Math.round(18 + floor * 4 + (floor > 30 ? Math.pow(floor - 30, 1.35) * 6 : 0));
-  const experience = grantDeployedBattleExp({ ...reward.state, wins: state.wins + 1 }, expGain);
-  return { ...reward, state: experience.state, perMember: expGain, partyRows: experience.partyRows };
+  let nextState: PlayerState = { ...reward.state, wins: state.wins + 1 };
+  const hero = getProgress(nextState, 'hero');
+  const stepExp = expToNextLevel(hero.level, hero.breakthroughTier);
+  const legacyExp = Math.round(18 + floor * 4 + (floor > 30 ? Math.pow(floor - 30, 1.35) * 6 : 0));
+  // V22.1 G3：前 15 级低层守恒开荒平衡，Lv.16+ 或 10 层以上激活千级自适应经验（单层稳涨 0.7~2.0 级）
+  const useAdaptive = hero.level > 15 || floor > 10;
+  const adaptiveExp = useAdaptive ? Math.round(stepExp * (0.65 + Math.min(1.35, floor * 0.025))) : 0;
+  const expGain = Math.max(legacyExp, adaptiveExp);
+  let milestonePill: { itemId: string; label: string; count: number } | undefined;
+  if (reward.milestone && (hero.level > 15 || floor >= 10)) {
+    const pill = realmExpPillFor(hero.breakthroughTier, hero.level);
+    const tx = transactItems(nextState, { gain: [{ itemId: pill.id, count: 2 }] });
+    if (tx.ok) {
+      nextState = tx.state;
+      milestonePill = { itemId: pill.id, label: pill.label, count: 2 };
+    }
+  }
+  const experience = grantDeployedBattleExp(nextState, expGain);
+  return { ...reward, state: experience.state, perMember: expGain, partyRows: experience.partyRows, milestonePill };
 }
 
 export function towerRevisitReward(state: PlayerState): number {

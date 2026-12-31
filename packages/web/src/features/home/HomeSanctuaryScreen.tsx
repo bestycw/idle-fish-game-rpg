@@ -10,6 +10,7 @@ import {
   checkOverLevelSecrets,
   chooseDaoBranch,
   claimNoviceGuideStep,
+  claimProgressionMilestones,
   collectIdleDojo,
   cultivationNodeCost,
   deployedPartyPower,
@@ -18,8 +19,10 @@ import {
   getKarmaView,
   getNoviceGuideView,
   getProgress,
+  getProgressionMilestoneView,
   getRealmGrade,
   gradeLabelForOrder,
+  grantCrossedMilestones,
   isMaxRealm,
   levelUpWithExpPills,
   maxAffordablePillLevels,
@@ -253,6 +256,7 @@ export function HomeSanctuaryScreen({
   }, []);
 
   const progression = getGameProgression(player);
+  const milestoneView = getProgressionMilestoneView(player);
   const guide = getNoviceGuideView(player);
   const heroProg = getProgress(player, 'hero');
   const realmName = breakthroughLabel(heroProg.breakthroughTier);
@@ -327,19 +331,36 @@ export function HomeSanctuaryScreen({
   const onCultivateOrBreak = () => {
     const res = meetsBreakLevel ? tryBreakthrough(player, 'hero') : tryCultivateNode(player, 'hero');
     if (res.ok) {
-      setPlayer(checkOverLevelSecrets(res.state));
+      const withSec = checkOverLevelSecrets(res.state);
+      const ms = grantCrossedMilestones(player, withSec);
+      setPlayer(ms.state);
       playSfx(meetsBreakLevel ? 'win' : 'coin');
-    } else {
-      playSfx('click');
+      pushNotice(ms.note ? `${res.message} · ${ms.note}` : res.message);
+      return;
     }
+    playSfx('click');
     pushNotice(res.message);
   };
 
   const onChannelXiuwei = () => {
     const res = channelXiuweiToExp(player, channelSpend);
     if (res.ok) {
-      setPlayer(checkOverLevelSecrets(res.state));
+      const withSec = checkOverLevelSecrets(res.state);
+      const ms = grantCrossedMilestones(player, withSec);
+      setPlayer(ms.state);
       playSfx('coin');
+      pushNotice(ms.note ? `${res.message} · ${ms.note}` : res.message);
+      return;
+    }
+    playSfx('click');
+    pushNotice(res.message);
+  };
+
+  const onClaimMilestones = () => {
+    const res = claimProgressionMilestones(player);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('win');
     } else {
       playSfx('click');
     }
@@ -720,6 +741,28 @@ export function HomeSanctuaryScreen({
           </div>
         </section>
       )}
+
+      {/* 历史/已达成的破境与百级天道里程碑（仅当确有待领项时浮出一行轻盈金条，绝不占常驻空间） */}
+      {milestoneView.pendingCount > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-amber-400/70 bg-amber-400/[0.05] px-3.5 py-2 text-xs">
+          <span className="text-amber-100/95">
+            ✦ 天道里程碑可领 <b className="font-mono text-amber-200">{milestoneView.pendingCount}</b> 项
+            <span className="ml-2 text-[11px] text-stone-300/85">
+              {[
+                ...milestoneView.pendingRealmTiers.slice(0, 2).map((t) => `首破${breakthroughLabel(t)}`),
+                ...milestoneView.pendingLevels.slice(0, 2).map((lv) => `Lv.${lv}`),
+              ].join(' · ')}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={onClaimMilestones}
+            className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px]"
+          >
+            一键领取礼赏
+          </button>
+        </div>
+      ) : null}
 
       {/* 洞府灵脉仅在「确有可收时辰」时露出一行极轻快捷收，绝不与洞府重复铺大块！ */}
       {progression.features.idleDojo && dojo.active && dojo.readyHours > 0 ? (

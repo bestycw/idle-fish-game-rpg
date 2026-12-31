@@ -8,11 +8,12 @@ export function getTowerFloor(state: PlayerState): number {
   return Number.isSafeInteger(floor) && floor > 0 && floor < Number.MAX_SAFE_INTEGER ? floor : 1;
 }
 
-/** 打通第 floor 层的修为产出（薄壳曲线，可后调） */
-/** 修为唯一产口；曲线略缓（小节点+破境双消耗） */
+/** 打通第 floor 层的修为产出（1~30 层保底曲线，30 层之上无尽天劫域幂次抬升） */
 export function xiuweiForFloor(floor: number): number {
   const f = Math.max(1, floor);
-  return 10 + f * 3;
+  const base = 10 + f * 3;
+  const endlessBonus = f > 30 ? Math.round(Math.pow(f - 30, 1.25) * 4) : 0;
+  return base + endlessBonus;
 }
 
 /** 每 N 层里程碑额外星尘 */

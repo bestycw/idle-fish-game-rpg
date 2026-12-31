@@ -3,6 +3,7 @@ import {
   exchangeDaoSeals,
   EXPEDITION_TALENTS,
   getDaoSealBalance,
+  getDaoSealExchangeOffers,
   normalizeExpeditionMeta,
   talentUpgradeCost,
   upgradeExpeditionTalent,
@@ -166,7 +167,7 @@ export function ExpeditionTalentDrawer({
           </div>
         ) : (
           <div className="divide-y divide-white/[0.07]">
-            {DAO_SEAL_EXCHANGE_OFFERS.map((offer) => {
+            {(getDaoSealExchangeOffers(player) ?? DAO_SEAL_EXCHANGE_OFFERS).map((offer) => {
               const canAfford = daoSeals >= offer.costSeals;
               return (
                 <div

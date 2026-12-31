@@ -19,6 +19,7 @@ import {
 } from '../equipment/natalArtifact.js';
 import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
 import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
+import { realmExpPillFor } from '../reward/expPills.js';
 
 export const CAVE_MARKET_REFRESH_GOLD = 150;
 export const CAVE_MARKET_MAX_REFRESH_PER_DAY = 3;
@@ -83,13 +84,19 @@ export function getCaveMarketStock(
   const aspectCandidates = SOUL_ASPECT_REGISTRY.filter((a) => !a.morphId);
   const pickedAspect = rng.pick(aspectCandidates);
 
-  // 轮换一件 6 核槽精炼装备
+  // 轮换一件 6 核槽精炼装备（V22.1 G4：解除旧章节硬锁，按破劫/大境/压境等级三轨取高）
   const pickedSlot = rng.pick(CORE_EQUIP_SLOTS);
+  const cult = getCultivationMetrics(state);
   const chapter = Math.max(0, state.chapterCleared ?? 0);
-  const equipLevel = Math.min(50, Math.max(5, (chapter + 1) * 5));
+  const marketTier = Math.max(cult.maxTier, Math.floor(cult.maxLevel / 120));
+  const gearBand = Math.max(chapter, cult.maxTier, Math.floor(cult.maxLevel / 120));
+  const equipLevel = Math.min(50, Math.max(5, (gearBand + 1) * 5));
+  const xiuweiScale = Math.min(5, 1 + marketTier * 0.45);
+  const scaledXiuweiCount = Math.round(90 * xiuweiScale);
+  const marketPill = realmExpPillFor(Math.max(cult.maxTier, chapter), cult.maxLevel);
 
   // 轮换一件每日奇珍阁黑货（天材地宝，一物三用）
-  const pickedTreasure = rollHeavenlyTreasure(rng, chapter >= 3);
+  const pickedTreasure = rollHeavenlyTreasure(rng, chapter >= 3 || cult.maxTier >= 3);
 
   const rawOffers: CaveMarketOffer[] = [
     {
@@ -145,12 +152,22 @@ export function getCaveMarketStock(
     {
       id: 'offer_xiuwei',
       kind: 'item',
-      title: '凝神修为囊 (+90)',
-      subtitle: '核心本体经脉突破与聚气',
+      title: `凝神修为囊 (+${scaledXiuweiCount})`,
+      subtitle: '随大境扩容 · 用于大境破境与修为化气冲级',
       goldCost: 240,
       maxStock: 2,
       itemId: 'xiuwei',
-      itemCount: 90,
+      itemCount: scaledXiuweiCount,
+    },
+    {
+      id: 'offer_exp_pills',
+      kind: 'item',
+      title: `${marketPill.label}匣 ×3`,
+      subtitle: '按当前大境品阶供应培元丹，丹效随道脉等级自适应缩放',
+      goldCost: 200,
+      maxStock: 2,
+      itemId: marketPill.id,
+      itemCount: 3,
     },
     {
       id: 'offer_fate',
@@ -194,7 +211,6 @@ export function getCaveMarketStock(
 
   const extraBranchOffers: CaveMarketOffer[] = [];
   // 金丹境（tier >= 4）、压境 Lv.460 或破劫四重起，坊市解锁【双奇珍黑货】席位
-  const cult = getCultivationMetrics(state);
   if (cult.maxTier >= 4 || cult.maxLevel >= 460 || chapter >= 4) {
     let secondTreasure = rollHeavenlyTreasure(rng, true);
     if (secondTreasure.id === pickedTreasure.id) {

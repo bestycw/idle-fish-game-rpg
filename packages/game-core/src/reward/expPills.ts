@@ -6,6 +6,7 @@ import {
   isOwned,
   syncRosterResonance,
 } from '../character/growth.js';
+import { grantCrossedMilestones } from '../character/milestones.js';
 import { checkOverLevelSecrets } from '../chapter/daoOpen.js';
 import { grantItem } from '../items/grants.js';
 import type { PlayerState, Rng } from '../shared/types.js';
@@ -15,22 +16,46 @@ export type ExpPillTier = 1 | 2 | 3 | 4;
 export interface ExpPillDef {
   id: string;
   tier: ExpPillTier;
-  /** 服用后立刻获得的经验（匹配千级无限升级曲线） */
+  /** 低级保底经验（兼容前 15 级精准开荒曲线） */
   exp: number;
+  /** V22.1 双轨丹效比例：高阶千级下锚定当前级所需经验，永不贬值 */
+  levelRatio: number;
 }
 
-/** 低 → 特；伙伴页优先消耗低档 */
+/** 低 → 特；伙伴页优先消耗低档（保底 + 当前级比例双轨制） */
 export const EXP_PILL_DEFS: readonly ExpPillDef[] = [
-  { id: 'exp_pill_1', tier: 1, exp: 25 },
-  { id: 'exp_pill_2', tier: 2, exp: 80 },
-  { id: 'exp_pill_3', tier: 3, exp: 220 },
-  { id: 'exp_pill_4', tier: 4, exp: 600 },
+  { id: 'exp_pill_1', tier: 1, exp: 25, levelRatio: 0.15 },
+  { id: 'exp_pill_2', tier: 2, exp: 80, levelRatio: 0.45 },
+  { id: 'exp_pill_3', tier: 3, exp: 220, levelRatio: 1.1 },
+  { id: 'exp_pill_4', tier: 4, exp: 600, levelRatio: 3.2 },
 ] as const;
 
 export const EXP_PILL_IDS = EXP_PILL_DEFS.map((d) => d.id);
 
 export function getExpPillDef(itemId: string): ExpPillDef | undefined {
   return EXP_PILL_DEFS.find((d) => d.id === itemId);
+}
+
+/**
+ * V22.1 双轨培元丹效：max(保底经验, round(当前级所需经验 × 丹阶比例))
+ * - Lv.1~15 自然落回保底 25/80/220/600，100% 守恒开荒手感
+ * - Lv.100~6200+：小丹≈15%级、中丹≈45%级、大丹=1颗稳升1级、特级丹=1颗连升3级！
+ */
+export function effectivePillExp(itemId: string, level: number, breakthroughTier?: number): number {
+  const def = getExpPillDef(itemId);
+  if (!def) return 0;
+  // Lv.1..15 严格守恒前 3 章战术平衡锚点；Lv.16 起全面启用千级双轨比例丹效
+  if (Math.floor(level) <= 15) return def.exp;
+  const stepExp = expToNextLevel(level, breakthroughTier);
+  return Math.max(def.exp, Math.round(stepExp * def.levelRatio));
+}
+
+/** 按境界/等级选择对应品阶培元丹 ID 与中文名（供摸鱼台、坊市、修炼塔、里程碑统一调用） */
+export function realmExpPillFor(tier: number, level: number): { id: string; label: string } {
+  if (tier >= 6 || level >= 860) return { id: 'exp_pill_4', label: '特级培元丹' };
+  if (tier >= 4 || level >= 460) return { id: 'exp_pill_3', label: '大培元丹' };
+  if (tier >= 2 || level >= 200) return { id: 'exp_pill_2', label: '中培元丹' };
+  return { id: 'exp_pill_1', label: '小培元丹' };
 }
 
 export function materialCount(state: PlayerState, itemId: string): number {
@@ -48,11 +73,12 @@ function spendMaterial(state: PlayerState, itemId: string, count: number): Playe
   return { ...state, materials };
 }
 
-/** 背包内全部经验丹折合总经验 */
+/** 背包内全部经验丹按当前主角境界/等级折合的总经验 */
 export function totalExpFromPills(state: PlayerState): number {
+  const hero = getProgress(state, 'hero');
   let pool = 0;
   for (const pill of EXP_PILL_DEFS) {
-    pool += materialCount(state, pill.id) * pill.exp;
+    pool += materialCount(state, pill.id) * effectivePillExp(pill.id, hero.level, hero.breakthroughTier);
   }
   return pool;
 }
@@ -74,25 +100,75 @@ export function expNeededForLevels(state: PlayerState, templateId: string, level
   return need;
 }
 
-/** 计算当前背包经验丹最多能连升多少级（供 UI「满」一键连升使用） */
-export function maxAffordablePillLevels(state: PlayerState, templateId: string): number {
-  const progress = getProgress(state, templateId);
-  let pool = totalExpFromPills(state);
-  if (pool <= 0) return 0;
-  let gained = 0;
-  let lv = progress.level;
-  let exp = progress.exp;
-  const tier = progress.breakthroughTier;
-  while (gained < 500) {
-    const step = expToNextLevel(lv, tier);
-    const need = Math.max(0, step - exp);
-    if (pool < need) break;
-    pool -= need;
-    exp = 0;
-    lv += 1;
-    gained += 1;
+/**
+ * 精准预演：按低档优先逐级吃丹，同步更新当前等级下的双轨丹效，
+ * 保证 preview / maxAffordable / levelUpWithExpPills 三处口径 100% 严丝合缝。
+ */
+function simulatePillPlan(
+  state: PlayerState,
+  targetLevels: number,
+): {
+  levelsAchieved: number;
+  pillsUsed: Record<string, number>;
+  totalExpGained: number;
+  finalLevel: number;
+  finalExp: number;
+} {
+  const hero = getProgress(state, 'hero');
+  const stock: Record<string, number> = {};
+  for (const pill of EXP_PILL_DEFS) {
+    stock[pill.id] = materialCount(state, pill.id);
   }
-  return gained;
+  const pillsUsed: Record<string, number> = {};
+  let lv = hero.level;
+  let exp = hero.exp;
+  const tier = hero.breakthroughTier;
+  let totalExpGained = 0;
+  let levelsAchieved = 0;
+  const cap = Math.max(1, Math.min(500, Math.floor(targetLevels)));
+
+  while (levelsAchieved < cap) {
+    let stepNeed = expToNextLevel(lv, tier);
+    while (exp >= stepNeed && levelsAchieved < cap) {
+      exp -= stepNeed;
+      lv += 1;
+      levelsAchieved += 1;
+      stepNeed = expToNextLevel(lv, tier);
+    }
+    if (levelsAchieved >= cap) break;
+
+    let rem = stepNeed - exp;
+    let pickedAny = false;
+    for (const pill of EXP_PILL_DEFS) {
+      if (rem <= 0) break;
+      const have = stock[pill.id] ?? 0;
+      if (have <= 0) continue;
+      const unitExp = effectivePillExp(pill.id, lv, tier);
+      if (unitExp <= 0) continue;
+      const take = Math.min(have, Math.ceil(rem / unitExp));
+      stock[pill.id] = have - take;
+      pillsUsed[pill.id] = (pillsUsed[pill.id] ?? 0) + take;
+      const delta = take * unitExp;
+      exp += delta;
+      totalExpGained += delta;
+      rem = Math.max(0, rem - delta);
+      pickedAny = true;
+    }
+    if (!pickedAny) break;
+    while (exp >= expToNextLevel(lv, tier) && levelsAchieved < cap) {
+      exp -= expToNextLevel(lv, tier);
+      lv += 1;
+      levelsAchieved += 1;
+    }
+    if (rem > 0) break;
+  }
+
+  return { levelsAchieved, pillsUsed, totalExpGained, finalLevel: lv, finalExp: exp };
+}
+
+/** 计算当前背包经验丹最多能连升多少级（供 UI「满」一键连升使用） */
+export function maxAffordablePillLevels(state: PlayerState, _templateId: string): number {
+  return simulatePillPlan(state, 500).levelsAchieved;
 }
 
 export type LevelWithPillsResult =
@@ -114,7 +190,7 @@ export function levelUpWithExpPills(
   const want = Math.max(1, Math.min(500, Math.floor(levels)));
   // 1-① 道脉共鸣：以主角为核心道脉注灵，再共鸣全队
   const anchorId = 'hero';
-  let need = expNeededForLevels(s, anchorId, want);
+  const need = expNeededForLevels(s, anchorId, want);
   if (need <= 0) {
     const leveled = grantCharacterExpAndLevel(s, anchorId, 0);
     const synced = checkOverLevelSecrets(syncRosterResonance(leveled.state));
@@ -127,43 +203,37 @@ export function levelUpWithExpPills(
     };
   }
 
-  let next = s;
-  const pillsUsed: Record<string, number> = {};
-  let gained = 0;
-
-  for (const pill of EXP_PILL_DEFS) {
-    if (need <= 0) break;
-    const have = materialCount(next, pill.id);
-    if (have <= 0) continue;
-    const take = Math.min(have, Math.ceil(need / pill.exp));
-    const spent = spendMaterial(next, pill.id, take);
-    if (!spent) continue;
-    next = spent;
-    pillsUsed[pill.id] = (pillsUsed[pill.id] ?? 0) + take;
-    const delta = take * pill.exp;
-    gained += delta;
-    need = Math.max(0, need - delta);
-  }
-
-  if (gained <= 0) {
+  const plan = simulatePillPlan(s, want);
+  const usedEntries = Object.entries(plan.pillsUsed).filter(([, c]) => c > 0);
+  if (usedEntries.length === 0 || plan.totalExpGained <= 0) {
     return { ok: false, message: '经验丹不足。去秘境或洞府摸鱼积累培元丹吧。' };
   }
 
-  const leveled = grantCharacterExpAndLevel(next, anchorId, gained);
-  const finalState = checkOverLevelSecrets(syncRosterResonance(leveled.state));
+  let next = s;
+  for (const [pillId, take] of usedEntries) {
+    const spent = spendMaterial(next, pillId, take);
+    if (!spent) return { ok: false, message: '经验丹数量变动，请重试。' };
+    next = spent;
+  }
+
+  const leveled = grantCharacterExpAndLevel(next, anchorId, plan.totalExpGained);
+  const syncedState = checkOverLevelSecrets(syncRosterResonance(leveled.state));
+  const ms = grantCrossedMilestones(s, syncedState);
+  const finalState = ms.state;
   const after = getProgress(finalState, templateId);
-  const usedLine = EXP_PILL_DEFS.filter((d) => (pillsUsed[d.id] ?? 0) > 0)
-    .map((d) => `${d.id.replace('exp_pill_', 'T')}×${pillsUsed[d.id]}`)
+  const usedLine = EXP_PILL_DEFS.filter((d) => (plan.pillsUsed[d.id] ?? 0) > 0)
+    .map((d) => `${d.id.replace('exp_pill_', 'T')}×${plan.pillsUsed[d.id]}`)
     .join(' ');
+  const baseMsg =
+    leveled.levelsGained > 0
+      ? `道脉共鸣升至 Lv.${after.level}${usedLine ? `（${usedLine}）` : ''}`
+      : `已服用培元丹，经验 +${plan.totalExpGained}`;
   return {
     ok: true,
     state: finalState,
-    message:
-      leveled.levelsGained > 0
-        ? `道脉共鸣升至 Lv.${after.level}${usedLine ? `（${usedLine}）` : ''}`
-        : `已服用培元丹，经验 +${gained}`,
+    message: ms.note ? `${baseMsg} · ${ms.note}` : baseMsg,
     levelsGained: leveled.levelsGained,
-    pillsUsed,
+    pillsUsed: plan.pillsUsed,
   };
 }
 
@@ -178,8 +248,10 @@ export function previewPillLevelUp(
   const target = Math.max(1, Math.min(500, Math.floor(levels)));
   const needExp = expNeededForLevels(state, 'hero', target);
   const pool = totalExpFromPills(state);
+  const plan = simulatePillPlan(state, target);
+  const ready = needExp > 0 && plan.levelsAchieved >= target;
   return {
-    ready: pool >= needExp && needExp > 0,
+    ready,
     costLine: `需经验 ${needExp} · 丹药约 ${pool}`,
     effectLine: `Lv.${lvBase} → Lv.${lvBase + target}`,
     needExp,

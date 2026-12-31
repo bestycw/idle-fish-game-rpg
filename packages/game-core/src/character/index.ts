@@ -8,6 +8,7 @@ export * from './starterRoster.js';
 export * from './labels.js';
 export * from './growthTracks.js';
 export * from './growthHelpers.js';
+export * from './milestones.js';
 export * from './cultivationPreview.js';
 export * from './combatTools.js';
 export * from './starTypes.js';

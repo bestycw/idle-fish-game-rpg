@@ -4,6 +4,7 @@ import { createBattle, runAutoBattle } from '../combat/combat.js';
 import { buildPlayerParty, normalizeFormation } from '../formation/formation.js';
 import { getTemplate } from '../character/templates.js';
 import { expToNextLevel, getProgress } from '../character/growth.js';
+import { grantCrossedMilestones } from '../character/milestones.js';
 import { grantDeployedBattleExp } from '../reward/battleExp.js';
 import { wearBandFromRealm } from '../equipment/wear.js';
 import { SOUL_ASPECT_REGISTRY, unlockSoulAspect } from '../character/soulAspects.js';
@@ -1419,13 +1420,18 @@ function finalizeExpeditionPayout(
 
   const tx = transactItems(player, { gain: gains });
   let next = tx.ok ? tx.state : player;
+  let milestoneNote = '';
   if (partyExpPerMember > 0) {
+    const beforeExp = next;
     next = grantDeployedBattleExp(next, partyExpPerMember).state;
+    const ms = grantCrossedMilestones(beforeExp, next);
+    next = ms.state;
+    milestoneNote = ms.note ? `；${ms.note}` : '';
   }
   const growthNote =
     isEmpowered && (xiuweiGain > 0 || partyExpPerMember > 0)
-      ? `，修为 +${xiuweiGain}，出战经验 +${partyExpPerMember}${expPillCount > 0 ? `，${expPillLabel} ×${expPillCount}` : ''}`
-      : '';
+      ? `，修为 +${xiuweiGain}，出战经验 +${partyExpPerMember}${expPillCount > 0 ? `，${expPillLabel} ×${expPillCount}` : ''}${milestoneNote}`
+      : milestoneNote;
 
   // 通关或燃引魔香深入 4 层以上：额外掉落 1 枚随机历史名宿残魂（把秘境探索直接连回法相系统）
   let droppedAspectNote = '';

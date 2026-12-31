@@ -46,6 +46,7 @@ import {
 } from './skillCompose.js';
 import { resolveStarterCompanionId, STARTER_OWNED_IDS } from './starterRoster.js';
 import { getTemplate, UNIT_TEMPLATES } from './templates.js';
+import { grantCrossedMilestones } from './milestones.js';
 
 export {
   breakthroughLabel,
@@ -715,18 +716,21 @@ export function tryBreakthrough(state: PlayerState, templateId: string): GrowthA
     over > 0 && nextFoundation > prevFoundation
       ? `，压境 +${over} 级凝得永久底蕴 +${((nextFoundation - prevFoundation) * 100).toFixed(1)}%`
       : '';
+  const nextState = syncRosterResonance({
+    ...s,
+    currencies: { ...s.currencies, xiuwei: xiuwei - cost },
+    roster: { ...s.roster, [templateId]: progress },
+  });
+  const ms = grantCrossedMilestones(s, nextState);
+  const baseMsg = `破境成功：${breakthroughLabel(progress.breakthroughTier)}（保留 Lv.${progress.level}）${foundationBit}${perkBit}`;
   return {
     ok: true,
-    state: syncRosterResonance({
-      ...s,
-      currencies: { ...s.currencies, xiuwei: xiuwei - cost },
-      roster: { ...s.roster, [templateId]: progress },
-    }),
-    message: `破境成功：${breakthroughLabel(progress.breakthroughTier)}（保留 Lv.${progress.level}）${foundationBit}${perkBit}`,
+    state: ms.state,
+    message: ms.note ? `${baseMsg} · ${ms.note}` : baseMsg,
   };
 }
 
-/** 压境吐纳：将富余修为化作灵元经验注入主角道脉（1 修为 → 4×境倍率 经验） */
+/** 压境吐纳：将富余修为化作灵元经验注入主角道脉（V22.1 G2：锚定当前级 stepExp 自适应缩放） */
 export function channelXiuweiToExp(
   state: PlayerState,
   xiuweiAmount: number,
@@ -737,21 +741,29 @@ export function channelXiuweiToExp(
   const have = s.currencies.xiuwei ?? 0;
   if (have < spend) return { ok: false, message: `修为不足（${have}/${spend}）。` };
   const hero = getProgress(s, 'hero');
-  const expGain = Math.max(spend * 4, Math.round(spend * (4 + hero.breakthroughTier * 2.5)));
+  // V22.1 G2：修为化气锚定当前级 stepExp（约 50 修为换 1 级，压境温和递减防白嫖，低级保留旧下限）
+  const stepExp = expToNextLevel(hero.level, hero.breakthroughTier);
+  const over = overLevelCount(hero.level, hero.breakthroughTier);
+  const pressDamp = over > 0 ? 1 / (1 + 0.35 * (over / realmLevelSpan(hero.breakthroughTier))) : 1;
+  const legacyRate = 4 + hero.breakthroughTier * 2.5;
+  const adaptiveRate = (stepExp / 50) * pressDamp;
+  const expGain = Math.max(spend * 4, Math.round(spend * Math.max(legacyRate, adaptiveRate)));
   const deducted: PlayerState = {
     ...s,
     currencies: { ...s.currencies, xiuwei: have - spend },
   };
   const leveled = grantCharacterExpAndLevel(deducted, 'hero', expGain);
-  const after = getProgress(leveled.state, 'hero');
+  const ms = grantCrossedMilestones(s, leveled.state);
+  const after = getProgress(ms.state, 'hero');
+  const baseMsg =
+    leveled.levelsGained > 0
+      ? `修为化气（-${spend}修为 → +${expGain}经验），共鸣全队升至 Lv.${after.level}！`
+      : `修为化气（-${spend}修为 → +${expGain}经验），灵元充盈。`;
   return {
     ok: true,
-    state: leveled.state,
+    state: ms.state,
     levelsGained: leveled.levelsGained,
-    message:
-      leveled.levelsGained > 0
-        ? `修为化气（-${spend}修为 → +${expGain}经验），共鸣全队升至 Lv.${after.level}！`
-        : `修为化气（-${spend}修为 → +${expGain}经验），灵元充盈。`,
+    message: ms.note ? `${baseMsg} · ${ms.note}` : baseMsg,
   };
 }
 
