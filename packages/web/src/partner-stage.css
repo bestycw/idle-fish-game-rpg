@@ -82,7 +82,8 @@
 .partner-recruit-wallet { display: flex; flex-wrap: wrap; flex: 1; gap: 8px 14px; justify-content: flex-end; font-size: 12px; color: var(--muted-foreground); }
 .partner-recruit-wallet b { font: 20px var(--font-mono); color: var(--foreground); }
 .partner-recruit-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, .9fr) minmax(0, 1.4fr); gap: 12px; align-items: start; overflow-y: auto; padding-bottom: 8px; }
-.partner-recruit-strategy { min-width: 0; display: grid; gap: 10px; align-content: start; }
+.partner-recruit-strategy { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.partner-recruit-strategy > * { min-width: 0; }
 .partner-recruit-strategy .recruit-challenge-panel { background: var(--jade-50); padding: 12px; border-color: var(--jade-200); }
 .partner-recruit-strategy .recruit-challenge-panel header { font-size: 13px; }
 .partner-recruit-strategy .recruit-challenge-panel .recruit-challenge-bar span { background: var(--jade-600); }
@@ -141,7 +142,8 @@
 @keyframes partner-feedback { from { opacity: .4; } to { opacity: 1; } }
 :is(.partner-roster-screen, .partner-recruit-screen, .partner-training-panel) :is(button, input, select, summary):focus-visible { outline: 2px solid var(--jade-600); outline-offset: 2px; }
 @media (max-width: 1000px) {
-  .partner-recruit-layout { grid-template-columns: minmax(0, 1fr); }
+  .partner-recruit-layout { display: flex; flex-direction: column; align-items: stretch; }
+  .partner-recruit-strategy, .partner-recruit-receipts { flex-shrink: 0; width: 100%; }
   .partner-recruit-strategy .partner-party-members button { flex-basis: 80px; }
 }
 @media (max-width: 600px) {

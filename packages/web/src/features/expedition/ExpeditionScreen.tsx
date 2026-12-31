@@ -176,6 +176,7 @@ export function ExpeditionScreen({
   };
   const [lastBattle, setLastBattle] = useState<{ battle: BattleState; title: string; lootSummary?: string } | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
+  const [retreatConfirmOpen, setRetreatConfirmOpen] = useState(false);
 
   const run = player.expeditionRun;
   const meta = normalizeExpeditionMeta(player.expeditionMeta);
@@ -583,20 +584,26 @@ export function ExpeditionScreen({
                 </div>
               ) : null}
 
-              {/* 掉落预期与引魔香（统一宣纸白数值，不混红绿） */}
+              {/* 掉落预期与引魔香（统一宣纸白数值，实时响应 0体探索 与 满额模式） */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-400">
-                <span>
-                  每层 灵石 <b className="font-mono text-stone-100">{activeRealm.baseGoldPerDepth}+</b> · 碎片{' '}
-                  <b className="font-mono text-stone-100">{activeRealm.baseFragmentsPerDepth}+</b>
-                  {ascMult > 1 ? (
-                    <span className="ml-2 font-mono text-stone-300">破劫 ×{ascMult.toFixed(1)}</span>
-                  ) : null}
-                  {karma.tier.lootBonus > 0 ? (
-                    <span className="ml-2 font-mono text-amber-300">
-                      劫势 +{Math.round(karma.tier.lootBonus * 100)}%
-                    </span>
-                  ) : null}
-                </span>
+                {mode === 'free_explore' && !isMaidenEligible ? (
+                  <span>
+                    <b className="font-medium text-emerald-300">0 体力自由探索</b> · 45% 保底灵石/碎片 · 完整参悟道韵与煞阶
+                  </span>
+                ) : (
+                  <span>
+                    每层 灵石 <b className="font-mono text-stone-100">{activeRealm.baseGoldPerDepth}+</b> · 碎片{' '}
+                    <b className="font-mono text-stone-100">{activeRealm.baseFragmentsPerDepth}+</b>
+                    {ascMult > 1 ? (
+                      <span className="ml-2 font-mono text-stone-300">破劫 ×{ascMult.toFixed(1)}</span>
+                    ) : null}
+                    {karma.tier.lootBonus > 0 ? (
+                      <span className="ml-2 font-mono text-amber-300">
+                        劫势 +{Math.round(karma.tier.lootBonus * 100)}%
+                      </span>
+                    ) : null}
+                  </span>
+                )}
                 {charmCount > 0 ? (
                   <label className="inline-flex cursor-pointer items-center gap-1.5 text-stone-200 hover:text-amber-200">
                     <input type="checkbox" checked={useCharm} onChange={(e) => setUseCharm(e.target.checked)} />
@@ -698,21 +705,34 @@ export function ExpeditionScreen({
                 </div>
               </div>
 
-              <button
-                type="button"
-                data-guide-id="guide-expedition-enter"
-                disabled={!canEnter}
-                onClick={() => enterRealm(activeRealm.id)}
-                className="btn-seal w-full shrink-0 cursor-pointer whitespace-nowrap px-5 py-2.5 text-sm sm:w-auto sm:py-3"
-              >
-                <span>
-                  踏入{activeRealm.name}
-                  {selectedSha > 0 ? ` · ${shaSpec.label}` : ''}
-                </span>
-                <span className="ml-1.5 font-body text-xs font-normal opacity-85">
-                  · {isMaidenEligible ? '首探免费' : mode === 'empowered' ? `${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体` : '0体'} →
-                </span>
-              </button>
+              {!canEnter && mode === 'empowered' && !isMaidenEligible && stamina.current < EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('free_explore');
+                    pushNotice('已切至「0体力·探索」模式，可零消耗继续探索参悟道韵！');
+                  }}
+                  className="btn-jade btn-jade--gold w-full shrink-0 cursor-pointer whitespace-nowrap px-5 py-2.5 text-sm sm:w-auto sm:py-3"
+                >
+                  <span>体力不足 ({stamina.current}/{EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}) · 切至 0体探索 →</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-guide-id="guide-expedition-enter"
+                  disabled={!canEnter}
+                  onClick={() => enterRealm(activeRealm.id)}
+                  className="btn-seal w-full shrink-0 cursor-pointer whitespace-nowrap px-5 py-2.5 text-sm sm:w-auto sm:py-3"
+                >
+                  <span>
+                    踏入{activeRealm.name}
+                    {selectedSha > 0 ? ` · ${shaSpec.label}` : ''}
+                  </span>
+                  <span className="ml-1.5 font-body text-xs font-normal opacity-85">
+                    · {isMaidenEligible ? '首探免费' : mode === 'empowered' ? `${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体` : '0体'} →
+                  </span>
+                </button>
+              )}
             </footer>
             </div>
           </article>
@@ -822,13 +842,64 @@ export function ExpeditionScreen({
             </div>
           </header>
 
-          {/* 实得收获账簿 */}
+          {/* 实得收获账簿（结构化筹码网格：过滤 +0 噪音，一眼看清收获） */}
           <section className="space-y-3 border-t border-white/[0.08] pt-4 text-xs">
-            <div className="space-y-1">
+            <div className="space-y-2">
               <div className="text-[11px] text-muted-foreground">本趟收获（已自动收入行囊）</div>
-              <p className="text-sm leading-relaxed text-amber-100/95">
-                {payoutLine || `灵石 +${run.bag.gold} · 碎片 +${run.bag.fragments} · 淬灵石 +${run.bag.enhanceStones}`}
-              </p>
+              {(() => {
+                const rawTokens = payoutLine
+                  .replace(/^[^：:]+[：:]/, '')
+                  .split(/[，,、；;]/)
+                  .map((s) => s.trim())
+                  .filter(Boolean);
+                const chips: { label: string; value: string; highlight?: boolean }[] = [];
+                const extraNotes: string[] = [];
+                for (const tok of rawTokens) {
+                  const m = tok.match(/^(.+?)\s*([+×]\s*\d+(?:\.\d+)?)$/);
+                  if (m) {
+                    const num = Number(m[2]!.replace(/[+×\s]/g, ''));
+                    if (num <= 0) continue; // 彻底隐藏「淬灵石 +0」等无效噪音
+                    const lbl = m[1]!.trim();
+                    chips.push({
+                      label: lbl,
+                      value: m[2]!.replace(/\s+/g, ''),
+                      highlight: /命缘|悟道|培元丹|经验/.test(lbl),
+                    });
+                  } else if (!/天机劫气|解锁【/.test(tok)) {
+                    extraNotes.push(tok);
+                  }
+                }
+                return chips.length > 0 ? (
+                  <>
+                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+                      {chips.map((c, idx) => (
+                        <div
+                          key={`${c.label}-${idx}`}
+                          className={`rounded-lg border px-2.5 py-1.5 ${
+                            c.highlight
+                              ? 'border-amber-400/30 bg-amber-500/[0.07]'
+                              : 'border-white/[0.07] bg-white/[0.025]'
+                          }`}
+                        >
+                          <div className="truncate text-[10px] text-stone-400">{c.label}</div>
+                          <div className={`font-mono text-sm font-semibold tabular-nums ${c.highlight ? 'text-amber-200' : 'text-stone-100'}`}>
+                            {c.value}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {extraNotes.length > 0 ? (
+                      <p className="text-[11px] leading-relaxed text-amber-100/90">
+                        {extraNotes.join(' · ')}
+                      </p>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="text-sm leading-relaxed text-amber-100/95">
+                    {payoutLine || `灵石 +${run.bag.gold} · 碎片 +${run.bag.fragments}`}
+                  </p>
+                );
+              })()}
             </div>
 
             {keptEquip.length > 0 ? (
@@ -870,7 +941,10 @@ export function ExpeditionScreen({
 
             {run.earnedSeals ? (
               <p className="border-l-2 border-amber-400/80 pl-2.5 text-xs font-medium text-amber-200">
-                ✦ 永久获得：悟道印 +{run.earnedSeals}（可用于「秘境灵枢 / 悟道宝库 / 《道藏》揭秘」）
+                ✦ 永久获得：悟道印 +{run.earnedSeals}
+                {getGameProgression(player).features.expeditionTalents
+                  ? '（可用于「秘境灵枢 / 悟道宝库」永久强化）'
+                  : '（已妥善存封，后续筑宝启市时可点亮永久灵枢）'}
               </p>
             ) : null}
 
@@ -1013,13 +1087,13 @@ export function ExpeditionScreen({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                applyResult(
-                  canRefundBack
-                    ? cancelUntouchedExpedition(player)
-                    : decideExpeditionRetreat(player, 'retreat'),
-                )
-              }
+              onClick={() => {
+                if (canRefundBack) {
+                  applyResult(cancelUntouchedExpedition(player));
+                } else {
+                  setRetreatConfirmOpen(true);
+                }
+              }}
               className="btn-subtle px-2.5 py-1 text-xs"
             >
               {canRefundBack ? '← 返回选卷' : '← 平安撤离'}
@@ -1601,6 +1675,53 @@ export function ExpeditionScreen({
           pushNotice={pushNotice}
           onClose={() => setTalentOpen(false)}
         />
+      ) : null}
+
+      {retreatConfirmOpen ? (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="presentation"
+          onClick={() => setRetreatConfirmOpen(false)}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="确认平安撤离"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-amber-400/30 bg-[#101c22] p-5 text-left shadow-2xl"
+          >
+            <header className="space-y-1">
+              <h3 className="font-display text-lg font-bold text-amber-100">确认见好就收 · 平安撤离？</h3>
+              <p className="text-xs leading-relaxed text-stone-300">
+                当前位于【{realm.name}】第 {run.depth}/{run.maxDepth} 层。撤离将全额带走本趟已暂存收获并提前结束本局，已投入体力不退还。
+              </p>
+            </header>
+            <div className="flex flex-wrap gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 font-mono text-[11px] text-stone-200">
+              <span>暂存 灵石 {run.bag.gold}</span>
+              <span>· 碎片 {run.bag.fragments}</span>
+              <span>· 装备 {run.bag.equipment.length}件</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setRetreatConfirmOpen(false)}
+                className="btn-jade py-2 text-xs"
+              >
+                继续探索
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRetreatConfirmOpen(false);
+                  applyResult(decideExpeditionRetreat(player, 'retreat'));
+                }}
+                className="btn-seal py-2 text-xs"
+              >
+                确认撤离结算
+              </button>
+            </div>
+          </section>
+        </div>
       ) : null}
     </section>
   );

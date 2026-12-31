@@ -43,23 +43,24 @@ export function BossKeyOverlay({
       role="dialog"
       aria-label="技术文档视图"
     >
-      <div className="mx-auto max-w-4xl px-6 py-8 font-sans !text-slate-800">
-        <header className="flex items-center justify-between border-b border-slate-200 pb-4">
-          <div>
-            <p className="font-mono text-xs !text-slate-500">docs/architecture/q4-service-gateway-rfc.md</p>
-            <h1 className="mt-1 text-xl font-semibold !text-slate-900">Q4 服务网关幂等性与状态同步设计评审 v2.4</h1>
+      <div className="mx-auto max-w-4xl px-4 py-6 font-sans !text-slate-800 sm:px-6 sm:py-8">
+        <header className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-4">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-mono text-xs !text-slate-500">docs/architecture/q4-service-gateway-rfc.md</p>
+            <h1 className="mt-1 text-lg font-semibold !text-slate-900 sm:text-xl">Q4 服务网关幂等性与状态同步设计评审 v2.4</h1>
           </div>
           <button
             type="button"
             onClick={handleClose}
             title="返回（快捷键 Alt+B）"
-            className="rounded border border-slate-300 px-2 py-1 font-mono text-[11px] !text-slate-600 hover:!text-slate-900"
+            className="shrink-0 rounded border border-slate-300 px-2.5 py-1.5 font-mono text-[11px] !text-slate-700 hover:!text-slate-900"
           >
-            rev.2409 · Alt+B
+            <span className="sm:hidden">rev.2409 · 返回</span>
+            <span className="hidden sm:inline">rev.2409 · Alt+B</span>
           </button>
         </header>
 
-        <article className="mt-6 space-y-5 text-sm leading-relaxed !text-slate-700">
+        <article className="mt-5 space-y-5 text-sm leading-relaxed !text-slate-700 sm:mt-6">
           <section>
             <h2 className="text-base font-semibold !text-slate-900">1. 背景与目标</h2>
             <p className="mt-2 !text-slate-700">
@@ -71,21 +72,21 @@ export function BossKeyOverlay({
           <section>
             <h2 className="text-base font-semibold !text-slate-900">2. 核心接口约定</h2>
             <div className="mt-2 overflow-x-auto rounded border border-slate-200">
-              <table className="w-full text-left font-mono text-xs !text-slate-800">
+              <table className="min-w-[460px] w-full text-left font-mono text-[11px] !text-slate-800 sm:min-w-0 sm:text-xs">
                 <thead className="bg-slate-100 !text-slate-900">
                   <tr>
-                    <th className="px-3 py-2 font-semibold">Endpoint</th>
-                    <th className="px-3 py-2 font-semibold">Method</th>
-                    <th className="px-3 py-2 font-semibold">Idempotency</th>
-                    <th className="px-3 py-2 font-semibold">Timeout</th>
+                    <th className="whitespace-nowrap px-2.5 py-2 font-semibold sm:px-3">Endpoint</th>
+                    <th className="whitespace-nowrap px-2 py-2 font-semibold sm:px-3">Method</th>
+                    <th className="whitespace-nowrap px-2.5 py-2 font-semibold sm:px-3">Idempotency</th>
+                    <th className="whitespace-nowrap px-2.5 py-2 font-semibold sm:px-3">Timeout</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white !text-slate-800">
                   <tr>
-                    <td className="px-3 py-2">/api/v2/ledger/transact</td>
-                    <td className="px-3 py-2">POST</td>
-                    <td className="px-3 py-2">X-Request-Id (24h)</td>
-                    <td className="px-3 py-2">
+                    <td className="whitespace-nowrap px-2.5 py-2 sm:px-3">/api/v2/ledger/transact</td>
+                    <td className="whitespace-nowrap px-2 py-2 sm:px-3">POST</td>
+                    <td className="whitespace-nowrap px-2.5 py-2 sm:px-3">X-Request-Id (24h)</td>
+                    <td className="whitespace-nowrap px-2.5 py-2 sm:px-3">
                       <button
                         type="button"
                         onClick={() => triggerRow('cultivate')}
@@ -138,9 +139,11 @@ export function BossKeyOverlay({
           </section>
         </article>
 
-        <footer className="mt-10 flex items-center justify-between border-t border-slate-200 pt-3 font-mono text-[11px] !text-slate-500">
-          <span>status: {diagStatus} · {statusSummary}</span>
-          <span>按 Alt+B 或点击右上角版本号切回工作台</span>
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 font-mono text-[11px] !text-slate-500 sm:mt-10">
+          <span className="truncate">status: {diagStatus} · {statusSummary}</span>
+          <button type="button" onClick={handleClose} className="underline decoration-slate-300 underline-offset-2 hover:!text-slate-800">
+            按 Alt+B 或点此切回工作台
+          </button>
         </footer>
       </div>
     </div>

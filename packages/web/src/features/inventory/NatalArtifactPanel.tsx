@@ -399,7 +399,7 @@ export function NatalArtifactPanel({
                   );
                 })}
               </div>
-              <span className="hidden font-mono text-[11px] text-amber-200/85 sm:inline">
+              <span className="col-span-4 font-mono text-[11px] text-amber-200/85 sm:col-auto">
                 攻+{Math.round((0.03 + art.level * 0.014 + affinityScaleBonus(affinities.feng) * 0.55) * 100)}% ·
                 血+{Math.round((0.02 + art.level * 0.01 + affinityScaleBonus(affinities.gang) * 0.65) * 100)}% ·
                 {needExp <= 0 ? ' 满级' : ` 蕴 ${art.exp}/${needExp}`}
@@ -497,9 +497,9 @@ export function NatalArtifactPanel({
               })}
             </div>
 
-            {/* 定向投喂条 */}
+            {/* 定向投喂条（移动端自然换行，确保「器纹·煞蚀」永不裁切） */}
             <div className="space-y-2 pt-0.5">
-              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] sm:flex-wrap sm:overflow-visible">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 <span className="shrink-0 text-muted-foreground">投喂：</span>
                 {(['all', 'feng', 'gang', 'ling', 'sha'] as const).map((key) => (
                   <button

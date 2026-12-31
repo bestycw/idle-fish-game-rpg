@@ -228,7 +228,9 @@ export function IdleDojoPanel({
               </div>
             ) : (
               <p className="font-mono text-[11px] text-stone-400">
-                {view.active ? '离线自动累积中' : '尚未开启自动吐纳'}
+                {view.active
+                  ? `离线挂机中：关闭网页也会按真实时间累积（满 ${view.capHours} 时辰封顶），下次上线一键收菜`
+                  : `点击「开启吐纳」后，关闭游戏也会按真实时间自动累积灵气（上限 ${view.capHours} 时辰）`}
               </p>
             )}
           </div>

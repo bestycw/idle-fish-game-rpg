@@ -30,9 +30,7 @@ export function BottomNav({
     active === 'gacha'
       ? 'characters'
       : active === 'bag'
-        ? unlockedTabs?.workshop === false
-          ? 'home'
-          : 'workshop'
+        ? null
         : active;
 
   const visibleTabs = unlockedTabs

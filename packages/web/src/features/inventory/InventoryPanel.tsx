@@ -10,11 +10,10 @@ import {
   type PlayerState,
 } from '@moyu/game-core';
 import { useMemo, useState } from 'react';
-import { Popover } from 'radix-ui';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { EquipBagCell } from './EquipBagCell';
 import { EquipCraftPanel } from './EquipCraftPanel';
-import { EquipPopoverContent } from './EquipPopoverContent';
 import { EquipTooltip } from './EquipTooltip';
 import { BagCleanup } from './BagCleanup';
 import { InventoryItemActions, DisassembleConfirmation } from './InventoryItemActions';
@@ -40,13 +39,12 @@ function allEquippedIds(player: PlayerState): Set<string> {
 export function InventoryPanel({
   player,
   setPlayer,
-  onBack: _onBack,
+  onBack,
   pushNotice,
   onOpenGear,
   onOpenWorkshop,
   onOpenDojo,
 }: InventoryPanelProps) {
-  void _onBack;
   const preset = resolveWorldPreset(player);
   const progression = getGameProgression(player);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -57,7 +55,7 @@ export function InventoryPanel({
     () => [...player.inventory.filter((e) => !equippedIds.has(e.id))].reverse(),
     [player.inventory, equippedIds],
   );
-  const selected = unequipped.find((e) => e.id === openId);
+  const selected = unequipped.find((e) => e.id === openId) ?? null;
 
   const cellCount = Math.max(
     BAG_COLS * BAG_MIN_ROWS,
@@ -77,117 +75,183 @@ export function InventoryPanel({
     setOpenId(null);
   };
 
+  const renderInspectPanel = (activeItem: Equipment, isMobileSheet: boolean) => (
+    <div className="flex h-full min-h-0 flex-col">
+      {isMobileSheet ? (
+        <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2.5">
+          <strong className="font-display text-sm text-amber-100">装备检视</strong>
+          <button
+            type="button"
+            onClick={() => setOpenId(null)}
+            className="btn-subtle px-2.5 py-1 text-xs"
+          >
+            关闭
+          </button>
+        </header>
+      ) : null}
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-2.5">
+        <EquipTooltip item={activeItem} preset={preset} />
+        <div className="border-t border-white/10 pt-2.5">
+          <InventoryItemActions
+            player={player}
+            item={activeItem}
+            setPlayer={setPlayer}
+            pushNotice={pushNotice}
+            onGone={() => setOpenId(null)}
+          />
+          <EquipCraftPanel
+            player={player}
+            item={activeItem}
+            setPlayer={setPlayer}
+            notice={pushNotice}
+            onGone={() => setOpenId(null)}
+          />
+          <button
+            type="button"
+            disabled={Boolean(activeItem.favorite) && !artOn(player, activeItem.id)}
+            onClick={() => {
+              if (artOn(player, activeItem.id)) {
+                setPlayer((current) => setArt(current, activeItem.id));
+                return;
+              }
+              setOpenId(null);
+              setDisassembleId(activeItem.id);
+            }}
+            className="mt-2 font-mono text-xs text-rose-300/90 transition hover:text-rose-200 disabled:opacity-40"
+          >
+            {artOn(player, activeItem.id)
+              ? '解除特性'
+              : activeItem.favorite
+                ? '已收藏，不能分解'
+                : '分解此件'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-1.5 flex shrink-0 items-baseline justify-between gap-3">
-        <div className="flex items-baseline gap-2">
-          <h2 className="font-display text-xl tracking-wide">行囊</h2>
+      <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className="btn-subtle px-2.5 py-1 text-xs"
+          >
+            ← 返回
+          </button>
+          <h2 className="font-display text-lg tracking-wide sm:text-xl">行囊</h2>
           <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
             {unequipped.length}/{cellCount}
           </span>
         </div>
-        <BagCleanup player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
-        {onOpenGear ? (
-          <button
-            type="button"
-            onClick={onOpenGear}
-            className="font-mono text-[11px] tracking-wide text-muted-foreground/80 transition hover:text-primary"
-          >
-            {progression.features.dungeonsTower ? '去刷装备 ›' : '去秘境寻宝 ›'}
-          </button>
-        ) : null}
+        <div className="flex items-center gap-2">
+          <BagCleanup player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
+          {onOpenGear ? (
+            <button
+              type="button"
+              onClick={onOpenGear}
+              className="font-mono text-[11px] tracking-wide text-muted-foreground/85 transition hover:text-amber-200"
+            >
+              {progression.features.dungeonsTower ? '去刷装备 ›' : '去秘境寻宝 ›'}
+            </button>
+          ) : null}
+        </div>
       </div>
+
       <StackedItemLedger player={player} onOpenWorkshop={onOpenWorkshop} onOpenDojo={onOpenDojo} />
-      <div
-        className={cn(
-          'min-h-0 flex-1 overflow-y-auto overflow-x-hidden rounded-lg border border-border p-2',
-          'bg-card shadow-[inset_0_2px_12px_rgba(0,0,0,0.55)]',
-        )}
-      >
-        {unequipped.length === 0 ? (
-          <div className="flex h-full min-h-40 flex-col items-center justify-center px-6 py-10 text-center">
-            <span className="size-2 rotate-45 border border-amber-700/50 bg-amber-900/40" />
-            <p className="font-display mt-3 text-lg tracking-wide text-foreground/50">空囊</p>
-            <p className="mt-1 text-[12px] text-muted-foreground">灵器入袋后，点格子检视。</p>
-            {onOpenGear ? (
-              <button type="button" className="mt-3 text-sm text-primary" onClick={onOpenGear}>
-                {progression.features.dungeonsTower ? '进入猎装秘境 ›' : '踏入山海秘境 ›'}
-              </button>
-            ) : null}
-          </div>
-        ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,3rem)] gap-1">
-            {cells.map((item, i) => {
-              if (!item) {
-                return <EquipBagCell key={`empty-${i}`} />;
-              }
-              const open = item.id === openId;
-              const activeItem = selected?.id === item.id ? selected : item;
-              return (
-                <Popover.Root
-                  key={item.id}
-                  modal={false}
-                  open={open}
-                  onOpenChange={(next) => {
-                    if (!next) setOpenId((cur) => (cur === item.id ? null : cur));
-                  }}
-                >
-                  <Popover.Anchor asChild>
-                    <div className="min-w-0 w-full">
-                      <EquipBagCell
-                        item={item}
-                        preset={preset}
-                        selected={open}
-                        unseen={isItemUnseen(player, item.id)}
-                        onSelect={() => {
-                          setPlayer((p) => markItemSeen(p, item.id));
-                          setOpenId((cur) => (cur === item.id ? null : item.id));
-                        }}
-                      />
-                    </div>
-                  </Popover.Anchor>
-                  <EquipPopoverContent
-                    rarity={item.rarity}
-                    side="bottom"
-                    align="center"
-                    footer={
-                      <div className="border-t border-white/5 px-2.5 py-2">
-                        <InventoryItemActions player={player} item={activeItem}
-                          setPlayer={setPlayer} pushNotice={pushNotice} onGone={() => setOpenId(null)} />
-                        <EquipCraftPanel
-                          player={player}
-                          item={activeItem}
-                          setPlayer={setPlayer}
-                          notice={pushNotice}
-                          onGone={() => setOpenId(null)}
-                        />
-                        <button
-                          type="button"
-                          disabled={Boolean(item.favorite) && !artOn(player,item.id)}
-                          onClick={() => {
-                            if (artOn(player,item.id)) {setPlayer(current=>setArt(current,item.id));return;}
-                            setOpenId(null); setDisassembleId(item.id);
-                          }}
-                          className="mt-2 font-mono text-[11px] text-red-800/80 transition hover:text-red-800"
-                        >
-                          {artOn(player,item.id) ? '解除特性' : item.favorite ? '已收藏，不能分解' : '分解此件'}
-                        </button>
-                      </div>
-                    }
-                  >
-                    <EquipTooltip item={activeItem} preset={preset} />
-                  </EquipPopoverContent>
-                </Popover.Root>
-              );
-            })}
-          </div>
-        )}
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_21rem]">
+        <div
+          className={cn(
+            'min-h-0 overflow-y-auto overflow-x-hidden rounded-lg border border-border p-2.5',
+            'bg-card shadow-[inset_0_2px_12px_rgba(0,0,0,0.55)]',
+          )}
+        >
+          {unequipped.length === 0 ? (
+            <div className="flex h-full min-h-40 flex-col items-center justify-center px-6 py-10 text-center">
+              <span className="size-2 rotate-45 border border-amber-700/50 bg-amber-900/40" />
+              <p className="font-display mt-3 text-lg tracking-wide text-foreground/50">空囊</p>
+              <p className="mt-1 text-[12px] text-muted-foreground">灵器入袋后，点格子检视。</p>
+              {onOpenGear ? (
+                <button type="button" className="mt-3 text-sm text-primary" onClick={onOpenGear}>
+                  {progression.features.dungeonsTower ? '进入猎装秘境 ›' : '踏入山海秘境 ›'}
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-[repeat(auto-fill,3.5rem)]">
+              {cells.map((item, i) => {
+                if (!item) {
+                  return <EquipBagCell key={`empty-${i}`} />;
+                }
+                const open = item.id === openId;
+                return (
+                  <div key={item.id} className="min-w-0 w-full">
+                    <EquipBagCell
+                      item={item}
+                      preset={preset}
+                      selected={open}
+                      unseen={isItemUnseen(player, item.id)}
+                      onSelect={() => {
+                        setPlayer((p) => markItemSeen(p, item.id));
+                        setOpenId((cur) => (cur === item.id ? null : item.id));
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* 桌面端常驻右侧装备检视与操作面板（彻底告别浮窗裁切与宽屏大黑边） */}
+        <aside className="hidden min-h-0 flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0e1920]/95 md:flex">
+          {selected ? (
+            renderInspectPanel(selected, false)
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center px-6 text-center text-xs text-stone-400">
+              <p className="font-display text-sm text-stone-300">灵器检视台</p>
+              <p className="mt-1.5">点选左侧任意装备即可查看完整词缀、穿戴对比与分解强化。</p>
+            </div>
+          )}
+        </aside>
       </div>
-      {dismantling ? <DisassembleConfirmation name={dismantling.name} scavenged={dismantling.scavenged}
-        onCancel={() => setDisassembleId(null)} onConfirm={() => {
-          onDisassemble(dismantling.id);
-          setDisassembleId(null);
-        }} /> : null}
+
+      {/* 移动端居中/底部抽屉式装备检视（高于底栏且内部可滚，绝不腰斩裁切、绝不压底栏） */}
+      {selected && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[115] flex items-end justify-center bg-black/70 p-2 backdrop-blur-sm md:hidden"
+              role="presentation"
+              onClick={() => setOpenId(null)}
+            >
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-label="装备检视"
+                onClick={(e) => e.stopPropagation()}
+                className="flex max-h-[84dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-amber-400/30 bg-[#0e1a21] shadow-2xl"
+              >
+                {renderInspectPanel(selected, true)}
+              </section>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {dismantling ? (
+        <DisassembleConfirmation
+          name={dismantling.name}
+          scavenged={dismantling.scavenged}
+          onCancel={() => setDisassembleId(null)}
+          onConfirm={() => {
+            onDisassemble(dismantling.id);
+            setDisassembleId(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1171,6 +1171,37 @@ textarea {
   padding: 6px 2px;
 }
 
+/* 桌面端面对面九宫对峙：敌方[后|中|前] ⚔ 我方[前|中|后]，同列 1↔1 / 2↔2 / 3↔3 水平正对！ */
+@media (min-width: 721px) {
+  .expedition-battle-stage .battle-arena .battle-formation-rows,
+  .battle-tactical-screen .battle-arena .battle-formation-rows {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .expedition-battle-stage .battle-arena .battle-formation-rows > .battle-formation-row,
+  .battle-tactical-screen .battle-arena .battle-formation-rows > .battle-formation-row {
+    margin-top: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .expedition-battle-stage .battle-arena .battle-formation-row > p,
+  .battle-tactical-screen .battle-arena .battle-formation-row > p {
+    text-align: center;
+    margin-bottom: 2px;
+  }
+
+  .expedition-battle-stage .battle-arena .battle-formation-slots,
+  .battle-tactical-screen .battle-arena .battle-formation-slots {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
 /* 血条内采用 flex 两端对齐，隐藏冗余格号，彻底解决「张. / 主.」名字被挤成一字 */
 .expedition-battle-stage .battle-unit-health > div:last-child,
 .battle-tactical-screen .battle-unit-health > div:last-child {

@@ -221,13 +221,13 @@ function SideGrid({
           ))}
         </div>
       ) : null}
-      <div className={compact ? 'space-y-1' : 'space-y-1.5'}>
+      <div className={cn('battle-formation-rows', compact ? 'space-y-1' : 'space-y-1.5')}>
         {rows.map(({ row, slots }) => (
           <div className="battle-formation-row" key={`${side}-${row}`}>
             <p className="mb-0.5 font-mono text-[9px] text-muted-foreground/70">
               {rowLabel(row)}
             </p>
-            <div className={cn('grid grid-cols-3', compact ? 'gap-1' : 'gap-1.5')}>
+            <div className={cn('battle-formation-slots grid grid-cols-3', compact ? 'gap-1' : 'gap-1.5')}>
               {slots.map((slot) => (
                 <GridCell
                   key={slot}

@@ -52,8 +52,7 @@ function parseDeployHint(message: string): string | undefined {
   return m?.[0];
 }
 
-export function GachaScreen({ player, setPlayer, onBack: _onBack, pushNotice, onOpenCharacter, onTrials, lastItems, setLastItems, onFormation }: GachaScreenProps) {
-  void _onBack;
+export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenCharacter, onTrials, lastItems, setLastItems, onFormation }: GachaScreenProps) {
   const progression = getGameProgression(player);
   const canAspectBanner = progression.features.gachaAspect;
   const teachPull = shouldForceCh1TeachRare(player);
@@ -131,6 +130,13 @@ export function GachaScreen({ player, setPlayer, onBack: _onBack, pushNotice, on
       <div className="partner-recruit-screen">
         <header className="partner-page-header">
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onBack}
+              className="btn-subtle px-2.5 py-1 text-xs"
+            >
+              ← 返回
+            </button>
             <h2>寻访</h2>
             <InfoTip
               iconOnly
@@ -199,12 +205,22 @@ export function GachaScreen({ player, setPlayer, onBack: _onBack, pushNotice, on
           ) : null}
         </div>
 
-        <main className="partner-recruit-layout" key={lastItems.length ? `result-${player.gachaPity}-${lastItems.map(item => item.templateId).join('-')}` : 'start'}>
-          <aside className="partner-recruit-strategy">
-          <section className="recruit-challenge-panel">
-            <header><strong>挑战招募</strong><span>{recruitProgress(player)}/{RECRUIT_PROGRESS_PER_TICKET}</span></header>
+        <main className="partner-recruit-layout min-w-0" key={lastItems.length ? `result-${player.gachaPity}-${lastItems.map(item => item.templateId).join('-')}` : 'start'}>
+          <aside className="partner-recruit-strategy min-w-0 w-full">
+          <section className="recruit-challenge-panel !space-y-2">
+            <header className="flex items-center justify-between gap-2 text-xs">
+              <strong>挑战招募</strong>
+              <span className="font-mono font-semibold text-amber-200">
+                {recruitProgress(player)}/{RECRUIT_PROGRESS_PER_TICKET}
+              </span>
+            </header>
             <div role="progressbar" aria-label="挑战招募进度" aria-valuemin={0} aria-valuemax={RECRUIT_PROGRESS_PER_TICKET} aria-valuenow={recruitProgress(player)} className="recruit-challenge-bar"><span style={{ width: `${recruitProgress(player) / RECRUIT_PROGRESS_PER_TICKET * 100}%` }} /></div>
-            <div className="recruit-growth-row"><small>付体力战斗胜利积累 · 每60点得1帖</small><button type="button" onClick={onTrials}>去历练 →</button></div>
+            <div className="recruit-growth-row flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <small className="text-stone-400">付体力胜场积累 · 满60点得1帖</small>
+              <button type="button" onClick={onTrials} className="btn-subtle !min-h-0 shrink-0 px-2.5 py-1 text-[11px] !text-amber-200">
+                去历练 →
+              </button>
+            </div>
           </section>
           <PartyReadinessStrip player={player} onOpen={onOpenCharacter} onFormation={onFormation} />
           {teachPull && !revealing ? (
@@ -213,7 +229,7 @@ export function GachaScreen({ player, setPlayer, onBack: _onBack, pushNotice, on
             </span>
           ) : null}
           </aside>
-          <div className="partner-recruit-receipts">
+          <div className="partner-recruit-receipts min-w-0">
           {banner === 'aspect' && lastAspectItems.length > 0 ? (
             <section className="partner-receipt-panel" aria-label="法相唤醒记录">
               <header><div><h3>法相唤醒收获</h3></div><small>已醒 {ownedAspectCount}/{SOUL_ASPECT_REGISTRY.length}</small></header>

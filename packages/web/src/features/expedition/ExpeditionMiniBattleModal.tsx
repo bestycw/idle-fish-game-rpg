@@ -221,16 +221,18 @@ export function ExpeditionMiniBattleModal({
               {speedMs === 75 ? '3× 极速' : speedMs === 155 ? '2× 疾战' : '1× 细看'}
             </button>
             {!done ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setCursor(replayEvents.length);
-                  setPlaying(false);
-                }}
-                className="btn-jade px-2.5 py-1 text-[11px]"
-              >
-                跳过 ››
-              </button>
+              <span className="hidden sm:inline-flex">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCursor(replayEvents.length);
+                    setPlaying(false);
+                  }}
+                  className="btn-jade px-2.5 py-1 text-[11px]"
+                >
+                  跳过 ››
+                </button>
+              </span>
             ) : (
               <button
                 type="button"
@@ -253,10 +255,10 @@ export function ExpeditionMiniBattleModal({
           </div>
         </div>
 
-        {/* 三、底栏常驻锁定（战斗中显实时播报；战罢固定显完整「交锋大捷」+ 继续按钮，绝不裁切！） */}
+        {/* 三、底栏常驻锁定（战斗中显实时播报 + 手机单手快进/跳过；战罢固定显完整「交锋大捷」+ 继续按钮，绝不裁切！） */}
         {!done ? (
-          <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-white/[0.08] bg-[#0a141a]/95 px-3 py-2 text-xs">
-            <div className="min-w-0 space-y-0.5">
+          <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-white/[0.08] bg-[#0a141a]/95 px-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-xs sm:px-3 sm:py-2">
+            <div className="min-w-0 flex-1 space-y-0.5">
               {chainName ? (
                 <div className="flex items-center gap-1.5 text-[10px] font-semibold text-amber-300">
                   <span>{chainDepth > 1 ? `${chainDepth}段连锁` : '因果触发'}</span>
@@ -271,9 +273,23 @@ export function ExpeditionMiniBattleModal({
                   : '双方入阵，交锋一触即发…'}
               </p>
             </div>
-            <span className="shrink-0 font-mono text-[10px] text-stone-500">
-              {cursor}/{replayEvents.length}
-            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="hidden font-mono text-[10px] text-stone-500 sm:inline">
+                {cursor}/{replayEvents.length}
+              </span>
+              <span className="inline-flex sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCursor(replayEvents.length);
+                    setPlaying(false);
+                  }}
+                  className="btn-jade px-3 py-1.5 text-xs"
+                >
+                  跳过 ››
+                </button>
+              </span>
+            </div>
           </footer>
         ) : (
           <footer className="reveal-up shrink-0 border-t border-amber-400/25 bg-[#0b161d]/98 px-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-4 sm:py-3">

@@ -40,7 +40,7 @@ export function PartyReadinessStrip({
   const builds = partyBuildDirections(player);
 
   return (
-    <section className="space-y-2" aria-label="当前队伍与法相指挥条">
+    <section className="min-w-0 w-full space-y-2" aria-label="当前队伍与法相指挥条">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <span className="text-[11px] font-medium tracking-wider text-amber-200/80">出战五人阵</span>

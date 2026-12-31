@@ -65,16 +65,20 @@ export function TrialsScreen({
       ? 'expedition'
       : category;
 
-  const isLegacyFarm = canDungeons && (effectiveCategory === 'dungeons' || effectiveCategory === 'tower');
   const fullWidthStage =
     effectiveCategory === 'expedition' ||
     effectiveCategory === 'ascension' ||
     effectiveCategory === 'dungeons';
-  const showSubnav = progression.features.ascension || canTower || canDungeons;
+  const inActiveExpeditionRun = Boolean(
+    effectiveCategory === 'expedition' &&
+      player.expeditionRun &&
+      player.expeditionRun.phase !== 'finished',
+  );
+  const showSubnav = !inActiveExpeditionRun && (progression.features.ascension || canTower || canDungeons);
 
   return (
     <div className={effectiveCategory === 'dungeons' ? 'stage-trials night-trials' : 'stage-trials'}>
-      {/* 纯净揭幕二级导航：仅当解锁 ≥2 种秘境玩法时展示（Act 1~2 初阶零多余标签！） */}
+      {/* 纯净揭幕二级导航：仅当解锁 ≥2 种秘境玩法且不在秘境探索局内时展示（平级直达秘境行/破劫飞升/修炼塔/定向猎装） */}
       {showSubnav ? (
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:border-b sm:border-white/[0.08]">
           <nav className="stage-subnav !pb-0 border-b border-white/[0.08] sm:border-b-0" aria-label="秘境核心模式">
@@ -99,7 +103,7 @@ export function TrialsScreen({
                 ) : null}
               </button>
             ) : null}
-            {canTower && !canDungeons ? (
+            {canTower ? (
               <button
                 type="button"
                 aria-pressed={effectiveCategory === 'tower'}
@@ -111,42 +115,13 @@ export function TrialsScreen({
             {canDungeons ? (
               <button
                 type="button"
-                aria-pressed={isLegacyFarm}
-                onClick={() => {
-                  if (!isLegacyFarm) onCategory('dungeons');
-                }}
+                aria-pressed={effectiveCategory === 'dungeons'}
+                onClick={() => onCategory('dungeons')}
               >
                 定向猎装
               </button>
             ) : null}
           </nav>
-        </div>
-      ) : null}
-
-      {/* 定向补装与里程碑试炼（零散星尘/采矿已统一收编进「洞府 · 摸鱼道场」） */}
-      {isLegacyFarm ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                ['dungeons', '定向猎装'],
-                ['tower', '修炼塔'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={effectiveCategory === id}
-                onClick={() => onCategory(id)}
-                className="btn-tablet px-3 py-1 text-xs"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <span className="text-[11px] text-muted-foreground">
-            挂机修为、灵石与矿草已统一收归「洞府 · 摸鱼道场」
-          </span>
         </div>
       ) : null}
 
