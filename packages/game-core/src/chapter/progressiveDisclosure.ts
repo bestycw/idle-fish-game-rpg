@@ -784,7 +784,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     order: 3,
     act: 2,
     title: '双界吐纳',
-    actionHint: '步入刚揭幕的洞府·摸鱼道场（或在仙途主庭），开启灵脉吐纳或点 1 次「带薪小憩」',
+    actionHint: '步入刚揭幕的洞府·摸鱼道场，开启灵脉吐纳或点 1 次「带薪小憩」',
     target: 'workshop:dojo',
     targetLabel: '开启灵脉',
     rewardLabel: '命缘币 ×100 · 灵石 +180 · 修为 +60',

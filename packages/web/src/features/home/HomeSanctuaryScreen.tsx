@@ -6,7 +6,6 @@ import {
   autoEquipBest,
   breakthroughCost,
   breakthroughLabel,
-  cashOutMoyuGamble,
   chooseDaoBranch,
   claimNoviceGuideStep,
   collectIdleDojo,
@@ -15,22 +14,20 @@ import {
   getGameProgression,
   getIdleDojoView,
   getKarmaView,
-  getMountedSoulAspect,
   getNoviceGuideView,
   getProgress,
   getRealmGrade,
   gradeLabelForOrder,
+  isMaxRealm,
   levelCapForTier,
   levelUpWithExpPills,
+  nextBreakthroughLabel,
   normalizeAffinities,
   normalizeFormation,
   normalizeNatalArtifact,
-  partnerOverview,
+  previewCultivationStep,
   previewPillLevelUp,
-  pushMoyuGamble,
-  quickIdleDojo,
   resolveArtifactTemperament,
-  startIdleDojo,
   totalTreasureCount,
   tryBreakthrough,
   tryCultivateNode,
@@ -40,10 +37,8 @@ import {
   type PlayerState,
 } from '@moyu/game-core';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { InfoTip } from '@/components/game/InfoTip';
-import { InkPortrait, NatalArtifactArt } from '@/components/game/InkArt';
+import { NatalArtifactArt } from '@/components/game/InkArt';
 import { playSfx } from '@/lib/sfx';
-import { rarityNameTone } from '@/lib/tones';
 
 const MORTAL_ECHO_BY_CLEARED: readonly string[] = [
   '工位没变，你有了另一种活法。',
@@ -72,22 +67,98 @@ const REALM_SCROLL_TIERS: readonly { order: number; name: string }[] = [
   { order: 10, name: '十重·飞升' },
 ];
 
+interface RealmJourneyMilestone {
+  tier: number;
+  label: string;
+  levelCap: number;
+  unlockTitle: string;
+  unlockDetail: string;
+  echo: string;
+}
+
+const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
+  {
+    tier: 0,
+    label: '炼气',
+    levelCap: 20,
+    unlockTitle: '洞府初开 · 法宝定锚',
+    unlockDetail: '炼气 3 层启洞府灵脉、装备强化与核心寻访；炼气 6 层（或 Lv.5）启本命法宝、坊市货栈、秘境灵枢与破劫飞升。',
+    echo: '初引灵气入体，工位方寸之间已悄然生变。',
+  },
+  {
+    tier: 1,
+    label: '筑基',
+    levelCap: 24,
+    unlockTitle: '定向锻造 · 修炼塔 · 中段秘境',
+    unlockDetail: '解锁装备定向锻造、修炼塔、带薪摸鱼连押加码，以及「油火丹窟」「落鸦绝壁」两卷秘境。',
+    echo: '筑就道基，杂务纷扰已难乱你分毫心神。',
+  },
+  {
+    tier: 2,
+    label: '开光',
+    levelCap: 28,
+    unlockTitle: '词缀洗练 · 雷纹渡劫 · 古陵幻界',
+    unlockDetail: '解锁词缀洗练、秘境流派祈愿、天劫 1~3 纹雷劫补证，以及「血煞古陵」「镜花幻界」。',
+    echo: '灵目初开，利害局势一眼洞穿。',
+  },
+  {
+    tier: 3,
+    label: '辟谷',
+    levelCap: 32,
+    unlockTitle: '摸鱼灵脉 24 时辰扩容',
+    unlockDetail: '洞府摸鱼道场离线蓄满上限由 12 时辰扩至 24 时辰，整日离线收益颗粒归仓。',
+    echo: '不再为琐碎内耗牵绊，行止皆由己定。',
+  },
+  {
+    tier: 4,
+    label: '金丹',
+    levelCap: 36,
+    unlockTitle: '坊市双奇珍 · 大培元丹产线',
+    unlockDetail: '云游坊市每日必刷双奇珍黑货，洞府与高阶秘境稳定产出大培元丹助全队冲级。',
+    echo: '一粒金丹吞入腹，尘世与仙途皆得从容。',
+  },
+  {
+    tier: 5,
+    label: '元婴',
+    levelCap: 40,
+    unlockTitle: '元婴出窍 · 身外化身云游',
+    unlockDetail: '已通秘境可遣元婴携闲置名宿法相 10 体力秒结巡游，偶获秘宝残韵乃至逆徒叛逃奇遇。',
+    echo: '身在工位稳如松，元婴早已神游万里山海。',
+  },
+  {
+    tier: 6,
+    label: '化神',
+    levelCap: 46,
+    unlockTitle: '万法归墟 · 八层深渊',
+    unlockDetail: '彻底踏足八层深渊「万法归墟」，四法炼魔与天品无暇道基共振终局。',
+    echo: '神念所至皆为道场，万物法则尽收掌中。',
+  },
+];
+
 function CultivationOrbitSvg({
   realmName,
   nodes,
   canAdvance,
+  onClick,
 }: {
   realmName: string;
   nodes: number;
   canAdvance: boolean;
+  onClick?: () => void;
 }) {
   const r = 42;
+  const full = nodes >= CULTIVATION_NODES_PER_TIER;
   return (
-    <div className="relative flex h-28 w-28 shrink-0 items-center justify-center sm:h-32 sm:w-32">
+    <button
+      type="button"
+      onClick={onClick}
+      title="查看主角经脉与属性详情"
+      className="group relative flex h-28 w-28 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:scale-[1.03] sm:h-32 sm:w-32"
+    >
       <svg viewBox="0 0 110 110" className="h-full w-full" aria-hidden="true">
         <defs>
           <radialGradient id="sanctuary-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(226,182,104,0.2)" />
+            <stop offset="0%" stopColor={full ? 'rgba(245,196,104,0.28)' : 'rgba(226,182,104,0.18)'} />
             <stop offset="70%" stopColor="rgba(45,104,96,0.08)" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
@@ -106,9 +177,10 @@ function CultivationOrbitSvg({
           cx="55"
           cy="55"
           r="29"
-          fill="rgba(9,18,22,0.72)"
-          stroke={canAdvance ? 'rgba(245,196,104,0.65)' : 'rgba(214,178,114,0.28)'}
+          fill="rgba(9,18,22,0.78)"
+          stroke={canAdvance ? 'rgba(245,196,104,0.7)' : 'rgba(214,178,114,0.28)'}
           strokeWidth="1.2"
+          className="transition group-hover:stroke-amber-300/80"
         />
         {Array.from({ length: CULTIVATION_NODES_PER_TIER }, (_, i) => {
           const angle = (i / CULTIVATION_NODES_PER_TIER) * Math.PI * 2 - Math.PI / 2;
@@ -133,11 +205,11 @@ function CultivationOrbitSvg({
         <strong className="font-display text-lg font-bold tracking-[0.12em] text-amber-100 sm:text-xl">
           {realmName}
         </strong>
-        <span className="mt-0.5 font-mono text-[10px] text-amber-300/80">
-          {nodes}/{CULTIVATION_NODES_PER_TIER} 层
+        <span className="mt-0.5 font-mono text-[10px] text-amber-300/85">
+          {full ? '十脉圆满' : `${nodes}/${CULTIVATION_NODES_PER_TIER} 层`}
         </span>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -159,8 +231,10 @@ export function HomeSanctuaryScreen({
   const [now, setNow] = useState(() => Date.now());
   const [scrollOpen, setScrollOpen] = useState(false);
   const [secretsOpen, setSecretsOpen] = useState(false);
+  const [inspectedTier, setInspectedTier] = useState<number | null>(null);
   const [powerGainFlash, setPowerGainFlash] = useState<number | null>(null);
   const prevPowerRef = useRef<number | null>(null);
+
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(id);
@@ -169,16 +243,24 @@ export function HomeSanctuaryScreen({
   const progression = getGameProgression(player);
   const guide = getNoviceGuideView(player);
   const heroProg = getProgress(player, 'hero');
-  const heroName = player.narrative?.heroName?.trim() || '云行者';
   const realmName = breakthroughLabel(heroProg.breakthroughTier);
+  const nextRealmName = nextBreakthroughLabel(heroProg.breakthroughTier);
   const levelCap = levelCapForTier(heroProg.breakthroughTier);
+  const nextLevelCap = nextRealmName ? levelCapForTier(heroProg.breakthroughTier + 1) : levelCap;
   const nodes = heroProg.cultivationNodes ?? 0;
   const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
+  const atMaxRealm = nodesFull && isMaxRealm(heroProg.breakthroughTier);
   const xiuwei = player.currencies?.xiuwei ?? 0;
-  const cultCost = nodesFull
-    ? breakthroughCost(heroProg.breakthroughTier)
-    : cultivationNodeCost(heroProg.breakthroughTier, nodes);
-  const canCultOrBreak = xiuwei >= cultCost;
+  const cultCost = atMaxRealm
+    ? 0
+    : nodesFull
+      ? breakthroughCost(heroProg.breakthroughTier)
+      : cultivationNodeCost(heroProg.breakthroughTier, nodes);
+  const canCultOrBreak = !atMaxRealm && xiuwei >= cultCost;
+  const stepPreview = previewCultivationStep(player, 'hero');
+  const statDeltas = stepPreview.stats
+    .map((s) => ({ label: s.label, delta: s.after - s.before }))
+    .filter((d) => d.delta > 0);
   const pill1 = previewPillLevelUp(player, 'hero', 1);
   const power = deployedPartyPower(player);
 
@@ -193,10 +275,11 @@ export function HomeSanctuaryScreen({
     prevPowerRef.current = power;
   }, [power]);
 
-  // 检测背包是否有更强装备可一键换装，直接把「打宝→变强」的爽感呈现在主庭！
+  // 检测背包是否有更强装备可一键换装（仅在确实有战力提升时才展示按钮）
   let autoEquipState = player;
   let autoEquipCount = 0;
-  for (const uid of Object.keys(normalizeFormation(player.formation))) {
+  const deployedIds = Object.keys(normalizeFormation(player.formation));
+  for (const uid of deployedIds) {
     const r = autoEquipBest(autoEquipState, uid);
     if (r.changed > 0) {
       autoEquipState = r.state;
@@ -208,22 +291,21 @@ export function HomeSanctuaryScreen({
     if (autoEquipCount <= 0) return;
     setPlayer(autoEquipState);
     playSfx('win');
-    pushNotice(`✦ 已为全队一键换装 ${autoEquipCount} 件灵器，战力 +${autoEquipDelta}！`);
+    pushNotice(`✦ 已为全队一键披挂 ${autoEquipCount} 件灵器，战力 +${autoEquipDelta}！`);
   };
+
   const clearedIdx = Math.min(MORTAL_ECHO_BY_CLEARED.length - 1, Math.max(0, player.chapterCleared ?? 0));
   const echoQuote = MORTAL_ECHO_BY_CLEARED[clearedIdx];
 
   const dojo = getIdleDojoView(player, now);
+  const latestAnecdote = dojo.recentAnecdotes.length > 0 ? dojo.recentAnecdotes[dojo.recentAnecdotes.length - 1] : null;
   const artifact = normalizeNatalArtifact(player.natalArtifact);
   const artifactForm = artifact ? NATAL_ARTIFACT_FORM_MAP.get(artifact.form ?? 'sword') : null;
   const artifactTemp = artifact ? resolveArtifactTemperament(normalizeAffinities(artifact.affinities)) : null;
   const treasureCount = totalTreasureCount(player);
   const karma = getKarmaView(player);
   const frontier = worldFrontier(player);
-
-  const squad = Object.keys(normalizeFormation(player.formation))
-    .map((id) => partnerOverview(player, id))
-    .filter((row): row is NonNullable<typeof row> => Boolean(row?.owned));
+  const maxTeamTier = progression.cultivation.maxTier;
 
   const onCultivateOrBreak = () => {
     const res = nodesFull ? tryBreakthrough(player, 'hero') : tryCultivateNode(player, 'hero');
@@ -260,36 +342,8 @@ export function HomeSanctuaryScreen({
     pushNotice(res.message);
   };
 
-  const onDojoCollect = () => {
-    if (!dojo.active) {
-      setPlayer((p) => startIdleDojo(p, Date.now()));
-      playSfx('coin');
-      pushNotice('双界灵脉已接通，摸鱼期间将持续累积灵石、修为与悟道印！');
-      return;
-    }
+  const onQuickCollectDojo = () => {
     const res = collectIdleDojo(player, Date.now());
-    if (res.ok) {
-      setPlayer(res.state);
-      playSfx('coin');
-    }
-    pushNotice(res.message);
-  };
-
-  const gambleStreak = progression.features.moyuGamble ? (player.idleDojo?.gambleStreak ?? 0) : 0;
-
-  const onDojoQuick = () => {
-    const res = progression.features.moyuGamble
-      ? pushMoyuGamble(player, Date.now())
-      : quickIdleDojo(player, Date.now());
-    if (res.ok) {
-      setPlayer(res.state);
-      playSfx('bust' in res && res.bust ? 'crit' : 'win');
-    }
-    pushNotice(res.message);
-  };
-
-  const onDojoCashOut = () => {
-    const res = cashOutMoyuGamble(player, Date.now());
     if (res.ok) {
       setPlayer(res.state);
       playSfx('coin');
@@ -308,7 +362,7 @@ export function HomeSanctuaryScreen({
     pushNotice(res.message);
   };
 
-  // 动态决定中后期（8步引路全部完成后）的唯一焦点建议
+  // 中后期唯一焦点建议
   const endgameCallout = (() => {
     if (progression.features.karmaTribulation && karma.demonReady) {
       return {
@@ -317,17 +371,15 @@ export function HomeSanctuaryScreen({
         sub: '斩破镜像心魔必掉天材地宝并永久提升全队道心',
         cta: '前往斩魔证道 →',
         target: 'trials:expedition' as NoviceGuideTarget,
-        crimson: true,
       };
     }
-    if (treasureCount > 0) {
+    if (treasureCount > 0 && progression.features.natalArtifact) {
       return {
         eyebrow: '洞府奇珍待祭',
         title: `行囊藏有 ${treasureCount} 件天材地宝`,
         sub: '可祭炼入本命法宝解锁常驻神通，或顿悟/拍卖三选一',
         cta: '前往洞府祭炼 →',
         target: 'workshop:artifact' as NoviceGuideTarget,
-        crimson: false,
       };
     }
     if ((player.stamina ?? 0) >= 15) {
@@ -337,7 +389,6 @@ export function HomeSanctuaryScreen({
         sub: `当前体力 ${player.stamina}/100 · 可随时挑战第 ${frontier} 重破劫飞升`,
         cta: '踏入秘境行 →',
         target: 'trials:expedition' as NoviceGuideTarget,
-        crimson: false,
       };
     }
     return {
@@ -346,7 +397,6 @@ export function HomeSanctuaryScreen({
       sub: '不耗体力随时迎战，破劫永久抬升摸鱼台与秘境产出倍率',
       cta: '前往破劫飞升 →',
       target: 'trials:ascension' as NoviceGuideTarget,
-      crimson: false,
     };
   })();
 
@@ -355,7 +405,7 @@ export function HomeSanctuaryScreen({
   return (
     <div className="mx-auto max-w-4xl space-y-5 py-0.5 sm:space-y-6">
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 一、中央境界修为仪（玄墨宣纸主庭 · 活的修仙画卷）
+       * 一、周天修炼台（不复读顶栏姓名与等级，直给本步修炼收益与实时破境手感）
        * ═══════════════════════════════════════════════════════════════════════ */}
       <section className="folio-frame reveal-up px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
@@ -363,47 +413,82 @@ export function HomeSanctuaryScreen({
             realmName={realmName}
             nodes={nodes}
             canAdvance={canCultOrBreak}
+            onClick={() => onOpenCharacter('hero')}
           />
 
           <div className="min-w-0 flex-1 space-y-2.5 text-center sm:text-left">
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <span className="seal-tag px-2 py-0.5 text-[10px]">
-                {progression.actBadge} · {progression.actTitle}
-              </span>
-              <span className="font-mono text-xs text-muted-foreground">
-                Lv{heroProg.level}/{levelCap}
-              </span>
-              {powerGainFlash ? (
-                <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
-                  战力 +{powerGainFlash}
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between">
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <span className="seal-tag px-2 py-0.5 text-[10px]">
+                  {progression.actBadge} · {progression.actTitle}
                 </span>
-              ) : null}
+                <span className="font-mono text-[11px] text-stone-400">
+                  {atMaxRealm
+                    ? '已登极境'
+                    : nodesFull && nextRealmName
+                      ? `十脉已满 · 可破入${nextRealmName}`
+                      : `周天第 ${nodes + 1}/${CULTIVATION_NODES_PER_TIER} 层`}
+                </span>
+                {powerGainFlash ? (
+                  <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
+                    战力 +{powerGainFlash}
+                  </span>
+                ) : null}
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenFormation}
+                className="text-[11px] text-stone-400 transition hover:text-amber-200"
+              >
+                出战 {deployedIds.length} 人 · 九宫阵盘 ›
+              </button>
             </div>
 
             <div>
-              <h2 className="font-display text-2xl font-bold tracking-[0.12em] text-amber-100 sm:text-3xl">
-                {heroName}
+              <h2 className="font-display text-xl font-bold tracking-[0.1em] text-amber-100 sm:text-2xl">
+                {atMaxRealm
+                  ? `${realmName}大圆满`
+                  : nodesFull && nextRealmName
+                    ? `破境 · 踏入${nextRealmName}`
+                    : `周天吐纳 · ${realmName}${nodes + 1}层`}
               </h2>
-              <p className="mt-1 text-xs italic text-stone-300/85">
-                「{echoQuote}」
+              <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 font-mono text-xs text-stone-300/90 sm:justify-start">
+                {nodesFull && nextRealmName ? (
+                  <span className="text-amber-200/90">等级上限 {levelCap} → {nextLevelCap}</span>
+                ) : null}
+                {statDeltas.length > 0 ? (
+                  statDeltas.map((d) => (
+                    <span key={d.label}>
+                      <span className="font-sans text-stone-400">{d.label}</span>{' '}
+                      <b className="text-stone-100">+{d.delta}</b>
+                    </span>
+                  ))
+                ) : (
+                  <span className="font-sans italic text-stone-400">「{echoQuote}」</span>
+                )}
               </p>
             </div>
 
-            {/* 原地一步修炼/升级/调阵（统一次级实体按钮，绝不抢下方唯一朱砂主印焦点） */}
+            {/* 核心个人修炼操作：极简两键（有更好装备才浮出一键披挂） */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:justify-start">
-              <button
-                type="button"
-                data-guide-id="guide-char-grow"
-                disabled={!canCultOrBreak}
-                onClick={onCultivateOrBreak}
-                className={
-                  canCultOrBreak
-                    ? 'btn-jade btn-jade--gold px-3.5 py-1.5 text-xs'
-                    : 'btn-subtle px-3.5 py-1.5 text-xs'
-                }
-              >
-                {nodesFull ? `破境突破 (${cultCost}修为)` : `吐纳修炼 (${cultCost}修为)`}
-              </button>
+              {!atMaxRealm ? (
+                <button
+                  type="button"
+                  data-guide-id="guide-char-grow"
+                  disabled={!canCultOrBreak}
+                  onClick={onCultivateOrBreak}
+                  className={
+                    canCultOrBreak
+                      ? 'btn-jade btn-jade--gold px-4 py-1.5 text-xs'
+                      : 'btn-subtle px-4 py-1.5 text-xs'
+                  }
+                >
+                  {nodesFull && nextRealmName
+                    ? `破入${nextRealmName} (${cultCost}修为)`
+                    : `吐纳修炼 (${cultCost}修为)`}
+                </button>
+              ) : null}
               <button
                 type="button"
                 data-guide-id="guide-char-level"
@@ -418,13 +503,6 @@ export function HomeSanctuaryScreen({
               >
                 ↑ 升 1 级
               </button>
-              <button
-                type="button"
-                onClick={onOpenFormation}
-                className="btn-jade px-3.5 py-1.5 text-xs"
-              >
-                ❖ 九宫阵盘
-              </button>
               {autoEquipCount > 0 && autoEquipDelta > 0 ? (
                 <button
                   type="button"
@@ -435,24 +513,12 @@ export function HomeSanctuaryScreen({
                 </button>
               ) : null}
             </div>
-
-            {/* 下阶天机预告：克制单行淡墨，清晰锚定境界突破价值 */}
-            {progression.nextRealmUnlock ? (
-              <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[11px] text-stone-400 sm:justify-start">
-                <span className="text-amber-300/80">下阶天机</span>
-                <span className="text-stone-200">{progression.nextRealmUnlock.requirementLabel}</span>
-                <span>→ 启 {progression.nextRealmUnlock.unlockSummary}</span>
-                {progression.nextRealmUnlock.readyToBreak ? (
-                  <span className="text-amber-300">✦ 修为已足</span>
-                ) : null}
-              </p>
-            ) : null}
           </div>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 一·补、破境择道星盘（有待拍板的【大道道果】时自动浮现，拍完即隐零杂音！）
+       * 二、唯一行动焦点（有道果时显择道星盘；平时显当前机缘主印；仅可收菜时浮细线快捷收）
        * ═══════════════════════════════════════════════════════════════════════ */}
       {progression.availableBranchPoints > 0 ? (
         <section className="folio-frame reveal-up space-y-3 px-4 py-4 sm:px-5">
@@ -505,12 +571,7 @@ export function HomeSanctuaryScreen({
             })}
           </div>
         </section>
-      ) : null}
-
-      {/* ═══════════════════════════════════════════════════════════════════════
-       * 二、当前仙途机缘（无 1/8 表格感 · 唯一焦点朱砂按钮，达成自动发奖！）
-       * ═══════════════════════════════════════════════════════════════════════ */}
-      {curStep ? (
+      ) : curStep ? (
         <section className="folio-frame reveal-up px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-1">
@@ -521,7 +582,7 @@ export function HomeSanctuaryScreen({
                 <strong className="font-display text-base font-bold text-stone-100">
                   {curStep.title}
                 </strong>
-                <span className="meta-pill">机缘礼赏：{curStep.rewardLabel}</span>
+                <span className="meta-pill">礼赏：{curStep.rewardLabel}</span>
               </div>
               <p className="text-xs text-stone-400">{curStep.actionHint}</p>
             </div>
@@ -574,150 +635,155 @@ export function HomeSanctuaryScreen({
         </section>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════════════════
-       * 三、双界灵脉（次级常驻行：统一宣纸白数字 + 统一次级实体钮，不抢主印焦）
-       * ═══════════════════════════════════════════════════════════════════════ */}
-      {progression.features.idleDojo ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4 text-xs">
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <strong className="font-display text-sm text-stone-100">双界摸鱼灵脉</strong>
-              <span className="font-mono text-[11px] text-stone-400">
-                {dojo.active ? `吐纳中 · ×${dojo.effectiveMultiplier.toFixed(2)}` : '待接通'}
-              </span>
-              <InfoTip
-                iconOnly
-                title="双界摸鱼灵脉"
-                body="离线或切老板键期间持续积蓄灵石、修为与悟道印，随破劫飞升重数与道心阶位永久放大倍率。"
-              />
-            </div>
-            <div className="font-mono text-[11px] text-stone-400">
-              {dojo.readyHours > 0 ? (
-                <>
-                  可收 灵石 <b className="text-stone-100">+{dojo.pendingYield.gold}</b> · 修为{' '}
-                  <b className="text-stone-100">+{dojo.pendingYield.xiuwei}</b>
-                  {dojo.pendingYield.daoSeals > 0 ? ` · 悟道印 +${dojo.pendingYield.daoSeals}` : ''}
-                </>
-              ) : dojo.active ? (
-                `每时辰产 灵石 +${dojo.hourlyYield.gold} · 修为 +${dojo.hourlyYield.xiuwei}（距下轮 ${Math.max(1, Math.ceil(dojo.nextMs / 60_000))} 分钟）`
-              ) : (
-                '点击右侧开启灵脉，上班离线也能稳涨修为与灵石'
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={dojo.active && dojo.readyHours <= 0}
-              onClick={onDojoCollect}
-              className={
-                !dojo.active || dojo.readyHours > 0
-                  ? 'btn-jade btn-jade--gold px-3.5 py-1.5 text-xs'
-                  : 'btn-subtle px-3.5 py-1.5 text-xs'
-              }
-            >
-              {!dojo.active ? '开启灵脉吐纳' : dojo.readyHours > 0 ? '收取灵脉' : '灵气蓄积中'}
-            </button>
-            {gambleStreak === 0 ? (
-              <button
-                type="button"
-                data-guide-id="guide-dojo-rest"
-                disabled={dojo.quickLeft <= 0}
-                onClick={onDojoQuick}
-                className="btn-jade px-3.5 py-1.5 text-xs"
-              >
-                带薪摸鱼 ({dojo.quickLeft}/{dojo.quickLimit})
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onDojoCashOut}
-                  className="btn-jade px-3 py-1.5 text-xs"
-                >
-                  {gambleStreak === 2 ? '稳收 ×1.8 (+2印)' : '稳收 ×1.0 (-10劫)'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onDojoQuick}
-                  className="btn-jade btn-jade--gold px-3 py-1.5 text-xs"
-                >
-                  {gambleStreak === 1 ? '再摸 ×1.8 (+20劫)' : '孤注 ×3.0+奇珍'}
-                </button>
-              </>
-            )}
-          </div>
-        </section>
+      {/* 洞府灵脉仅在「确有可收时辰」时露出一行极轻快捷收，绝不与洞府重复铺大块！ */}
+      {progression.features.idleDojo && dojo.active && dojo.readyHours > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-amber-400/55 bg-white/[0.025] px-3.5 py-2 text-xs">
+          <span className="text-stone-300">
+            洞府灵脉已蓄 <b className="font-mono text-amber-200">{dojo.readyHours}/{dojo.capHours}</b> 时辰
+            <span className="ml-2 font-mono text-[11px] text-stone-400">
+              灵石 +{dojo.pendingYield.gold} · 修为 +{dojo.pendingYield.xiuwei}
+              {dojo.pendingYield.daoSeals > 0 ? ` · 印 +${dojo.pendingYield.daoSeals}` : ''}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={onQuickCollectDojo}
+            className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px]"
+          >
+            一键收取
+          </button>
+        </div>
       ) : null}
 
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 四、出战阵容 × 本命法宝（明确可点击实体卡 + 右箭头提示）
+       * 三、仙途境界脉络 × 双界修仙手记（整合下阶天机 + 境界阶梯 + 东方文字手记）
        * ═══════════════════════════════════════════════════════════════════════ */}
       <section className="space-y-3 border-t border-white/[0.08] pt-4">
-        <div className="flex items-center justify-between text-xs">
-          <strong className="font-display text-sm text-stone-100">随战道友</strong>
-          {progression.features.natalArtifact ? (
-            <button
-              type="button"
-              onClick={() => onNavigate('workshop:artifact')}
-              className="btn-subtle px-2.5 py-1 text-[11px]"
-            >
-              {artifact && artifactForm ? (
-                <>
-                  <NatalArtifactArt
-                    form={artifactForm.id}
-                    fallbackChar={artifactForm.sealChar}
-                    className="h-5 w-5 rounded border-amber-300/35"
-                  />
-                  <span>本命·{artifactForm.shortLabel}</span>
-                  <span className="font-mono text-amber-200">Lv.{artifact.level}</span>
-                  {artifactTemp ? <span className="text-stone-400">· {artifactTemp.name}</span> : null}
-                  <span className="text-amber-300/80">›</span>
-                </>
-              ) : (
-                <span className="text-amber-200">本命器胚待认主 ›</span>
-              )}
-            </button>
-          ) : null}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+          <strong className="font-display text-sm text-stone-100">仙途境界脉络</strong>
+          {progression.nextRealmUnlock ? (
+            <span className="text-[11px] text-stone-400">
+              <span className="text-amber-300/85">下阶天机</span>{' '}
+              <span className="text-stone-200">{progression.nextRealmUnlock.requirementLabel}</span>
+              <span> → 启 {progression.nextRealmUnlock.unlockSummary}</span>
+              {progression.nextRealmUnlock.readyToBreak ? (
+                <span className="ml-1.5 text-amber-300">✦ 修为已足</span>
+              ) : null}
+            </span>
+          ) : (
+            <span className="text-[11px] text-stone-500">诸境天阶已尽数启封</span>
+          )}
         </div>
 
-        <div className="no-scrollbar flex items-stretch gap-2 overflow-x-auto pb-0.5 sm:grid sm:grid-cols-5 sm:gap-2">
-          {squad.map((m) => {
-            const mounted = progression.features.soulAspects
-              ? getMountedSoulAspect(player, m.template.id)
-              : null;
-            return (
-              <button
-                key={m.template.id}
-                type="button"
-                onClick={() => onOpenCharacter(m.template.id)}
-                className="clickable-card group flex min-w-[136px] shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left sm:min-w-0"
-              >
-                <InkPortrait
-                  id={m.template.id}
-                  fallbackGlyph={m.template.name.slice(0, 1)}
-                  highlight={Boolean(mounted)}
-                  className="h-9 w-9 group-hover:border-amber-400/55"
-                  glyphClassName={`text-sm ${rarityNameTone(m.template.rarity)}`}
-                />
-                <div className="min-w-0 flex-1">
-                  <strong className="block truncate text-xs text-stone-100 group-hover:text-amber-100">
-                    {m.template.name}
-                  </strong>
-                  <span className="block truncate font-mono text-[10px] text-stone-400">
-                    {mounted ? mounted.def.shortTitle : `Lv${m.progress.level} · ★${m.progress.star}`}
+        {/* 水平连贯境界灵脉线（去方块去问号 · 点任意境看解封与人间回响） */}
+        <div className="no-scrollbar relative overflow-x-auto pb-1 sm:overflow-visible">
+          <div className="relative grid min-w-[460px] grid-cols-7 items-start pt-1 sm:min-w-0">
+            {/* 贯穿七境的细淡灵脉线 */}
+            <div
+              className="pointer-events-none absolute left-[7%] right-[7%] top-[13px] h-px bg-white/[0.1]"
+              aria-hidden="true"
+            />
+            {REALM_JOURNEY_MILESTONES.map((m) => {
+              const passed = maxTeamTier > m.tier;
+              const current = maxTeamTier === m.tier;
+              const isNext = maxTeamTier + 1 === m.tier;
+              const selected = inspectedTier === m.tier;
+              return (
+                <button
+                  key={m.tier}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setInspectedTier((cur) => (cur === m.tier ? null : m.tier))}
+                  className="group relative flex cursor-pointer flex-col items-center gap-1 px-1 text-center transition"
+                >
+                  <span
+                    className={`relative z-10 flex h-5 w-5 items-center justify-center rounded-full transition ${
+                      current
+                        ? 'bg-[#121f24] ring-2 ring-amber-400/80 shadow-[0_0_12px_rgba(251,191,36,0.35)]'
+                        : passed
+                          ? 'bg-[#121f24] ring-1 ring-amber-300/45'
+                          : isNext
+                            ? 'bg-[#121f24] ring-1 ring-amber-300/35 group-hover:ring-amber-300/70'
+                            : 'bg-[#121f24] ring-1 ring-white/15 group-hover:ring-white/35'
+                    }`}
+                  >
+                    <span
+                      className={`rounded-full ${
+                        current
+                          ? 'h-2 w-2 bg-amber-300'
+                          : passed
+                            ? 'h-1.5 w-1.5 bg-amber-300/70'
+                            : isNext
+                              ? 'h-1.5 w-1.5 bg-amber-200/40'
+                              : 'h-1 w-1 bg-stone-600'
+                      }`}
+                    />
                   </span>
+                  <span
+                    className={`font-display text-xs transition ${
+                      current || selected
+                        ? 'font-bold text-amber-100'
+                        : passed
+                          ? 'text-stone-200 group-hover:text-amber-100'
+                          : isNext
+                            ? 'text-stone-300 group-hover:text-amber-100'
+                            : 'text-stone-500 group-hover:text-stone-300'
+                    }`}
+                  >
+                    {m.label}
+                  </span>
+                  <span className="font-mono text-[10px] leading-none text-stone-500">
+                    {passed
+                      ? '已越'
+                      : current
+                        ? `${progression.cultivation.maxNodes}/10`
+                        : isNext
+                          ? '下阶'
+                          : `Lv.${m.levelCap}`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 选中境界时的静谧玉简详注（不点时隐藏，零杂音） */}
+        {inspectedTier != null ? (() => {
+          const m = REALM_JOURNEY_MILESTONES.find((x) => x.tier === inspectedTier);
+          if (!m) return null;
+          return (
+            <div className="reveal-up flex flex-wrap items-baseline justify-between gap-2 border-l-2 border-amber-400/50 bg-white/[0.025] px-3 py-2 text-xs">
+              <div className="space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="font-display text-amber-100">
+                    {m.label}境 · {m.unlockTitle}
+                  </strong>
+                  <span className="font-mono text-[10px] text-stone-400">等级上限 Lv.{m.levelCap}</span>
                 </div>
-                <span className="text-xs text-stone-500 transition group-hover:text-amber-300">›</span>
+                <p className="text-[11px] text-stone-300/90">{m.unlockDetail}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectedTier(null)}
+                className="text-[11px] text-stone-500 hover:text-stone-200"
+              >
+                收起 ×
               </button>
-            );
-          })}
+            </div>
+          );
+        })() : null}
+
+        {/* 双界修仙手记（淡墨左竖线 · 保留文字修仙的呼吸与叙事余韵） */}
+        <div className="space-y-1 border-l border-amber-400/30 pl-3 text-xs leading-relaxed">
+          <p className="italic text-stone-300/90">「{echoQuote}」</p>
+          {latestAnecdote ? (
+            <p className="text-[11px] text-stone-400">近日手记 · {latestAnecdote}</p>
+          ) : null}
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 五、天道破境长卷 & 隐藏天机秘闻录
+       * 四、轻盈底栏：天道破境长卷 / 天机秘闻录 / 本命法宝快捷入口
        * ═══════════════════════════════════════════════════════════════════════ */}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3 text-[11px]">
         <div className="flex flex-wrap items-center gap-2">
@@ -749,15 +815,36 @@ export function HomeSanctuaryScreen({
             <span className="meta-pill">地品超频印</span>
           ) : null}
         </div>
-        {progression.nextActHint ? (
-          <span className="text-stone-400">{progression.nextActHint}</span>
+
+        {progression.features.natalArtifact ? (
+          <button
+            type="button"
+            onClick={() => onNavigate('workshop:artifact')}
+            className="btn-subtle px-2.5 py-1 text-[11px]"
+          >
+            {artifact && artifactForm ? (
+              <>
+                <NatalArtifactArt
+                  form={artifactForm.id}
+                  fallbackChar={artifactForm.sealChar}
+                  className="h-4 w-4 rounded border-amber-300/35"
+                />
+                <span>本命·{artifactForm.shortLabel}</span>
+                <span className="font-mono text-amber-200">Lv.{artifact.level}</span>
+                {artifactTemp ? <span className="text-stone-400">· {artifactTemp.name}</span> : null}
+                <span className="text-amber-300/80">›</span>
+              </>
+            ) : (
+              <span className="text-amber-200">本命器胚待认主 ›</span>
+            )}
+          </button>
         ) : null}
       </footer>
 
       {scrollOpen ? (
         <section className="xuan-scroll-panel reveal-up space-y-3 rounded-xl p-4 text-xs">
           <div className="flex items-center justify-between">
-            <strong className="font-display text-sm text-amber-100">📜 天道破境长卷 · 四枝与十重道基</strong>
+            <strong className="font-display text-sm text-amber-100">天道破境长卷 · 四枝与十重道基</strong>
             <button type="button" onClick={() => setScrollOpen(false)} className="text-stone-400 hover:text-stone-200">
               收起 ×
             </button>
@@ -839,14 +926,17 @@ export function HomeSanctuaryScreen({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <strong className="font-display text-xs text-amber-100">
-                      {found ? `✦ ${s.title}` : `🔒 ${s.category} · 未破天机`}
+                    <strong className="font-display text-amber-100">
+                      {found ? s.title : '？？？ · 未解传闻'}
                     </strong>
                     <span className="font-mono text-[10px] text-amber-300/80">{s.category}</span>
                   </div>
-                  <p className="mt-1 text-[11px] text-stone-300/90">
-                    {found ? s.rewardNote : s.rumor}
+                  <p className="mt-1 text-[11px] text-stone-300/85">
+                    {found ? s.discoveryText : s.rumor}
                   </p>
+                  {found ? (
+                    <p className="mt-1 text-[10px] text-emerald-300/85">✦ {s.rewardNote}</p>
+                  ) : null}
                 </div>
               );
             })}
