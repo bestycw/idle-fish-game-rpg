@@ -366,17 +366,14 @@ export function HomeSanctuaryScreen({
               <span className="seal-tag px-2 py-0.5 text-[10px]">
                 {progression.actBadge} · {progression.actTitle}
               </span>
-              <span className="font-mono text-xs text-amber-200/85">
-                战力 <b className="text-amber-100">{power}</b>
-                {powerGainFlash ? (
-                  <span className="ml-1.5 rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
-                    +{powerGainFlash}
-                  </span>
-                ) : null}
-              </span>
               <span className="font-mono text-xs text-muted-foreground">
-                Lv{heroProg.level}/{levelCap} · 修为 <b className="text-stone-200">{xiuwei}</b>
+                Lv{heroProg.level}/{levelCap}
               </span>
+              {powerGainFlash ? (
+                <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
+                  战力 +{powerGainFlash}
+                </span>
+              ) : null}
             </div>
 
             <div>
