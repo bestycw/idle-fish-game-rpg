@@ -1,5 +1,6 @@
 import {
   getStaminaView, getTowerFloor, isContentUnlocked, towerStage, towerRevisitReward, revisitTower,
+  getTowerRevisitRemaining, TOWER_MAX_REVISIT_PER_DAY,
   TOWER_MILESTONE_STARDUST, type PlayerState,
   getEncounterModifier,
 } from '@moyu/game-core';
@@ -13,6 +14,7 @@ export function TowerTrialPanel({ player, setPlayer, onChallenge, onCharacter, p
   const open = isContentUnlocked(player, 'dungeon', 'tower');
   const highest = floor - 1;
   const milestone = Math.ceil(floor / 5) * 5;
+  const revisitLeft = getTowerRevisitRemaining(player);
   return <section className="stage-surface tower-trial" aria-label="修炼塔挑战">
     <header className="stage-panel-heading"><strong>{floor > 30 ? '无尽天劫塔' : '修炼塔'}</strong><span>最高已通 {highest} 层 · 当前 {floor} 层</span></header>
     <div className="tower-trial-layout">
@@ -38,12 +40,12 @@ export function TowerTrialPanel({ player, setPlayer, onChallenge, onCharacter, p
         <button type="button" className="stage-primary" disabled={!open || stamina.current < 5} onClick={onChallenge}>
           {!open ? '尚未开放' : stamina.current < 5 ? '体力不足' : `挑战第${floor}层 →`}</button>
         <div className="tower-revisit">
-          <div><strong>已通层复修</strong><p>{highest ? `第${highest}层 · 体力5换修为${towerRevisitReward(player)}，不升层、不重复星尘` : '击败第一层后开放；卡关时也能继续积累修为'}</p></div>
-          <button type="button" className="stage-ghost" disabled={!highest || stamina.current < 5} onClick={() => {
+          <div><strong>已通层复修（今日余 {revisitLeft}/{TOWER_MAX_REVISIT_PER_DAY}）</strong><p>{highest ? `第${highest}层 · 体力5换修为${towerRevisitReward(player)}，不升层、不重复星尘` : '击败第一层后开放；卡关时也能继续积累修为'}</p></div>
+          <button type="button" className="stage-ghost" disabled={!highest || stamina.current < 5 || revisitLeft <= 0} onClick={() => {
             const result = revisitTower(player);
             if (result.ok) { setPlayer(result.state); pushObtain(player, result.state); }
             pushNotice(result.message);
-          }}>复修补给</button>
+          }}>{revisitLeft > 0 ? '复修补给' : '今日已满'}</button>
         </div>
         <button type="button" className="stage-text-link" onClick={() => onCharacter('hero')}>修为 {player.currencies.xiuwei} · 查看伙伴培养 ›</button>
       </div>

@@ -13,7 +13,8 @@ import {
   claimProgressionMilestones,
   collectIdleDojo,
   cultivationNodeCost,
-  deployedPartyPower,
+  displayPartyPower,
+  formatPower,
   getGameProgression,
   getIdleDojoView,
   getKarmaView,
@@ -283,7 +284,7 @@ export function HomeSanctuaryScreen({
   const maxAffordLevels = maxAffordablePillLevels(player, 'hero');
   const wantSteps = upgradeMode === 'max' ? Math.max(1, maxAffordLevels) : upgradeMode;
   const pillStep = previewPillLevelUp(player, 'hero', wantSteps);
-  const power = deployedPartyPower(player);
+  const power = displayPartyPower(player);
 
   useEffect(() => {
     if (prevPowerRef.current != null && power > prevPowerRef.current) {
@@ -307,12 +308,12 @@ export function HomeSanctuaryScreen({
       autoEquipCount += r.changed;
     }
   }
-  const autoEquipDelta = autoEquipCount > 0 ? Math.max(0, deployedPartyPower(autoEquipState) - power) : 0;
+  const autoEquipDelta = autoEquipCount > 0 ? Math.max(0, displayPartyPower(autoEquipState) - power) : 0;
   const onQuickAutoEquip = () => {
     if (autoEquipCount <= 0) return;
     setPlayer(autoEquipState);
     playSfx('win');
-    pushNotice(`✦ 已为全队一键披挂 ${autoEquipCount} 件灵器，战力 +${autoEquipDelta}！`);
+    pushNotice(`✦ 已为全队一键披挂 ${autoEquipCount} 件灵器，战力 +${formatPower(autoEquipDelta)}！`);
   };
 
   const clearedIdx = Math.min(MORTAL_ECHO_BY_CLEARED.length - 1, Math.max(0, player.chapterCleared ?? 0));
@@ -488,7 +489,7 @@ export function HomeSanctuaryScreen({
                 ) : null}
                 {powerGainFlash ? (
                   <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
-                    战力 +{powerGainFlash}
+                    战力 +{formatPower(powerGainFlash)}
                   </span>
                 ) : null}
               </div>
@@ -616,7 +617,7 @@ export function HomeSanctuaryScreen({
                   onClick={onQuickAutoEquip}
                   className="btn-gilt px-3.5 py-1.5 text-xs"
                 >
-                  一键披挂 (+{autoEquipDelta}战力)
+                  一键披挂 (+{formatPower(autoEquipDelta)}战力)
                 </button>
               ) : null}
             </div>

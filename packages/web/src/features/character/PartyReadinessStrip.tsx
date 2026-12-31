@@ -2,7 +2,8 @@ import {
   DESTINY_DUOS,
   DESTINY_DUOS_PLUGIN,
   MAX_PARTY_SIZE,
-  characterPower,
+  displayCharacterPower,
+  formatPower,
   getMountedSoulAspect,
   isPluginInstalled,
   normalizeFormation,
@@ -64,7 +65,7 @@ export function PartyReadinessStrip({
           if (!member) return null;
           const mounted = getMountedSoulAspect(player, member.template.id);
           const duo = activeDestinyDuo(member.template.id, mounted?.def.id);
-          const power = characterPower(player, member.template.id);
+          const power = displayCharacterPower(player, member.template.id);
           return (
             <button
               type="button"
@@ -85,7 +86,9 @@ export function PartyReadinessStrip({
                   <strong className="truncate text-xs font-semibold text-stone-100 group-hover:text-amber-100">
                     {member.template.name}
                   </strong>
-                  <span className="shrink-0 font-mono text-[10px] text-stone-400">{power}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-stone-400" title={power.toLocaleString('en-US')}>
+                    {formatPower(power)}
+                  </span>
                 </div>
                 <div className="mt-0.5 flex items-center gap-1 truncate text-[10px]">
                   {duo ? (

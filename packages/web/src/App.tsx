@@ -8,7 +8,8 @@ import {
   clearFinishedExpedition,
   clearParallelMainlineDefeatRipple,
   clearSecretToast,
-  deployedPartyPower,
+  displayPartyPower,
+  formatPower,
   formatChapterBattleWaveProgress,
   getDungeon,
   getGameProgression,
@@ -917,7 +918,7 @@ export default function App() {
       {bossKeyActive ? (
         <Suspense fallback={null}>
           <BossKeyOverlay
-            statusSummary={`p99: 14ms · nodes: ${deployedPartyPower(player)} · ok: ${player.wins ?? 0} · seq: ${player.gold}`}
+            statusSummary={`p99: 14ms · nodes: ${formatPower(displayPartyPower(player))} · ok: ${player.wins ?? 0} · seq: ${player.gold}`}
             onSilentAction={(action) => {
               const res = performBossKeySilentAction(playerRef.current, action, Date.now());
               if (res.ok) savePlayerNow(res.state);

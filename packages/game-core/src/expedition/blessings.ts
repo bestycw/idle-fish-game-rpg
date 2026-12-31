@@ -537,6 +537,14 @@ export function computeBlessingPoolOdds(params: {
   return { mortal, spirit, mystic, earth, immortal, primordial };
 }
 
+const MAIDEN_UNSAFE_BLESSING_IDS = new Set<string>([
+  'blessing_venom_surge',
+  'blessing_aspect_echo',
+  'blessing_chain_no_decay',
+  'blessing_primordial_all_in_one',
+  'blessing_primordial_echo',
+]);
+
 /**
  * 按六阶动态概率表抽选 N 张不重复天道秘宝（支持抽中已有未满重秘宝以触发「升重 Ⅰ→Ⅱ→Ⅲ」！）
  */
@@ -545,13 +553,15 @@ export function rollTieredBlessings(
   odds: BlessingPoolOdds,
   count: number,
   ownedStacks: Record<string, number>,
-  opts: { minTier?: BlessingPoolTier; focusTag?: BlessingTag } = {},
+  opts: { minTier?: BlessingPoolTier; focusTag?: BlessingTag; maidenSafe?: boolean } = {},
 ): string[] {
   const minOrder = opts.minTier ? BLESSING_TIER_META[opts.minTier].order : 0;
   const eligible = EXPEDITION_BLESSINGS.filter((b) => {
     const cap = b.maxRank ?? 3;
     const cur = ownedStacks[b.id] ?? 0;
-    return cur < cap && BLESSING_TIER_META[b.poolTier].order >= minOrder;
+    if (cur >= cap || BLESSING_TIER_META[b.poolTier].order < minOrder) return false;
+    if (opts.maidenSafe && (b.isPact || MAIDEN_UNSAFE_BLESSING_IDS.has(b.id))) return false;
+    return true;
   });
   const pool = eligible.length >= count ? eligible : EXPEDITION_BLESSINGS;
 

@@ -14,6 +14,7 @@ import {
   computeActiveSynergies,
   computeBlessingPoolOdds,
   decideExpeditionRetreat,
+  EXPEDITION_BLESSING_MAP,
   EXPEDITION_BLESSINGS,
   EXPEDITION_REALMS,
   EXPEDITION_TALENTS,
@@ -391,5 +392,57 @@ describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
     // 确认导出函数可安全调用
     assert.equal(typeof applyRealmLawOnStart, 'function');
     assert.equal(typeof applyExpeditionBlessingsOnStart, 'function');
+  });
+
+  it('Wave 1 fixes: maiden draft excludes curse pacts/locked traps, Demon Forge targets true boss & spawns borrow shades, replay snapshot captured', () => {
+    // 1. 新手首探三选一绝不刷出魔契或未解锁机制陷阱
+    for (let seed = 101; seed <= 125; seed += 1) {
+      const fresh = grantStarterEquipmentKit(createInitialPlayer(seed));
+      const started = startExpedition(fresh, 'realm_shield_corridor', { maidenRun: true, seed });
+      assert.equal(started.ok, true);
+      const picks = started.state.expeditionRun?.pendingBlessingChoices ?? [];
+      assert.equal(picks.length, 3);
+      for (const bid of picks) {
+        const def = EXPEDITION_BLESSING_MAP.get(bid);
+        assert.ok(def, `unknown blessing ${bid}`);
+        assert.notEqual(def?.isPact, true, `maiden opening should never offer pact ${bid}`);
+        assert.notEqual(bid, 'blessing_venom_surge', 'maiden opening should not offer DOT trap');
+      }
+    }
+
+    // 2. 炼魔台「借影」精准命中真正的 rank===boss 首领并召出 2 名魔影卫 + 记录开局重演快照
+    let vet = makePartyPlayer(555, 160);
+    vet = { ...vet, wins: 8, chapterCleared: 2 };
+    const s = startExpedition(vet, 'realm_shield_corridor', {
+      mode: 'empowered',
+      demonInfusions: ['borrow', 'spark'],
+      seed: 909,
+    });
+    assert.equal(s.ok, true);
+    let run = s.state.expeditionRun!;
+    // 直达第 6 层 Boss 节点
+    const bossNode = {
+      id: 'd6_boss',
+      depth: 6,
+      lane: 0,
+      kind: 'boss' as const,
+      title: '盾鸣古廊·秘境魔主',
+      hint: 'Boss',
+      encounterId: 'boss_wall',
+    };
+    const atBoss: PlayerState = {
+      ...s.state,
+      expeditionRun: { ...run, depth: 6, phase: 'choosing', currentChoices: [bossNode] },
+    };
+    const bossFight = chooseExpeditionNode(atBoss, bossNode.id);
+    assert.equal(bossFight.ok, true);
+    assert.ok(bossFight.battle, 'boss battle should be returned');
+    const bossUnit = bossFight.battle!.enemy.units.find((u) => u.rank === 'boss');
+    assert.ok(bossUnit, 'true boss unit must exist');
+    assert.match(bossUnit!.name, /魔尊|魔主|天劫|千面/, `true boss should receive demon title, got ${bossUnit!.name}`);
+    const enemyShades = bossFight.battle!.enemy.units.filter((u) => u.shadeOf === bossUnit!.uid);
+    assert.equal(enemyShades.length, 2, 'borrow infusion must spawn 2 real enemy shadow guards');
+    assert.ok(bossFight.battle!.initialUnitsSnapshot, 'battle must store initialUnitsSnapshot for lossless replay');
+    assert.ok(bossFight.battle!.initialUnitsSnapshot!.enemy.length >= 3);
   });
 });

@@ -2,6 +2,7 @@ import type { BattleState, Equipment, GridSlot, PlayerState, UnitRuntime } from 
 import { createRng } from '../shared/rng.js';
 import { createBattle, runAutoBattle } from '../combat/combat.js';
 import { buildPlayerParty, normalizeFormation } from '../formation/formation.js';
+import { ALL_SLOTS } from '../formation/grid.js';
 import { getTemplate } from '../character/templates.js';
 import { expToNextLevel, getProgress } from '../character/growth.js';
 import { grantCrossedMilestones } from '../character/milestones.js';
@@ -1136,7 +1137,10 @@ export function startExpedition(
 
   const hasOpeningGift = isFreshMaiden || getExpeditionTalentLevel(state, 'talent_opening_gift') > 0;
   const openingChoices = hasOpeningGift
-    ? rollTieredBlessings(createRng(seed ^ 0x6a09e667), openingOdds, 3, {}, { focusTag })
+    ? rollTieredBlessings(createRng(seed ^ 0x6a09e667), openingOdds, 3, {}, {
+        focusTag,
+        maidenSafe: isFreshMaiden,
+      })
     : undefined;
 
   const shaTag = shaTier > 0 ? ` · ${shaSpec.label}` : '';
@@ -1615,6 +1619,7 @@ function executeExpeditionBattle(
   const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
   const pressure =
     (realm.basePressure + (run.depth - 1) * realm.pressureStep) *
+    (run.maidenFree ? 0.80 : 1) *
     (1 + shaSpec.pressureBonus + karmaTier.enemyPressureBonus) *
     (opts.anomalyActive ? 1.3 : isElite ? 1.22 : 1) *
     (isBoss ? 1.35 : 1) *
@@ -1676,15 +1681,70 @@ function executeExpeditionBattle(
     prepareField(battle, realm.anomalyField);
   }
 
-  // 终层魔主注入炼魔台法则
+  // 终层魔主注入炼魔台法则：精准定位真正的首领单位（rank === 'boss'），杜绝喂错给前排小怪！
   if (isBoss && run.demonInfusions.length) {
-    const boss = battle.enemy.units[0];
+    const boss = battle.enemy.units.find((u) => u.rank === 'boss') ?? battle.enemy.units[0];
     if (boss) {
       boss.name = bossPreview!.title;
       boss.traitArts = [...run.demonInfusions];
-      boss.t3State = { ...(boss.t3State ?? {}), spark: run.demonInfusions.includes('spark'), spring: run.demonInfusions.includes('spring'), returnSoul: run.demonInfusions.includes('returnSoul') };
+      boss.shadowGuard = boss.shadowGuard || run.demonInfusions.includes('borrow');
+      boss.shadowRaise = boss.shadowRaise || run.demonInfusions.includes('raise');
+      boss.t3State = {
+        ...(boss.t3State ?? {}),
+        spark: run.demonInfusions.includes('spark'),
+        spring: run.demonInfusions.includes('spring'),
+        returnSoul: run.demonInfusions.includes('returnSoul'),
+      };
+      // 喂入「借影」时，在敌方空位真实召出 2 名「魔影卫」替魔主承伤与替死！
+      if (run.demonInfusions.includes('borrow')) {
+        const occupied = new Set(battle.enemy.units.map((u) => u.slot));
+        const freeSlots = ALL_SLOTS.filter((s) => !occupied.has(s)).slice(0, 2);
+        for (const slot of freeSlots) {
+          const shadeHp = Math.max(1, Math.floor(boss.maxHp * 0.22));
+          battle.enemy.units.push({
+            ...boss,
+            slot,
+            uid: `shade:${boss.uid}:${slot}`,
+            shadeOf: boss.uid,
+            templateId: 'shade',
+            rank: 'normal',
+            name: `魔影卫${slot}`,
+            hp: shadeHp,
+            maxHp: shadeHp,
+            shield: 0,
+            qi: 0,
+            statuses: [],
+            traitArts: undefined,
+            shadowGuard: false,
+            shadowRaise: false,
+            t3State: {},
+            skill: { ...boss.skill, tags: [], effects: [], applyStatus: [] },
+          });
+        }
+        if (freeSlots.length > 0) {
+          battle.log.push(`✦ 炼魔【借影】生效：${boss.name} 化出 ${freeSlots.length} 道魔影卫护驾替死！`);
+        }
+      }
     }
   }
+
+  // 战前锁定敌我初始生命/护盾/灵气快照，供全屏战盘逐帧重演精准还原开局盾与残血
+  battle.initialUnitsSnapshot = {
+    player: battle.player.units.map((u) => ({
+      uid: u.uid,
+      hp: u.hp,
+      maxHp: u.maxHp,
+      shield: u.shield,
+      qi: u.qi,
+    })),
+    enemy: battle.enemy.units.map((u) => ({
+      uid: u.uid,
+      hp: u.hp,
+      maxHp: u.maxHp,
+      shield: u.shield,
+      qi: u.qi,
+    })),
+  };
 
   const finished = runAutoBattle(battle, battleSeed);
   const won = finished.status === 'won';
@@ -1730,7 +1790,16 @@ function executeExpeditionBattle(
       ? { ...player, daoOpen: { ...normalizeDaoOpen(player.daoOpen), bossKeyBuffReady: false } }
       : player;
     const payout = finalizeExpeditionPayout(clearedStealth, failedRun, 'defeated');
-    return { ok: true, state: payout.state, message: payout.message, battle: finished };
+    const timeoutNote =
+      finished.turn >= finished.maxTurns
+        ? '（25 回合超时 · 破盾/输出不足，建议调整主角对位或换装强化）'
+        : '';
+    return {
+      ok: true,
+      state: payout.state,
+      message: timeoutNote ? `${payout.message}${timeoutNote}` : payout.message,
+      battle: finished,
+    };
   }
 
   // 胜利：仅在已解锁《道藏》或万物赋予后推进战场条件参悟（避免前期中途撤离突然冒出未解锁的「初悟·双生」！）
@@ -1877,7 +1946,10 @@ function executeExpeditionBattle(
   if (isElite) {
     const odds = computeRunOdds(nextState, updatedRun, Boolean(opts.anomalyActive));
     const pickRng = createRng(battleSeed ^ 0x9e3779b9);
-    const choices = rollTieredBlessings(pickRng, odds, 3, nextStacks, { focusTag: updatedRun.focusTag });
+    const choices = rollTieredBlessings(pickRng, odds, 3, nextStacks, {
+      focusTag: updatedRun.focusTag,
+      maidenSafe: Boolean(updatedRun.maidenFree),
+    });
     if (choices.length > 0) {
       const waitingRun: ExpeditionRun = {
         ...updatedRun,
@@ -2375,7 +2447,10 @@ export function rerollExpeditionBlessings(player: PlayerState): ExpeditionAction
   const prev = new Set(run.pendingBlessingChoices ?? []);
 
   // 先抽 6 张优先避开上一手旧牌，保证每次洗签耳目一新
-  const candidates = rollTieredBlessings(rng, odds, 6, stacks, { focusTag: run.focusTag });
+  const candidates = rollTieredBlessings(rng, odds, 6, stacks, {
+    focusTag: run.focusTag,
+    maidenSafe: Boolean(run.maidenFree),
+  });
   const fresh = candidates.filter((id) => !prev.has(id)).slice(0, 3);
   const finalChoices = fresh.length >= 3 ? fresh : candidates.slice(0, 3);
 

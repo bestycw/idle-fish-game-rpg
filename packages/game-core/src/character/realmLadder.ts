@@ -53,9 +53,9 @@ export const BREAKTHROUGH_LABELS = REALM_LADDER.map((r) => r.label);
 /** 兼容旧名：各境破入下一境所需的最低等级门槛（不再限制继续升级！） */
 export const LEVEL_CAP_BY_TIER = resolveLevelCaps(REALM_LADDER);
 
-/** 压境破境单境最高底蕴 +3.5%，全境累计硬封顶 +30% */
-export const MAX_SINGLE_REALM_FOUNDATION_PCT = 0.035;
-export const MAX_TOTAL_FOUNDATION_PCT = 0.30;
+/** 压境破境单境最高底蕴 +6%，全境累计硬封顶 +60%（独立乘区，确保破境后永远严格强于压境前） */
+export const MAX_SINGLE_REALM_FOUNDATION_PCT = 0.06;
+export const MAX_TOTAL_FOUNDATION_PCT = 0.60;
 
 export function maxRealmTier(): number {
   return REALM_LADDER.length - 1;
@@ -159,8 +159,8 @@ export function effectiveLevelForStats(level: number, tier: number): EffectiveLe
   return {
     effectiveLevel: legacyAtCap,
     overLevels,
-    overMainMult: 1 + 0.18 * Math.log(1 + overLevels / (0.5 * span)),
-    overSpdMult: 1 + 0.03 * Math.log(1 + overLevels / span),
+    overMainMult: 1 + 0.095 * Math.log(1 + overLevels / (0.65 * span)),
+    overSpdMult: 1 + 0.02 * Math.log(1 + overLevels / span),
   };
 }
 

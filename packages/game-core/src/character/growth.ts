@@ -215,12 +215,15 @@ export function completedCultivationNodes(progress: CharacterProgress): number {
 export function cultivationMainPct(progress: CharacterProgress): number {
   const total = completedCultivationNodes(progress);
   const firstTierNodes = Math.min(CULTIVATION_NODES_PER_TIER, total);
-  const foundation = Math.max(0, Math.min(MAX_TOTAL_FOUNDATION_PCT, progress.foundationPct ?? 0));
   return (
     firstTierNodes * CULTIVATION_FIRST_TIER_NODE_MAIN_PCT +
-    Math.max(0, total - firstTierNodes) * CULTIVATION_NODE_MAIN_PCT +
-    foundation
+    Math.max(0, total - firstTierNodes) * CULTIVATION_NODE_MAIN_PCT
   );
+}
+
+/** 压境破境凝结的永久道基底蕴（独立乘区，硬封顶 MAX_TOTAL_FOUNDATION_PCT） */
+export function foundationMainPct(progress: CharacterProgress): number {
+  return Math.max(0, Math.min(MAX_TOTAL_FOUNDATION_PCT, progress.foundationPct ?? 0));
 }
 
 /**
@@ -547,8 +550,24 @@ export function deriveGrowthStats(
     for (const fx of perk.effects) applyEffectToAccum(fx, acc);
   }
 
+  const foundationMult = 1 + foundationMainPct(progress);
   const starFactor = 1 + acc.mainPct;
-  const scale = levelFactor * tierBonus * starFactor;
+  let scale = levelFactor * tierBonus * starFactor * foundationMult;
+  let spdFactor = (1 + (effLv - 1) * 0.01 + tier * 0.01) * eff.overSpdMult;
+
+  // 单调破境保底锁：任何境界突破（含任意级数压境破境）均严格强于留在上一境同等级（攻防血至少 +4.5%，速度绝不倒退）
+  if (tier > 0 && lv >= minBreakthroughLevel(tier - 1)) {
+    const prevEff = effectiveLevelForStats(lv, tier - 1);
+    const prevLevelFactor = (1 + (prevEff.effectiveLevel - 1) * 0.035) * prevEff.overMainMult;
+    const prevTierBonus = 1 + (tier - 1) * REALM_TIER_MAIN_PCT;
+    const prevCult = cultivationMainPct({ ...progress, breakthroughTier: tier - 1, cultivationNodes: CULTIVATION_NODES_PER_TIER });
+    const prevStarFactor = 1 + (acc.mainPct - cultPct + prevCult);
+    const prevScaleFloor = prevLevelFactor * prevTierBonus * prevStarFactor * foundationMult * 1.045;
+    if (scale < prevScaleFloor) scale = prevScaleFloor;
+    const prevSpdFloor = (1 + (prevEff.effectiveLevel - 1) * 0.01 + (tier - 1) * 0.01) * prevEff.overSpdMult;
+    if (spdFactor < prevSpdFloor) spdFactor = prevSpdFloor;
+  }
+
   const r = (stat: StarRatingStat) => acc.ratings[stat] ?? 0;
 
   return {
@@ -558,7 +577,7 @@ export function deriveGrowthStats(
     maxHp: Math.max(1, Math.round(template.baseMaxHp * scale * (1 + acc.hpPct))),
     spd: Math.max(
       1,
-      Math.round(template.baseSpd * (1 + (effLv - 1) * 0.01 + tier * 0.01) * eff.overSpdMult * (1 + acc.spdPct)),
+      Math.round(template.baseSpd * spdFactor * (1 + acc.spdPct)),
     ),
     critRating: template.critRating + Math.floor((effLv - 1) * 0.4) + r('critRating'),
     critDmgRating: template.critDmgRating + Math.floor((effLv - 1) * 0.3) + r('critDmgRating'),
@@ -730,35 +749,52 @@ export function tryBreakthrough(state: PlayerState, templateId: string): GrowthA
   };
 }
 
-/** 压境吐纳：将富余修为化作灵元经验注入主角道脉（V22.1 G2：锚定当前级 stepExp 自适应缩放） */
+function dailyChannelEfficiency(alreadySpent: number, spend: number): number {
+  // 当日修为化气柔和衰减：前 500 修为 100%，500~1500 为 65%，超出 1500 为 35%（防无尽塔修为一口气印数百级）
+  const s0 = Math.max(0, alreadySpent);
+  const s1 = s0 + spend;
+  const full = Math.max(0, Math.min(s1, 500) - Math.min(s0, 500));
+  const mid = Math.max(0, Math.min(s1, 1500) - Math.max(Math.min(s0, 1500), 500));
+  const high = Math.max(0, s1 - Math.max(s0, 1500));
+  return spend > 0 ? (full * 1 + mid * 0.65 + high * 0.35) / spend : 1;
+}
+
+/** 压境吐纳：将富余修为化作灵元经验注入主角道脉（V22.1 G2：锚定当前级 stepExp 自适应缩放 + 日柔和递减） */
 export function channelXiuweiToExp(
   state: PlayerState,
   xiuweiAmount: number,
+  now = Date.now(),
 ): GrowthActionResult & { levelsGained?: number } {
   const s = ensureRoster(state);
   const spend = Math.max(0, Math.floor(xiuweiAmount));
   if (spend <= 0) return { ok: false, message: '请输入有效的修为数量。' };
   const have = s.currencies.xiuwei ?? 0;
   if (have < spend) return { ok: false, message: `修为不足（${have}/${spend}）。` };
+  const today = new Date(now).toISOString().slice(0, 10);
+  const alreadySpent = s.xiuweiChannelDay === today ? Math.max(0, s.xiuweiChanneledToday ?? 0) : 0;
+  const dayEff = dailyChannelEfficiency(alreadySpent, spend);
   const hero = getProgress(s, 'hero');
-  // V22.1 G2：修为化气锚定当前级 stepExp（约 50 修为换 1 级，压境温和递减防白嫖，低级保留旧下限）
+  // V22.1 G2：修为化气锚定当前级 stepExp（约 50 修为换 1 级，压境与当日超额柔和递减，低级保留旧下限）
   const stepExp = expToNextLevel(hero.level, hero.breakthroughTier);
   const over = overLevelCount(hero.level, hero.breakthroughTier);
   const pressDamp = over > 0 ? 1 / (1 + 0.35 * (over / realmLevelSpan(hero.breakthroughTier))) : 1;
   const legacyRate = 4 + hero.breakthroughTier * 2.5;
-  const adaptiveRate = (stepExp / 50) * pressDamp;
+  const adaptiveRate = (stepExp / 50) * pressDamp * dayEff;
   const expGain = Math.max(spend * 4, Math.round(spend * Math.max(legacyRate, adaptiveRate)));
   const deducted: PlayerState = {
     ...s,
     currencies: { ...s.currencies, xiuwei: have - spend },
+    xiuweiChannelDay: today,
+    xiuweiChanneledToday: alreadySpent + spend,
   };
   const leveled = grantCharacterExpAndLevel(deducted, 'hero', expGain);
   const ms = grantCrossedMilestones(s, leveled.state);
   const after = getProgress(ms.state, 'hero');
+  const effTag = dayEff < 0.99 ? `（今日化气效率 ${Math.round(dayEff * 100)}%）` : '';
   const baseMsg =
     leveled.levelsGained > 0
-      ? `修为化气（-${spend}修为 → +${expGain}经验），共鸣全队升至 Lv.${after.level}！`
-      : `修为化气（-${spend}修为 → +${expGain}经验），灵元充盈。`;
+      ? `修为化气（-${spend}修为 → +${expGain}经验）${effTag}，共鸣全队升至 Lv.${after.level}！`
+      : `修为化气（-${spend}修为 → +${expGain}经验）${effTag}，灵元充盈。`;
   return {
     ok: true,
     state: ms.state,

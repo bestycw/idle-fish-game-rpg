@@ -1,6 +1,7 @@
 import { Settings } from 'lucide-react';
 import {
-  deployedPartyPower,
+  displayPartyPower,
+  formatPower,
   getDaoSealBalance,
   getItemCount,
   getStaminaView,
@@ -121,7 +122,8 @@ export function StatusBar({
     );
   }
 
-  const deployedPower = deployedPartyPower(player);
+  const deployedPower = displayPartyPower(player);
+  const powerText = formatPower(deployedPower);
   const xiuwei = player.currencies.xiuwei ?? 0;
   const fateTokens = getItemCount(player, 'fate_token');
   const daoSeals = getDaoSealBalance(player);
@@ -136,7 +138,7 @@ export function StatusBar({
         )}
       >
         <span className="tabular-nums">
-          战力 {deployedPower}
+          战力 {powerText}
           <span className="text-border"> · </span>
           修为 {xiuwei}
           <span className="text-border"> · </span>
@@ -154,15 +156,12 @@ export function StatusBar({
       <div className="flex min-w-0 flex-nowrap items-center gap-2 text-[11px] md:gap-3 lg:gap-3.5 md:text-xs">
         <div
           className="flex shrink-0 items-center gap-1"
-          title={`出战战力 ${deployedPower}`}
+          title={`出战仙道战力 ${deployedPower.toLocaleString('en-US')}`}
         >
           <ResourceSymbol kind="power" size={13} className="text-amber-300/85" />
           <span className="text-[10px] text-amber-300/80 md:text-[11px] md:text-muted-foreground">战力</span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-amber-200 md:hidden">
-            {fmtCompact(deployedPower)}
-          </span>
-          <span className="hidden font-mono text-xs font-semibold tabular-nums text-amber-200 md:inline">
-            {deployedPower}
+          <span className="font-mono text-xs font-semibold tabular-nums text-amber-200">
+            {powerText}
           </span>
         </div>
 

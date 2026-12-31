@@ -14,7 +14,7 @@ import {
   summarizeBattle,
   twinReport, FIELDS,
   TWIN, huntEcho, isGearDungeonId, getGearDungeon, foldChange, toggleFoldStone, knowsTwin, WILD,
-  huntReceipt, staminaCostForDungeon, getStaminaView, equipHuntBatch, deployedPartyPower, canScavenge, canRehearseHunt,
+  huntReceipt, staminaCostForDungeon, getStaminaView, equipHuntBatch, displayPartyPower, formatPower, canScavenge, canRehearseHunt,
   type BattleSettlement,
   type BattleState,
   type PlayerState,
@@ -202,16 +202,16 @@ export function ResultScreen({
   }
 
   const compact = night && won;
-  const gain = outfit.changed ? deployedPartyPower(outfit.state) - deployedPartyPower(player) : 0;
+  const gain = outfit.changed ? displayPartyPower(outfit.state) - displayPartyPower(player) : 0;
   const autoEquip = compact && outfit.changed > 0 ? (
     <button type="button" className="loot-outfit" onClick={() => {
       setPlayer(p => equipHuntBatch(p).state);
       setEquipped({ count: outfit.changed, gain });
     }}>
       <span>{batch ? '本批配装' : '一键配装'} {outfit.changed} 件</span>
-      <b>全队战力 +{gain}</b>
+      <b>全队战力 +{formatPower(gain)}</b>
     </button>
-  ) : equipped ? <p className="loot-equipped" role="status">已换上 {equipped.count} 件 · 全队战力 +{equipped.gain}</p> : null;
+  ) : equipped ? <p className="loot-equipped" role="status">已换上 {equipped.count} 件 · 全队战力 +{formatPower(equipped.gain)}</p> : null;
   const loot = showRewardBlock ? <div className="stage-result-rewards">
     <LootStage settlement={rewards} player={player} setPlayer={setPlayer}
       suggestedGear={compact ? outfit.state.characterEquip : undefined}
@@ -343,7 +343,7 @@ export function ResultScreen({
               player.twin.disciple.skills.length===2 && !player.twin.disciple.wins?'双招已成':`${player.twin.disciple.wins}/5 胜`}
             {player.twin.disciple.observed && ` · 已见${ARTS[player.twin.disciple.observed].name}`}
           </p>}
-          <MirrorLoot key={player.battleSession?.id} player={player} setPlayer={setPlayer} />
+          <MirrorLoot key={`mirror-${player.battleSession?.id ?? 'none'}`} player={player} setPlayer={setPlayer} />
           {compact && loot}
           {compact && wasFree && !showRewardBlock && <p className="stage-empty">这次拾遗未掉落装备</p>}
           {battle.field && !repeatRemaining && <p className="night-clue">{FIELDS[battle.field.key].name} · {rewards.fieldUpgrades
@@ -360,8 +360,8 @@ export function ResultScreen({
                 : <p>{player.twin?.foldStone === 'active' ? '已开启折阵' : '布阵 → 赋予 → 折阵'} · 让同列前后排接应。</p>}</div>
           </div>}
           {night && getGearDungeon(sourceId)?.tier === 'normal' && !repeatRemaining && !wasFree && !player.battleSession?.mirror &&
-            <MedicChoice key={player.battleSession?.id} player={player} setPlayer={setPlayer} />}
-          {!repeatRemaining && (rewards.learnedTwin || rewards.learnedVariant || !!rewards.learnedTwists?.length || twin) && <TwinPanel key={player.battleSession?.id}
+            <MedicChoice key={`medic-${player.battleSession?.id ?? 'none'}`} player={player} setPlayer={setPlayer} />}
+          {!repeatRemaining && (rewards.learnedTwin || rewards.learnedVariant || !!rewards.learnedTwists?.length || twin) && <TwinPanel key={`twin-${player.battleSession?.id ?? 'none'}`}
             player={player} setPlayer={setPlayer} learned={rewards.learnedTwin}
             discovery={rewards.learnedVariant}
             discoveries={rewards.learnedTraits}

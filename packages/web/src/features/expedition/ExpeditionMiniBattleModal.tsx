@@ -14,35 +14,58 @@ const INTERESTING_CODES = new Set<BattleEvent['code']>([
   'follow_up',
   'heal',
   'shield_gain',
+  'qi_gain',
   'status_apply',
+  'status_remove',
   'unit_down',
+  'unit_revive',
   'battle_end',
 ]);
 
-function cloneUnitsAtStart(units: UnitRuntime[]): UnitRuntime[] {
-  return units.map((u) => ({
-    ...u,
-    hp: u.maxHp,
-    shield: 0,
-    dead: false,
-    statuses: [],
-  }));
+function cloneUnitsAtStart(
+  units: UnitRuntime[],
+  initialList?: { uid: string; hp: number; maxHp: number; shield: number; qi: number }[],
+): UnitRuntime[] {
+  const byInit = initialList ? new Map(initialList.map((row) => [row.uid, row])) : null;
+  return units.map((u) => {
+    const init = byInit?.get(u.uid);
+    return {
+      ...u,
+      hp: init ? init.hp : u.maxHp,
+      maxHp: init ? init.maxHp : u.maxHp,
+      shield: init ? init.shield : 0,
+      qi: init ? init.qi : 0,
+      dead: false,
+      statuses: [],
+    };
+  });
 }
 
-/** 根据已结束 BattleState 的事件流，在玄墨九宫战盘里逐帧重演攻防、受击震动与伤害飘字 */
+/** 根据已结束 BattleState 的事件流，在玄墨九宫战盘里逐帧重演攻防、护盾、异常、灵气与伤害飘字 */
 function buildSnapshotAtCursor(source: BattleState, events: BattleEvent[], cursor: number): BattleState {
   if (cursor >= events.length) return source;
-  const pUnits = cloneUnitsAtStart(source.player.units);
-  const eUnits = cloneUnitsAtStart(source.enemy.units);
+  const pUnits = cloneUnitsAtStart(source.player.units, source.initialUnitsSnapshot?.player);
+  const eUnits = cloneUnitsAtStart(source.enemy.units, source.initialUnitsSnapshot?.enemy);
   const byUid = new Map<string, UnitRuntime>([...pUnits, ...eUnits].map((u) => [u.uid, u]));
   let turn = 1;
 
   for (let i = 0; i < cursor; i += 1) {
     const ev = events[i]!;
     if (ev.turn > turn) turn = ev.turn;
+    const actorUid = typeof ev.payload.actorUid === 'string' ? ev.payload.actorUid : '';
     const targetUid = typeof ev.payload.targetUid === 'string' ? ev.payload.targetUid : '';
+    const actor = actorUid ? byUid.get(actorUid) : undefined;
     const target = targetUid ? byUid.get(targetUid) : undefined;
     const amount = Math.max(0, Number(ev.payload.amount ?? 0));
+
+    if (ev.code === 'action' && actor) {
+      const kind = ev.payload.kind;
+      if (kind === 'skill') {
+        actor.qi = Math.max(0, actor.qi - (actor.skill?.qiCost ?? 0));
+      } else if (kind === 'attack') {
+        actor.qi = Math.min(actor.maxQi, actor.qi + 25);
+      }
+    }
 
     if (target) {
       if (ev.code === 'hit' || ev.code === 'crit' || ev.code === 'follow_up') {
@@ -54,10 +77,36 @@ function buildSnapshotAtCursor(source: BattleState, events: BattleEvent[], curso
         target.hp = Math.min(target.maxHp, target.hp + amount);
       } else if (ev.code === 'shield_gain') {
         target.shield += amount;
+      } else if (ev.code === 'qi_gain') {
+        target.qi = Math.max(0, Math.min(target.maxQi, target.qi + Number(ev.payload.amount ?? 0)));
+      } else if (ev.code === 'status_apply') {
+        const statusId = typeof ev.payload.statusId === 'string' ? ev.payload.statusId : '';
+        if (statusId) {
+          const duration = Math.max(1, Number(ev.payload.duration ?? 2));
+          const existing = target.statuses.find((s) => s.statusId === statusId);
+          if (existing) {
+            existing.remaining = Math.max(existing.remaining, duration);
+          } else {
+            target.statuses = [
+              ...target.statuses,
+              { statusId, remaining: duration, value: Number(ev.payload.value ?? 0) },
+            ];
+          }
+        }
+      } else if (ev.code === 'status_remove') {
+        const statusId = typeof ev.payload.statusId === 'string' ? ev.payload.statusId : '';
+        if (statusId) {
+          target.statuses = target.statuses.filter((s) => s.statusId !== statusId);
+        }
       } else if (ev.code === 'unit_down') {
         target.hp = 0;
         target.dead = true;
+      } else if (ev.code === 'unit_revive') {
+        target.dead = false;
+        target.hp = Math.max(1, Math.min(target.maxHp, amount || Math.floor(target.maxHp * 0.35)));
       }
+    } else if (ev.code === 'qi_gain' && actor) {
+      actor.qi = Math.max(0, Math.min(actor.maxQi, actor.qi + Number(ev.payload.amount ?? 0)));
     }
   }
 

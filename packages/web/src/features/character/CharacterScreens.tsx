@@ -48,7 +48,8 @@ import {
   bindMorphStone,
   isItemUnseen,
   itemPower,
-  characterPower,
+  displayCharacterPower,
+  formatPower,
   consolidateGearToCoreSixSlots,
   CORE_EQUIP_SLOTS,
   characterIntro,
@@ -556,10 +557,10 @@ export function CharacterSheet({
     },
   ];
 
-  const basePower = characterPower(player, templateId);
+  const basePower = displayCharacterPower(player, templateId);
   const previewPower =
     pickingSlot && previewItemId
-      ? characterPower(
+      ? displayCharacterPower(
           previewLoadout(player, templateId, { [pickingSlot]: previewItemId }),
           templateId,
         )
@@ -776,9 +777,13 @@ export function CharacterSheet({
               <span>{realm}</span>
               {owned ? <span>· Lv.{progress.level}{overLv > 0 ? `（压境+${overLv}）` : ''}</span> : <span>· 未获</span>}
               {owned ? (
-                <span>
-                  · 战力 <b className="text-amber-200">{previewPower}</b>
-                  {previewPower !== basePower ? <DeltaMark text={signedInt(previewPower - basePower)} /> : null}
+                <span title={`仙道战力 ${previewPower.toLocaleString('en-US')}`}>
+                  · 战力 <b className="text-amber-200">{formatPower(previewPower)}</b>
+                  {previewPower !== basePower ? (
+                    <DeltaMark
+                      text={`${previewPower > basePower ? '+' : '-'}${formatPower(Math.abs(previewPower - basePower))}`}
+                    />
+                  ) : null}
                 </span>
               ) : null}
               {spec ? (
@@ -1249,7 +1254,10 @@ export function CharacterSheet({
             </div>
 
             {(() => {
-              const wornLegacy = LEGACY_EXTRA_SLOTS.filter((s) => Boolean(player.characterEquip?.[templateId]?.[s]));
+              const wornLegacy = LEGACY_EXTRA_SLOTS.filter((s) => {
+                const eqId = player.characterEquip?.[templateId]?.[s];
+                return Boolean(eqId) && !eqId!.startsWith('kit_');
+              });
               if (!wornLegacy.length) return null;
               return (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-y border-amber-400/20 bg-amber-500/[0.05] px-3 py-2 text-xs">
@@ -1626,10 +1634,10 @@ export function CharacterList({
               const owned = isOwned(player, t.id);
               const progress = getProgress(player, t.id);
               const onField = player.formation[t.id] != null;
-              const power = owned ? characterPower(player, t.id) : 0;
+              const power = owned ? displayCharacterPower(player, t.id) : 0;
               const realm = owned ? breakthroughLabel(progress.breakthroughTier) : RARITY_LABELS[t.rarity];
               const title = owned
-                ? `${t.name} · ${realm} · Lv${progress.level} · ★${progress.star} · 战力 ${power}${onField ? ' · 出战' : ''}`
+                ? `${t.name} · ${realm} · Lv${progress.level} · ★${progress.star} · 战力 ${formatPower(power)}${onField ? ' · 出战' : ''}`
                 : `${t.name} · ${RARITY_LABELS[t.rarity]} · ${roleLabel(t.role)} · 预览`;
               return (
                 <button

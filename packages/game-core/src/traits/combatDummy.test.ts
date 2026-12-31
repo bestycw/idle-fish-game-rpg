@@ -44,6 +44,12 @@ describe('traits/combatDummy & endgameTrials', () => {
       assert.ok(res.telemetry.turns >= 1);
       assert.ok(res.telemetry.totalDamage >= 0);
       assert.ok(res.battle.log.some((line) => line.includes('【自编因果法阵生效】')));
+      if (d.id === 'swarm_horde') {
+        assert.equal(res.battle.enemy.units.length, 5, '五魔群聚桩必须满编 5 名敌人');
+      }
+      if (d.id === 'thorns_boss') {
+        assert.ok(res.battle.enemy.units.some((u) => (u.thorns ?? 0) >= 0.25), '荆棘魔主桩必须具备反伤荆棘');
+      }
     }
   });
 

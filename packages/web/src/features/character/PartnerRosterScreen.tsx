@@ -1,7 +1,8 @@
 import {
   DESTINY_DUOS,
   DESTINY_DUOS_PLUGIN,
-  characterPower,
+  displayCharacterPower,
+  formatPower,
   compareRosterTemplates,
   getGameProgression,
   getMountedSoulAspect,
@@ -199,7 +200,7 @@ export function PartnerRosterScreen({
               mounted && isPluginInstalled(DESTINY_DUOS_PLUGIN.id)
                 ? DESTINY_DUOS.find((d) => d.bodyId === summary.template.id && d.aspectId === mounted.def.id)
                 : null;
-            const power = summary.owned ? characterPower(player, summary.template.id) : 0;
+            const power = summary.owned ? displayCharacterPower(player, summary.template.id) : 0;
             return (
               <button
                 type="button"
@@ -247,8 +248,8 @@ export function PartnerRosterScreen({
 
                 <div className="flex shrink-0 items-center gap-2 text-right">
                   <div>
-                    <div className="font-mono text-xs text-stone-100">
-                      {summary.owned ? power : RARITY_LABELS[summary.template.rarity]}
+                    <div className="font-mono text-xs text-stone-100" title={summary.owned ? power.toLocaleString('en-US') : undefined}>
+                      {summary.owned ? formatPower(power) : RARITY_LABELS[summary.template.rarity]}
                     </div>
                     <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
                       {summary.owned ? (

@@ -38,11 +38,27 @@ export const DUMMY_TARGETS: readonly DummyTargetDef[] = [
     name: '五魔群聚桩',
     subtitle: '五怪满编 · 验扩散/击杀链',
     blurb: '5 名均衡标靶站满阵位，检验十字溅射、全体扩散、溅血与击杀滚雪球。',
-    encounterId: 'mix_crowd_01',
+    encounterId: 'skirmish_raiders_four',
     pressure: 0.95,
     setup(battle) {
+      // 补足第 5 名标靶确保 5 怪满编（避免仅 4 怪或退化为 3 关丁）
+      if (battle.enemy.units.length < 5 && battle.enemy.units[0]) {
+        const used = new Set(battle.enemy.units.map((u) => u.slot));
+        const freeSlot = ([1, 2, 3, 4, 5, 6, 7, 8, 9] as const).find((s) => !used.has(s));
+        if (freeSlot) {
+          const base = battle.enemy.units[0];
+          battle.enemy.units.push({
+            ...base,
+            uid: `dummy_swarm_5_${freeSlot}`,
+            slot: freeSlot,
+            name: '群魔桩·戊',
+            statuses: [],
+            t3State: {},
+          });
+        }
+      }
       for (const foe of battle.enemy.units) {
-        foe.maxHp = Math.round(foe.maxHp * 1.15);
+        foe.maxHp = Math.round(foe.maxHp * 1.25);
         foe.hp = foe.maxHp;
       }
     },
@@ -52,11 +68,11 @@ export const DUMMY_TARGETS: readonly DummyTargetDef[] = [
     name: '荆棘魔主桩',
     subtitle: '反伤高血 · 验疗转伤/毒血',
     blurb: '高血首领自带 25% 反伤荆棘，检验溢疗核爆、流血毒蚀与护盾反震续航。',
-    encounterId: 'boss_oil_lord',
+    encounterId: 'boss_oil_furnace',
     pressure: 1.1,
     setup(battle) {
       for (const foe of battle.enemy.units) {
-        foe.maxHp = Math.round(foe.maxHp * 1.7);
+        foe.maxHp = Math.round(foe.maxHp * 1.75);
         foe.hp = foe.maxHp;
         foe.thorns = Math.max(foe.thorns ?? 0, 0.25);
       }
@@ -178,6 +194,22 @@ export function runDummySparring(
   prepareTwin(player, battle);
   prepareShadows(player, battle);
   dummy.setup(battle);
+  // 按玩家队伍总攻击动态兜底木桩血量，防止中后期满配队 1 回合秒杀导致测不出多段连携！
+  const totalPartyAtk = battle.player.units
+    .filter((u) => !u.shadeOf)
+    .reduce((sum, u) => sum + u.atk, 0);
+  const foeCount = Math.max(1, battle.enemy.units.length);
+  const targetTurnFactor = dummy.id === 'thorns_boss' ? 14 : dummy.id === 'shield_wall' ? 11 : 8;
+  const minDummyHp = Math.round((totalPartyAtk * targetTurnFactor) / foeCount);
+  for (const foe of battle.enemy.units) {
+    if (foe.maxHp < minDummyHp) {
+      foe.maxHp = minDummyHp;
+      foe.hp = minDummyHp;
+      if (dummy.id === 'shield_wall') {
+        foe.shield = Math.max(foe.shield, Math.floor(foe.maxHp * 0.45));
+      }
+    }
+  }
 
   const finished = runAutoBattle(battle, seed);
   return {

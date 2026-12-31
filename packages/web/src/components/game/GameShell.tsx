@@ -173,7 +173,7 @@ export function GameShell({
       </div>
 
       {notice ? (
-        <div className="pointer-events-none fixed inset-x-4 bottom-20 z-[55] flex justify-center lg:bottom-5">
+        <div className="pointer-events-none fixed inset-x-3 top-[max(0.5rem,env(safe-area-inset-top))] z-[65] flex justify-center md:inset-x-auto md:right-5 md:top-14 md:justify-end">
           <button
             type="button"
             aria-live="polite"

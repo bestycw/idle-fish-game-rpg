@@ -66,6 +66,13 @@ it('milestone reward is first-clear only, revisit preserves floor and cannot far
   assert.equal(revisit.state.currencies.stardust, result.state.currencies.stardust);
   assert.equal(revisit.gainedXiuwei, towerRevisitReward(result.state));
   assert.equal(revisit.state.stamina, result.state.stamina - 5);
+  // 日限 3 次复修：第 2、3 次成功，第 4 次拦截
+  const revisit2 = revisitTower(revisit.state);
+  assert.equal(revisit2.ok, true);
+  const revisit3 = revisitTower(revisit2.state);
+  assert.equal(revisit3.ok, true);
+  const revisit4 = revisitTower(revisit3.state);
+  assert.equal(revisit4.ok, false);
   assert.equal(revisitTower(opened.state).ok, false);
   assert.equal(revisitTower({ ...initial, towerFloor: 1 }).ok, false);
 });

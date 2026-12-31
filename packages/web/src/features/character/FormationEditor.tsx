@@ -4,7 +4,8 @@ import {
   RARITY_LABELS,
   UNIT_TEMPLATES,
   benchUnit,
-  characterPower,
+  displayCharacterPower,
+  formatPower,
   formationHints,
   formationGearLink,
   previewPartyForTraits, classicBindings, twinHolder, twinNeighbor, twinAssist, shadowFormation,
@@ -50,7 +51,7 @@ const LONG_PRESS_MS = 480;
 const BENCH_GRID_CLASS = 'grid grid-cols-4 gap-1 sm:grid-cols-5';
 
 function compareByPower(a: UnitTemplate, b: UnitTemplate, player: PlayerState): number {
-  const diff = characterPower(player, b.id) - characterPower(player, a.id);
+  const diff = displayCharacterPower(player, b.id) - displayCharacterPower(player, a.id);
   if (diff !== 0) return diff;
   return a.name.localeCompare(b.name, 'zh');
 }
@@ -94,7 +95,7 @@ function PartnerChip({
   onShowIntro: () => void;
 }) {
   const prog = getProgress(player, template.id);
-  const power = characterPower(player, template.id);
+  const power = displayCharacterPower(player, template.id);
   const longTimer = useRef<number | null>(null);
   const longFired = useRef(false);
 
@@ -139,17 +140,17 @@ function PartnerChip({
       </span>
       {dense ? (
         <span className="mt-0.5 block truncate font-mono text-[8px] leading-tight text-muted-foreground">
-          Lv{prog.level} · ★{prog.star} · {power}
+          Lv{prog.level} · ★{prog.star} · {formatPower(power)}
         </span>
       ) : (
         <>
           <span className="mt-0.5 block font-mono text-[9px] text-muted-foreground">
-            Lv{prog.level} · ★{prog.star} · 战力 {power}
+            Lv{prog.level} · ★{prog.star} · 战力 {formatPower(power)}
           </span>
           <span
             className={cn(
               'mt-0.5 inline-block rounded px-1 py-px font-mono text-[8px] leading-none',
-              onField ? 'bg-teal-500/25 text-teal-800/90' : 'bg-muted text-muted-foreground',
+              onField ? 'bg-teal-500/25 text-teal-200' : 'bg-white/10 text-stone-300',
             )}
           >
             {onField ? '阵' : '席'}

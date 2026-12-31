@@ -1,4 +1,10 @@
-import { deriveGrowthStats, getProgress } from '../character/growth.js';
+import {
+  clampRealmTier,
+  deriveGrowthStats,
+  getProgress,
+  overLevelCount,
+  realmLevelSpan,
+} from '../character/growth.js';
 import { getTemplate } from '../character/templates.js';
 import { normalizeFormation } from '../formation/formation.js';
 import type { Equipment, PlayerState } from '../shared/types.js';
@@ -142,7 +148,98 @@ export function partyPower(state: PlayerState, templateIds: string[]): number {
   return templateIds.reduce((s, id) => s + characterPower(state, id), 0);
 }
 
-/** 当前布阵出战五人（normalize 后）的队伍战力读数 */
+/** 当前布阵出战五人（normalize 后）的内部战斗脊柱战力读数（供十章/猎装推荐对照，保持绝对守恒） */
 export function deployedPartyPower(state: PlayerState): number {
   return partyPower(state, Object.keys(normalizeFormation(state.formation)));
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * 修仙大境「震撼仙道战力」体系（V22.2）：
+ * - 内部九宫战斗继续使用守恒的 `effectiveLevelForStats` 脊柱，保障策略深度；
+ * - 玩家可见的【仙道战力】锚定十七大境量级 × 真实千级等级 × 压境威压 × 永久道基底蕴
+ *   × 本命法宝 × 名宿法相 × 永久道心，呈现纯正修仙跃迁爽感：
+ *   炼气(百~十万) → 筑基(数十万) → 开光/辟谷(数百万) → 金丹(数千万) → 元婴(破亿!) → 化神~大罗(数亿~数万亿)
+ * - 数学严格单调：任意升级、装备替换、法宝养成、法相附体或任意压境破境必严格上涨，永不倒跌！
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export const REALM_POWER_MULTIPLIERS: readonly number[] = [
+  1,       // 0  炼气
+  2.4,     // 1  筑基
+  5.2,     // 2  开光
+  11,      // 3  辟谷
+  23,      // 4  金丹
+  48,      // 5  元婴
+  100,     // 6  化神
+  210,     // 7  炼虚
+  440,     // 8  合体
+  920,     // 9  大乘
+  1950,    // 10 渡劫
+  4100,    // 11 散仙
+  8600,    // 12 地仙
+  18000,   // 13 天仙
+  38000,   // 14 金仙
+  80000,   // 15 太乙
+  170000,  // 16 大罗
+] as const;
+
+function levelPowerMagnitude(level: number): number {
+  const lv = Math.max(1, Math.floor(level));
+  if (lv <= 15) return 1 + (lv - 1) * 0.05;
+  return 1.7 * Math.pow(lv / 15, 1.18);
+}
+
+/** 单角色「仙道战力」读数（纳入大境量级、千级等级、压境底蕴、本命法宝、名宿法相与永久道心） */
+export function displayCharacterPower(state: PlayerState, templateId: string): number {
+  const base = characterPower(state, templateId);
+  if (base <= 0) return 0;
+  const prog = getProgress(state, templateId);
+  const tier = clampRealmTier(prog.breakthroughTier ?? 0);
+  const lv = Math.max(1, prog.level ?? 1);
+  const realmMult = REALM_POWER_MULTIPLIERS[tier] ?? REALM_POWER_MULTIPLIERS[REALM_POWER_MULTIPLIERS.length - 1]!;
+  const lvMult = levelPowerMagnitude(lv);
+
+  // 压境威压（柔和上浮，且始终小于跨大境 2.1×~2.4× 跃迁，确保破境瞬间永远剧烈暴涨！）
+  const over = overLevelCount(lv, tier);
+  const pressMult = over > 0 ? 1 + 0.14 * Math.log(1 + over / (0.65 * realmLevelSpan(tier))) : 1;
+  const foundationMult = 1 + Math.max(0, prog.foundationPct ?? 0) * 1.5;
+
+  // 跨系统仙道加持（本命法宝等级 + 挂载名宿法相阶数 + 斩心魔永久道心）
+  const artifactLv = Math.max(0, state.natalArtifact?.level ?? 0);
+  const artifactMult = 1 + artifactLv * 0.025;
+  const mountedAspectId = state.soulAspects?.mounted?.[templateId];
+  const aspectRank = mountedAspectId ? Math.max(1, state.soulAspects?.owned?.[mountedAspectId]?.rank ?? 1) : 0;
+  const aspectMult = aspectRank > 0 ? 1 + 0.08 + aspectRank * 0.06 : 1;
+  const daoHeart = Math.max(0, Math.min(10, state.karma?.demonClears ?? 0));
+  const daoHeartMult = 1 + daoHeart * 0.03;
+
+  return Math.max(
+    base,
+    Math.round(base * realmMult * lvMult * pressMult * foundationMult * artifactMult * aspectMult * daoHeartMult),
+  );
+}
+
+/** 当前出战全队「仙道战力」总读数 */
+export function displayPartyPower(state: PlayerState): number {
+  const ids = Object.keys(normalizeFormation(state.formation));
+  return ids.reduce((sum, id) => sum + displayCharacterPower(state, id), 0);
+}
+
+/** 震撼修仙战力紧凑格式化（如 820 / 28.6万 / 5,280万 / 1.08亿 / 3.82万亿） */
+export function formatPower(power: number): string {
+  const n = Math.max(0, Math.round(power));
+  if (n < 10_000) return n.toLocaleString('en-US');
+  if (n < 100_000_000) {
+    const wan = n / 10_000;
+    if (wan >= 1000) return `${Math.round(wan).toLocaleString('en-US')}万`;
+    if (wan >= 100) return `${wan.toFixed(1).replace(/\.0$/, '')}万`;
+    return `${wan.toFixed(1).replace(/\.0$/, '')}万`;
+  }
+  if (n < 1_000_000_000_000) {
+    const yi = n / 100_000_000;
+    if (yi >= 100) return `${Math.round(yi).toLocaleString('en-US')}亿`;
+    return `${yi.toFixed(2).replace(/\.?0+$/, '')}亿`;
+  }
+  const wanyi = n / 1_000_000_000_000;
+  return `${wanyi.toFixed(2).replace(/\.?0+$/, '')}万亿`;
 }

@@ -476,6 +476,11 @@ export interface BattleState {
   playerOverclockSlot0?: boolean;
   /** 本场生效的隐藏拓扑牌型标识（太极闭环 / 双环过载 / 三脉贯通 / 一剑破万法 / 天衣无缝） */
   topologyHands?: string[];
+  /** 开战瞬间的敌我生命/护盾/灵气快照（供战盘逐帧重演精准还原开局盾与残血，绝不丢盾丢状态） */
+  initialUnitsSnapshot?: {
+    player: { uid: string; hp: number; maxHp: number; shield: number; qi: number }[];
+    enemy: { uid: string; hp: number; maxHp: number; shield: number; qi: number }[];
+  };
 }
 
 export interface CharacterProgress {
@@ -622,6 +627,12 @@ export interface PlayerState {
   stardustExchangesToday?: number;
   starBranchRespecDay?: string;
   starBranchRespecToday?: number;
+  /** 修炼塔每日复修日期与已复修次数（日限 3 次，防无尽塔无限印级） */
+  towerRevisitDay?: string;
+  towerRevisitCount?: number;
+  /** 每日修为化气日期与当日已化气总量（500内 100% / 500~1500 65% / 超 1500 35% 柔和递减） */
+  xiuweiChannelDay?: string;
+  xiuweiChanneledToday?: number;
   /** 每角色独立装备：{ templateId: { slotId: equipmentId } } */
   characterEquip?: Record<string, Partial<Record<EquipSlot, string>>>;
   /** T4 形态石绑角色：{ templateId: morphId } */

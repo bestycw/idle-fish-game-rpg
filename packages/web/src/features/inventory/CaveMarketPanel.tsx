@@ -65,7 +65,7 @@ export function CaveMarketPanel({
   const showWishlist = progression.features.causalForge || progression.features.soulAspects;
   const wishlist = useMemo(() => normalizeWishlistMechanisms(player.wishlistMechanisms), [player.wishlistMechanisms]);
   const legacySlotCount = useMemo(
-    () => player.inventory.filter((e) => !isCoreEquipSlot(e.slot)).length,
+    () => player.inventory.filter((e) => !isCoreEquipSlot(e.slot) && !e.id.startsWith('kit_')).length,
     [player.inventory],
   );
   const legacyNoiseCount =

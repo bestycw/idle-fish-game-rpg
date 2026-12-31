@@ -6,9 +6,11 @@ import {
   tryLevelUp,
   tryStarUp,
   tryCultivateNode,
+  channelXiuweiToExp,
   grantCharacterExp,
   BREAKTHROUGH_LABELS,
   LEVEL_CAP_BY_TIER,
+  minBreakthroughLevel,
   migrateLegacyRealmTier,
   resolveStarNode,
   roleStarNode,
@@ -16,6 +18,7 @@ import {
   unlockedStarNodes,
   starShardCost,
 } from './growth.js';
+import { displayCharacterPower, displayPartyPower, formatPower } from '../equipment/power.js';
 import {
   STARDUST_PER_SHARD,
   tryExchangeStardustForShard,
@@ -406,5 +409,87 @@ describe('character growth', () => {
     };
     const hints = formationHints(next);
     assert.match(hints.resonanceLine ?? '', /铁壁共鸣/);
+  });
+
+  it('pressing-realm breakthrough strictly increases stats & Xianxia Combat Power across all 16 transitions (never drops!)', () => {
+    const heroTpl = getTemplate('hero')!;
+    const offsets = [0, 15, 50, 100, 160, 300, 600];
+    for (let tier = 0; tier < LEVEL_CAP_BY_TIER.length - 1; tier += 1) {
+      const threshold = minBreakthroughLevel(tier);
+      for (const over of offsets) {
+        const lv = threshold + over;
+        let state = createInitialPlayer(404);
+        const roster = { ...state.roster };
+        for (const id of ['hero', 'zhangfei', 'zhaoyun', 'guanyu', 'huatuo']) {
+          if (roster[id]) {
+            roster[id] = {
+              ...roster[id]!,
+              owned: true,
+              level: lv,
+              breakthroughTier: tier,
+              cultivationNodes: 10,
+            };
+          }
+        }
+        state = {
+          ...state,
+          roster,
+          formation: { hero: 2, zhangfei: 1, zhaoyun: 9, guanyu: 5, huatuo: 8 },
+          currencies: { ...state.currencies, xiuwei: 99999 },
+        };
+        const beforeStats = deriveGrowthStats(heroTpl, state.roster.hero!);
+        const beforeHeroPower = displayCharacterPower(state, 'hero');
+        const beforePartyPower = displayPartyPower(state);
+
+        const broken = tryBreakthrough(state, 'hero');
+        assert.equal(broken.ok, true, `breakthrough tier ${tier} at Lv.${lv} must succeed`);
+        if (!broken.ok) continue;
+
+        const afterStats = deriveGrowthStats(heroTpl, broken.state.roster.hero!);
+        const afterHeroPower = displayCharacterPower(broken.state, 'hero');
+        const afterPartyPower = displayPartyPower(broken.state);
+
+        assert.ok(afterStats.atk > beforeStats.atk, `tier ${tier} Lv.${lv}: atk ${beforeStats.atk} -> ${afterStats.atk}`);
+        assert.ok(afterStats.maxHp > beforeStats.maxHp, `tier ${tier} Lv.${lv}: maxHp ${beforeStats.maxHp} -> ${afterStats.maxHp}`);
+        assert.ok(afterStats.spd >= beforeStats.spd, `tier ${tier} Lv.${lv}: spd ${beforeStats.spd} -> ${afterStats.spd}`);
+        assert.ok(afterHeroPower > beforeHeroPower, `tier ${tier} Lv.${lv}: hero power ${beforeHeroPower} -> ${afterHeroPower}`);
+        assert.ok(afterPartyPower > beforePartyPower, `tier ${tier} Lv.${lv}: party power ${beforePartyPower} -> ${afterPartyPower}`);
+
+        // 重点核验玩家关注场景：金丹 Lv.800 压境破入元婴，主角单人战力翻倍跃迁、五人队千万级直涨！
+        if (tier === 4 && over === 160) {
+          assert.ok(beforePartyPower >= 10_000_000, `金丹 Lv.800 五人仙道战力应达千万级，实际 ${beforePartyPower}`);
+          assert.ok(afterHeroPower > beforeHeroPower * 1.8, `主角破入元婴单人战力应翻倍级跃迁: ${beforeHeroPower} -> ${afterHeroPower}`);
+          assert.ok(afterPartyPower > beforePartyPower * 1.15, `全队仙道战力应显著上涨: ${beforePartyPower} -> ${afterPartyPower}`);
+        }
+      }
+    }
+    assert.equal(formatPower(850), '850');
+    assert.equal(formatPower(285000), '28.5万');
+    assert.equal(formatPower(52800000), '5,280万');
+    assert.equal(formatPower(108000000), '1.08亿');
+  });
+
+  it('channelXiuweiToExp applies daily soft diminishing return above 500/1500 xiuwei', () => {
+    const now = Date.UTC(2026, 11, 31, 12, 0, 0);
+    let p = createInitialPlayer(77);
+    p = {
+      ...p,
+      currencies: { ...p.currencies, xiuwei: 5000 },
+      roster: {
+        ...p.roster,
+        hero: { ...p.roster.hero!, level: 120, breakthroughTier: 1, exp: 0 },
+      },
+    };
+    const r1 = channelXiuweiToExp(p, 500, now);
+    assert.equal(r1.ok, true);
+    if (!r1.ok) return;
+    const r2 = channelXiuweiToExp(r1.state, 500, now);
+    assert.equal(r2.ok, true);
+    if (!r2.ok) return;
+    const r3 = channelXiuweiToExp(r2.state, 1000, now);
+    assert.equal(r3.ok, true);
+    if (!r3.ok) return;
+    assert.match(r2.message, /65%/);
+    assert.ok((r3.state.xiuweiChanneledToday ?? 0) === 2000);
   });
 });

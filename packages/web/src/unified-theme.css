@@ -1261,10 +1261,77 @@ textarea {
   border-color: rgba(255, 255, 255, 0.08);
 }
 
-.expedition-battle-stage .battle-unit-statuses > span {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: #e6dfd0;
+.expedition-battle-stage .battle-unit-statuses > span,
+.battle-tactical-screen .battle-unit-statuses > span,
+.battle-prep-formations .battle-unit-statuses > span {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #e6dfd0 !important;
+}
+
+.battle-cell-float {
+  top: -10px !important;
+}
+
+/* 清除行囊「批量整理」与布阵「方案 1/2/3 保存」遗留的刺眼纯白亮色按钮，统一融入玄墨鎏金体系 */
+.cleanup-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(27, 39, 47, 0.9) !important;
+  color: #ebe2ce !important;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.cleanup-trigger:hover {
+  border-color: rgba(232, 194, 122, 0.5) !important;
+  background: rgba(38, 53, 64, 0.95) !important;
+  color: #fff4da !important;
+}
+
+.team-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #9baaa4;
+  font-size: 11px;
+}
+
+.team-preset-bar > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.team-preset-bar button {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: rgba(24, 35, 42, 0.88) !important;
+  color: #dfd6c2 !important;
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.team-preset-bar button:hover:not(:disabled) {
+  border-color: rgba(232, 194, 122, 0.5) !important;
+  background: rgba(36, 51, 61, 0.96) !important;
+  color: #fff4da !important;
+}
+
+.team-preset-bar button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* 手机端单屏九宫对峙优化：压缩行标与格高，一屏同时看全敌我双方 3×3 + 底部常驻战果 */

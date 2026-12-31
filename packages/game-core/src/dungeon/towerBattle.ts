@@ -27,7 +27,8 @@ export function towerStage(floor: number) {
   const pattern = PATTERNS[(floor - 1) % PATTERNS.length]!;
   const encounterIndex = ENCOUNTERS.findIndex(e => e.id === pattern.encounterId);
   const basePressure = 0.38 + floor * 0.038;
-  const endlessBoost = floor > 30 ? 0.08 * Math.pow(floor - 30, 1.25) : 0;
+  // 30 层之上无尽天劫域敌压陡峭攀升，确保筑基/金丹/元婴各有真实攻坚梯度而非无脑直通 68+ 层
+  const endlessBoost = floor > 30 ? 0.18 * Math.pow(floor - 30, 1.45) : 0;
   const highModifiers =
     floor > 30 && floor % 10 === 0
       ? (['spirit_surge', 'frontline_pressure', 'qi_overflow'] as const).slice(0, 2)
@@ -85,16 +86,48 @@ export function towerRevisitReward(state: PlayerState): number {
   return cleared > 0 ? Math.round(xiuweiForFloor(cleared) * .65 * (deployedHasT3(state, 'fx_tower_xp') ? 1.1 : 1)) : 0;
 }
 
-/** 已通关层的主动补给；不推进纪录、不再发守关星尘或装备。 */
-export function revisitTower(state: PlayerState): { ok: boolean; state: PlayerState; message: string; gainedXiuwei: number } {
+/** 修炼塔每日复修上限（防无尽塔靠 5 体力一键复修无限刷修为印级） */
+export const TOWER_MAX_REVISIT_PER_DAY = 3;
+
+export function getTowerRevisitRemaining(state: PlayerState, now = Date.now()): number {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const used = state.towerRevisitDay === today ? Math.max(0, state.towerRevisitCount ?? 0) : 0;
+  return Math.max(0, TOWER_MAX_REVISIT_PER_DAY - used);
+}
+
+/** 已通关层的主动补给；不推进纪录、不再发守关星尘或装备（日限 3 次）。 */
+export function revisitTower(
+  state: PlayerState,
+  now = Date.now(),
+): { ok: boolean; state: PlayerState; message: string; gainedXiuwei: number } {
   if (!isContentUnlocked(state, 'dungeon', 'tower') || getTowerFloor(state) <= 1) {
     return { ok: false, state, message: '先击败第一层守敌，再开启复修。', gainedXiuwei: 0 };
   }
   if (state.battleSession?.phase === 'running') return { ok: false, state, message: '请先完成当前战斗。', gainedXiuwei: 0 };
+  const today = new Date(now).toISOString().slice(0, 10);
+  const used = state.towerRevisitDay === today ? Math.max(0, state.towerRevisitCount ?? 0) : 0;
+  if (used >= TOWER_MAX_REVISIT_PER_DAY) {
+    return {
+      ok: false,
+      state,
+      message: `今日修炼塔复修已达上限（${TOWER_MAX_REVISIT_PER_DAY}/${TOWER_MAX_REVISIT_PER_DAY} 次），明日重置。`,
+      gainedXiuwei: 0,
+    };
+  }
   const spend = trySpendStamina(state, 5);
   if (!spend.ok) return { ...spend, gainedXiuwei: 0 };
   const amount = towerRevisitReward(spend.state);
   const next = grantCurrency(spend.state, 'xiuwei', amount);
-  return { ok: true, state: { ...next, seed: next.seed + 1 },
-    message: `复修第${getTowerFloor(state) - 1}层，修为 +${amount}；通层纪录不变。`, gainedXiuwei: amount };
+  const nextUsed = used + 1;
+  return {
+    ok: true,
+    state: {
+      ...next,
+      seed: next.seed + 1,
+      towerRevisitDay: today,
+      towerRevisitCount: nextUsed,
+    },
+    message: `复修第${getTowerFloor(state) - 1}层，修为 +${amount}（今日 ${nextUsed}/${TOWER_MAX_REVISIT_PER_DAY}）；通层纪录不变。`,
+    gainedXiuwei: amount,
+  };
 }

@@ -11,7 +11,8 @@ import {
   clearFinishedExpedition,
   computeActiveSynergies,
   decideExpeditionRetreat,
-  deployedPartyPower,
+  displayPartyPower,
+  formatPower,
   dispatchAvatarRoam,
   fightRogueAvatar,
   HEAVENLY_TREASURE_MAP,
@@ -553,9 +554,9 @@ export function ExpeditionScreen({
                 </div>
               ) : null}
 
-              {/* 悟道祈愿（第三幕纯净揭幕） */}
+              {/* 悟道祈愿（第三幕纯净揭幕，桌面与手机双端平权开放） */}
               {progression.features.expeditionPrayer ? (
-                <div className="hidden flex-wrap items-center gap-1.5 text-[11px] sm:flex">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span className="inline-flex items-center gap-1 text-muted-foreground">
                     <span>流派祈愿</span>
                     <InfoTip
@@ -762,7 +763,7 @@ export function ExpeditionScreen({
     const keptTreasures = run.outcome === 'defeated' ? [] : (run.bag.treasures ?? []);
 
     // 实时检测刚打回来的装备能否直接给上阵主力提升战力，提供一秒「穿新装飙战力」爽点！
-    const beforeEquipPower = deployedPartyPower(player);
+    const beforeEquipPower = displayPartyPower(player);
     let bestFittedState = player;
     let fittedCount = 0;
     for (const uid of Object.keys(normalizeFormation(player.formation))) {
@@ -772,14 +773,14 @@ export function ExpeditionScreen({
         fittedCount += res.changed;
       }
     }
-    const afterEquipPower = fittedCount > 0 ? deployedPartyPower(bestFittedState) : beforeEquipPower;
+    const afterEquipPower = fittedCount > 0 ? displayPartyPower(bestFittedState) : beforeEquipPower;
     const equipPowerDelta = Math.max(0, afterEquipPower - beforeEquipPower);
 
     const handleOneClickEquip = () => {
       if (fittedCount <= 0) return;
       setPlayer(bestFittedState);
       playSfx('win');
-      pushNotice(`✦ 已为出战队伍一键披挂 ${fittedCount} 件更强灵器！战力 ${beforeEquipPower} → ${afterEquipPower} (+${equipPowerDelta})`);
+      pushNotice(`✦ 已为出战队伍一键披挂 ${fittedCount} 件更强灵器！战力 ${formatPower(beforeEquipPower)} → ${formatPower(afterEquipPower)} (+${formatPower(equipPowerDelta)})`);
     };
 
     return (
@@ -846,7 +847,7 @@ export function ExpeditionScreen({
                 {fittedCount > 0 && equipPowerDelta > 0 ? (
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/35 bg-amber-500/[0.08] px-3 py-2">
                     <span className="text-xs text-amber-100">
-                      新获灵器可立即提升战力 <b className="font-mono text-amber-300">+{equipPowerDelta}</b>（{beforeEquipPower} → {afterEquipPower}）
+                      新获灵器可立即提升战力 <b className="font-mono text-amber-300">+{formatPower(equipPowerDelta)}</b>（{formatPower(beforeEquipPower)} → {formatPower(afterEquipPower)}）
                     </span>
                     <button
                       type="button"
