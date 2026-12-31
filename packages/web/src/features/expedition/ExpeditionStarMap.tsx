@@ -29,11 +29,18 @@ export function ExpeditionStarMap({
         const isBoss = layer === maxDepth;
 
         return (
-          <div key={layer} className="flex min-w-0 flex-1 items-center gap-1.5">
+          <div
+            key={layer}
+            className={
+              i === 0
+                ? 'flex shrink-0 items-center'
+                : 'flex min-w-0 flex-1 items-center gap-1.5'
+            }
+          >
             {i > 0 ? (
               <span
                 className={`h-px flex-1 ${
-                  passed || current ? 'bg-amber-300/45' : 'bg-white/[0.08]'
+                  passed || current ? 'bg-amber-300/55' : 'bg-white/[0.12]'
                 }`}
                 aria-hidden="true"
               />

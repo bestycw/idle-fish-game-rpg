@@ -5,9 +5,13 @@ import {
   canDispatchAvatar,
   canUseMoyuGamble,
   canWearEquipment,
+  cancelUntouchedExpedition,
   checkOverLevelSecrets,
   chooseDaoBranch,
+  chooseExpeditionNode,
+  clearFinishedExpedition,
   createInitialPlayer,
+  decideExpeditionRetreat,
   deriveGrowthStats,
   effectiveDojoCapHours,
   getCaveMarketStock,
@@ -20,12 +24,14 @@ import {
   grantCharacterExpAndLevel,
   grantCurrency,
   isGuideTargetUnlocked,
+  isMaidenExpeditionEligible,
   levelUpWithExpPills,
   loadOrCreatePlayer,
   minBreakthroughLevel,
   overLevelCount,
   overLevelFoundationGain,
   overLevelThunderRelief,
+  pickExpeditionBlessing,
   pushMoyuGamble,
   startExpedition,
   tryBreakthrough,
@@ -370,5 +376,50 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.ok(hero.level >= 860, `旧化神 Lv.30 应平滑迁移至 Lv.860+，实际 Lv.${hero.level}`);
     const companionId = Object.keys(migrated.roster).find((id) => id !== 'hero' && migrated.roster[id]?.owned)!;
     assert.equal(getProgress(migrated, companionId).level, hero.level, '迁移后全队道脉共鸣对齐');
+  });
+
+  it('首探免费防白嫖与前期零术语泄露：1层未操作返回保留免费；中途撤离消耗首探且绝不弹出未解锁「双生/劫气」', () => {
+    const fresh = createInitialPlayer(3099);
+    assert.equal(isMaidenExpeditionEligible(fresh), true);
+
+    // 1) 开局首探 → 1层未操作返回选卷 → 仍保留首探免费
+    const enter1 = startExpedition(fresh, 'realm_shield_corridor', { maidenRun: true, seed: 401 });
+    assert.equal(enter1.ok, true);
+    const backed = cancelUntouchedExpedition(enter1.state);
+    assert.equal(backed.ok, true);
+    assert.equal(isMaidenExpeditionEligible(backed.state), true);
+
+    // 2) 再次首探、挑起手赐福、推进 1 步常规战斗后中途撤离 → 首探资格立即消耗，且不泄露「初悟·双生」与「天机劫气」
+    const enter2 = startExpedition(backed.state, 'realm_shield_corridor', { maidenRun: true, seed: 402 });
+    assert.equal(enter2.ok, true);
+    const pick = pickExpeditionBlessing(enter2.state, enter2.state.expeditionRun!.pendingBlessingChoices![0]!);
+    assert.equal(pick.ok, true);
+    const skirmishNode = pick.state.expeditionRun!.currentChoices.find((n) => n.kind === 'skirmish');
+    let progressed = pick.state;
+    if (skirmishNode) {
+      const fought = chooseExpeditionNode(progressed, skirmishNode.id);
+      if (fought.ok) progressed = fought.state;
+    }
+    const settled =
+      progressed.expeditionRun!.phase === 'finished'
+        ? progressed
+        : (() => {
+            const ret = decideExpeditionRetreat(progressed, 'retreat');
+            assert.equal(ret.ok, true);
+            return ret.state;
+          })();
+    const run = settled.expeditionRun!;
+    assert.equal(run.phase, 'finished');
+    assert.deepEqual(run.bag.enlightenedLabels, [], 'Act 1 未解锁道藏/万物赋予前绝不提前弹出「初悟·双生」');
+    assert.ok(!run.history.join('\n').includes('天机劫气'), 'Act 1 未解锁天机劫盘前绝不泄露劫气文案');
+    assert.equal(settled.expeditionMeta?.maidenUsed, true);
+    assert.equal(isMaidenExpeditionEligible(settled), false);
+
+    // 收卷后再次满额开局必须正常扣 10 体力（彻底封死中途撤离无限白嫖！）
+    const cleared = clearFinishedExpedition(settled);
+    const staminaBefore = cleared.stamina;
+    const enter3 = startExpedition(cleared, 'realm_shield_corridor', { maidenRun: true, seed: 403 });
+    assert.equal(enter3.ok, true);
+    assert.equal(enter3.state.stamina, staminaBefore - 10);
   });
 });

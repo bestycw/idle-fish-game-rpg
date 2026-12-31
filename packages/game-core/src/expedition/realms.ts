@@ -586,6 +586,8 @@ export interface ExpeditionMetaState {
   highestClearedTierByRealm: Partial<Record<ExpeditionRealmId, number>>;
   /** 已点亮的秘境灵枢天赋等级 */
   talents: Partial<Record<ExpeditionTalentId, number>>;
+  /** 是否已消耗过新手「首探免费」机会（任何实际结算——通关/撤离/战败——都会消耗，1层未操作返回选卷不消耗） */
+  maidenUsed?: boolean;
 }
 
 export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
@@ -611,7 +613,17 @@ export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
       }
     }
   }
-  return { seals, highestClearedTierByRealm, talents };
+  return { seals, highestClearedTierByRealm, talents, ...(o.maidenUsed ? { maidenUsed: true } : {}) };
+}
+
+/** 是否仍具新手「首探免费」资格（未结算过任何一趟秘境、且零通关纪录） */
+export function isMaidenExpeditionEligible(player: PlayerState): boolean {
+  const meta = normalizeExpeditionMeta(player.expeditionMeta);
+  return (
+    !meta.maidenUsed &&
+    (player.wins ?? 0) === 0 &&
+    Object.keys(meta.highestClearedTierByRealm).length === 0
+  );
 }
 
 export function getExpeditionTalentLevel(player: PlayerState, id: ExpeditionTalentId): number {

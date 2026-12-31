@@ -35,6 +35,7 @@ import {
   getShaTierSpec,
   getStaminaView,
   getTemplate,
+  isMaidenExpeditionEligible,
   leaveExpeditionMerchant,
   listIdleAspectsForAvatar,
   MAX_SHA_TIER,
@@ -230,8 +231,7 @@ export function ExpeditionScreen({
         : baseInfusionCap;
     const activeInfusions = infusions.slice(0, effectiveInfusionCap);
     const boss = previewDemonBoss(activeRealmId, activeInfusions);
-    const isMaidenEligible =
-      (player.wins ?? 0) === 0 && Object.keys(meta.highestClearedTierByRealm).length === 0;
+    const isMaidenEligible = isMaidenExpeditionEligible(player);
     const canEnter =
       isMaidenEligible ||
       !(mode === 'empowered' && stamina.current < EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost);
@@ -873,7 +873,7 @@ export function ExpeditionScreen({
               </p>
             ) : null}
 
-            {run.karmaDelta ? (
+            {run.karmaDelta && getGameProgression(player).features.karmaTribulation ? (
               <p className="border-l-2 border-rose-400/75 pl-2.5 text-xs font-medium text-rose-200">
                 ☯ 天机劫气 {run.karmaDelta > 0 ? `+${run.karmaDelta}` : run.karmaDelta} → 当前 {karma.state.heat}/100（{karma.tier.label}）
                 {karma.demonReady ? ' · 心魔劫已现世，返大厅可 0 体力斩魔！' : ''}
@@ -886,13 +886,14 @@ export function ExpeditionScreen({
               </p>
             ) : null}
 
-            {run.bag.discoveredResonances.length > 0 ? (
+            {run.bag.discoveredResonances.length > 0 && getGameProgression(player).tabs.codex ? (
               <p className="border-l-2 border-amber-400/70 pl-2.5 text-xs font-medium text-amber-200">
                 ⚡ 新收录《道藏》三才共鸣 {run.bag.discoveredResonances.length} 项
               </p>
             ) : null}
 
-            {run.bag.enlightenedLabels.length > 0 ? (
+            {run.bag.enlightenedLabels.length > 0 &&
+            (getGameProgression(player).features.twinForge || getGameProgression(player).tabs.codex) ? (
               <p className="border-l-2 border-emerald-400/70 pl-2.5 text-xs font-medium text-emerald-300">
                 ✦ 战场证道新悟：{run.bag.enlightenedLabels.join('、')}
               </p>
@@ -1412,57 +1413,7 @@ export function ExpeditionScreen({
         </div>
       )}
 
-      {/* 上战连携高光条（默认可见，不再把爽感埋进折叠框） */}
-      {run.lastBattleSummary && (
-        <div className="xuan-scroll-panel rounded-xl border-emerald-400/35 px-3.5 py-2.5 text-xs space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <strong className={run.lastBattleSummary.won ? 'text-emerald-300' : 'text-rose-300'}>
-                {run.lastBattleSummary.won ? '✦ 上战大捷' : '✕ 上战惜败'} · {run.lastBattleSummary.title}
-              </strong>
-              <span className="font-mono text-[11px] text-stone-300">
-                {run.lastBattleSummary.turns}回合
-                {run.lastBattleSummary.totalDamage != null ? ` · 总伤 ${run.lastBattleSummary.totalDamage.toLocaleString()}` : ''}
-                {run.lastBattleSummary.ruleDamageSharePct != null ? ` · 因果占比 ${run.lastBattleSummary.ruleDamageSharePct}%` : ''}
-                {run.lastBattleSummary.maxChainDepth ? ` · 最高 ${run.lastBattleSummary.maxChainDepth} 段连携` : ''}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(run.lastBattleSummary.topTriggers ?? []).map((t) => (
-                <span
-                  key={t.name}
-                  className="rounded-full border border-amber-400/35 bg-amber-500/12 px-2 py-0.5 text-[10px] text-amber-200"
-                >
-                  {t.name} ×{t.count}
-                </span>
-              ))}
-              {lastBattle ? (
-                <button
-                  type="button"
-                  onClick={() => setReplayOpen(true)}
-                  className="btn-jade btn-jade--gold px-3 py-1 text-[11px]"
-                >
-                  ▶ 回放九宫实况
-                </button>
-              ) : null}
-            </div>
-          </div>
-          {(run.lastBattleSummary.highlightLines ?? []).length > 0 && (
-            <details className="text-[11px] text-muted-foreground">
-              <summary className="cursor-pointer text-amber-200/85 hover:underline">
-                展开本场连携战报（{run.lastBattleSummary.highlightLines!.length} 条高光）
-              </summary>
-              <div className="mt-1 space-y-0.5 text-stone-300">
-                {run.lastBattleSummary.highlightLines!.map((line, i) => (
-                  <p key={i}>• {line}</p>
-                ))}
-              </div>
-            </details>
-          )}
-        </div>
-      )}
-
-      {/* 3. 底部轻量队伍状态条（去外层硬框，仅留细顶线 + 血条） */}
+      {/* 3. 底部轻量队伍状态条（移除冗余的「上战大捷」卡片，战报统一收进页底折叠「最近战况」） */}
       <div className="border-t border-white/8 pt-3 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-medium text-amber-100/90">
@@ -1541,16 +1492,51 @@ export function ExpeditionScreen({
         )}
       </div>
 
-      {/* 可折叠行程与战报 */}
+      {/* 可折叠行程与最近战况（合并原「上战大捷」的连携高光与回放入口，零重复占位） */}
       <div className="flex flex-wrap gap-2 text-xs">
         {run.lastBattleSummary && (
           <details className="xuan-scroll-panel flex-1 rounded-lg p-2.5 text-foreground">
             <summary className="cursor-pointer font-medium">
               最近战况：{run.lastBattleSummary.title}（{run.lastBattleSummary.won ? '胜' : '败'} · {run.lastBattleSummary.turns}回合
+              {run.lastBattleSummary.ruleDamageSharePct != null ? ` · 因果 ${run.lastBattleSummary.ruleDamageSharePct}%` : ''}
+              {run.lastBattleSummary.maxChainDepth ? ` · ${run.lastBattleSummary.maxChainDepth}段连携` : ''}
               {run.lastBattleSummary.resonances.length ? ` · ⚡${run.lastBattleSummary.resonances.join('/')}` : ''}）
             </summary>
-            <div className="mt-1.5 space-y-0.5 text-[11px] text-muted-foreground">
-              {run.lastBattleSummary.logTail.map((line, i) => <p key={i}>{line}</p>)}
+            <div className="mt-2 space-y-1.5 text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {run.lastBattleSummary.totalDamage != null ? (
+                    <span className="font-mono text-stone-300">总伤 {run.lastBattleSummary.totalDamage.toLocaleString()}</span>
+                  ) : null}
+                  {(run.lastBattleSummary.topTriggers ?? []).map((t) => (
+                    <span
+                      key={t.name}
+                      className="rounded-full border border-amber-400/35 bg-amber-500/12 px-2 py-0.5 text-[10px] text-amber-200"
+                    >
+                      {t.name} ×{t.count}
+                    </span>
+                  ))}
+                </div>
+                {lastBattle ? (
+                  <button
+                    type="button"
+                    onClick={() => setReplayOpen(true)}
+                    className="btn-jade btn-jade--gold px-2.5 py-0.5 text-[11px]"
+                  >
+                    ▶ 回放九宫实况
+                  </button>
+                ) : null}
+              </div>
+              {(run.lastBattleSummary.highlightLines ?? []).length > 0 ? (
+                <div className="space-y-0.5 border-l border-amber-400/30 pl-2 text-stone-300">
+                  {run.lastBattleSummary.highlightLines!.map((line, i) => (
+                    <p key={i}>• {line}</p>
+                  ))}
+                </div>
+              ) : null}
+              <div className="space-y-0.5">
+                {run.lastBattleSummary.logTail.map((line, i) => <p key={i}>{line}</p>)}
+              </div>
             </div>
           </details>
         )}

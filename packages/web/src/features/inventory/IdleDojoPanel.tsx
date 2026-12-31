@@ -4,7 +4,6 @@ import {
   cashOutMoyuGamble,
   collectIdleDojo,
   consolidateLegacyResources,
-  CORE_RESOURCE_PILLARS,
   getCoreResourceSnapshot,
   getGameProgression,
   getIdleDojoView,
@@ -105,21 +104,6 @@ export function IdleDojoPanel({
       playSfx('coin');
     }
     pushNotice(res.message);
-  };
-
-  const pillarValue = (id: (typeof CORE_RESOURCE_PILLARS)[number]['id']) => {
-    switch (id) {
-      case 'gold':
-        return String(snap.gold);
-      case 'fate_token':
-        return String(snap.fateToken);
-      case 'xiuwei':
-        return String(snap.xiuwei);
-      case 'gear_mats':
-        return `${snap.fragments}碎·${snap.enhanceStones}淬`;
-      case 'dao_seal':
-        return String(snap.daoSeals);
-    }
   };
 
   return (
@@ -260,44 +244,26 @@ export function IdleDojoPanel({
         ) : null}
       </article>
 
-      {/* 2. 五大资材速览（点击任意一项浮出用途玉简，彻底移除大段说明书！） */}
-      <section className="flex flex-wrap items-center justify-between gap-2.5 border-y border-white/[0.08] py-3 text-xs">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {CORE_RESOURCE_PILLARS.map((pillar) => (
-            <InfoTip
-              key={pillar.id}
-              tone="stone"
-              label={
-                <span className="inline-flex items-baseline gap-1.5">
-                  <strong className="font-display text-xs text-amber-100">{pillar.name}</strong>
-                  <span className="font-mono text-xs text-amber-300">{pillarValue(pillar.id)}</span>
-                </span>
-              }
-              title={`${pillar.name} · ${pillar.role}`}
-              body={<p>主要花处：{pillar.sinks}</p>}
-            />
-          ))}
-        </div>
-        {snap.legacyClutterCount > 0 ? (
+      {/* 2. 折叠丹炉 + 历史旧材归并（已移除与顶栏完全重复的五大资材行，仅在有旧材时展示归并按钮） */}
+      <section>
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onConsolidate}
-            className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px]"
+            onClick={() => setAlchemyOpen((v) => !v)}
+            className="btn-subtle px-3 py-1.5 text-xs"
           >
-            ✦ 归并旧材 ({snap.legacyClutterCount})
+            <span>{alchemyOpen ? '收起丹炉 ▲' : '丹炉炼制（秘境丹药）▼'}</span>
           </button>
-        ) : null}
-      </section>
-
-      {/* 3. 折叠丹炉 */}
-      <section>
-        <button
-          type="button"
-          onClick={() => setAlchemyOpen((v) => !v)}
-          className="btn-subtle px-3 py-1.5 text-xs"
-        >
-          <span>{alchemyOpen ? '收起丹炉 ▲' : '丹炉炼制（秘境丹药）▼'}</span>
-        </button>
+          {snap.legacyClutterCount > 0 ? (
+            <button
+              type="button"
+              onClick={onConsolidate}
+              className="btn-jade btn-jade--gold shrink-0 px-3 py-1.5 text-xs"
+            >
+              ✦ 归并旧材 ({snap.legacyClutterCount})
+            </button>
+          ) : null}
+        </div>
         {alchemyOpen ? (
           <div className="mt-3">
             <section className="stage-surface stage-workbench">

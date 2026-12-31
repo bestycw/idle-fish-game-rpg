@@ -9,6 +9,7 @@ import { grantDeployedBattleExp } from '../reward/battleExp.js';
 import { wearBandFromRealm } from '../equipment/wear.js';
 import { SOUL_ASPECT_REGISTRY, unlockSoulAspect } from '../character/soulAspects.js';
 import { grantSecretDiscovery, normalizeDaoOpen } from '../chapter/daoOpen.js';
+import { getGameProgression } from '../chapter/progressiveDisclosure.js';
 import { buildCausalGraph } from '../traits/causalForge.js';
 import { detectActiveHiddenAspectDuos } from '../traits/shadows.js';
 import { characterPower } from '../equipment/power.js';
@@ -49,6 +50,7 @@ import {
   getExpeditionRealm,
   getExpeditionTalentLevel,
   getShaTierSpec,
+  isMaidenExpeditionEligible,
   MAX_DEMON_INFUSIONS,
   MAX_SHA_TIER,
   maxInfusionsForRealm,
@@ -1051,10 +1053,7 @@ export function startExpedition(
   const shaTier = Math.max(0, Math.min(maxUnlockedSha, Math.floor(opts.shaTier ?? 0)));
   const shaSpec = getShaTierSpec(shaTier);
 
-  const isFreshMaiden =
-    Boolean(opts.maidenRun) &&
-    player.wins === 0 &&
-    Object.keys(normalizeExpeditionMeta(player.expeditionMeta).highestClearedTierByRealm).length === 0;
+  const isFreshMaiden = Boolean(opts.maidenRun) && isMaidenExpeditionEligible(player);
   const mode: ExpeditionMode = isFreshMaiden ? 'empowered' : (opts.mode ?? 'empowered');
   let state = player;
   if (mode === 'empowered' && !EXPEDITION_ECONOMY_CONFIG.freeStaminaMode && !isFreshMaiden) {
@@ -1497,6 +1496,7 @@ function finalizeExpeditionPayout(
       ...prevMeta,
       seals: prevMeta.seals + earnedSeals,
       highestClearedTierByRealm: nextHighest,
+      maidenUsed: true,
     },
   };
 
@@ -1554,8 +1554,9 @@ function finalizeExpeditionPayout(
     pushedDeeperCount: run.pushedDeeperCount ?? 0,
   });
   next = karmaSettled.state;
+  const payoutProg = getGameProgression(next);
   const karmaNote =
-    karmaSettled.delta !== 0
+    payoutProg.features.karmaTribulation && karmaSettled.delta !== 0
       ? `，天机劫气 ${karmaSettled.delta > 0 ? `+${karmaSettled.delta}` : karmaSettled.delta}（当前 ${karmaSettled.heat}·${karmaSettled.tier.label}）`
       : '';
 
@@ -1727,8 +1728,12 @@ function executeExpeditionBattle(
     return { ok: true, state: payout.state, message: payout.message, battle: finished };
   }
 
-  // 胜利：推进《道藏》共鸣收录与战场条件参悟（哪怕 0 体力自由探索也完全生效！）
-  const daoProg = settleDaoProgress(player, finished, { ...EMPTY_SETTLEMENT });
+  // 胜利：仅在已解锁《道藏》或万物赋予后推进战场条件参悟（避免前期中途撤离突然冒出未解锁的「初悟·双生」！）
+  const battleProg = getGameProgression(player);
+  const daoProg =
+    battleProg.tabs.codex || battleProg.features.causalForge || battleProg.features.twinForge
+      ? settleDaoProgress(player, finished, { ...EMPTY_SETTLEMENT })
+      : { state: player, settlement: { ...EMPTY_SETTLEMENT } };
   let nextState = daoProg.state;
   // 战斗中若触发了老板键「暗度陈仓」隐匿，消耗掉一次性状态
   if (nextState.daoOpen?.bossKeyBuffReady) {
