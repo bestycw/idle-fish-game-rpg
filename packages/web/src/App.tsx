@@ -2,6 +2,7 @@ import {
   adventureProgressLabel,
   breakthroughLabel,
   chooseOpeningTechnique,
+  claimNoviceGuideStep,
   clearBattleSession,
   clearParallelMainlineDefeatRipple,
   clearSecretToast,
@@ -9,6 +10,7 @@ import {
   formatChapterBattleWaveProgress,
   getDungeon,
   getGameProgression,
+  getNoviceGuideView,
   isContentUnlocked,
   isGearDungeonId,
   needsPrologue,
@@ -29,7 +31,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ActUnlockCeremonyModal } from '@/components/game/ActUnlockCeremonyModal';
 import { BottomNav, type NavTab, type PrimaryNavTab } from '@/components/game/BottomNav';
 import { GameShell } from '@/components/game/GameShell';
-import { NoviceGuideBar } from '@/components/game/NoviceGuideBar';
 import { ObtainOverlay } from '@/components/game/ObtainOverlay';
 import { StatusBar } from '@/components/game/StatusBar';
 import { BattlePrepScreen } from './features/battle/BattlePrepScreen';
@@ -238,9 +239,25 @@ export default function App() {
     setPlayer((p) => clearSecretToast(p));
   }, [player.daoOpen?.recentSecretToast]);
 
-  // 跨幕自动触发「✦ 新幕揭幕」玉简仪式（仅在非序章/非战斗态弹出，老档已静默同步不重弹）
+  // 达成仙途里程碑时自动静默入袋并飘喜报（彻底告别切页点“领奖”的打卡打工感！）
   useEffect(() => {
     if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
+    if (player.expeditionRun && player.expeditionRun.phase !== 'finished') return;
+    const guideView = getNoviceGuideView(player);
+    const readyStep = guideView.steps.find((s) => s.ready);
+    if (!readyStep) return;
+    const claimed = claimNoviceGuideStep(player, readyStep.id);
+    if (claimed.ok) {
+      setPlayer(claimed.state);
+      playSfx('coin');
+      pushNotice(`✦ 机缘达成【${readyStep.title}】· 已自动入囊：${readyStep.rewardLabel}`);
+    }
+  }, [player, screen]);
+
+  // 跨幕自动触发「新幕揭幕」玉简仪式（严禁在秘境行进中、序章或战斗态弹出打断玩家！）
+  useEffect(() => {
+    if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
+    if (player.expeditionRun && player.expeditionRun.phase !== 'finished') return;
     if (progression.act > seenActRef.current) {
       const nextAct = progression.act;
       seenActRef.current = nextAct;
@@ -248,7 +265,7 @@ export default function App() {
       setCeremonyAct(nextAct);
       playSfx('unlock');
     }
-  }, [progression.act, screen]);
+  }, [progression.act, screen, player.expeditionRun]);
 
   const openBossKey = () => {
     bossKeyOpenedAtRef.current = Date.now();
@@ -366,13 +383,13 @@ export default function App() {
   };
 
   const handleStartFirstExpedition = (fresh: PlayerState) => {
-    const started = startExpedition(fresh, 'realm_shield_corridor', { mode: 'free_explore' });
+    const started = startExpedition(fresh, 'realm_shield_corridor', { maidenRun: true });
     const nextState = started.ok ? started.state : fresh;
     savePlayerNow(nextState);
     setTrialsCategory('expedition');
     setScreen('trials');
     playSfx('unlock');
-    pushNotice('已免体力踏入【盾鸣古廊】！先选起手赐福，首战立启！');
+    pushNotice(started.ok ? started.message : '已踏入【盾鸣古廊】，开启首战！');
   };
 
   const openGrowthAction = (action: RecoveryAction, back: 'trials') => {
@@ -508,16 +525,6 @@ export default function App() {
             active={screenToTab(screen)}
             onChange={onNav}
             unlockedTabs={progression.tabs}
-          />
-        ) : undefined
-      }
-      guideBar={
-        showDock && screen !== 'home' ? (
-          <NoviceGuideBar
-            player={player}
-            setPlayer={setPlayer}
-            onNavigate={handleGuideNavigate}
-            pushNotice={pushNotice}
           />
         ) : undefined
       }

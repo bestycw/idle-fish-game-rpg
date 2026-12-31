@@ -114,12 +114,10 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
     act: 2,
     badge: '炼气定锚',
     title: '辟府铸宝',
-    poeticLine: '初战得机缘，随身洞府、双界摸鱼与破劫天阶已为你敞开。',
+    poeticLine: '首探归来满载灵器，你的随身洞府与第一重破劫天阶已悄然开启。',
     unlocks: [
-      { name: '洞府开启', tag: '本命法宝 · 双界摸鱼' },
-      { name: '坊市与工坊', tag: '强化与交易' },
-      { name: '秘境灵枢 & 寻访', tag: '永久天赋 · 扩五人阵' },
-      { name: '破劫飞升', tag: '0体力渡劫得大道道果' },
+      { name: '洞府 · 本命法宝', tag: '吞噬闲置装备 · 随战成长' },
+      { name: '双界摸鱼 & 破劫一重', tag: '挂机稳涨修为 · 蓄势渡劫' },
     ],
     ctaLabel: '步入洞府 · 铸就本命 →',
     ctaTarget: 'workshop:artifact',
@@ -157,12 +155,10 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   const wins = Math.max(0, state.wins ?? 0);
   const metaMap = state.expeditionMeta?.highestClearedTierByRealm ?? {};
   const clearedRealms = Object.keys(metaMap);
-  const hasExpeditionStarted =
+  // 完整结束首趟秘境（凯旋/归卷）或已有胜场才结束 Act 1，绝不在首趟秘境半路打断玩家！
+  const hasFinishedFirstRun =
     wins >= 1 ||
-    Boolean(
-      state.expeditionRun &&
-        (state.expeditionRun.depth >= 2 || state.expeditionRun.phase === 'finished'),
-    ) ||
+    state.expeditionRun?.phase === 'finished' ||
     clearedRealms.length > 0;
   const hasArtifact = Boolean(state.natalArtifact);
   const hasDojoTouched = Boolean(state.gathering) || Boolean(state.idleDojo?.quickDay);
@@ -172,6 +168,8 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   const primaryBranches = primaryDaoBranches(state);
   const branchPoints = availableBranchPoints(state);
   const foundation = daoFoundationSummary(state);
+  // 铸就本命法宝或累计 2 胜/破劫后，再顺势展开坊市、工坊、灵枢与寻访（分浪释放，不一次性轰炸！）
+  const act2Expanded = hasArtifact || wins >= 2 || cleared >= 1 || chosenBranches.length > 0;
 
   const hasBranch = (b: DaoBranchId) => chosenBranches.includes(b);
   const hasEarly = (k: string) => open.earlyUnlocks.includes(k);
@@ -198,7 +196,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
     unlockedRealmIds.push('realm_void_abyss');
   }
 
-  const inAct1 = !hasExpeditionStarted && !hasArtifact && !hasDojoTouched && cleared === 0 && chosenBranches.length === 0;
+  const inAct1 = !hasFinishedFirstRun && !hasArtifact && !hasDojoTouched && cleared === 0 && chosenBranches.length === 0;
 
   if (inAct1) {
     return {
@@ -289,7 +287,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
     },
     features: {
       expedition: true,
-      expeditionTalents: true,
+      expeditionTalents: act2Expanded,
       expeditionPrayer: cleared >= 1 || causalOpen || demonOpen,
       expeditionSha: demonOpen || hasEarly('sha_early'),
       demonInfuse: demonInfuseOpen,
@@ -298,10 +296,10 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
       dungeonsTower: artifactOpen,
       natalArtifact: true,
       idleDojo: true,
-      caveMarket: true,
-      gearWorkshop: true,
+      caveMarket: act2Expanded,
+      gearWorkshop: act2Expanded,
       soulAspects: aspectOpen,
-      gacha: true,
+      gacha: act2Expanded,
       causalForge: causalOpen,
       twinForge: artifactOpen,
     },
@@ -504,7 +502,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     order: 1,
     act: 1,
     title: '初试锋芒',
-    actionHint: '踏入秘境「盾鸣古廊」推进 1 层或取得首胜，赢取开荒修为与经验丹',
+    actionHint: '完成第一趟「盾鸣古廊」秘境行（凯旋或平安撤离皆可），赢取首批装备、修为与经验丹',
     target: 'trials:expedition',
     targetLabel: '踏入秘境',
     rewardLabel: '修为 +80 · 经验丹 ×4 · 悟道印 +12',
@@ -517,10 +515,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     checkReady(state) {
       return (
         (state.wins ?? 0) >= 1 ||
-        Boolean(
-          state.expeditionRun &&
-            (state.expeditionRun.depth >= 2 || state.expeditionRun.phase === 'finished'),
-        ) ||
+        state.expeditionRun?.phase === 'finished' ||
         Object.keys(state.expeditionMeta?.highestClearedTierByRealm ?? {}).length > 0
       );
     },

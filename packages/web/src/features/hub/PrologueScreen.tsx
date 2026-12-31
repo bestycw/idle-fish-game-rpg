@@ -146,18 +146,18 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
             <p className="font-mono text-[11px] tracking-[0.26em] text-amber-300/80">
               摸鱼修仙 · 双界独行
             </p>
-            <h2 className="font-display text-xl font-bold tracking-[0.08em] text-amber-100 sm:text-2xl">
+            <h2 className="font-display text-xl font-bold tracking-[0.08em] text-stone-100 sm:text-2xl">
               工位没变，你有了另一种活法。
             </h2>
-            <p className="text-xs leading-relaxed text-stone-300/85">
-              你与初始道友【{companionName}】已在盾鸣古廊前就位。
+            <p className="text-xs leading-relaxed text-stone-400">
+              午夜电脑蓝屏的一瞬，玄铁古廊已在眼前展开。
               <br />
-              先战一局看连携，洞府、本命法宝与《道藏》将随你的境界逐幕开启。
+              你与初始道友【{companionName}】握剑而立——择一道起手神通，亲手打响第一战。
             </p>
           </div>
 
           <div className="mx-auto flex max-w-xs items-center gap-2 border-b border-amber-400/30 pb-1.5">
-            <span className="shrink-0 text-xs text-amber-200/75">道号</span>
+            <span className="shrink-0 text-xs text-stone-400">道号</span>
             <input
               type="text"
               maxLength={8}
@@ -165,17 +165,17 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
               onChange={(e) => setQuickName(e.target.value)}
               placeholder="默认：云行者（可随时改）"
               aria-label="修士道号"
-              className="w-full bg-transparent text-center font-display text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none"
+              className="w-full bg-transparent text-center font-display text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none"
             />
           </div>
 
           <div className="space-y-2.5 pt-1">
             <button
               type="button"
-              className="btn-seal w-full cursor-pointer py-3 text-sm"
+              className="btn-seal w-full py-3 text-sm"
               onClick={() => onStartFirstExpedition(finalizeQuickStart())}
             >
-              ✦ 提剑入界 · 免费首探秘境 →
+              提剑入界 · 开启首战 →
             </button>
             <div className="flex items-center justify-center gap-4 pt-1 text-xs">
               <button

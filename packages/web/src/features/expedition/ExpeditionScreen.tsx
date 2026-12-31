@@ -1,5 +1,6 @@
 import {
   ascensionLootMultiplier,
+  autoEquipBest,
   availableDemonInfusions,
   BLESSING_TIER_META,
   buyExpeditionMerchantOffer,
@@ -10,6 +11,7 @@ import {
   clearFinishedExpedition,
   computeActiveSynergies,
   decideExpeditionRetreat,
+  deployedPartyPower,
   dispatchAvatarRoam,
   fightRogueAvatar,
   HEAVENLY_TREASURE_MAP,
@@ -39,6 +41,7 @@ import {
   maxInfusionsForRealm,
   normalizeDaoOpen,
   normalizeExpeditionMeta,
+  normalizeFormation,
   pickExpeditionBlessing,
   previewDemonBoss,
   RATIONS_ITEM_ID,
@@ -134,8 +137,25 @@ export function ExpeditionScreen({
   const [talentOpen, setTalentOpen] = useState(false);
   const [karmaOpen, setKarmaOpen] = useState(false);
   const [circuitOpen, setCircuitOpen] = useState(false);
-  const [liveWatchMode, setLiveWatchMode] = useState(false);
-  const [lastBattle, setLastBattle] = useState<{ battle: BattleState; title: string } | null>(null);
+  const [liveWatchMode, setLiveWatchMode] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('moyu_exp_live_v1');
+      if (saved === '0') return false;
+      if (saved === '1') return true;
+    } catch {
+      // 忽略存储限制
+    }
+    return true;
+  });
+  const setLiveWatchPref = (next: boolean) => {
+    setLiveWatchMode(next);
+    try {
+      window.localStorage.setItem('moyu_exp_live_v1', next ? '1' : '0');
+    } catch {
+      // 忽略存储限制
+    }
+  };
+  const [lastBattle, setLastBattle] = useState<{ battle: BattleState; title: string; lootSummary?: string } | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
 
   const run = player.expeditionRun;
@@ -162,10 +182,10 @@ export function ExpeditionScreen({
     }
     if (res.battle) {
       const title = res.state.expeditionRun?.lastBattleSummary?.title ?? '秘境战况';
-      setLastBattle({ battle: res.battle, title });
+      setLastBattle({ battle: res.battle, title, lootSummary: res.message });
       if (liveWatchMode) setReplayOpen(true);
     }
-    if (res.message) pushNotice(res.message);
+    if (res.message && !(res.battle && liveWatchMode)) pushNotice(res.message);
   };
 
   /* ═══════════════════════════════════════════════════════════════════════════
@@ -193,7 +213,11 @@ export function ExpeditionScreen({
         : baseInfusionCap;
     const activeInfusions = infusions.slice(0, effectiveInfusionCap);
     const boss = previewDemonBoss(activeRealmId, activeInfusions);
-    const canEnter = !(mode === 'empowered' && stamina.current < EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost);
+    const isMaidenEligible =
+      (player.wins ?? 0) === 0 && Object.keys(meta.highestClearedTierByRealm).length === 0;
+    const canEnter =
+      isMaidenEligible ||
+      !(mode === 'empowered' && stamina.current < EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost);
     const enterRealm = (realmId: ExpeditionRealmId) => {
       if (!canEnter) return;
       const capForRealm = !progression.features.demonInfuse
@@ -211,6 +235,7 @@ export function ExpeditionScreen({
           focusTag: daoSeals >= EXPEDITION_PRAYER_COST ? focusTag : undefined,
           demonInfusions: capped,
           useCharm,
+          maidenRun: isMaidenEligible ? true : undefined,
         }),
       );
     };
@@ -665,7 +690,7 @@ export function ExpeditionScreen({
                   {selectedSha > 0 ? ` · ${shaSpec.label}` : ''}
                 </span>
                 <span className="ml-1.5 font-body text-xs font-normal opacity-85">
-                  · {mode === 'empowered' ? `${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体` : '0体'} →
+                  · {isMaidenEligible ? '首探免费' : mode === 'empowered' ? `${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体` : '0体'} →
                 </span>
               </button>
             </footer>
@@ -715,6 +740,27 @@ export function ExpeditionScreen({
     const payoutLine = run.history[run.history.length - 1] ?? '';
     const keptEquip = run.outcome === 'defeated' ? [] : run.bag.equipment;
     const keptTreasures = run.outcome === 'defeated' ? [] : (run.bag.treasures ?? []);
+
+    // 实时检测刚打回来的装备能否直接给上阵主力提升战力，提供一秒「穿新装飙战力」爽点！
+    const beforeEquipPower = deployedPartyPower(player);
+    let bestFittedState = player;
+    let fittedCount = 0;
+    for (const uid of Object.keys(normalizeFormation(player.formation))) {
+      const res = autoEquipBest(bestFittedState, uid);
+      if (res.changed > 0) {
+        bestFittedState = res.state;
+        fittedCount += res.changed;
+      }
+    }
+    const afterEquipPower = fittedCount > 0 ? deployedPartyPower(bestFittedState) : beforeEquipPower;
+    const equipPowerDelta = Math.max(0, afterEquipPower - beforeEquipPower);
+
+    const handleOneClickEquip = () => {
+      if (fittedCount <= 0) return;
+      setPlayer(bestFittedState);
+      playSfx('win');
+      pushNotice(`✦ 已为出战队伍一键披挂 ${fittedCount} 件更强灵器！战力 ${beforeEquipPower} → ${afterEquipPower} (+${equipPowerDelta})`);
+    };
 
     return (
       <>
@@ -771,12 +817,26 @@ export function ExpeditionScreen({
                   {keptEquip.map((eq) => (
                     <span
                       key={eq.id}
-                      className={`rounded-full bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium ${rarityNameTone(eq.rarity)}`}
+                      className={`meta-pill font-medium ${rarityNameTone(eq.rarity)}`}
                     >
                       {eq.name}
                     </span>
                   ))}
                 </div>
+                {fittedCount > 0 && equipPowerDelta > 0 ? (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/35 bg-amber-500/[0.08] px-3 py-2">
+                    <span className="text-xs text-amber-100">
+                      新获灵器可立即提升战力 <b className="font-mono text-amber-300">+{equipPowerDelta}</b>（{beforeEquipPower} → {afterEquipPower}）
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleOneClickEquip}
+                      className="btn-gilt shrink-0 px-3.5 py-1 text-xs"
+                    >
+                      一键全队披挂 ({fittedCount}件)
+                    </button>
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -856,23 +916,25 @@ export function ExpeditionScreen({
 
           {/* 卷尾：大拇指全宽主印 + 灵枢入口 */}
           <footer className="flex flex-col gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
+            {getGameProgression(player).features.expeditionTalents ? (
+              <button
+                type="button"
+                className="btn-jade px-4 py-2.5 text-xs sm:shrink-0"
+                onClick={() => setTalentOpen(true)}
+              >
+                秘境灵枢 ({daoSeals}印)
+              </button>
+            ) : null}
             <button
               type="button"
-              className="btn-jade btn-jade--gold px-4 py-2.5 text-xs sm:shrink-0"
-              onClick={() => setTalentOpen(true)}
-            >
-              ✦ 秘境灵枢（悟道印 {daoSeals}）
-            </button>
-            <button
-              type="button"
-              className="btn-seal w-full cursor-pointer px-6 py-2.5 text-sm sm:w-auto sm:min-w-[240px]"
+              className="btn-seal w-full cursor-pointer px-6 py-2.5 text-sm sm:w-auto sm:min-w-[220px]"
               onClick={() => {
                 setLastBattle(null);
                 setReplayOpen(false);
                 setPlayer((p) => clearFinishedExpedition(p));
               }}
             >
-              归卷 · 准备下一趟秘境 →
+              收好战利品 · 归卷 →
             </button>
           </footer>
         </article>
@@ -881,6 +943,8 @@ export function ExpeditionScreen({
           <ExpeditionMiniBattleModal
             battle={lastBattle.battle}
             title={lastBattle.title}
+            lootSummary={lastBattle.lootSummary}
+            continueLabel="查看最终收获 →"
             onClose={() => setReplayOpen(false)}
           />
         ) : null}
@@ -971,15 +1035,14 @@ export function ExpeditionScreen({
               <button
                 type="button"
                 aria-pressed={liveWatchMode}
-                onClick={() => setLiveWatchMode(true)}
+                onClick={() => setLiveWatchPref(true)}
               >
                 实况
               </button>
               <button
                 type="button"
                 aria-pressed={!liveWatchMode}
-                onClick={() => setLiveWatchMode(false)}
-                className="is-emerald"
+                onClick={() => setLiveWatchPref(false)}
               >
                 瞬算
               </button>
@@ -1486,6 +1549,12 @@ export function ExpeditionScreen({
         <ExpeditionMiniBattleModal
           battle={lastBattle.battle}
           title={lastBattle.title}
+          lootSummary={lastBattle.lootSummary}
+          continueLabel={
+            run.phase === 'blessing_pick'
+              ? '收下战利品 · 选天道赐福 →'
+              : '收下战利品 · 继续前行 →'
+          }
           onClose={() => setReplayOpen(false)}
         />
       ) : null}

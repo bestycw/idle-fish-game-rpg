@@ -1130,6 +1130,60 @@ textarea {
   }
 }
 
+/* 秘境九宫实况战盘：与主战场一致的玄墨暗金战盘，彻底消除弹窗白底方格 */
+.expedition-battle-stage .battle-arena {
+  background: radial-gradient(ellipse 85% 75% at 50% 45%, rgba(28, 48, 52, 0.35), rgba(8, 13, 17, 0.85));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.expedition-battle-stage .battle-side > p:first-child {
+  color: #e6c68a;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.expedition-battle-stage .battle-side--ally > p:first-child {
+  color: #d6dfd9;
+}
+
+.expedition-battle-stage .battle-arena-divider {
+  color: rgba(214, 178, 114, 0.55);
+}
+
+.expedition-battle-stage .battle-unit-frame {
+  background: #142128;
+  border-color: rgba(214, 178, 114, 0.25);
+  color: #efe8d6;
+  padding: 3px;
+}
+
+.expedition-battle-stage .battle-unit-frame--enemy {
+  background: #221819;
+  border-color: rgba(206, 112, 96, 0.35);
+}
+
+.expedition-battle-stage .battle-unit-frame--boss {
+  box-shadow: inset 0 0 0 1px rgba(232, 186, 108, 0.65);
+}
+
+.expedition-battle-stage .battle-empty-slot {
+  background: rgba(16, 26, 32, 0.45);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: rgba(154, 170, 164, 0.45);
+}
+
+.expedition-battle-stage .battle-unit-health {
+  background: #2c1a19;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.expedition-battle-stage .battle-unit-statuses > span {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e6dfd0;
+}
+
 /* ═══ 网游级新手指引呼吸光环与指向气泡 ═══ */
 @keyframes guide-halo-pulse {
   0%, 100% {

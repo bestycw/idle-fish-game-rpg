@@ -29,7 +29,7 @@ export function ActUnlockCeremonyModal({
         aria-modal="true"
         aria-label={`${spec.badge} · ${spec.title} 开启`}
         onClick={(e) => e.stopPropagation()}
-        className="folio-frame folio-frame--crimson reveal-up w-full max-w-md rounded-2xl p-6 text-center shadow-2xl space-y-5"
+        className="folio-frame reveal-up w-full max-w-md rounded-2xl p-6 text-center shadow-2xl space-y-5"
       >
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2">

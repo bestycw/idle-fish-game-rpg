@@ -3,6 +3,7 @@ import {
   DAO_BRANCHES,
   NATAL_ARTIFACT_FORM_MAP,
   SECRET_DISCOVERIES,
+  autoEquipBest,
   breakthroughCost,
   breakthroughLabel,
   cashOutMoyuGamble,
@@ -37,7 +38,7 @@ import {
   type NoviceGuideTarget,
   type PlayerState,
 } from '@moyu/game-core';
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { InfoTip } from '@/components/game/InfoTip';
 import { playSfx } from '@/lib/sfx';
 import { rarityNameTone } from '@/lib/tones';
@@ -156,6 +157,8 @@ export function HomeSanctuaryScreen({
   const [now, setNow] = useState(() => Date.now());
   const [scrollOpen, setScrollOpen] = useState(false);
   const [secretsOpen, setSecretsOpen] = useState(false);
+  const [powerGainFlash, setPowerGainFlash] = useState<number | null>(null);
+  const prevPowerRef = useRef<number | null>(null);
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(id);
@@ -176,6 +179,35 @@ export function HomeSanctuaryScreen({
   const canCultOrBreak = xiuwei >= cultCost;
   const pill1 = previewPillLevelUp(player, 'hero', 1);
   const power = deployedPartyPower(player);
+
+  useEffect(() => {
+    if (prevPowerRef.current != null && power > prevPowerRef.current) {
+      const diff = power - prevPowerRef.current;
+      setPowerGainFlash(diff);
+      const t = window.setTimeout(() => setPowerGainFlash(null), 2600);
+      prevPowerRef.current = power;
+      return () => window.clearTimeout(t);
+    }
+    prevPowerRef.current = power;
+  }, [power]);
+
+  // 检测背包是否有更强装备可一键换装，直接把「打宝→变强」的爽感呈现在主庭！
+  let autoEquipState = player;
+  let autoEquipCount = 0;
+  for (const uid of Object.keys(normalizeFormation(player.formation))) {
+    const r = autoEquipBest(autoEquipState, uid);
+    if (r.changed > 0) {
+      autoEquipState = r.state;
+      autoEquipCount += r.changed;
+    }
+  }
+  const autoEquipDelta = autoEquipCount > 0 ? Math.max(0, deployedPartyPower(autoEquipState) - power) : 0;
+  const onQuickAutoEquip = () => {
+    if (autoEquipCount <= 0) return;
+    setPlayer(autoEquipState);
+    playSfx('win');
+    pushNotice(`✦ 已为全队一键换装 ${autoEquipCount} 件灵器，战力 +${autoEquipDelta}！`);
+  };
   const clearedIdx = Math.min(MORTAL_ECHO_BY_CLEARED.length - 1, Math.max(0, player.chapterCleared ?? 0));
   const echoQuote = MORTAL_ECHO_BY_CLEARED[clearedIdx];
 
@@ -336,6 +368,11 @@ export function HomeSanctuaryScreen({
               </span>
               <span className="font-mono text-xs text-amber-200/85">
                 战力 <b className="text-amber-100">{power}</b>
+                {powerGainFlash ? (
+                  <span className="ml-1.5 rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
+                    +{powerGainFlash}
+                  </span>
+                ) : null}
               </span>
               <span className="font-mono text-xs text-muted-foreground">
                 Lv{heroProg.level}/{levelCap} · 修为 <b className="text-stone-200">{xiuwei}</b>
@@ -387,6 +424,15 @@ export function HomeSanctuaryScreen({
               >
                 ❖ 九宫阵盘
               </button>
+              {autoEquipCount > 0 && autoEquipDelta > 0 ? (
+                <button
+                  type="button"
+                  onClick={onQuickAutoEquip}
+                  className="btn-gilt px-3.5 py-1.5 text-xs"
+                >
+                  一键披挂 (+{autoEquipDelta}战力)
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -449,20 +495,20 @@ export function HomeSanctuaryScreen({
       ) : null}
 
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 二、唯一焦点「天命主印」（全屏唯一朱砂主按钮，视线一眼落点！）
+       * 二、当前仙途机缘（无 1/8 表格感 · 唯一焦点朱砂按钮，达成自动发奖！）
        * ═══════════════════════════════════════════════════════════════════════ */}
       {curStep ? (
         <section className="folio-frame reveal-up px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[11px] font-medium text-amber-300/90">
-                  仙途 {curStep.order}/{guide.totalCount}
+                <span className="text-[11px] font-medium text-amber-300/85">
+                  当前机缘
                 </span>
                 <strong className="font-display text-base font-bold text-stone-100">
                   {curStep.title}
                 </strong>
-                <span className="meta-pill">赠 {curStep.rewardLabel}</span>
+                <span className="meta-pill">机缘礼赏：{curStep.rewardLabel}</span>
               </div>
               <p className="text-xs text-stone-400">{curStep.actionHint}</p>
             </div>
@@ -473,7 +519,7 @@ export function HomeSanctuaryScreen({
                 onClick={onClaimGuide}
                 className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
               >
-                领取天命奖励 →
+                收下机缘礼赏 →
               </button>
             ) : (
               <button

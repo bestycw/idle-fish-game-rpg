@@ -192,6 +192,8 @@ export interface ExpeditionRun {
   rerollCount?: number;
   /** 当前三选一展示用的四阶动态气运概率表 */
   pendingPoolOdds?: BlessingPoolOdds;
+  /** 新手首趟秘境：0体力满额体验标记（取消时不额外返还体力） */
+  maidenFree?: boolean;
   /** 若为「开局赐福」触发的第 1 层三选一，选完回到第 1 层而非跳第 2 层 */
   pendingDraftIsOpening?: boolean;
   /** 已埋下的跨层连锁奇遇暗线（前层埋伏笔，后层必爆鸿蒙/仙品奇遇） */
@@ -1015,6 +1017,8 @@ export function startExpedition(
     demonInfusions?: readonly Art['key'][];
     useCharm?: boolean;
     seed?: number;
+    /** 新手人生首趟秘境：免体力、满额收益、必赠开局三选一赐福 */
+    maidenRun?: boolean;
   } = {},
 ): ExpeditionActionResult {
   if (player.battleSession?.phase === 'running') {
@@ -1035,9 +1039,13 @@ export function startExpedition(
   const shaTier = Math.max(0, Math.min(maxUnlockedSha, Math.floor(opts.shaTier ?? 0)));
   const shaSpec = getShaTierSpec(shaTier);
 
-  const mode: ExpeditionMode = opts.mode ?? 'empowered';
+  const isFreshMaiden =
+    Boolean(opts.maidenRun) &&
+    player.wins === 0 &&
+    Object.keys(normalizeExpeditionMeta(player.expeditionMeta).highestClearedTierByRealm).length === 0;
+  const mode: ExpeditionMode = isFreshMaiden ? 'empowered' : (opts.mode ?? 'empowered');
   let state = player;
-  if (mode === 'empowered' && !EXPEDITION_ECONOMY_CONFIG.freeStaminaMode) {
+  if (mode === 'empowered' && !EXPEDITION_ECONOMY_CONFIG.freeStaminaMode && !isFreshMaiden) {
     const spent = trySpendStamina(state, EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost);
     if (!spent.ok) {
       return {
@@ -1111,7 +1119,7 @@ export function startExpedition(
   const currentChoices = generateLayerNodes(realmId, 1, realm.depth, seed, [], 1, initCtx);
   const bossPreview = previewDemonBoss(realmId, validInfusions);
 
-  const hasOpeningGift = getExpeditionTalentLevel(state, 'talent_opening_gift') > 0;
+  const hasOpeningGift = isFreshMaiden || getExpeditionTalentLevel(state, 'talent_opening_gift') > 0;
   const openingChoices = hasOpeningGift
     ? rollTieredBlessings(createRng(seed ^ 0x6a09e667), openingOdds, 3, {}, { focusTag })
     : undefined;
@@ -1155,10 +1163,11 @@ export function startExpedition(
     pendingBlessingChoices: openingChoices,
     pendingPoolOdds: hasOpeningGift ? openingOdds : undefined,
     pendingDraftIsOpening: hasOpeningGift || undefined,
+    maidenFree: isFreshMaiden || undefined,
     bag: emptyBag(),
     phase: hasOpeningGift ? 'blessing_pick' : 'choosing',
     history: [
-      `踏入【${realm.name}${shaTag}】（${mode === 'empowered' ? '灵气满额' : '0体力自由探索'}）· 终层目标：${bossPreview.title}`,
+      `踏入【${realm.name}${shaTag}】（${isFreshMaiden ? '新手首探·免体满额' : mode === 'empowered' ? '灵气满额' : '0体力自由探索'}）· 终层目标：${bossPreview.title}`,
     ],
   };
 
@@ -1171,9 +1180,11 @@ export function startExpedition(
   return {
     ok: true,
     state: startedState,
-    message: hasOpeningGift
-      ? `已踏入【${realm.name}${shaTag}】！灵枢「开局赐福」生效，请先从 3 项天道秘宝中选 1 项。`
-      : `已踏入【${realm.name}${shaTag}】，请选择第 1 层路线。`,
+    message: isFreshMaiden
+      ? `已踏入【${realm.name}】！先择一道起手神通，亲手打响第一战！`
+      : hasOpeningGift
+        ? `已踏入【${realm.name}${shaTag}】！灵枢「开局赐福」生效，请先从 3 项天道秘宝中选 1 项。`
+        : `已踏入【${realm.name}${shaTag}】，请选择第 1 层路线。`,
   };
 }
 
@@ -2296,7 +2307,7 @@ export function cancelUntouchedExpedition(player: PlayerState): ExpeditionAction
   }
   const { expeditionRun: _drop, ...rest } = player;
   let next: PlayerState = rest;
-  if (run.mode === 'empowered') {
+  if (run.mode === 'empowered' && !run.maidenFree) {
     next = {
       ...next,
       stamina: Math.min(STAMINA_MAX, (next.stamina ?? 0) + EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost),

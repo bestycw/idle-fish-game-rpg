@@ -311,9 +311,36 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     }
   });
 
-  it('秘境开荒掉装装等锚定可穿戴档 & 0 体力探索不产修为防逃课', () => {
+  it('新手首探心流节奏：免体力满额 + 必赠起手三选一赐福 + 秘境途中不乱跳 Act 2 + 归卷后分浪解锁', () => {
     const p = createInitialPlayer(909);
-    const started = startExpedition(p, 'realm_shield_corridor', { mode: 'free_explore', seed: 99 });
-    assert.equal(started.ok, true);
+    const maiden = startExpedition(p, 'realm_shield_corridor', { maidenRun: true, seed: 99 });
+    assert.equal(maiden.ok, true);
+    assert.equal(maiden.state.stamina, p.stamina); // 免扣 10 体力
+    assert.equal(maiden.state.expeditionRun?.mode, 'empowered'); // 却享满额修为/经验丹/经验收益
+    assert.equal(maiden.state.expeditionRun?.phase, 'blessing_pick'); // 进门即尝起手三选一赐福
+    assert.equal(maiden.state.expeditionRun?.pendingBlessingChoices?.length, 3);
+
+    // 推进到第 2 层中途仍保持 Act 1，绝不在秘境行进中弹窗打断玩家
+    const midRun: PlayerState = {
+      ...maiden.state,
+      expeditionRun: { ...maiden.state.expeditionRun!, depth: 2, phase: 'choosing' },
+    };
+    assert.equal(getGameProgression(midRun).act, 1);
+
+    // 真正完成首趟秘境归卷后进入 Act 2 初阶（先开法宝/摸鱼/破劫，坊市工坊待铸宝后展开）
+    const finished: PlayerState = {
+      ...maiden.state,
+      expeditionRun: { ...maiden.state.expeditionRun!, phase: 'finished', outcome: 'cleared' },
+    };
+    const prog2a = getGameProgression(finished);
+    assert.equal(prog2a.act, 2);
+    assert.equal(prog2a.features.natalArtifact, true);
+    assert.equal(prog2a.features.idleDojo, true);
+    assert.equal(prog2a.features.caveMarket, false);
+
+    // 铸就本命法宝后，顺势展开坊市/工坊/灵枢/寻访
+    const afterArtifact = awakenNatalArtifact(finished, 'hero', '青锋').state;
+    assert.equal(getGameProgression(afterArtifact).features.caveMarket, true);
+    assert.equal(getGameProgression(afterArtifact).features.expeditionTalents, true);
   });
 });
