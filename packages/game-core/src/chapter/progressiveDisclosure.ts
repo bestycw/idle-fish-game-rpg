@@ -5,7 +5,8 @@ import {
   breakthroughCost,
   breakthroughLabel,
   CULTIVATION_NODES_PER_TIER,
-  cultivationNodeCost,
+  getProgress,
+  minBreakthroughLevel,
 } from '../character/growth.js';
 import { grantHeavenlyTreasure, normalizeAffinities, resolveArtifactTemperament, type TreasureId } from '../equipment/natalArtifact.js';
 import { grantDaoSeals } from '../economy/resourceSpine.js';
@@ -83,8 +84,9 @@ export function getCultivationMetrics(state: PlayerState): CultivationMetrics {
   let maxSteps = 0;
   let maxLevel = 1;
   const stride = CULTIVATION_NODES_PER_TIER + 1;
-  for (const r of Object.values(state.roster ?? {})) {
-    if (!r || !r.owned) continue;
+  for (const raw of Object.values(state.roster ?? {})) {
+    if (!raw || !raw.owned) continue;
+    const r = getProgress(state, raw.templateId);
     const tier = Math.max(0, Math.floor(r.breakthroughTier ?? 0));
     const nodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, Math.floor(r.cultivationNodes ?? 0)));
     const steps = tier * stride + nodes;
@@ -221,16 +223,15 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
   },
 };
 
-function canAffordRealmStep(state: PlayerState, needBreakthrough: boolean): boolean {
+function canAffordRealmStep(state: PlayerState): boolean {
   const xiuwei = getItemCount(state, 'xiuwei');
-  for (const r of Object.values(state.roster ?? {})) {
-    if (!r || !r.owned) continue;
+  for (const raw of Object.values(state.roster ?? {})) {
+    if (!raw || !raw.owned) continue;
+    const r = getProgress(state, raw.templateId);
     const tier = Math.max(0, Math.floor(r.breakthroughTier ?? 0));
     const nodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, Math.floor(r.cultivationNodes ?? 0)));
-    if (nodes >= CULTIVATION_NODES_PER_TIER) {
-      if (xiuwei >= breakthroughCost(tier)) return true;
-    } else if (!needBreakthrough) {
-      if (xiuwei >= cultivationNodeCost(tier, nodes)) return true;
+    if (nodes >= CULTIVATION_NODES_PER_TIER && r.level >= minBreakthroughLevel(tier) && xiuwei >= breakthroughCost(tier)) {
+      return true;
     }
   }
   return false;
@@ -266,7 +267,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
     : null;
   const hasCelestialLoom = artTemp?.id === 'celestial_loom';
 
-  // 首趟秘境进行中强制冻结在 Act 1（已通过修炼/资产越过 Act 1 的除外），避免战斗半路弹窗打断
+  // 首趟秘境进行中强制冻结在 Act 1（已通过升级/资产越过 Act 1 的除外），避免战斗半路弹窗打断
   const midFirstRunFreeze = Boolean(
     state.expeditionRun &&
       state.expeditionRun.phase !== 'finished' &&
@@ -277,10 +278,10 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
       clearedRealms.length === 0 &&
       (state.expeditionMeta?.seals ?? 0) === 0 &&
       cult.maxSteps < 3 &&
-      cult.maxLevel < 3,
+      cult.maxLevel < 15,
   );
 
-  // 纵向境界/等级 × 实战双轨 OR 解锁阶梯（全队最高口径 + 老档单调不回退）
+  // 纵向境界/等级 × 实战双轨 OR 解锁阶梯（全队最高口径 + 压境不锁核心玩法 + 老档单调不回退）
   const stage1Open =
     !midFirstRunFreeze &&
     (hasFinishedFirstRun ||
@@ -289,28 +290,28 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
       cleared >= 1 ||
       chosenBranches.length > 0 ||
       cult.maxSteps >= 3 ||
-      cult.maxLevel >= 3);
+      cult.maxLevel >= 15);
 
   const stage2Open =
     stage1Open &&
     (cult.maxSteps >= 6 ||
-      cult.maxLevel >= 5 ||
+      cult.maxLevel >= 45 ||
       wins >= 2 ||
       hasArtifact ||
       cleared >= 1 ||
       chosenBranches.length > 0);
 
   const stage3Open =
-    stage2Open && (cult.maxTier >= 1 || cleared >= 1 || chosenBranches.length >= 1);
+    stage2Open && (cult.maxTier >= 1 || cult.maxLevel >= 100 || cleared >= 1 || chosenBranches.length >= 1);
 
   const stage4Open =
-    stage3Open && (cult.maxTier >= 2 || cleared >= 2 || chosenBranches.length >= 2);
+    stage3Open && (cult.maxTier >= 2 || cult.maxLevel >= 200 || cleared >= 2 || chosenBranches.length >= 2);
 
-  const idleDojoCap24h = stage4Open && (cult.maxTier >= 3 || cleared >= 3);
-  const marketDoubleTreasure = stage4Open && (cult.maxTier >= 4 || cleared >= 4);
-  const avatarRoam = stage4Open && (cult.maxTier >= 5 || cleared >= 5);
+  const idleDojoCap24h = stage4Open && (cult.maxTier >= 3 || cult.maxLevel >= 320 || cleared >= 3);
+  const marketDoubleTreasure = stage4Open && (cult.maxTier >= 4 || cult.maxLevel >= 460 || cleared >= 4);
+  const avatarRoam = stage4Open && (cult.maxTier >= 5 || cult.maxLevel >= 640 || cleared >= 5);
 
-  // 秘境星图按境界/破劫分三段渐进开放（兼容老档已通关卷次）
+  // 秘境星图按境界/等级/破劫分三段渐进开放（兼容老档已通关卷次）
   const midRealms1Open =
     stage3Open ||
     clearedRealms.includes('realm_oil_cavern') ||
@@ -321,6 +322,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
     clearedRealms.includes('realm_mirror_realm');
   const abyssOpen =
     cult.maxTier >= 6 ||
+    cult.maxLevel >= 860 ||
     cleared >= 3 ||
     chosenBranches.length >= 3 ||
     clearedRealms.length >= 3 ||
@@ -338,70 +340,71 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   }
 
   // 计算下一阶境界解锁预告（仅一条淡墨预告，绝不堆满屏锁头）
+  const readyToBreakNow = canAffordRealmStep(state);
   let nextRealmUnlock: NextRealmUnlockForecast | null = null;
   if (!stage1Open) {
     nextRealmUnlock = {
       stage: 1,
-      requirementLabel: '完成首探 或 炼气 3 层',
+      requirementLabel: '完成首探 或 Lv.15',
       unlockSummary: '洞府 · 摸鱼道场 · 装备强化 · 道友寻访',
-      shortTag: '炼气三层 · 洞府初开',
-      readyToBreak: canAffordRealmStep(state, false),
+      shortTag: 'Lv.15 · 洞府初开',
+      readyToBreak: false,
     };
   } else if (!stage2Open) {
     nextRealmUnlock = {
       stage: 2,
-      requirementLabel: '炼气 6 层 或 Lv.5',
+      requirementLabel: 'Lv.45（炼气 6 层）或 再探 1 趟',
       unlockSummary: '本命法宝 · 坊市货栈 · 秘境灵枢 · 破劫飞升',
-      shortTag: '炼气六层 · 本命法宝与坊市',
-      readyToBreak: canAffordRealmStep(state, false),
+      shortTag: 'Lv.45 · 本命法宝与坊市',
+      readyToBreak: false,
     };
   } else if (!stage3Open) {
     nextRealmUnlock = {
       stage: 3,
-      requirementLabel: '筑基境 或 破劫一重',
+      requirementLabel: '筑基境（Lv.100）或 破劫一重',
       unlockSummary: '定向锻造 · 修炼塔 · 摸鱼赌局 · 丹窟与落鸦',
-      shortTag: '筑基 · 定向锻造与修炼塔',
-      readyToBreak: canAffordRealmStep(state, true),
+      shortTag: '筑基 / Lv.100 · 定向锻造与修炼塔',
+      readyToBreak: readyToBreakNow,
     };
   } else if (!stage4Open) {
     nextRealmUnlock = {
       stage: 4,
-      requirementLabel: '开光境 或 破劫二重',
+      requirementLabel: '开光境（Lv.200）或 破劫二重',
       unlockSummary: '词缀洗炼 · 秘境祈愿 · 雷纹渡劫 · 古陵与幻界',
-      shortTag: '开光 · 词缀洗炼与雷纹渡劫',
-      readyToBreak: canAffordRealmStep(state, true),
+      shortTag: '开光 / Lv.200 · 词缀洗炼与雷纹渡劫',
+      readyToBreak: readyToBreakNow,
     };
   } else if (!idleDojoCap24h) {
     nextRealmUnlock = {
       stage: 5,
-      requirementLabel: '辟谷境 或 破劫三重',
+      requirementLabel: '辟谷境（Lv.320）或 破劫三重',
       unlockSummary: '摸鱼道场 24h 灵脉离线蓄满上限',
-      shortTag: '辟谷 · 24h 灵脉上限',
-      readyToBreak: canAffordRealmStep(state, true),
+      shortTag: '辟谷 / Lv.320 · 24h 灵脉上限',
+      readyToBreak: readyToBreakNow,
     };
   } else if (!marketDoubleTreasure) {
     nextRealmUnlock = {
       stage: 6,
-      requirementLabel: '金丹境 或 破劫四重',
+      requirementLabel: '金丹境（Lv.460）或 破劫四重',
       unlockSummary: '坊市双奇珍黑货 · 高阶培元丹产线',
-      shortTag: '金丹 · 坊市双奇珍',
-      readyToBreak: canAffordRealmStep(state, true),
+      shortTag: '金丹 / Lv.460 · 坊市双奇珍',
+      readyToBreak: readyToBreakNow,
     };
   } else if (!avatarRoam) {
     nextRealmUnlock = {
       stage: 7,
-      requirementLabel: '元婴境 或 破劫五重',
+      requirementLabel: '元婴境（Lv.640）或 破劫五重',
       unlockSummary: '元婴出窍 · 身外化身云游走私秘宝',
-      shortTag: '元婴 · 化身云游',
-      readyToBreak: canAffordRealmStep(state, true),
+      shortTag: '元婴 / Lv.640 · 化身云游',
+      readyToBreak: readyToBreakNow,
     };
   } else if (!abyssOpen) {
     nextRealmUnlock = {
       stage: 8,
-      requirementLabel: '化神境 或 通关三卷秘境',
+      requirementLabel: '化神境（Lv.860）或 通关三卷秘境',
       unlockSummary: '万法归墟 · 八层深渊',
-      shortTag: '化神 · 万法归墟',
-      readyToBreak: canAffordRealmStep(state, true),
+      shortTag: '化神 / Lv.860 · 万法归墟',
+      readyToBreak: readyToBreakNow,
     };
   }
 
@@ -946,12 +949,12 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
         effectiveTargetLabel = '去修炼冲境';
         effectiveActionHint =
           step.target === 'workshop:artifact'
-            ? '先修炼至【炼气 6 层】（或升至 Lv.5 / 再探 1 趟秘境）解封洞府·本命法宝，再前往滴血认主'
-            : '先修炼至【炼气 6 层】（或升至 Lv.5 / 再探 1 趟秘境）解封破劫飞升，再 0 体力渡首重天劫';
+            ? '先升至【Lv.45】（或再探 1 趟秘境）解封洞府·本命法宝，再前往滴血认主'
+            : '先升至【Lv.45】（或再探 1 趟秘境）解封破劫飞升，再 0 体力渡首重天劫';
       } else if (step.target === 'workshop:dojo') {
         effectiveTarget = 'trials:expedition';
         effectiveTargetLabel = '踏入秘境';
-        effectiveActionHint = '先完成首趟秘境（或修炼至炼气 3 层）开启洞府灵脉，再点「带薪小憩」';
+        effectiveActionHint = '先完成首趟秘境（或升至 Lv.15）开启洞府灵脉，再点「带薪小憩」';
       } else {
         effectiveTarget = 'home';
         effectiveTargetLabel = '前往仙途';

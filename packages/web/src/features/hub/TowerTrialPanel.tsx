@@ -14,7 +14,7 @@ export function TowerTrialPanel({ player, setPlayer, onChallenge, onCharacter, p
   const highest = floor - 1;
   const milestone = Math.ceil(floor / 5) * 5;
   return <section className="stage-surface tower-trial" aria-label="修炼塔挑战">
-    <header className="stage-panel-heading"><strong>修炼塔</strong><span>最高已通 {highest} 层 · 当前 {floor} 层</span></header>
+    <header className="stage-panel-heading"><strong>{floor > 30 ? '无尽天劫塔' : '修炼塔'}</strong><span>最高已通 {highest} 层 · 当前 {floor} 层</span></header>
     <div className="tower-trial-layout">
       <nav className="tower-floor-directory" aria-label="塔层进度">
         {Array.from({ length: 7 }, (_, i) => Math.max(1, floor - 2) + i).map(n => {
@@ -30,7 +30,11 @@ export function TowerTrialPanel({ player, setPlayer, onChallenge, onCharacter, p
         {stage.modifierIds.length ? <p className="stage-help">本层固定环境：{stage.modifierIds.map(id => getEncounterModifier(id)?.label).join(' · ')}</p> : null}
         <dl className="stage-facts"><div><dt>消耗</dt><dd>体力 5</dd></div><div><dt>通层修为</dt><dd>基础 +{stage.xiuwei}</dd></div>
           <div><dt>{stage.milestone ? '本层首通' : `第${milestone}层首通`}</dt><dd>星尘 +{TOWER_MILESTONE_STARDUST}</dd></div></dl>
-        <p className="stage-help">真实布阵战斗。胜利升层，失败不发奖；塔不掉装备，刷宝请去副本。</p>
+        <p className="stage-help">
+          {floor > 30
+            ? '已踏入 30 层之上的无尽天劫域：敌势随层数持续攀升，通层兼得丰厚修为与道脉经验。'
+            : '真实布阵战斗。胜利升层，失败不发奖；30 层之上开启无尽天劫，刷宝请去秘境与副本。'}
+        </p>
         <button type="button" className="stage-primary" disabled={!open || stamina.current < 5} onClick={onChallenge}>
           {!open ? '尚未开放' : stamina.current < 5 ? '体力不足' : `挑战第${floor}层 →`}</button>
         <div className="tower-revisit">

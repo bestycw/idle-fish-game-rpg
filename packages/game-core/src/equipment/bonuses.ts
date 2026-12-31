@@ -1,4 +1,5 @@
 import type { Equipment, PlayerState, StatKey, UnitRuntime } from '../shared/types.js';
+import { getProgress } from '../character/growth.js';
 import { GEM_DEFS } from './gems.js';
 import { applyActiveSetBonuses, countEquippedSets } from './sets.js';
 import { canWearEquipment } from './wear.js';
@@ -75,13 +76,13 @@ export function itemBonuses(item: Equipment): EquipmentBonuses {
 export function equippedItems(state: PlayerState, templateId?: string): Equipment[] {
   if (!templateId) return [];
   const equipMap = state.characterEquip?.[templateId] ?? {};
-  const tier = state.roster?.[templateId]?.breakthroughTier ?? 0;
+  const progress = getProgress(state, templateId);
   const items: Equipment[] = [];
   for (const id of Object.values(equipMap)) {
     if (!id) continue;
     const item = state.inventory.find((e) => e.id === id);
     if (!item) continue;
-    if (!canWearEquipment(item, tier)) continue;
+    if (!canWearEquipment(item, progress.breakthroughTier, progress.level)) continue;
     items.push(item);
   }
   return items;

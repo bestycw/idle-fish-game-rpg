@@ -1,4 +1,5 @@
-import { getProgress, grantCharacterExpAndLevel, expToNextLevel } from '../character/growth.js';
+import { getProgress, grantCharacterExpAndLevel, expToNextLevel, syncRosterResonance } from '../character/growth.js';
+import { checkOverLevelSecrets } from '../chapter/daoOpen.js';
 import { deployedOrStarterIds } from '../formation/formation.js';
 import { getTemplate } from '../character/templates.js';
 import { CHAPTERS } from '../chapter/defs.js';
@@ -31,7 +32,7 @@ export function expSumForLevelSpan(fromLevel: number, levels: number): number {
 
 /**
  * 清完该章时，上阵成员相对「进章等级」的目标净升级数。
- * 第一章教学：通关约升 **2** 级（1→3）。
+ * 第一章教学：通关约升 **2** 级（1→3），保障开荒平衡；海量冲级主要由秘境行与摸鱼道场承接。
  */
 export function mainlineClearLevelGainTarget(chapterOrder: number): number {
   const o = Math.max(1, Math.min(10, Math.round(chapterOrder)));
@@ -96,48 +97,34 @@ export function grantMainlineBattleExp(
   return { ...result, perMember };
 }
 
-/** 猎装等：统一给上阵加经验并连升 */
+/** 猎装/秘境/主线战斗结算：1-① 道脉共鸣一次注入主角并共鸣全队，避免 5 倍重复加经验 */
 export function grantDeployedBattleExp(
   state: PlayerState,
   perMember: number,
 ): { state: PlayerState; partyRows: PartyExpGainRow[] } {
   const deployed = deployedIds(state);
-  const recipients = deployed;
-  const amount = perMember;
+  const beforeMap = new Map(deployed.map((id) => [id, getProgress(state, id)]));
+  const amount = Math.max(0, Math.floor(perMember));
   let next = state;
-  const partyRows: PartyExpGainRow[] = [];
-  if (perMember <= 0) {
-    for (const id of deployed) {
-      const p = getProgress(next, id);
-      partyRows.push({
-        templateId: id,
-        name: getTemplate(id)?.name ?? id,
-        expGained: 0,
-        levelBefore: p.level,
-        levelAfter: p.level,
-        expAfter: p.exp,
-        expToNext: expToNextLevel(p.level),
-        leveledUp: false,
-      });
-    }
-    return { state: next, partyRows };
+  if (amount > 0) {
+    const anchor = deployed.includes('hero') ? 'hero' : (deployed[0] ?? 'hero');
+    const leveled = grantCharacterExpAndLevel(next, anchor, amount);
+    next = checkOverLevelSecrets(syncRosterResonance(leveled.state));
   }
-  for (const id of recipients) {
-    const before = getProgress(next, id);
-    const leveled = grantCharacterExpAndLevel(next, id, amount);
-    next = leveled.state;
+  const partyRows: PartyExpGainRow[] = deployed.map((id) => {
+    const before = beforeMap.get(id)!;
     const after = getProgress(next, id);
-    partyRows.push({
+    return {
       templateId: id,
       name: getTemplate(id)?.name ?? id,
       expGained: amount,
       levelBefore: before.level,
       levelAfter: after.level,
       expAfter: after.exp,
-      expToNext: expToNextLevel(after.level),
+      expToNext: expToNextLevel(after.level, after.breakthroughTier),
       leveledUp: after.level > before.level,
-    });
-  }
+    };
+  });
   return { state: next, partyRows };
 }
 

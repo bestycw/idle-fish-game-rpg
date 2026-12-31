@@ -1,5 +1,6 @@
 import { EQUIP_SLOTS, MAX_PARTY_SIZE, type PlayerState, type TeamPreset } from '../shared/types.js';
 import { getTemplate } from '../character/templates.js';
+import { getProgress } from '../character/growth.js';
 import { canWearEquipment, unavailableEquipment } from '../equipment/wear.js';
 
 export function normalizeTeamPresets(value: unknown): TeamPreset[] {
@@ -47,7 +48,8 @@ export function applyTeamPreset(player: PlayerState, id: 1 | 2 | 3) {
       const item = player.inventory.find(entry => entry.id === itemId);
       if (!item || item.slot !== slot) return fail('方案中有已消失或槽位不符的装备，请重新保存。');
       if (reserved.has(itemId)) return fail('方案重复使用了同一件装备。');
-      if (!canWearEquipment(item, player.roster[templateId]!.breakthroughTier)) return fail('方案装备超过伙伴的穿戴条件。');
+      const progress = getProgress(player, templateId);
+      if (!canWearEquipment(item, progress.breakthroughTier, progress.level)) return fail('方案装备超过伙伴的穿戴条件。');
       if (taken.has(itemId)) return fail(player.weaponSpirit?.itemId === itemId
         ? '方案武器正在影铸，请先解除影铸。' : '方案装备被阵外伙伴占用，请先卸下。');
       reserved.add(itemId);

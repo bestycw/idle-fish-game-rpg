@@ -37,14 +37,16 @@ export function regionalGearRoute(state: PlayerState, order: number): RecoveryAc
 /** 显著落后且可支付时提示追赶；只读，费用与面板来自原训练预览。 */
 export function recruitCatchUpAction(state: PlayerState, templateId: string): RecoveryAction | null {
   const template = getTemplate(templateId);
-  if (!template || template.isHero || !isOwned(state, templateId)
-    || getProgress(state, 'hero').level - getProgress(state, templateId).level < 2) return null;
+  if (!template || template.isHero || !isOwned(state, templateId)) return null;
+  const hero = getProgress(state, 'hero');
+  const member = getProgress(state, templateId);
+  const heroRank = hero.breakthroughTier * 11 + (hero.cultivationNodes ?? 0);
+  const memberRank = member.breakthroughTier * 11 + (member.cultivationNodes ?? 0);
+  if (heroRank - memberRank < 2) return null;
   const preview = previewRecruitTraining(state, templateId);
   if (!preview.ready) return null;
   const overview = partnerOverview(state, templateId)!;
-  const progression = preview.level > overview.progress.level
-    ? `Lv${overview.progress.level} → Lv${preview.level}`
-    : `Lv${overview.progress.level}（等级不变）· 修炼 ${overview.progress.breakthroughTier + 1}境${overview.progress.cultivationNodes ?? 0}/10 → ${preview.tier + 1}境${preview.nodes}/10`;
+  const progression = `道脉共鸣 Lv${overview.progress.level} · 修炼 ${overview.progress.breakthroughTier + 1}境${overview.progress.cultivationNodes ?? 0}/10 → ${preview.tier + 1}境${preview.nodes}/10`;
   return { kind: 'character', targetId: templateId, title: `${template.name} · 可追赶训练`,
     button: '查看培养', cost: preview.cost,
     detail: `消耗 ${preview.cost} 修为 · ${progression} · ${overview.statRows.map(row =>

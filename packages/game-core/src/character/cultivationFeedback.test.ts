@@ -109,7 +109,7 @@ it('read-only cultivation preview agrees with actual equipped stats and currency
 it('breakthrough preview retains cultivation and includes actual perk attributes', () => {
   const initial = createInitialPlayer(7);
   const state = { ...initial, currencies: { ...initial.currencies, xiuwei: 2000 },
-    roster: { ...initial.roster, hero: { ...initial.roster.hero!, cultivationNodes: 10 } } };
+    roster: { ...initial.roster, hero: { ...initial.roster.hero!, level: 100, cultivationNodes: 10 } } };
   const preview = previewCultivationStep(state, 'hero');
   const result = tryBreakthrough(state, 'hero');
   assert.ok(result.ok);

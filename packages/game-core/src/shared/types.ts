@@ -484,6 +484,8 @@ export interface CharacterProgress {
   exp: number;
   breakthroughTier: number;
   cultivationNodes?: number;
+  /** 压境夯基破境后永久沉淀的底蕴比例（如 0.035 = +3.5%，累计硬封顶 0.30） */
+  foundationPct?: number;
   star: number;
   owned: boolean;
   cardShards: number;

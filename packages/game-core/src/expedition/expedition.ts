@@ -3,7 +3,7 @@ import { createRng } from '../shared/rng.js';
 import { createBattle, runAutoBattle } from '../combat/combat.js';
 import { buildPlayerParty, normalizeFormation } from '../formation/formation.js';
 import { getTemplate } from '../character/templates.js';
-import { getProgress } from '../character/growth.js';
+import { expToNextLevel, getProgress } from '../character/growth.js';
 import { grantDeployedBattleExp } from '../reward/battleExp.js';
 import { wearBandFromRealm } from '../equipment/wear.js';
 import { SOUL_ASPECT_REGISTRY, unlockSoulAspect } from '../character/soulAspects.js';
@@ -1394,13 +1394,16 @@ function finalizeExpeditionPayout(
         ? 1
         : 0
     : 0;
-  const expScale = Math.min(2.6, 1 + Math.max(0, player.chapterCleared ?? 0) * 0.3);
+  // 按主角当前等级自适应缩放秘境道脉经验，确保从 Lv.1 → Lv.100 → Lv.1000+ 每一趟秘境都能爽快连升！
+  const heroProg = getProgress(player, 'hero');
+  const stepExp = expToNextLevel(heroProg.level, heroProg.breakthroughTier);
+  const shaBonus = 1 + (run.shaTier ?? 0) * 0.25 + realmIdx * 0.15;
   const partyExpPerMember = isEmpowered
     ? outcome === 'cleared'
-      ? Math.round((32 + run.depth * 16 + (run.shaTier ?? 0) * 18 + realmIdx * 12) * expScale)
+      ? Math.max(220, Math.round(stepExp * 3.4 * shaBonus * Math.min(2.2, run.riskMultiplier)))
       : outcome === 'retreated'
-        ? Math.round((16 + run.depth * 10 + realmIdx * 6) * expScale)
-        : Math.round(12 + run.depth * 5)
+        ? Math.max(100, Math.round(stepExp * (0.45 + run.depth * 0.28) * shaBonus))
+        : Math.max(45, Math.round(stepExp * (0.15 + run.depth * 0.08)))
     : 0;
 
   const gains = [

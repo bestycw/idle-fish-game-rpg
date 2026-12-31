@@ -261,15 +261,15 @@ export function RealmMeridian({
               </span>
               <span className="mt-0.5 font-mono text-[10px] opacity-75">
                 {nodesFull && nextBreak
-                  ? `${nextBreak.mainLine} · 上限 Lv${nextBreak.levelCap}`
+                  ? `${nextBreak.mainLine} · 下境门槛 Lv.${nextBreak.levelCap}（压境不封顶）`
                   : !nodesFull
-                    ? layerGain
+                    ? `${layerGain} · 升级亦自动点脉`
                     : hint}
               </span>
             </button>
           )}
           <p className="mt-1.5 text-center font-mono text-[10px] leading-snug tabular-nums text-muted-foreground">
-            {!preview.ready ? preview.reason : nodesFull ? hint : '只提升角色底子；装备属性保持不变'}
+            {!preview.ready ? preview.reason : nodesFull ? hint : '每升本境 10% 等级自动亮 1 脉，也可耗修为提前吐纳'}
           </p>
           {nextBreak && nextRealm ? (
             <p className="mt-1 text-center font-mono text-[10px] leading-snug text-primary/80">

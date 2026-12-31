@@ -6,6 +6,8 @@ import {
   autoEquipBest,
   breakthroughCost,
   breakthroughLabel,
+  channelXiuweiToExp,
+  checkOverLevelSecrets,
   chooseDaoBranch,
   claimNoviceGuideStep,
   collectIdleDojo,
@@ -19,12 +21,15 @@ import {
   getRealmGrade,
   gradeLabelForOrder,
   isMaxRealm,
-  levelCapForTier,
   levelUpWithExpPills,
+  maxAffordablePillLevels,
+  minBreakthroughLevel,
   nextBreakthroughLabel,
   normalizeAffinities,
   normalizeFormation,
   normalizeNatalArtifact,
+  overLevelCount,
+  overLevelFoundationGain,
   previewCultivationStep,
   previewPillLevelUp,
   resolveArtifactTemperament,
@@ -70,7 +75,7 @@ const REALM_SCROLL_TIERS: readonly { order: number; name: string }[] = [
 interface RealmJourneyMilestone {
   tier: number;
   label: string;
-  levelCap: number;
+  minLevel: number;
   unlockTitle: string;
   unlockDetail: string;
   echo: string;
@@ -80,57 +85,57 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
   {
     tier: 0,
     label: '炼气',
-    levelCap: 20,
-    unlockTitle: '洞府初开 · 法宝定锚',
-    unlockDetail: '炼气 3 层启洞府灵脉、装备强化与核心寻访；炼气 6 层（或 Lv.5）启本命法宝、坊市货栈、秘境灵枢与破劫飞升。',
+    minLevel: 1,
+    unlockTitle: '洞府初开 · 千级起步',
+    unlockDetail: 'Lv.15（或3层）启洞府灵脉、强化与寻访；Lv.45（或6层）启本命法宝、坊市与破劫飞升；满 Lv.100 可破入筑基，亦可压境无限升级。',
     echo: '初引灵气入体，工位方寸之间已悄然生变。',
   },
   {
     tier: 1,
     label: '筑基',
-    levelCap: 24,
+    minLevel: 100,
     unlockTitle: '定向锻造 · 修炼塔 · 中段秘境',
-    unlockDetail: '解锁装备定向锻造、修炼塔、带薪摸鱼连押加码，以及「油火丹窟」「落鸦绝壁」两卷秘境。',
+    unlockDetail: 'Lv.100 破入筑基（或压境达 Lv.100）解锁定向锻造、修炼塔、摸鱼加码，以及「油火丹窟」「落鸦绝壁」两卷秘境。',
     echo: '筑就道基，杂务纷扰已难乱你分毫心神。',
   },
   {
     tier: 2,
     label: '开光',
-    levelCap: 28,
+    minLevel: 200,
     unlockTitle: '词缀洗练 · 雷纹渡劫 · 古陵幻界',
-    unlockDetail: '解锁词缀洗练、秘境流派祈愿、天劫 1~3 纹雷劫补证，以及「血煞古陵」「镜花幻界」。',
+    unlockDetail: 'Lv.200 破入开光（或压境达 Lv.200）解锁词缀洗练、流派祈愿、天劫 1~3 纹雷劫补证，以及「血煞古陵」「镜花幻界」。',
     echo: '灵目初开，利害局势一眼洞穿。',
   },
   {
     tier: 3,
     label: '辟谷',
-    levelCap: 32,
+    minLevel: 320,
     unlockTitle: '摸鱼灵脉 24 时辰扩容',
-    unlockDetail: '洞府摸鱼道场离线蓄满上限由 12 时辰扩至 24 时辰，整日离线收益颗粒归仓。',
+    unlockDetail: 'Lv.320 破入辟谷（或压境达 Lv.320）使摸鱼道场离线蓄满上限由 12 时辰扩至 24 时辰，整日离线收益颗粒归仓。',
     echo: '不再为琐碎内耗牵绊，行止皆由己定。',
   },
   {
     tier: 4,
     label: '金丹',
-    levelCap: 36,
-    unlockTitle: '坊市双奇珍 · 大培元丹产线',
-    unlockDetail: '云游坊市每日必刷双奇珍黑货，洞府与高阶秘境稳定产出大培元丹助全队冲级。',
+    minLevel: 460,
+    unlockTitle: '坊市双奇珍 · 高阶培元产线',
+    unlockDetail: 'Lv.460 破入金丹（或压境达 Lv.460）每日坊市必刷双奇珍黑货，洞府与秘境同步产出大培元丹助道脉长进。',
     echo: '一粒金丹吞入腹，尘世与仙途皆得从容。',
   },
   {
     tier: 5,
     label: '元婴',
-    levelCap: 40,
+    minLevel: 640,
     unlockTitle: '元婴出窍 · 身外化身云游',
-    unlockDetail: '已通秘境可遣元婴携闲置名宿法相 10 体力秒结巡游，偶获秘宝残韵乃至逆徒叛逃奇遇。',
+    unlockDetail: 'Lv.640 破入元婴（或压境达 Lv.640）可遣元婴携闲置名宿法相 10 体力秒结巡游，偶获秘宝残韵乃至逆徒叛逃奇遇。',
     echo: '身在工位稳如松，元婴早已神游万里山海。',
   },
   {
     tier: 6,
     label: '化神',
-    levelCap: 46,
-    unlockTitle: '万法归墟 · 八层深渊',
-    unlockDetail: '彻底踏足八层深渊「万法归墟」，四法炼魔与天品无暇道基共振终局。',
+    minLevel: 860,
+    unlockTitle: '万法归墟 · 延展大罗极境',
+    unlockDetail: 'Lv.860 破入化神（或压境达 Lv.860）踏足八层深渊「万法归墟」，其后炼虚至大罗延展至 Lv.6200 → ∞ 永无封顶。',
     echo: '神念所至皆为道场，万物法则尽收掌中。',
   },
 ];
@@ -138,11 +143,13 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
 function CultivationOrbitSvg({
   realmName,
   nodes,
+  overLevels,
   canAdvance,
   onClick,
 }: {
   realmName: string;
   nodes: number;
+  overLevels: number;
   canAdvance: boolean;
   onClick?: () => void;
 }) {
@@ -158,7 +165,7 @@ function CultivationOrbitSvg({
       <svg viewBox="0 0 110 110" className="h-full w-full" aria-hidden="true">
         <defs>
           <radialGradient id="sanctuary-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={full ? 'rgba(245,196,104,0.28)' : 'rgba(226,182,104,0.18)'} />
+            <stop offset="0%" stopColor={overLevels > 0 || full ? 'rgba(245,196,104,0.28)' : 'rgba(226,182,104,0.18)'} />
             <stop offset="70%" stopColor="rgba(45,104,96,0.08)" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
@@ -178,7 +185,7 @@ function CultivationOrbitSvg({
           cy="55"
           r="29"
           fill="rgba(9,18,22,0.78)"
-          stroke={canAdvance ? 'rgba(245,196,104,0.7)' : 'rgba(214,178,114,0.28)'}
+          stroke={overLevels > 0 || canAdvance ? 'rgba(245,196,104,0.7)' : 'rgba(214,178,114,0.28)'}
           strokeWidth="1.2"
           className="transition group-hover:stroke-amber-300/80"
         />
@@ -206,7 +213,11 @@ function CultivationOrbitSvg({
           {realmName}
         </strong>
         <span className="mt-0.5 font-mono text-[10px] text-amber-300/85">
-          {full ? '十脉圆满' : `${nodes}/${CULTIVATION_NODES_PER_TIER} 层`}
+          {overLevels > 0
+            ? `压境 +${overLevels}`
+            : full
+              ? '十脉圆满'
+              : `${nodes}/${CULTIVATION_NODES_PER_TIER} 层`}
         </span>
       </div>
     </button>
@@ -232,6 +243,7 @@ export function HomeSanctuaryScreen({
   const [scrollOpen, setScrollOpen] = useState(false);
   const [secretsOpen, setSecretsOpen] = useState(false);
   const [inspectedTier, setInspectedTier] = useState<number | null>(null);
+  const [upgradeMode, setUpgradeMode] = useState<1 | 10 | 'max'>(1);
   const [powerGainFlash, setPowerGainFlash] = useState<number | null>(null);
   const prevPowerRef = useRef<number | null>(null);
 
@@ -245,23 +257,28 @@ export function HomeSanctuaryScreen({
   const heroProg = getProgress(player, 'hero');
   const realmName = breakthroughLabel(heroProg.breakthroughTier);
   const nextRealmName = nextBreakthroughLabel(heroProg.breakthroughTier);
-  const levelCap = levelCapForTier(heroProg.breakthroughTier);
-  const nextLevelCap = nextRealmName ? levelCapForTier(heroProg.breakthroughTier + 1) : levelCap;
+  const minLv = minBreakthroughLevel(heroProg.breakthroughTier);
+  const overLevels = overLevelCount(heroProg.level, heroProg.breakthroughTier);
+  const pendingFoundationPct = Math.round(overLevelFoundationGain(heroProg.level, heroProg.breakthroughTier) * 1000) / 10;
+  const savedFoundationPct = Math.round((heroProg.foundationPct ?? 0) * 1000) / 10;
   const nodes = heroProg.cultivationNodes ?? 0;
   const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
   const atMaxRealm = nodesFull && isMaxRealm(heroProg.breakthroughTier);
   const xiuwei = player.currencies?.xiuwei ?? 0;
-  const cultCost = atMaxRealm
-    ? 0
-    : nodesFull
-      ? breakthroughCost(heroProg.breakthroughTier)
-      : cultivationNodeCost(heroProg.breakthroughTier, nodes);
-  const canCultOrBreak = !atMaxRealm && xiuwei >= cultCost;
+  const breakCost = breakthroughCost(heroProg.breakthroughTier);
+  const nodeCost = cultivationNodeCost(heroProg.breakthroughTier, nodes);
+  const meetsBreakLevel = heroProg.level >= minLv && nodesFull && !atMaxRealm;
+  const canBreak = meetsBreakLevel && xiuwei >= breakCost;
+  const canCultNode = !nodesFull && xiuwei >= nodeCost;
+  const canChannelXiuwei = xiuwei >= 20 && (!canCultNode || overLevels > 0 || nodesFull);
+  const channelSpend = Math.min(xiuwei, Math.max(20, Math.min(120, Math.floor(xiuwei / 20) * 20)));
   const stepPreview = previewCultivationStep(player, 'hero');
   const statDeltas = stepPreview.stats
     .map((s) => ({ label: s.label, delta: s.after - s.before }))
     .filter((d) => d.delta > 0);
-  const pill1 = previewPillLevelUp(player, 'hero', 1);
+  const maxAffordLevels = maxAffordablePillLevels(player, 'hero');
+  const wantSteps = upgradeMode === 'max' ? Math.max(1, maxAffordLevels) : upgradeMode;
+  const pillStep = previewPillLevelUp(player, 'hero', wantSteps);
   const power = deployedPartyPower(player);
 
   useEffect(() => {
@@ -308,10 +325,21 @@ export function HomeSanctuaryScreen({
   const maxTeamTier = progression.cultivation.maxTier;
 
   const onCultivateOrBreak = () => {
-    const res = nodesFull ? tryBreakthrough(player, 'hero') : tryCultivateNode(player, 'hero');
+    const res = meetsBreakLevel ? tryBreakthrough(player, 'hero') : tryCultivateNode(player, 'hero');
     if (res.ok) {
-      setPlayer(res.state);
-      playSfx(nodesFull ? 'win' : 'coin');
+      setPlayer(checkOverLevelSecrets(res.state));
+      playSfx(meetsBreakLevel ? 'win' : 'coin');
+    } else {
+      playSfx('click');
+    }
+    pushNotice(res.message);
+  };
+
+  const onChannelXiuwei = () => {
+    const res = channelXiuweiToExp(player, channelSpend);
+    if (res.ok) {
+      setPlayer(checkOverLevelSecrets(res.state));
+      playSfx('coin');
     } else {
       playSfx('click');
     }
@@ -319,7 +347,7 @@ export function HomeSanctuaryScreen({
   };
 
   const onLevelUp = () => {
-    const res = levelUpWithExpPills(player, 'hero', 1);
+    const res = levelUpWithExpPills(player, 'hero', wantSteps);
     if (res.ok) {
       setPlayer(res.state);
       playSfx('coin');
@@ -412,7 +440,8 @@ export function HomeSanctuaryScreen({
           <CultivationOrbitSvg
             realmName={realmName}
             nodes={nodes}
-            canAdvance={canCultOrBreak}
+            overLevels={overLevels}
+            canAdvance={canBreak || canCultNode}
             onClick={() => onOpenCharacter('hero')}
           />
 
@@ -424,11 +453,18 @@ export function HomeSanctuaryScreen({
                 </span>
                 <span className="font-mono text-[11px] text-stone-400">
                   {atMaxRealm
-                    ? '已登极境'
-                    : nodesFull && nextRealmName
-                      ? `十脉已满 · 可破入${nextRealmName}`
-                      : `周天第 ${nodes + 1}/${CULTIVATION_NODES_PER_TIER} 层`}
+                    ? `大罗无境 · Lv.${heroProg.level} → ∞`
+                    : overLevels > 0 && nextRealmName
+                      ? `压境夯基 +${overLevels} · 可随时破入${nextRealmName}`
+                      : meetsBreakLevel && nextRealmName
+                        ? `已达 Lv.${minLv} 门槛 · 可破入${nextRealmName}`
+                        : `破境门槛 Lv.${minLv} · 全队道脉共鸣`}
                 </span>
+                {savedFoundationPct > 0 ? (
+                  <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-200/90">
+                    道基底蕴 +{savedFoundationPct}%
+                  </span>
+                ) : null}
                 {powerGainFlash ? (
                   <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
                     战力 +{powerGainFlash}
@@ -448,16 +484,23 @@ export function HomeSanctuaryScreen({
             <div>
               <h2 className="font-display text-xl font-bold tracking-[0.1em] text-amber-100 sm:text-2xl">
                 {atMaxRealm
-                  ? `${realmName}大圆满`
-                  : nodesFull && nextRealmName
-                    ? `破境 · 踏入${nextRealmName}`
-                    : `周天吐纳 · ${realmName}${nodes + 1}层`}
+                  ? `${realmName}极境 · 无限进境`
+                  : overLevels > 0 && nextRealmName
+                    ? `${realmName}压境 · Lv.${heroProg.level}`
+                    : meetsBreakLevel && nextRealmName
+                      ? `破境在即 · 踏入${nextRealmName}`
+                      : `周天吐纳 · ${realmName}${nodes > 0 ? `${nodes}层` : '初境'}`}
               </h2>
               <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 font-mono text-xs text-stone-300/90 sm:justify-start">
-                {nodesFull && nextRealmName ? (
-                  <span className="text-amber-200/90">等级上限 {levelCap} → {nextLevelCap}</span>
-                ) : null}
-                {statDeltas.length > 0 ? (
+                {overLevels > 0 && nextRealmName ? (
+                  <span className="text-amber-200/90">
+                    破境保留 Lv.{heroProg.level} · 额外凝底蕴 +{pendingFoundationPct}%（亦可继续压境）
+                  </span>
+                ) : meetsBreakLevel && nextRealmName ? (
+                  <span className="text-amber-200/90">
+                    破入{nextRealmName}保留当前等级，也可不破继续无限升级
+                  </span>
+                ) : statDeltas.length > 0 ? (
                   statDeltas.map((d) => (
                     <span key={d.label}>
                       <span className="font-sans text-stone-400">{d.label}</span>{' '}
@@ -470,39 +513,82 @@ export function HomeSanctuaryScreen({
               </p>
             </div>
 
-            {/* 核心个人修炼操作：极简两键（有更好装备才浮出一键披挂） */}
+            {/* 核心修炼操作：极简倍率囊（×1 | ×10 | 满）+ 单键升级 + 静谧破境/吐纳/化气 */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:justify-start">
-              {!atMaxRealm ? (
+              <div className="inline-flex items-center overflow-hidden rounded-full border border-white/[0.12] bg-white/[0.03]">
+                <button
+                  type="button"
+                  data-guide-id="guide-char-level"
+                  disabled={!pillStep.ready}
+                  onClick={onLevelUp}
+                  className={
+                    pillStep.ready
+                      ? 'btn-jade rounded-none border-0 px-3.5 py-1.5 text-xs'
+                      : 'cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-500'
+                  }
+                  title={pillStep.costLine}
+                >
+                  ↑ 升 {upgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps} 级
+                </button>
+                <div className="flex items-center border-l border-white/[0.1] px-1 text-[10px] font-mono">
+                  {([1, 10, 'max'] as const).map((mode) => (
+                    <button
+                      key={String(mode)}
+                      type="button"
+                      onClick={() => setUpgradeMode(mode)}
+                      className={`rounded px-1.5 py-0.5 transition ${
+                        upgradeMode === mode
+                          ? 'bg-amber-400/20 font-semibold text-amber-200'
+                          : 'text-stone-400 hover:text-stone-200'
+                      }`}
+                    >
+                      {mode === 'max' ? '满' : `×${mode}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {meetsBreakLevel && nextRealmName ? (
                 <button
                   type="button"
                   data-guide-id="guide-char-grow"
-                  disabled={!canCultOrBreak}
+                  disabled={!canBreak}
                   onClick={onCultivateOrBreak}
                   className={
-                    canCultOrBreak
+                    canBreak
                       ? 'btn-jade btn-jade--gold px-4 py-1.5 text-xs'
                       : 'btn-subtle px-4 py-1.5 text-xs'
                   }
                 >
-                  {nodesFull && nextRealmName
-                    ? `破入${nextRealmName} (${cultCost}修为)`
-                    : `吐纳修炼 (${cultCost}修为)`}
+                  破入{nextRealmName} ({breakCost}修为)
+                </button>
+              ) : !nodesFull ? (
+                <button
+                  type="button"
+                  data-guide-id="guide-char-grow"
+                  disabled={!canCultNode}
+                  onClick={onCultivateOrBreak}
+                  className={
+                    canCultNode
+                      ? 'btn-jade btn-jade--gold px-4 py-1.5 text-xs'
+                      : 'btn-subtle px-4 py-1.5 text-xs'
+                  }
+                >
+                  吐纳点脉 ({nodeCost}修为)
                 </button>
               ) : null}
-              <button
-                type="button"
-                data-guide-id="guide-char-level"
-                disabled={!pill1.ready}
-                onClick={onLevelUp}
-                className={
-                  pill1.ready
-                    ? 'btn-jade px-3.5 py-1.5 text-xs'
-                    : 'btn-subtle px-3.5 py-1.5 text-xs'
-                }
-                title={pill1.costLine}
-              >
-                ↑ 升 1 级
-              </button>
+
+              {canChannelXiuwei ? (
+                <button
+                  type="button"
+                  onClick={onChannelXiuwei}
+                  className="btn-subtle px-3 py-1.5 text-xs text-amber-200/85 hover:text-amber-100"
+                  title="将富余修为化为道脉经验，直接推动全队无限升级"
+                >
+                  修为化气 ({channelSpend})
+                </button>
+              ) : null}
+
               {autoEquipCount > 0 && autoEquipDelta > 0 ? (
                 <button
                   type="button"
@@ -738,8 +824,8 @@ export function HomeSanctuaryScreen({
                       : current
                         ? `${progression.cultivation.maxNodes}/10`
                         : isNext
-                          ? '下阶'
-                          : `Lv.${m.levelCap}`}
+                          ? `≥Lv.${m.minLevel}`
+                          : `≥Lv.${m.minLevel}`}
                   </span>
                 </button>
               );
@@ -758,7 +844,9 @@ export function HomeSanctuaryScreen({
                   <strong className="font-display text-amber-100">
                     {m.label}境 · {m.unlockTitle}
                   </strong>
-                  <span className="font-mono text-[10px] text-stone-400">等级上限 Lv.{m.levelCap}</span>
+                  <span className="font-mono text-[10px] text-stone-400">
+                    {m.tier === 0 ? '起点境界 · Lv.100 可破筑基' : `入境门槛 Lv.${m.minLevel} · 压境不设上限`}
+                  </span>
                 </div>
                 <p className="text-[11px] text-stone-300/90">{m.unlockDetail}</p>
               </div>

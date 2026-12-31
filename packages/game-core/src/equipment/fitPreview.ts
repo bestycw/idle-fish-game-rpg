@@ -79,7 +79,7 @@ export function createEquipmentFitReader(state: PlayerState, templateId: string)
   const owner = owners.get(itemId);
   const blocked = !progress.owned ? '尚未拥有该伙伴' : owner
     ? `${getTemplate(owner)?.name ?? owner}已穿戴此件，请先卸下`
-    : !canWearEquipment(item, progress.breakthroughTier) ? wearBlockedReason(item, progress.breakthroughTier)! : '';
+    : !canWearEquipment(item, progress.breakthroughTier, progress.level) ? wearBlockedReason(item, progress.breakthroughTier, progress.level)! : '';
   const afterState = blocked ? beforeState : previewLoadout({
     ...beforeState, inventory: [...beforeState.inventory.filter(existing => existing.id !== item.id), item],
   }, templateId, { [item.slot]: item.id });

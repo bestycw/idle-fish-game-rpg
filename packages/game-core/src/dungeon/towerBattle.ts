@@ -24,9 +24,23 @@ export function towerStage(floor: number) {
   }
   const pattern = PATTERNS[(floor - 1) % PATTERNS.length]!;
   const encounterIndex = ENCOUNTERS.findIndex(e => e.id === pattern.encounterId);
-  return { ...pattern, floor, encounterIndex, milestone: isTowerMilestone(floor),
-    pressure: .38 + floor * .038, xiuwei: xiuweiForFloor(floor),
-    modifierIds: floor <= 5 ? [] : [(['spirit_surge', 'frontline_pressure', 'qi_overflow'] as const)[floor % 3]!] };
+  const basePressure = 0.38 + floor * 0.038;
+  const endlessBoost = floor > 30 ? 0.08 * Math.pow(floor - 30, 1.25) : 0;
+  const highModifiers =
+    floor > 30 && floor % 10 === 0
+      ? (['spirit_surge', 'frontline_pressure', 'qi_overflow'] as const).slice(0, 2)
+      : floor <= 5
+        ? []
+        : [(['spirit_surge', 'frontline_pressure', 'qi_overflow'] as const)[floor % 3]!];
+  return {
+    ...pattern,
+    floor,
+    encounterIndex,
+    milestone: isTowerMilestone(floor),
+    pressure: Number((basePressure + endlessBoost).toFixed(3)),
+    xiuwei: xiuweiForFloor(floor),
+    modifierIds: [...highModifiers],
+  };
 }
 
 /** 敌人强度只跟层数；不跟玩家战力、地区或装备漂移。 */
@@ -43,8 +57,9 @@ export function buildTowerBattle(state: PlayerState): BattleState {
 export function grantTowerVictory(state: PlayerState, floor: number) {
   if (floor !== getTowerFloor(state) || !Number.isSafeInteger(floor)) return null;
   const reward = climbTower(state);
-  const experience = grantDeployedBattleExp({ ...reward.state, wins: state.wins + 1 }, 3 + Math.min(floor, 30));
-  return { ...reward, state: experience.state, perMember: 3 + Math.min(floor, 30), partyRows: experience.partyRows };
+  const expGain = Math.round(18 + floor * 4 + (floor > 30 ? Math.pow(floor - 30, 1.35) * 6 : 0));
+  const experience = grantDeployedBattleExp({ ...reward.state, wins: state.wins + 1 }, expGain);
+  return { ...reward, state: experience.state, perMember: expGain, partyRows: experience.partyRows };
 }
 
 export function towerRevisitReward(state: PlayerState): number {

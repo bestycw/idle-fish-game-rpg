@@ -9,7 +9,7 @@ import { rollEncounterModifiers } from '../dungeon/encounterModifiers.js';
 import { createBattleDisplayOpts } from '../dungeon/resolveEncounterDisplay.js';
 import type { PlayerState } from '../shared/types.js';
 import { DANGER_PRESSURE_MULT, regionDangerRules } from './dangerRules.js';
-import { thunderSpecForMarks } from './daoOpen.js';
+import { overLevelThunderRelief, thunderSpecForMarks } from './daoOpen.js';
 import { applyOuterDaoHooksOnBattle } from '../traits/shadows.js';
 
 /** 开荒首领局部标定；回访相同，绝不读取玩家强度或失败次数。 */
@@ -34,7 +34,10 @@ export function regionChallengeDetails(state: PlayerState, choice: RegionChallen
   const calibration = danger === 0 && choice.finale
     ? choice.regionOrder === 1 ? FIRST_REGION_BOSS_PRESSURE_MULT
       : choice.regionOrder === 3 ? THIRD_REGION_BOSS_PRESSURE_MULT : 1 : 1;
-  const pressure = basePressure * calibration * (thunderSpec ? thunderSpec.pressureMult : 1);
+  const thunderMult = thunderSpec
+    ? Math.max(1.0, thunderSpec.pressureMult * (1 - overLevelThunderRelief(state)))
+    : 1;
+  const pressure = basePressure * calibration * thunderMult;
   const environmentIds = modifierIds ?? rollEncounterModifiers(state.seed + state.wins + 1000);
   const thunderBit = thunderSpec ? ` · ${thunderSpec.label}` : '';
   return { stamina: danger > 0 ? REGION_DANGER_STAMINA : 0, rules, modifierIds, environmentIds, pressure, thunderMarks,

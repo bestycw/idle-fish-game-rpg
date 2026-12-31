@@ -193,8 +193,9 @@ export function getCaveMarketStock(
   ];
 
   const extraBranchOffers: CaveMarketOffer[] = [];
-  // 金丹境（tier >= 4）或破劫四重起，坊市解锁【双奇珍黑货】席位
-  if (getCultivationMetrics(state).maxTier >= 4 || chapter >= 4) {
+  // 金丹境（tier >= 4）、压境 Lv.460 或破劫四重起，坊市解锁【双奇珍黑货】席位
+  const cult = getCultivationMetrics(state);
+  if (cult.maxTier >= 4 || cult.maxLevel >= 460 || chapter >= 4) {
     let secondTreasure = rollHeavenlyTreasure(rng, true);
     if (secondTreasure.id === pickedTreasure.id) {
       secondTreasure = rollHeavenlyTreasure(rng, true);

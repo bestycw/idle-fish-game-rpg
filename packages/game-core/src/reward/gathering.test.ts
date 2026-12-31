@@ -76,15 +76,16 @@ test('24 小时解锁历练丹，按方结算，快捷炼服不消耗高阶成�
   assert.equal(used.materials?.[ADVANCED_PILL_ID], 3);
 });
 
-test('连训按已有单次训练逐笔计价，预算不足停在可支付步骤，等级到目标后不额外花修为', () => {
+test('连训按已有单次训练逐笔计价，预算不足停在可支付步骤，境界追平目标后不额外花修为', () => {
   const player = fresh();
   player.roster.hero = {...player.roster.hero!, level: 9, cultivationNodes: 8};
   player.roster.zhangfei = {...player.roster.zhangfei!, owned: true};
   player.currencies.xiuwei = 400;
   const batch = recruitTrainingBatch(player, 'zhangfei')!;
   assert.equal(batch.steps, 3);
-  assert.equal(batch.cost, 303);
-  assert.equal(batch.progress.level, 8);
+  assert.equal(batch.cost, 54);
+  assert.equal(batch.progress.level, 9);
+  assert.equal(batch.progress.cultivationNodes, 6);
   let manual = player;
   for (let i = 0; i < 3; i++) {
     const next = trainRecruit(manual, 'zhangfei');
@@ -95,7 +96,7 @@ test('连训按已有单次训练逐笔计价，预算不足停在可支付步�
   assert.equal(recruitTrainingBatch(manual,'zhangfei'), null);
   assert.equal(recruitTrainingBatch(player,'hero'), null);
   assert.equal(player.currencies.xiuwei, 400);
-  assert.equal(recruitTrainingBatch({...player, currencies: {...player.currencies, xiuwei: 302}},'zhangfei')?.steps, 2);
+  assert.equal(recruitTrainingBatch({...player, currencies: {...player.currencies, xiuwei: 53}},'zhangfei')?.steps, 2);
 });
 
 test('各采集路线分次领取与合并领取相同，有资源取舍且旧档保持巡采', () => {

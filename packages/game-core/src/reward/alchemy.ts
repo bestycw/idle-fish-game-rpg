@@ -1,5 +1,6 @@
 import type { PlayerState } from '../shared/types.js';
-import { grantCharacterExpAndLevel, levelCapForTier } from '../character/growth.js';
+import { grantCharacterExpAndLevel, syncRosterResonance } from '../character/growth.js';
+import { checkOverLevelSecrets } from '../chapter/daoOpen.js';
 import { transactItems } from '../items/ledger.js';
 import { expNeededForLevels, getExpPillDef, levelUpWithExpPills, materialCount } from './expPills.js';
 
@@ -20,16 +21,16 @@ export function brewPreview(state: PlayerState, id: Recipe = BREW_PILL_ID) {
   return { herbs, stock, count, cost: count * unitCost, unitCost, unlocked, exp: getExpPillDef(id)!.exp };
 }
 
-/** 工坊显式选择历练丹才消耗该档；低阶自动炼服仍只读阅历散。 */
+/** 工坊显式选择历练丹才消耗该档；无限升级下不再被境界上限拦住。 */
 export function takeAdvancedPill(state: PlayerState, id: string): PlayerState {
   const member = state.roster[id];
-  const {stock, exp, unlocked} = brewPreview(state, ADVANCED_PILL_ID);
-  if (!unlocked || !Number.isSafeInteger(stock) || !stock || state.battleSession || !member?.owned ||
-      member.level >= levelCapForTier(member.breakthroughTier)) return state;
+  const { stock, exp, unlocked } = brewPreview(state, ADVANCED_PILL_ID);
+  if (!unlocked || !Number.isSafeInteger(stock) || !stock || state.battleSession || !member?.owned) return state;
   const materials = { ...state.materials };
   if (stock === 1) delete materials[ADVANCED_PILL_ID];
   else materials[ADVANCED_PILL_ID] = stock - 1;
-  return grantCharacterExpAndLevel({...state, materials}, id, exp).state;
+  const leveled = grantCharacterExpAndLevel({ ...state, materials }, 'hero', exp).state;
+  return checkOverLevelSecrets(syncRosterResonance(leveled));
 }
 
 /** 明确选择炼服一份。先用库存，只有确实能服用时才允许扣制作材料。 */

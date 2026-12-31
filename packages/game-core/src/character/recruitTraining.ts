@@ -14,24 +14,22 @@ export function previewRecruitTraining(state: PlayerState, templateId: string) {
   const targetRank = Math.max(rank, Math.min(rank + 2, heroRank - 2));
   const tier = Math.floor(targetRank / 11);
   const nodes = targetRank % 11;
-  const level = Math.max(progress.level, Math.min(progress.level + 3, hero.level - 1, levelCapForTier(tier)));
+  // 1-① 道脉共鸣已自动同步主角等级，此处仅追赶大境修为节点（绝不向道友重复收等级经验费！）
+  const level = Math.max(progress.level, hero.level);
   let cultivationCost = 0;
   for (let step = rank; step < targetRank; step += 1) {
     const stepTier = Math.floor(step / 11);
     const stepNode = step % 11;
     cultivationCost += stepNode === 10 ? breakthroughCost(stepTier) : cultivationNodeCost(stepTier, stepNode);
   }
-  let totalExp = 0;
-  for (let lv = progress.level; lv < level; lv += 1) totalExp += expToNextLevel(lv);
-  const expNeeded = Math.max(0, totalExp - progress.exp);
-  const cost = Math.ceil(expNeeded * RECRUIT_TRAINING_EXP_RATE + cultivationCost * RECRUIT_TRAINING_CULTIVATION_RATE);
+  const cost = Math.ceil(cultivationCost * RECRUIT_TRAINING_CULTIVATION_RATE);
   const have = state.currencies?.xiuwei ?? 0;
   let blockedReason: string | null = null;
   if (!getTemplate(templateId) || !isOwned(state, templateId)) blockedReason = '尚未拥有该伙伴';
-  else if (getTemplate(templateId)?.isHero) blockedReason = '主角通过升级和修炼成长';
-  else if (level === progress.level && targetRank === rank) blockedReason = '已接近主角进度，可正常培养';
+  else if (getTemplate(templateId)?.isHero) blockedReason = '主角通过升级和破境成长';
+  else if (targetRank === rank) blockedReason = '已随道脉共鸣同步至主角进度';
   else if (have < cost) blockedReason = `修为不足（${have}/${cost}）`;
-  return { level, tier, nodes, cost, have, exp: Math.max(0, progress.exp - totalExp), ready: blockedReason == null, blockedReason };
+  return { level, tier, nodes, cost, have, exp: progress.exp, ready: blockedReason == null, blockedReason };
 }
 
 export function trainRecruit(state: PlayerState, templateId: string): GrowthActionResult {
@@ -50,19 +48,21 @@ export function trainRecruit(state: PlayerState, templateId: string): GrowthActi
   };
 }
 
-/** 预演逐次训练，费用逐次向上取整。到达等级目标就停，不额外购买纯修炼步骤。 */
+/** 预演逐次训练，费用逐次向上取整。到达道脉境界追赶目标即停，不额外透支。 */
 export function recruitTrainingBatch(player: PlayerState, templateId: string) {
-  const target = getProgress(player, 'hero').level - 1;
+  const hero = getProgress(player, 'hero');
+  const targetRank = hero.breakthroughTier * 11 + (hero.cultivationNodes ?? 0) - 2;
   if (player.battleSession || !getTemplate(templateId) || !player.roster[templateId]?.owned) return null;
+  const rankOf = (s: PlayerState) => {
+    const p = getProgress(s, templateId);
+    return p.breakthroughTier * 11 + (p.cultivationNodes ?? 0);
+  };
   let state = player;
   let steps = 0;
-  while (getProgress(state, templateId).level < target) {
+  while (rankOf(state) < targetRank) {
     const result = trainRecruit(state, templateId);
     if (!result.ok) break;
-    const before = state.roster[templateId]!;
-    const after = result.state.roster[templateId]!;
-    if (before.level === after.level && before.breakthroughTier === after.breakthroughTier &&
-        before.cultivationNodes === after.cultivationNodes) break;
+    if (rankOf(result.state) <= rankOf(state)) break;
     state = result.state;
     steps++;
   }

@@ -1,13 +1,24 @@
 export {
   BREAKTHROUGH_LABELS,
-  LEVEL_CAP_BY_TIER,
+  LEGACY_LEVEL_CAP_BY_TIER,
   LEGACY_REALM_TIER_MAP,
+  LEVEL_CAP_BY_TIER,
+  MAX_SINGLE_REALM_FOUNDATION_PCT,
+  MAX_TOTAL_FOUNDATION_PCT,
   REALM_LADDER,
   breakthroughLabel,
   clampRealmTier,
+  effectiveLevelForStats,
   isMaxRealm,
+  mapLevelToLegacyLevel,
   maxRealmTier,
   migrateLegacyRealmTier,
+  migrateLevelV21ToV22,
+  minBreakthroughLevel,
   nextBreakthroughLabel,
+  overLevelCount,
+  overLevelFoundationGain,
+  realmLevelSpan,
+  realmStartLevel,
 } from './realmLadder.js';
-export type { RealmDef } from './realmLadder.js';
+export type { EffectiveLevelProfile, RealmDef } from './realmLadder.js';

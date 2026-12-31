@@ -1,8 +1,17 @@
 import type { PlayerState } from '../shared/types.js';
 import { sumEquipmentBonuses } from '../equipment/bonuses.js';
 import {
-  breakthroughCost, cultivationNodeCost, CULTIVATION_NODES_PER_TIER, deriveGrowthStats,
-  getProgress, tryBreakthrough, tryCultivateNode, isMaxRealm,
+  autoCultivationNodes,
+  breakthroughCost,
+  cultivationNodeCost,
+  CULTIVATION_NODES_PER_TIER,
+  deriveGrowthStats,
+  getProgress,
+  isMaxRealm,
+  MAX_TOTAL_FOUNDATION_PCT,
+  overLevelFoundationGain,
+  tryBreakthrough,
+  tryCultivateNode,
 } from './growth.js';
 import { getTemplate } from './templates.js';
 
@@ -25,9 +34,19 @@ export function previewCultivationStep(state: PlayerState, templateId: string): 
     : cultivationNodeCost(progress.breakthroughTier, progress.cultivationNodes ?? 0);
   const result = full ? tryBreakthrough(state, templateId) : tryCultivateNode(state, templateId);
   const template = getTemplate(templateId);
-  const previewProgress = finished ? progress : full
-    ? { ...progress, breakthroughTier: progress.breakthroughTier + 1, cultivationNodes: 0 }
-    : { ...progress, cultivationNodes: (progress.cultivationNodes ?? 0) + 1 };
+  const nextTier = progress.breakthroughTier + 1;
+  const foundationGain = full && !finished ? overLevelFoundationGain(progress.level, progress.breakthroughTier) : 0;
+  const nextFoundation = Math.min(MAX_TOTAL_FOUNDATION_PCT, (progress.foundationPct ?? 0) + foundationGain);
+  const previewProgress = finished
+    ? progress
+    : full
+      ? {
+          ...progress,
+          breakthroughTier: nextTier,
+          cultivationNodes: autoCultivationNodes(progress.level, nextTier),
+          ...(nextFoundation > 0 ? { foundationPct: nextFoundation } : {}),
+        }
+      : { ...progress, cultivationNodes: (progress.cultivationNodes ?? 0) + 1 };
   const before = template ? deriveGrowthStats(template, progress) : null;
   const after = template ? deriveGrowthStats(template, previewProgress) : null;
   const bonus = sumEquipmentBonuses(state, templateId);

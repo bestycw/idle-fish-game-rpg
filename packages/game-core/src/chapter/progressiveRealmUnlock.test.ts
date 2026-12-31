@@ -1,21 +1,36 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  autoCultivationNodes,
   canDispatchAvatar,
   canUseMoyuGamble,
+  canWearEquipment,
+  checkOverLevelSecrets,
   chooseDaoBranch,
   createInitialPlayer,
+  deriveGrowthStats,
   effectiveDojoCapHours,
   getCaveMarketStock,
   getCultivationMetrics,
   getGameProgression,
   getIdleDojoView,
   getNoviceGuideView,
+  getProgress,
+  getTemplate,
+  grantCharacterExpAndLevel,
+  grantCurrency,
   isGuideTargetUnlocked,
+  levelUpWithExpPills,
   loadOrCreatePlayer,
+  minBreakthroughLevel,
+  overLevelCount,
+  overLevelFoundationGain,
+  overLevelThunderRelief,
   pushMoyuGamble,
   startExpedition,
+  tryBreakthrough,
   unlockSoulAspect,
+  type Equipment,
   type PlayerState,
   type SaveAdapter,
 } from '../index.js';
@@ -65,8 +80,8 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(prog1.features.gearEnhance, true);
     assert.equal(prog1.features.natalArtifact, false);
 
-    // 仅将道友喂到 Lv.5 → 开启 Stage 2（本命法宝 + 坊市 + 秘境灵枢 + 破劫飞升）
-    const pStage2 = withCompanionGrowth(base, { level: 5 });
+    // 仅将道友喂到 Lv.45 → 开启 Stage 2（本命法宝 + 坊市 + 秘境灵枢 + 破劫飞升）
+    const pStage2 = withCompanionGrowth(base, { level: 45 });
     const prog2 = getGameProgression(pStage2);
     assert.equal(prog2.features.natalArtifact, true);
     assert.equal(prog2.features.caveMarket, true);
@@ -219,5 +234,141 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(res.ok, true);
     assert.equal(res.state.idleDojo?.gambleStreak ?? 0, 0);
     assert.equal(res.state.karma?.heat ?? 0, 0);
+  });
+
+  it('千级破境门槛 + 压境夯基单调更强不变量（Lv.99 拦截、Lv.100 可破、Lv.250 破境保等级且凝底蕴不倒退）', () => {
+    let p = grantCurrency(createInitialPlayer(2001), 'xiuwei', 5000);
+    // Lv.99（即便手动 10 脉）未达筑基门槛 Lv.100，破境必被拦截
+    const lv99: PlayerState = {
+      ...p,
+      roster: {
+        ...p.roster,
+        hero: { ...p.roster.hero!, level: 99, cultivationNodes: 10, breakthroughTier: 0 },
+      },
+    };
+    assert.equal(minBreakthroughLevel(0), 100);
+    assert.equal(tryBreakthrough(lv99, 'hero').ok, false);
+
+    // 压境至 炼气 Lv.250 再破筑基：保留 Lv.250、写入永久 foundationPct、且战力严格递增
+    const lv250: PlayerState = {
+      ...p,
+      roster: {
+        ...p.roster,
+        hero: { ...p.roster.hero!, level: 250, cultivationNodes: 10, breakthroughTier: 0 },
+      },
+    };
+    const heroTpl = getTemplate('hero')!;
+    const beforeStats = deriveGrowthStats(heroTpl, getProgress(lv250, 'hero'));
+    const bt = tryBreakthrough(lv250, 'hero');
+    assert.equal(bt.ok, true);
+    if (bt.ok) {
+      const afterHero = getProgress(bt.state, 'hero');
+      assert.equal(afterHero.breakthroughTier, 1);
+      assert.equal(afterHero.level, 250, '压境破境后必须保留已修等级');
+      assert.equal(overLevelCount(250, 0), 150);
+      const expectedGain = overLevelFoundationGain(250, 0);
+      assert.ok(expectedGain > 0 && expectedGain <= 0.035);
+      assert.equal(afterHero.foundationPct, expectedGain);
+      const afterStats = deriveGrowthStats(heroTpl, afterHero);
+      assert.ok(afterStats.atk > beforeStats.atk, '破境后攻击必须单调增强');
+      assert.ok(afterStats.maxHp > beforeStats.maxHp, '破境后生命必须单调增强');
+    }
+  });
+
+  it('无限升级 + 1-① 道脉共鸣 + 2-① 自动点脉 + 炼气极境秘闻与雷劫减压', () => {
+    let p = createInitialPlayer(2002);
+    // 连续注灵直接突破 Lv.100 达到 炼气 Lv.220+（绝不封顶！）
+    const leveled = grantCharacterExpAndLevel(p, 'hero', 1_200_000);
+    p = checkOverLevelSecrets(leveled.state);
+    const hero = getProgress(p, 'hero');
+    assert.ok(hero.level >= 220, `无限升级应突破 Lv.220，实际 Lv.${hero.level}`);
+    assert.equal(hero.breakthroughTier, 0);
+    assert.equal(hero.cultivationNodes, 10, '满 Lv.100 自动点亮 10/10 经脉');
+    assert.equal(autoCultivationNodes(60, 0), 6);
+
+    // 1-① 道脉共鸣：已拥有道友自动同步主角等级
+    const companionId = Object.keys(p.roster).find((id) => id !== 'hero' && p.roster[id]?.owned)!;
+    assert.equal(getProgress(p, companionId).level, hero.level);
+
+    // 炼气 Lv.200+ 自动触发《天机秘闻录》secret_qi_monster，并享雷纹减压
+    assert.ok(p.daoOpen?.discoveredSecrets.includes('secret_qi_monster'));
+    const withLv = (lv: number): PlayerState => ({
+      ...p,
+      roster: { ...p.roster, hero: { ...p.roster.hero!, level: lv, breakthroughTier: 0 } },
+    });
+    assert.equal(overLevelThunderRelief(withLv(150)), 0.06);
+    assert.equal(overLevelThunderRelief(withLv(200)), 0.12);
+    assert.equal(overLevelThunderRelief(withLv(260)), 0.15);
+
+    // 经验丹同样支持在 Lv.200+ 无限继续升级，不被境限卡死
+    const withPills: PlayerState = {
+      ...p,
+      materials: { ...(p.materials ?? {}), exp_pill_4: 50 },
+    };
+    const pillRes = levelUpWithExpPills(withPills, 'hero', 1);
+    assert.equal(pillRes.ok, true);
+    if (pillRes.ok) {
+      assert.equal(getProgress(pillRes.state, 'hero').level, hero.level + 1);
+    }
+  });
+
+  it('压境老怪防锁死：炼气 Lv.105 不破筑基仍可解锁 Stage 3 玩法与筑基装穿戴', () => {
+    const base = createInitialPlayer(2003);
+    const qiMaster: PlayerState = {
+      ...base,
+      roster: {
+        ...base.roster,
+        hero: { ...base.roster.hero!, level: 105, breakthroughTier: 0 },
+      },
+    };
+    const prog = getGameProgression(qiMaster);
+    assert.equal(prog.features.tower, true);
+    assert.equal(prog.features.gearForge, true);
+    assert.equal(prog.features.moyuGamble, true);
+    assert.ok(prog.unlockedRealmIds.includes('realm_oil_cavern'));
+    assert.ok(prog.unlockedRealmIds.includes('realm_raven_cliff'));
+
+    const tier1Gear: Equipment = {
+      id: 'test-zhuji-sword',
+      name: '青云剑',
+      slot: 'weapon',
+      rarity: 'rare',
+      itemLevel: 25,
+      baseStats: { atk: 40 },
+      affixes: [],
+      enhanceLevel: 0,
+      socketCount: 0,
+    };
+    assert.equal(canWearEquipment(tier1Gear, 0, 50), false);
+    assert.equal(canWearEquipment(tier1Gear, 0, 105), true);
+  });
+
+  it('存档 V21 → V22 无损迁移：老档等级自动映射至千级阶梯且无战力倒退', () => {
+    const base = createInitialPlayer(2004);
+    const v21Save: PlayerState = {
+      ...base,
+      version: 21,
+      roster: {
+        ...base.roster,
+        hero: { ...base.roster.hero!, level: 30, breakthroughTier: 6, cultivationNodes: 4 },
+      },
+    };
+    let stored: PlayerState | null = structuredClone(v21Save);
+    const adapter: SaveAdapter = {
+      load: () => stored,
+      save: (s) => {
+        stored = structuredClone(s);
+      },
+      clear: () => {
+        stored = null;
+      },
+    };
+    const migrated = loadOrCreatePlayer(adapter);
+    assert.equal(migrated.version, 22);
+    const hero = getProgress(migrated, 'hero');
+    assert.equal(hero.breakthroughTier, 6);
+    assert.ok(hero.level >= 860, `旧化神 Lv.30 应平滑迁移至 Lv.860+，实际 Lv.${hero.level}`);
+    const companionId = Object.keys(migrated.roster).find((id) => id !== 'hero' && migrated.roster[id]?.owned)!;
+    assert.equal(getProgress(migrated, companionId).level, hero.level, '迁移后全队道脉共鸣对齐');
   });
 });

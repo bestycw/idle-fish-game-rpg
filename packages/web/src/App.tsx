@@ -13,10 +13,12 @@ import {
   getDungeon,
   getGameProgression,
   getNoviceGuideView,
+  getProgress,
   isContentUnlocked,
   isGearDungeonId,
   needsPrologue,
   OPENING_TECHNIQUES,
+  overLevelCount,
   pendingChapterBattleWaves,
   performBossKeySilentAction,
   recordBossKeyStealth,
@@ -530,9 +532,9 @@ export default function App() {
   };
 
   const heroDisplayName = player.narrative?.heroName?.trim() || '云行者';
-  const heroProgress = player.roster.hero;
-  const heroTier = heroProgress?.breakthroughTier ?? 0;
-  const heroNodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, heroProgress?.cultivationNodes ?? 0));
+  const heroProgress = getProgress(player, 'hero');
+  const heroTier = heroProgress.breakthroughTier ?? 0;
+  const heroNodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, heroProgress.cultivationNodes ?? 0));
   const heroBaseRealm = breakthroughLabel(heroTier);
   const heroRealmLabel =
     heroNodes >= CULTIVATION_NODES_PER_TIER
@@ -540,13 +542,15 @@ export default function App() {
       : heroNodes > 0
         ? `${heroBaseRealm}${heroNodes}层`
         : `${heroBaseRealm}初境`;
-  const heroLevel = Math.max(1, heroProgress?.level ?? 1);
+  const heroLevel = Math.max(1, heroProgress.level ?? 1);
+  const heroPressingRealm = overLevelCount(heroLevel, heroTier) > 0;
 
   return (
     <GameShell
       playerName={heroDisplayName}
       playerRealm={heroRealmLabel}
       playerLevel={heroLevel}
+      pressingRealm={heroPressingRealm}
       onOpenProfile={showDock ? () => openCharacter('hero', screen === 'home' ? 'home' : 'trials') : undefined}
       onBag={showDock ? () => setScreen('bag') : undefined}
       pageName={

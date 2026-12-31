@@ -11,9 +11,13 @@ import { normalizePlayerNarrative } from '../narrative/narrativePreferences.js';
 import type { Equipment, EquipSlot, PlayerState, SaveAdapter } from '../shared/types.js';
 import { normalizeWorldProgress } from '../chapter/world.js';
 import {
+  autoCultivationNodes,
   defaultCurrencies,
   ensureRoster,
+  expToNextLevel,
   migrateLegacyRealmTier,
+  migrateLevelV21ToV22,
+  syncRosterResonance,
 } from '../character/growth.js';
 import { UNIT_TEMPLATES } from '../character/templates.js';
 import { SAMPLE_GEAR_PREFIX } from '../equipment/sample.js';
@@ -56,7 +60,7 @@ import { hasDiscoveredSpiritOre, normalizeWeaponSpiritLinks } from '../equipment
 
 type LegacySave = Omit<Partial<PlayerState>, 'version'> & { version?: number };
 
-const SAVE_VERSION = 21 as const;
+const SAVE_VERSION = 22 as const;
 
 function loadedStarterCompanion(loaded: LegacySave): string | undefined {
   if (typeof loaded.starterCompanionId === 'string' && isStarterEpicPoolId(loaded.starterCompanionId)) {
@@ -415,6 +419,25 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
     if ((loadedVersion ?? 0) < 21) {
       Object.assign(migrated, migrateRoster100V21(migrated));
     }
+    if ((loadedVersion ?? 0) < 22) {
+      // V21→V22 战力守恒升格：把旧 Lv.1..116 映射至新千级天梯，保底抬至当前境界起步级并开启全队道脉共鸣
+      for (const [id, row] of Object.entries(migrated.roster)) {
+        if (!row) continue;
+        const tier = Math.max(0, row.breakthroughTier ?? 0);
+        const oldLv = Math.max(1, Math.floor(row.level ?? 1));
+        const oldNeed = Math.max(20, Math.floor(28 * Math.pow(oldLv, 1.45) + 12));
+        const ratio = Math.max(0, Math.min(0.99, (row.exp ?? 0) / oldNeed));
+        const newLv = migrateLevelV21ToV22(oldLv, tier);
+        const newExp = Math.floor(ratio * expToNextLevel(newLv, tier));
+        const newNodes = Math.max(row.cultivationNodes ?? 0, autoCultivationNodes(newLv, tier));
+        migrated.roster[id] = {
+          ...row,
+          level: newLv,
+          exp: newExp,
+          cultivationNodes: newNodes,
+        };
+      }
+    }
     if ((loadedVersion ?? 0) < 19) {
       // 旧档仍带 v9「五人默认阵」或从未写入 starterCompanionId 的早期进度 → 主角+开局紫
       const early =
@@ -440,7 +463,7 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
       }
     }
     migrated.equipped = {};
-    let ready = withStaminaDefaults(ensureRoster(migrated), now);
+    let ready = syncRosterResonance(withStaminaDefaults(ensureRoster(migrated), now));
     // 现行档允许空槽和空背包，不能把主动卸装或分解视为缺失数据。
     if (loadedVersion < 21) {
       ready = playerNeedsStarterKit(ready) ? grantStarterEquipmentKit(ready) : ensureStarterEquipmentKit(ready);
@@ -496,7 +519,7 @@ export function persistPlayer(adapter: SaveAdapter, state: PlayerState): void {
 
 export function firstWearableDeployed(state: PlayerState, item: Equipment): string | undefined {
   return Object.keys(normalizeFormation(state.formation)).find((id) =>
-    canWearEquipment(item, state.roster?.[id]?.breakthroughTier ?? 0),
+    canWearEquipment(item, state.roster?.[id]?.breakthroughTier ?? 0, state.roster?.[id]?.level),
   );
 }
 
@@ -516,7 +539,8 @@ export function wearLoot(state: PlayerState, itemId: string): WearLootResult {
     return { ok: false, state, message: `阵中无人可穿戴（装等 ${item.itemLevel}）。` };
   }
   const tier = state.roster?.[wearer]?.breakthroughTier ?? 0;
-  const blocked = wearBlockedReason(item, tier);
+  const level = state.roster?.[wearer]?.level;
+  const blocked = wearBlockedReason(item, tier, level);
   if (blocked) {
     return { ok: false, state, message: blocked };
   }

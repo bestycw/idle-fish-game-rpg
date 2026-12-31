@@ -10,6 +10,8 @@ type GameShellProps = {
   playerRealm?: string;
   /** 玩家主角当前等级（与境界并列展示于顶栏身份副行） */
   playerLevel?: number;
+  /** 是否处于压境夯基状态（超出当前大境最低破境等级仍继续升级） */
+  pressingRealm?: boolean;
   /** 点击玩家道号入口（默认打开主角详情） */
   onOpenProfile?: () => void;
   status?: React.ReactNode;
@@ -46,6 +48,7 @@ export function GameShell({
   playerName,
   playerRealm,
   playerLevel,
+  pressingRealm = false,
   onOpenProfile,
   status,
   subStatus,
@@ -107,6 +110,14 @@ export function GameShell({
                           ) : null}
                           {playerLevel != null ? (
                             <span className="text-amber-200/85">Lv.{playerLevel}</span>
+                          ) : null}
+                          {pressingRealm ? (
+                            <span
+                              title="压境夯基中 · 破境后保留当前等级并凝结永久道基底蕴"
+                              className="ml-1 inline-flex h-[14px] w-[14px] items-center justify-center rounded-[3px] border border-amber-400/55 bg-amber-400/15 align-middle font-serif text-[9px] font-bold leading-none text-amber-200"
+                            >
+                              夯
+                            </span>
                           ) : null}
                         </>
                       ) : (

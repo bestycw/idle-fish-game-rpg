@@ -25,7 +25,10 @@ import {
   isOwned,
   itemsForSlot,
   wearBlockedReason,
-  levelCapForTier,
+  minBreakthroughLevel,
+  maxAffordablePillLevels,
+  overLevelCount,
+  overLevelFoundationGain,
   listBreakthroughPerkRows,
   listGrowthTracks,
   listStarTrackRows,
@@ -321,6 +324,7 @@ export function CharacterSheet({
   const [tab, setTab] = useState<SheetTab>('gear');
   const [focusBranchStar, setFocusBranchStar] = useState<number | null>(null);
   const [showMorphPicker, setShowMorphPicker] = useState(false);
+  const [pillBatchMode, setPillBatchMode] = useState<1 | 10 | 'max'>(1);
   const template = getTemplate(templateId);
 
   const progress = template ? getProgress(player, templateId) : null;
@@ -390,7 +394,10 @@ export function CharacterSheet({
   const skill = skillInfo;
   const baseSkill = getSkill(template.skillId);
   const spec = baseSkill ? skillSpecialty(baseSkill) : null;
-  const cap = levelCapForTier(progress.breakthroughTier);
+  const minBreakLv = minBreakthroughLevel(progress.breakthroughTier);
+  const overLv = overLevelCount(progress.level, progress.breakthroughTier);
+  const foundationSaved = Math.round((progress.foundationPct ?? 0) * 1000) / 10;
+  const foundationPending = Math.round(overLevelFoundationGain(progress.level, progress.breakthroughTier) * 1000) / 10;
   const realm = breakthroughLabel(progress.breakthroughTier);
   const nodes = progress.cultivationNodes ?? 0;
   const levelTrack = tracks.find((t) => t.id === 'level');
@@ -767,7 +774,7 @@ export function CharacterSheet({
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
               <span>{realm}</span>
-              {owned ? <span>· Lv{progress.level}/{cap}</span> : <span>· 未获</span>}
+              {owned ? <span>· Lv.{progress.level}{overLv > 0 ? `（压境+${overLv}）` : ''}</span> : <span>· 未获</span>}
               {owned ? (
                 <span>
                   · 战力 <b className="text-amber-200">{previewPower}</b>
@@ -871,8 +878,8 @@ export function CharacterSheet({
               </span>
               <InfoTip
                 iconOnly
-                title="道友养成双线"
-                body="① 消耗「修为」点「修炼」推进境界小层（满 10 层可破境提等级上限）；② 消耗「经验丹」或随队战斗可直接升级。修为与经验丹由摸鱼道场、秘境行与修炼塔稳定产出。"
+                title="道脉共鸣 × 破境体系"
+                body="① 全队自动共享主角等级（道脉共鸣），永不封顶，越过本境门槛不破亦可继续升级凝结永久道基底蕴；② 每升本境 10% 自动点亮 1 脉，满门槛即可耗修为破境。"
               />
             </div>
 
@@ -889,7 +896,7 @@ export function CharacterSheet({
                 }
               >
                 {nodesFull
-                  ? `🔥 破境 (${xiuweiNeed}修为)`
+                  ? `✦ 破境 (${xiuweiNeed}修为)`
                   : `✦ 修炼 (${xiuweiNeed}修为)`}
               </button>
               <button
@@ -1025,7 +1032,12 @@ export function CharacterSheet({
                       星章分支待选 · ★{pendingBranchStars.join('、★')} → 技能页
                     </button>
                   ) : null}
-                        {levelTrack && levelPrev ? (
+                        {levelTrack && levelPrev ? (() => {
+                          const maxAfford = maxAffordablePillLevels(player, templateId);
+                          const want = pillBatchMode === 'max' ? Math.max(1, maxAfford) : pillBatchMode;
+                          const pillPrev = previewPillLevelUp(player, templateId, want);
+                          const nextExp = expToNextLevel(progress.level, progress.breakthroughTier);
+                          return (
                           <div className="space-y-1.5">
                             <div
                               className={cn(
@@ -1033,71 +1045,72 @@ export function CharacterSheet({
                                 'border-border/60 bg-card/40',
                               )}
                             >
-                              <div className="flex items-baseline justify-between gap-2">
-                                <strong className="font-display text-[15px]">等级</strong>
+                              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                <strong className="font-display text-[15px]">
+                                  道脉共鸣 · Lv.{progress.level}
+                                </strong>
                                 <span className="font-mono text-[11px] text-muted-foreground">
-                                  Lv {progress.level}
-                                  {progress.level < cap
-                                    ? ` · 余量 ${progress.exp}/${expToNextLevel(progress.level)}`
-                                    : ' · 已达境限'}
+                                  {overLv > 0
+                                    ? `压境 +${overLv}（破境凝底蕴 +${foundationPending}%）`
+                                    : `破境门槛 Lv.${minBreakLv} · 余量 ${progress.exp}/${nextExp}`}
                                 </span>
                               </div>
                               <p className="resource-with-label mt-0.5 text-[11px] text-muted-foreground">
-                                <ResourceArt itemId="exp_pill_2" preset={preset} />战斗经验自动升级；此处用经验丹补级（优先低档）
+                                <ResourceArt itemId="exp_pill_2" preset={preset} />
+                                全队共享主角等级且永不封顶{foundationSaved > 0 ? ` · 已凝永久底蕴 +${foundationSaved}%` : ''}
                               </p>
                               <Progress
-                                value={growthPct(progress.exp, expToNextLevel(progress.level))}
+                                value={growthPct(progress.exp, nextExp)}
                                 className="mt-1.5 h-1"
                               />
                             </div>
-                            <div className="grid grid-cols-2 gap-1.5">
-                              <button
-                                type="button"
-                                disabled={!previewPillLevelUp(player, templateId, 1).ready}
-                                onClick={() => {
-                                  setPlayer((p) => {
-                                    const r = levelUpWithExpPills(p, templateId, 1);
-                                    notice(r.ok ? r.message : r.message);
-                                    return r.ok ? r.state : p;
-                                  });
-                                }}
-                                className={cn(
-                                  'rounded-xl border px-3 py-2 text-left transition',
-                                  previewPillLevelUp(player, templateId, 1).ready
-                                    ? 'border-primary/40 bg-card/70 hover:border-primary/60'
-                                    : 'border-border/50 bg-card/30 opacity-60',
-                                )}
-                              >
-                                <strong className="font-display text-[14px]">升 1 级</strong>
-                                <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                                  {previewPillLevelUp(player, templateId, 1).costLine}
-                                </p>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!previewPillLevelUp(player, templateId, 10).ready}
-                                onClick={() => {
-                                  setPlayer((p) => {
-                                    const r = levelUpWithExpPills(p, templateId, 10);
-                                    notice(r.ok ? r.message : r.message);
-                                    return r.ok ? r.state : p;
-                                  });
-                                }}
-                                className={cn(
-                                  'rounded-xl border px-3 py-2 text-left transition',
-                                  previewPillLevelUp(player, templateId, 10).ready
-                                    ? 'border-primary/40 bg-card/70 hover:border-primary/60'
-                                    : 'border-border/50 bg-card/30 opacity-60',
-                                )}
-                              >
-                                <strong className="font-display text-[14px]">升 10 级</strong>
-                                <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                                  {previewPillLevelUp(player, templateId, 10).costLine}
-                                </p>
-                              </button>
+                            <div className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-card/50 px-3 py-2">
+                              <div className="min-w-0">
+                                <p className="font-mono text-[11px] text-stone-200">{pillPrev.effectLine}</p>
+                                <p className="truncate font-mono text-[10px] text-muted-foreground">{pillPrev.costLine}</p>
+                              </div>
+                              <div className="flex shrink-0 items-center overflow-hidden rounded-full border border-white/[0.12] bg-white/[0.03]">
+                                <button
+                                  type="button"
+                                  disabled={!pillPrev.ready}
+                                  onClick={() => {
+                                    setPlayer((p) => {
+                                      const r = levelUpWithExpPills(p, templateId, want);
+                                      notice(r.message);
+                                      return r.ok ? r.state : p;
+                                    });
+                                  }}
+                                  className={cn(
+                                    'px-3 py-1.5 text-xs font-medium transition',
+                                    pillPrev.ready
+                                      ? 'btn-jade rounded-none border-0'
+                                      : 'cursor-not-allowed text-muted-foreground/60',
+                                  )}
+                                >
+                                  ↑ 升 {pillBatchMode === 'max' && maxAfford > 0 ? maxAfford : want} 级
+                                </button>
+                                <div className="flex items-center border-l border-white/[0.1] px-1 font-mono text-[10px]">
+                                  {([1, 10, 'max'] as const).map((m) => (
+                                    <button
+                                      key={String(m)}
+                                      type="button"
+                                      onClick={() => setPillBatchMode(m)}
+                                      className={cn(
+                                        'rounded px-1.5 py-0.5 transition',
+                                        pillBatchMode === m
+                                          ? 'bg-amber-400/20 font-semibold text-amber-200'
+                                          : 'text-stone-400 hover:text-stone-200',
+                                      )}
+                                    >
+                                      {m === 'max' ? '满' : `×${m}`}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
                             </div>
                           </div>
-                        ) : null}
+                          );
+                        })() : null}
                   {import.meta.env.DEV ? (
                     <details className="rounded-lg border border-border/50 bg-card/20 px-2 py-1">
                       <summary className="cursor-pointer font-mono text-[10px] text-muted-foreground">
@@ -1290,7 +1303,7 @@ export function CharacterSheet({
                             .filter((it) => it.id !== charEquipMap[pickingSlot])
                             .map((item) => {
                             const worn = charEquipMap[pickingSlot] === item.id;
-                            const blocked = wearBlockedReason(item, progress.breakthroughTier);
+                            const blocked = wearBlockedReason(item, progress.breakthroughTier, progress.level);
                             const previewing = previewItemId === item.id;
                             const setKey = item.setId
                               ? (resolveSetId(item.setId) ?? item.setId)

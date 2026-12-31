@@ -25,9 +25,9 @@ test('training previews exact fees and protects star, shards, equipment and inpu
   const player = fixture();
   const before = structuredClone(player);
   const preview = previewRecruitTraining(player, 'zhangfei');
-  const exp = expToNextLevel(1) + expToNextLevel(2) + expToNextLevel(3);
-  assert.equal(preview.cost, Math.ceil(exp * .15 + (cultivationNodeCost(0, 0) + cultivationNodeCost(0, 1)) * .35));
-  assert.equal(preview.level, 4);
+  // 1-① 道脉共鸣已自动同步主角等级，此处只收取修炼追赶折价修为
+  assert.equal(preview.cost, Math.ceil((cultivationNodeCost(0, 0) + cultivationNodeCost(0, 1)) * .35));
+  assert.equal(preview.level, 9);
   assert.equal(preview.nodes, 2);
   const result = trainRecruit(player, 'zhangfei');
   assert.ok(result.ok);
@@ -45,7 +45,7 @@ test('training reaches but never exceeds hero-relative limits', () => {
     if (!next.ok) break;
     player = next.state;
   }
-  assert.equal(player.roster.zhangfei!.level, 8);
+  assert.equal(player.roster.zhangfei!.level, 9);
   assert.equal(player.roster.zhangfei!.cultivationNodes, 6);
   assert.equal(trainRecruit(player, 'zhangfei').ok, false);
 });

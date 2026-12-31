@@ -45,8 +45,8 @@ import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 export const AVATAR_ROAM_STAMINA = 10;
 
 export function canDispatchAvatar(player: PlayerState, realmId: ExpeditionRealmId): boolean {
-  const maxTier = getCultivationMetrics(player).maxTier;
-  const realmGate = maxTier >= 5 || (player.chapterCleared ?? 0) >= 5;
+  const cult = getCultivationMetrics(player);
+  const realmGate = cult.maxTier >= 5 || cult.maxLevel >= 640 || (player.chapterCleared ?? 0) >= 5;
   if (!realmGate) return false;
   const meta = normalizeExpeditionMeta(player.expeditionMeta);
   const realmCleared = meta.highestClearedTierByRealm[realmId] != null;

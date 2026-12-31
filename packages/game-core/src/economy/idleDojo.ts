@@ -1,8 +1,9 @@
 import { transactItems } from '../items/ledger.js';
+import { expToNextLevel, getProgress, grantCharacterExpAndLevel, syncRosterResonance } from '../character/growth.js';
 import { GATHER_CAP, GATHER_HOUR, HERB_ID, normalizeGathering } from '../reward/gathering.js';
 import { ascensionTierCount, normalizeExpeditionMeta } from '../expedition/realms.js';
 import { daoHeartDojoMultiplier, normalizeKarmaState } from '../expedition/karmaTribulation.js';
-import { grantSecretDiscovery, hasDaoBranch, isPrimaryDaoBranch, normalizeDaoOpen } from '../chapter/daoOpen.js';
+import { checkOverLevelSecrets, grantSecretDiscovery, hasDaoBranch, isPrimaryDaoBranch, normalizeDaoOpen } from '../chapter/daoOpen.js';
 import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 import { grantHeavenlyTreasure, rollHeavenlyTreasure } from '../equipment/natalArtifact.js';
 import { createRng } from '../shared/rng.js';
@@ -100,16 +101,16 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
   };
 }
 
-/** 辟谷境（tier >= 3）或破劫三重起，摸鱼道场离线蓄满上限由 12h 跃升至 24h */
+/** 辟谷境（tier >= 3）、压境 Lv.320 或破劫三重起，摸鱼道场离线蓄满上限由 12h 跃升至 24h */
 export function effectiveDojoCapHours(player: PlayerState): number {
-  const maxTier = getCultivationMetrics(player).maxTier;
-  return maxTier >= 3 || ascensionTierCount(player) >= 3 ? 24 : GATHER_CAP;
+  const cult = getCultivationMetrics(player);
+  return cult.maxTier >= 3 || cult.maxLevel >= 320 || ascensionTierCount(player) >= 3 ? 24 : GATHER_CAP;
 }
 
-/** 筑基境（tier >= 1）、破劫一重或已择魔修道后，解锁带薪摸鱼连押加码赌局 */
+/** 筑基境（tier >= 1）、压境 Lv.100、破劫一重或已择魔修道后，解锁带薪摸鱼连押加码赌局 */
 export function canUseMoyuGamble(player: PlayerState): boolean {
-  const maxTier = getCultivationMetrics(player).maxTier;
-  return maxTier >= 1 || ascensionTierCount(player) >= 1 || hasDaoBranch(player, 'demon');
+  const cult = getCultivationMetrics(player);
+  return cult.maxTier >= 1 || cult.maxLevel >= 100 || ascensionTierCount(player) >= 1 || hasDaoBranch(player, 'demon');
 }
 
 export function getDojoRealmTier(player: PlayerState): DojoRealmTier {
@@ -203,9 +204,24 @@ function applyDojoPayout(
   extraMeta?: Partial<IdleDojoState>,
   nextGathering?: PlayerState['gathering'],
 ): { ok: boolean; state: PlayerState; message: string; anecdote: string } {
-  const pillRank = Math.max(getCultivationMetrics(player).maxTier, ascensionTierCount(player));
-  const pillItemId = pillRank >= 4 ? 'exp_pill_3' : pillRank >= 2 ? 'exp_pill_2' : 'exp_pill_1';
-  const pillLabel = pillItemId === 'exp_pill_3' ? '大培元丹' : pillItemId === 'exp_pill_2' ? '中培元丹' : '小培元丹';
+  const cult = getCultivationMetrics(player);
+  const pillRank = Math.max(cult.maxTier, ascensionTierCount(player));
+  const pillItemId =
+    pillRank >= 6 || cult.maxLevel >= 860
+      ? 'exp_pill_4'
+      : pillRank >= 4 || cult.maxLevel >= 460
+        ? 'exp_pill_3'
+        : pillRank >= 2 || cult.maxLevel >= 200
+          ? 'exp_pill_2'
+          : 'exp_pill_1';
+  const pillLabel =
+    pillItemId === 'exp_pill_4'
+      ? '特级培元丹'
+      : pillItemId === 'exp_pill_3'
+        ? '大培元丹'
+        : pillItemId === 'exp_pill_2'
+          ? '中培元丹'
+          : '小培元丹';
   const gains = [
     ...(payout.xiuwei > 0 ? [{ itemId: 'xiuwei', count: payout.xiuwei }] : []),
     ...(payout.gold > 0 ? [{ itemId: 'gold', count: payout.gold }] : []),
@@ -218,6 +234,17 @@ function applyDojoPayout(
   if (!tx.ok) return { ok: false, state: player, message: tx.message, anecdote: '' };
 
   let next = tx.state;
+  // 摸鱼道场同步反哺主角道脉灵元经验（按当前级需经验自适应，12时辰离线稳升 ~12~22 级，千级同样丝滑！）
+  const heroNow = getProgress(next, 'hero');
+  const directDojoExp = payout.expPills > 0
+    ? Math.max(40, Math.round(expToNextLevel(heroNow.level, heroNow.breakthroughTier) * payout.expPills * 1.15))
+    : 0;
+  let dojoLevelsGained = 0;
+  if (directDojoExp > 0) {
+    const leveled = grantCharacterExpAndLevel(next, 'hero', directDojoExp);
+    next = checkOverLevelSecrets(syncRosterResonance(leveled.state));
+    dojoLevelsGained = leveled.levelsGained;
+  }
   const extraCausalSeal = isPrimaryDaoBranch(player, 'causal') ? 1 : 0;
   const totalSeals = payout.daoSeals + extraCausalSeal;
   if (totalSeals > 0) {
@@ -230,10 +257,15 @@ function applyDojoPayout(
     next = { ...next, karma: { ...prevK, heat: Math.min(100, prevK.heat + 8) } };
   }
 
-  const anecdoteBase = MOYU_ANECDOTES[Math.abs(anecdoteSeed) % MOYU_ANECDOTES.length]!;
+  const isQiMonster = (player.roster?.hero?.breakthroughTier ?? 0) === 0 && (player.roster?.hero?.level ?? 1) >= 200;
+  const anecdoteBase =
+    isQiMonster && Math.abs(anecdoteSeed) % 3 === 0
+      ? '巡山金丹老祖路过茶水间，神念一扫竟没看透你这炼气老怪深浅，拱手称前辈。'
+      : MOYU_ANECDOTES[Math.abs(anecdoteSeed) % MOYU_ANECDOTES.length]!;
   const parts = [
     `修为 +${payout.xiuwei}`,
     `灵石 +${payout.gold}`,
+    ...(dojoLevelsGained > 0 ? [`道脉连升 +${dojoLevelsGained} 级`] : directDojoExp > 0 ? [`道脉经验 +${directDojoExp}`] : []),
     ...(payout.expPills > 0 ? [`${pillLabel} ×${payout.expPills}`] : []),
     ...(payout.enhanceStones > 0 ? [`淬灵石 +${payout.enhanceStones}`] : []),
     ...(payout.fragments > 0 ? [`碎片 +${payout.fragments}`] : []),

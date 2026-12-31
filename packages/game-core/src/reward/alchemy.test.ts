@@ -11,7 +11,7 @@ import { forgeSourceEquipment } from '../equipment/sourceLoot.js';
 import type { PlayerState } from '../shared/types.js';
 import { brewPills, brewPreview, HERB_ID, pillStepPreview, takePillStep, brewAndTakeAdvanced } from './alchemy.js';
 
-test('高阶炼服只补一份，库存优先，未解锁、未拥有、缺料、满级不扣材料', () => {
+test('高阶炼服只补一份，库存优先，未解锁、未拥有、缺料不扣材料；满破境门槛仍可无限吃丹压境', () => {
   const base = { ...createInitialPlayer(7), materials: { mat_herb_mist: 7, exp_pill_1: 3 } };
   assert.equal(brewAndTakeAdvanced(base, 'hero'), base);
   const p = { ...base, gathering: { since: Date.now(), hours: 24 } };
@@ -21,7 +21,8 @@ test('高阶炼服只补一份，库存优先，未解锁、未拥有、缺料�
   assert.equal(brewAndTakeAdvanced(next, 'hero'), next);
   assert.equal(brewAndTakeAdvanced(p, 'unknown'), p);
   const full = { ...p, roster: { ...p.roster, hero: { ...p.roster.hero!, level: levelCapForTier(0) } } };
-  assert.equal(brewAndTakeAdvanced(full, 'hero'), full);
+  const over = brewAndTakeAdvanced(full, 'hero');
+  assert.ok(over.roster.hero!.exp > full.roster.hero!.exp || over.roster.hero!.level > full.roster.hero!.level);
   const stocked = { ...p, materials: { ...p.materials, exp_pill_2: 1 } };
   const used = brewAndTakeAdvanced(stocked, 'hero');
   assert.deepEqual(used.materials, base.materials);
@@ -56,8 +57,14 @@ test('按需炼服先用低阶库存，跨级经验不丢；缺料、未拥有�
   assert.deepEqual(next.materials, {mat_herb_mist: 1, exp_pill_4: 9});
   assert.equal(takePillStep(next, 'hero').state, next);
   assert.equal(takePillStep(state, 'unknown').state, state);
-  const capped = {...state, roster: {...state.roster, hero: {...state.roster.hero!, level: levelCapForTier(0)}}};
-  assert.equal(takePillStep(capped, 'hero').state, capped);
+  const capped = {
+    ...state,
+    materials: { mat_herb_mist: 400, exp_pill_1: 10 },
+    roster: { ...state.roster, hero: { ...state.roster.hero!, level: levelCapForTier(0) } },
+  };
+  const overStep = takePillStep(capped, 'hero');
+  assert.equal(overStep.ok, true);
+  assert.equal(overStep.state.roster.hero!.level, levelCapForTier(0) + 1);
 });
 
 test('体力猎装仅胜利发草和碎片，刷新与重复结算不重发，两批加两胜可实际补一件铁壁', () => {

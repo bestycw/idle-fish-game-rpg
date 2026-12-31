@@ -1,3 +1,4 @@
+import { getProgress } from '../character/growth.js';
 import { EQUIP_SLOTS } from '../shared/types.js';
 import { assignedArts } from '../traits/shadows.js';
 import type { Equipment, EquipSlot, PlayerState } from '../shared/types.js';
@@ -23,8 +24,8 @@ export function equipItem(state: PlayerState, itemId: string, templateId: string
   if (!item) return state;
   if (!EQUIP_SLOTS.includes(item.slot)) return state;
 
-  const tier = state.roster?.[templateId]?.breakthroughTier ?? 0;
-  if (!canWearEquipment(item, tier)) return state;
+  const progress = getProgress(state, templateId);
+  if (!canWearEquipment(item, progress.breakthroughTier, progress.level)) return state;
   if (unavailableEquipment(state, [templateId]).has(itemId)) return state;
   const charEquip = { ...(state.characterEquip ?? {}) };
   const slots = { ...(charEquip[templateId] ?? {}) };
@@ -87,7 +88,7 @@ export type AutoEquipBestResult = {
  */
 export function autoEquipBest(state: PlayerState, templateId: string, candidatesOnly?: ReadonlySet<string>): AutoEquipBestResult {
   if (!state.roster?.[templateId]?.owned) return { state, changed: 0 };
-  const tier = state.roster?.[templateId]?.breakthroughTier ?? 0;
+  const progress = getProgress(state, templateId);
   const taken = unavailableEquipment(state, [templateId]);
   const mine: Partial<Record<EquipSlot, string>> = { ...(state.characterEquip?.[templateId] ?? {}) };
   let changed = 0;
@@ -101,7 +102,7 @@ export function autoEquipBest(state: PlayerState, templateId: string, candidates
     }
     const candidates = state.inventory.filter(
       (e) => e.slot === slot && !bound.has(e.id) &&
-        (!candidatesOnly || candidatesOnly.has(e.id)) && !taken.has(e.id) && canWearEquipment(e, tier),
+        (!candidatesOnly || candidatesOnly.has(e.id)) && !taken.has(e.id) && canWearEquipment(e, progress.breakthroughTier, progress.level),
     );
     if (candidates.length === 0) continue;
     const current = equipmentContextState({ ...state, characterEquip: { ...state.characterEquip, [templateId]: mine } }, templateId);

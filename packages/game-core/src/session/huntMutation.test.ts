@@ -117,7 +117,7 @@ test('普通和异变各完成五连，读档后不变模式、不降级拾遗�
 });
 
 test('真掉落封生刃不换站位即可翻盘，仅关闭禁疗又败', () => {
-  let p = entry(10974);
+  let p = entry(10133);
   const {formation} = p;
   const loss = play(p,'weapon-first',variant);
   assert.equal(loss.end.status,'lost');
@@ -134,7 +134,7 @@ test('真掉落封生刃不换站位即可翻盘，仅关闭禁疗又败', () =>
   p = {...p,formation};
   const trial = g.trialBagEquipment(p,dungeon,index(p),mutation);
   assert.equal(trial?.before.won,false);
-  const candidate = trial?.rows.find(row=>row.itemId===item.id && row.target==='libai');
+  const candidate = trial?.rows.find(row=>row.itemId===item.id && row.target==='xushu');
   assert.ok(candidate?.after.won && candidate.triggers > 0);
   const fitted = g.equipItem(p,item.id,candidate.target);
   assert.deepEqual(fitted.formation,formation);

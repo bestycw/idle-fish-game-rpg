@@ -9,7 +9,8 @@ import {
   getProgress,
   isOwned,
   isMaxRealm,
-  levelCapForTier,
+  minBreakthroughLevel,
+  overLevelCount,
   maxStarForTemplate,
   isBranchStar,
   starShardCost,
@@ -65,15 +66,15 @@ function levelTrack(): GrowthTrackDef {
     },
     preview(state, templateId) {
       const progress = getProgress(state, templateId);
-      const cap = levelCapForTier(progress.breakthroughTier);
-      const atCap = progress.level >= cap;
+      const over = overLevelCount(progress.level, progress.breakthroughTier);
       const pill = previewPillLevelUp(state, templateId, 1);
-      const need = expToNextLevel(progress.level);
+      const need = expToNextLevel(progress.level, progress.breakthroughTier);
       return {
-        costLine: atCap ? `已达上限 Lv${cap}` : pill.costLine,
-        effectLine: atCap
-          ? `等级已满；用修为点小节点/破境`
-          : `${pill.effectLine} · 优先消耗低档经验丹`,
+        costLine: pill.costLine,
+        effectLine:
+          over > 0
+            ? `${pill.effectLine} · 压境夯基 +${over}（可无限升，破境凝底蕴）`
+            : `${pill.effectLine} · 道脉共鸣同步全队，自动点亮周天经脉`,
         current: pill.haveExpFromPills,
         need: Math.max(1, pill.needExp || need),
         ready: pill.ready,
@@ -138,20 +139,24 @@ function breakthroughTrack(): GrowthTrackDef {
       const nextName = nextBreakthroughLabel(progress.breakthroughTier);
       const nodes = progress.cultivationNodes ?? 0;
       const nodesOk = nodes >= CULTIVATION_NODES_PER_TIER;
+      const minLv = minBreakthroughLevel(progress.breakthroughTier);
+      const levelOk = progress.level >= minLv;
       const step = previewBreakthroughStep(templateId, progress.breakthroughTier);
       return {
         costLine: atMax
-          ? '已达当前最高境界'
-          : `修为 ${xiuwei}/${need}${nodesOk ? '' : ` · ${nodes}/${CULTIVATION_NODES_PER_TIER} 层`}`,
+          ? '已达当前最高境界（等级仍可无限升）'
+          : !levelOk
+            ? `需 Lv.${minLv}（当前 Lv.${progress.level}）· 修为 ${xiuwei}/${need}`
+            : `修为 ${xiuwei}/${need}${nodesOk ? '' : ` · ${nodes}/${CULTIVATION_NODES_PER_TIER} 层`}`,
         effectLine: atMax
           ? breakthroughLabel(progress.breakthroughTier)
           : `${breakthroughLabel(progress.breakthroughTier)} → ${nextName ?? '下一境'}` +
-            `（上限 Lv${levelCapForTier(progress.breakthroughTier + 1)}）` +
+            `（下境门槛 Lv.${minBreakthroughLevel(progress.breakthroughTier + 1)}）` +
             (step ? ` · ${step.mainLine}` : '') +
             (step?.perkLine ? ` · ${step.perkLabel}（${step.perkLine}）` : ''),
         current: xiuwei,
         need,
-        ready: isOwned(state, templateId) && !atMax && nodesOk && xiuwei >= need,
+        ready: isOwned(state, templateId) && !atMax && levelOk && nodesOk && xiuwei >= need,
       };
     },
     apply: tryBreakthrough,

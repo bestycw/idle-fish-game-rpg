@@ -57,7 +57,7 @@ test('catch-up action reports actual paid training level and stats without mutat
   const after = deriveGrowthStats(getTemplate('huatuo')!, getProgress(actual.state, 'huatuo'));
   assert.ok(action.detail.includes(`攻击 +${after.atk - prior.atk}`));
   assert.ok(action.detail.includes(`生命 +${after.maxHp - prior.maxHp}`));
-  assert.ok(action.detail.includes(`Lv1 → Lv${getProgress(actual.state, 'huatuo').level}`));
+  assert.ok(action.detail.includes(`道脉共鸣 Lv${getProgress(actual.state, 'huatuo').level}`));
   assert.equal(regionalGrowthPlan(state, 3)!.growth?.targetId, 'huatuo');
   assert.deepEqual(state, before);
   const next = createUnitFromTemplate(getTemplate('hero')!, 2);
@@ -71,21 +71,21 @@ test('hero, unowned, near-level and unaffordable partners do not claim available
   state.currencies.xiuwei = 0;
   assert.equal(recruitCatchUpAction(state, 'huatuo'), null);
   state.currencies.xiuwei = 100;
-  state.roster.huatuo = { ...getProgress(state, 'huatuo'), level: 7 };
+  state.roster.huatuo = { ...getProgress(state, 'huatuo'), cultivationNodes: 4 };
   assert.equal(recruitCatchUpAction(state, 'huatuo'), null);
 });
 
-test('level cap does not hide affordable cultivation catch-up when the hero is at least two levels ahead', () => {
+test('level cap does not hide affordable cultivation catch-up when the hero is at least two ranks ahead', () => {
   const state = prepared();
-  state.roster.hero = { ...getProgress(state, 'hero'), level: 22, breakthroughTier: 1, cultivationNodes: 0 };
-  state.roster.huatuo = { ...getProgress(state, 'huatuo'), level: 20, cultivationNodes: 0 };
+  state.roster.hero = { ...getProgress(state, 'hero'), level: 120, breakthroughTier: 1, cultivationNodes: 3 };
+  state.roster.huatuo = { ...getProgress(state, 'huatuo'), level: 120, breakthroughTier: 0, cultivationNodes: 10 };
   state.currencies.xiuwei = 1000;
   const actual = trainRecruit(state, 'huatuo'); assert.ok(actual.ok);
   const action = recruitCatchUpAction(state, 'huatuo');
   assert.ok(action);
   assert.equal(action.cost, state.currencies.xiuwei - actual.state.currencies.xiuwei);
-  assert.equal(getProgress(actual.state, 'huatuo').level, 20);
-  assert.ok(getProgress(actual.state, 'huatuo').cultivationNodes! > 0);
+  assert.equal(getProgress(actual.state, 'huatuo').level, 120);
+  assert.equal(getProgress(actual.state, 'huatuo').breakthroughTier, 1);
   assert.ok(action.detail.includes('修炼'), '层数收益不能伪装成升级');
 });
 

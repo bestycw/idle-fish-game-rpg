@@ -28,12 +28,23 @@ export function wearBandFromRealm(breakthroughTier: number): number {
   return 0;
 }
 
-export function canWearEquipment(item: Equipment, breakthroughTier: number): boolean {
-  return wearTierForItemLevel(item.itemLevel ?? 1) <= wearBandFromRealm(breakthroughTier);
+/** 压境与共鸣穿戴兜底：达到对应大境等级门槛亦可自然穿戴（绝不因压境卡死装备） */
+export function wearBandFromLevel(level?: number): number {
+  const lv = Math.max(1, Math.floor(level ?? 1));
+  if (lv >= 860) return 4;
+  if (lv >= 640) return 3;
+  if (lv >= 460) return 2;
+  if (lv >= 100) return 1;
+  return 0;
 }
 
-export function wearBlockedReason(item: Equipment, breakthroughTier: number): string | undefined {
-  if (canWearEquipment(item, breakthroughTier)) return undefined;
+export function canWearEquipment(item: Equipment, breakthroughTier: number, level?: number): boolean {
+  const band = Math.max(wearBandFromRealm(breakthroughTier), wearBandFromLevel(level));
+  return wearTierForItemLevel(item.itemLevel ?? 1) <= band;
+}
+
+export function wearBlockedReason(item: Equipment, breakthroughTier: number, level?: number): string | undefined {
+  if (canWearEquipment(item, breakthroughTier, level)) return undefined;
   const need = wearTierForItemLevel(item.itemLevel ?? 1);
   return `需${wearTierLabel(need)}方可穿戴（装等 ${item.itemLevel}）`;
 }

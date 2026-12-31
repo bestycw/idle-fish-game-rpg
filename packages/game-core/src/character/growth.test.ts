@@ -55,7 +55,7 @@ describe('character growth', () => {
         ...state.roster,
         zhaoyun: {
           templateId: 'zhaoyun',
-          level: 1,
+          level: 100,
           exp: 0,
           breakthroughTier: 0,
           cultivationNodes: 10,
@@ -128,7 +128,7 @@ describe('character growth', () => {
         ...state.roster,
         zhangfei: {
           templateId: 'zhangfei',
-          level: 1,
+          level: 100,
           exp: 0,
           breakthroughTier: 0,
           cultivationNodes: 10,
@@ -160,6 +160,7 @@ describe('character growth', () => {
         huatuo: {
           ...state.roster.huatuo!,
           owned: true,
+          level: 100,
           cultivationNodes: 0,
           breakthroughTier: 0,
         },
@@ -167,12 +168,7 @@ describe('character growth', () => {
     };
     assert.equal(tryCultivateNode(state, 'huatuo').ok, false);
     state = grantCurrency(state, 'xiuwei', 900);
-    for (let i = 0; i < 10; i += 1) {
-      const r = tryCultivateNode(state, 'huatuo');
-      assert.equal(r.ok, true);
-      if (r.ok) state = r.state;
-    }
-    assert.equal(state.roster.huatuo!.cultivationNodes, 10);
+    // Lv.100 自动点满 10 脉，直接允许破境
     assert.equal(tryCultivateNode(state, 'huatuo').ok, false);
     const bt = tryBreakthrough(state, 'huatuo');
     assert.equal(bt.ok, true);

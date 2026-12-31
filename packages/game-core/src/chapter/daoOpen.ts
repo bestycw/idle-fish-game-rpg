@@ -3,6 +3,7 @@ import { transactItems } from '../items/ledger.js';
 import { grantDaoSeals } from '../economy/resourceSpine.js';
 import type { NatalArtifactForm } from '../equipment/natalArtifact.js';
 import { EXPEDITION_BLESSING_MAP } from '../expedition/blessings.js';
+import { overLevelCount } from '../character/realmLadder.js';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -165,7 +166,8 @@ export type SecretDiscoveryId =
   | 'secret_brink_comeback'
   | 'secret_greed_rift'
   | 'secret_rogue_avatar'
-  | 'secret_aspect_destiny';
+  | 'secret_aspect_destiny'
+  | 'secret_qi_monster';
 
 export interface SecretDiscoveryDef {
   id: SecretDiscoveryId;
@@ -264,6 +266,14 @@ export const SECRET_DISCOVERIES: readonly SecretDiscoveryDef[] = [
     rumor: '某些青史留名的旧友或宿敌同附一阵时，会唤起未载于典籍的诗句……',
     discoveryText: '你无意间撮合了一组未标注的华夏历史宿命法相，战阵共鸣惊天！',
     rewardNote: '实战触发隐藏宿命联动特效与专属金色诗句战报',
+  },
+  {
+    id: 'secret_qi_monster',
+    category: '野生破格',
+    title: '炼气极境 · 凡胎逆仙',
+    rumor: '坊间传闻，有散修压在炼气境不肯筑基，硬生生将凡胎修到了数百层……',
+    discoveryText: '你在炼气境压境不破直冲两百级，连巡山金丹老祖都看走了眼！',
+    rewardNote: '解封【炼气老怪】双界奇闻，渡劫引雷时压境底蕴额外削弱天雷压迫',
   },
 ] as const;
 
@@ -539,6 +549,31 @@ export function grantSecretDiscovery(
 export function clearSecretToast(state: PlayerState): PlayerState {
   if (!state.daoOpen?.recentSecretToast) return state;
   return { ...state, daoOpen: { ...normalizeDaoOpen(state.daoOpen), recentSecretToast: undefined } };
+}
+
+/**
+ * 压境夯基渡劫减压：当前主角压境超门槛 +50/+100/+150 级时，削弱 1~3 纹天雷压迫（最高 -15%），
+ * 让「压境不破」在冲击地品/天品无暇道基时拥有真实独享收益！
+ */
+export function overLevelThunderRelief(state: PlayerState): number {
+  const hero = state.roster?.hero;
+  if (!hero) return 0;
+  const over = overLevelCount(hero.level ?? 1, hero.breakthroughTier ?? 0);
+  if (over >= 150) return 0.15;
+  if (over >= 100) return 0.12;
+  if (over >= 50) return 0.06;
+  return 0;
+}
+
+/** 检查并自动觉醒压境隐藏天机（如炼气期压至 Lv.200+ 触发【炼气极境 · 凡胎逆仙】） */
+export function checkOverLevelSecrets(state: PlayerState): PlayerState {
+  const hero = state.roster?.hero;
+  if (!hero) return state;
+  if ((hero.breakthroughTier ?? 0) === 0 && (hero.level ?? 1) >= 200) {
+    const res = grantSecretDiscovery(state, 'secret_qi_monster', { bonusSeals: 10 });
+    return res.state;
+  }
+  return state;
 }
 
 export function getRealmGrade(state: PlayerState, order: number): RealmGrade | undefined {

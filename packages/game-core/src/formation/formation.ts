@@ -1,7 +1,7 @@
 import { createUnitFromTemplate } from '../character/factory.js';
 import { applyLegendTagEffects, resolveActiveLegendTagsForUnits } from '../character/roster/legendTagBonds.js';
 import { getMountedSoulAspectRuntime, listSoulAspectSkillModifiers } from '../character/soulAspects.js';
-import { isOwned } from '../character/growth.js';
+import { getProgress, isOwned } from '../character/growth.js';
 import { UNIT_TEMPLATES, getTemplate } from '../character/templates.js';
 import { applyBonusesToUnit, sumEquipmentBonuses, equippedItems } from '../equipment/bonuses.js';
 import { conditionSpeedMultiplier } from '../combat/conditionRuntime.js';
@@ -92,7 +92,7 @@ function assembleParty(state: PlayerState, preview: boolean): UnitRuntime[] {
   for (const t of UNIT_TEMPLATES) {
     const slot = formation[t.id];
     if (slot == null) continue;
-    const progress = state.roster?.[t.id];
+    const progress = getProgress(state, t.id);
     const bonus = sumEquipmentBonuses(state, t.id);
     const morphMods = [
       ...listEquipmentSkillModifiers(state, t.id),
