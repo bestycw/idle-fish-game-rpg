@@ -6,8 +6,10 @@ type GameShellProps = {
   subtitle?: string;
   /** 玩家道号（替代顶栏静态游戏名，手机/桌面统一作为角色身份入口） */
   playerName?: string;
-  /** 玩家当前境界（桌面端副行展示） */
+  /** 玩家当前境界（含层数，如「炼气1层」「筑基圆满」） */
   playerRealm?: string;
+  /** 玩家主角当前等级（与境界并列展示于顶栏身份副行） */
+  playerLevel?: number;
   /** 点击玩家道号入口（默认打开主角详情） */
   onOpenProfile?: () => void;
   status?: React.ReactNode;
@@ -43,6 +45,7 @@ export function GameShell({
   subtitle,
   playerName,
   playerRealm,
+  playerLevel,
   onOpenProfile,
   status,
   subStatus,
@@ -61,7 +64,10 @@ export function GameShell({
   const showHeader = !hideBrand || Boolean(status);
   const displayName = playerName?.trim() || '散修';
   const sealGlyph = displayName.slice(0, 1) || '仙';
-  const desktopSub = playerRealm ? `${playerRealm} · ${brand}` : (subtitle ?? brand);
+  const fallbackSub = subtitle ?? brand;
+  const profileTooltip = onOpenProfile
+    ? `查看主角【${displayName}】详情${playerRealm || playerLevel != null ? `（${[playerRealm, playerLevel != null ? `Lv.${playerLevel}` : null].filter(Boolean).join(' · ')}）` : ''}`
+    : displayName;
 
   return (
     <div className="game-stage-shell">
@@ -82,20 +88,31 @@ export function GameShell({
                 <button
                   type="button"
                   onClick={onOpenProfile}
-                  title={onOpenProfile ? `查看主角【${displayName}】详情` : displayName}
+                  title={profileTooltip}
                   className="game-stage-brand group flex items-center text-left transition hover:brightness-110"
                 >
                   <span className="game-stage-seal shrink-0" aria-hidden="true">{sealGlyph}</span>
-                  <div className="min-w-0">
-                    <div className="flex max-w-[148px] items-baseline gap-1 truncate font-display text-xs font-bold tracking-wide text-amber-100 md:max-w-[140px] md:text-base">
-                      <span className="truncate">{displayName}</span>
-                      {playerRealm ? (
-                        <span className="shrink-0 font-sans text-[10px] font-normal text-stone-400 md:hidden">
-                          · {playerRealm}
-                        </span>
-                      ) : null}
+                  <div className="min-w-0 leading-tight">
+                    <div className="max-w-[136px] truncate font-display text-xs font-bold tracking-wide text-amber-100 md:max-w-[152px] md:text-base">
+                      {displayName}
                     </div>
-                    <p className="hidden truncate text-[10px] text-muted-foreground md:block">{desktopSub}</p>
+                    <div className="mt-0.5 max-w-[148px] truncate font-mono text-[10px] leading-tight text-stone-400 md:max-w-[168px] md:text-[11px]">
+                      {playerRealm || playerLevel != null ? (
+                        <>
+                          {playerRealm ? (
+                            <span className="font-sans text-stone-300/85">{playerRealm}</span>
+                          ) : null}
+                          {playerRealm && playerLevel != null ? (
+                            <span className="mx-1 text-stone-600">·</span>
+                          ) : null}
+                          {playerLevel != null ? (
+                            <span className="text-amber-200/85">Lv.{playerLevel}</span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="font-sans">{fallbackSub}</span>
+                      )}
+                    </div>
                   </div>
                 </button>
               ) : null}
