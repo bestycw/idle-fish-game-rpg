@@ -1,0 +1,10 @@
+{
+  "name": "摸鱼修仙 · 万法秘境",
+  "short_name": "摸鱼修仙",
+  "description": "九宫站位 × 万物赋予 × 20 隐秘《道藏》共鸣 × 72 名宿法相的深度策略修仙 RPG",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1c1917",
+  "theme_color": "#1c1917",
+  "lang": "zh-CN"
+}
