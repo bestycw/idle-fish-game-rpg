@@ -20,12 +20,12 @@ import {
   EXPEDITION_PRAYER_COST,
   EXPEDITION_PRAYER_TAGS,
   EXPEDITION_REALMS,
-  EXPEDITION_REROLL_GOLD_COST,
   EXPEDITION_TALENTS,
   analyzePlayerBuild,
   getArtMechanisms,
   getDaoSealBalance,
   getExpeditionRealm,
+  getExpeditionRerollPreview,
   getExpeditionTalentLevel,
   getGameProgression,
   getItemCount,
@@ -1288,19 +1288,32 @@ export function ExpeditionScreen({
                 />
               ) : null}
             </div>
-            <button
-              type="button"
-              disabled={(run.rerollsLeft ?? 0) <= 0 && player.gold < EXPEDITION_REROLL_GOLD_COST}
-              onClick={() => applyResult(rerollExpeditionBlessings(player))}
-              className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px]"
-            >
-              <span>↻ 洗签</span>
-              <span className="font-mono text-[10px] text-amber-300">
-                {(run.rerollsLeft ?? 0) > 0
-                  ? `余 ${run.rerollsLeft}`
-                  : `${EXPEDITION_REROLL_GOLD_COST}石`}
-              </span>
-            </button>
+            {(() => {
+              const reroll = getExpeditionRerollPreview(run);
+              const disabled = reroll.exhausted || (reroll.freeLeft <= 0 && player.gold < reroll.nextGoldCost);
+              return (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => applyResult(rerollExpeditionBlessings(player))}
+                  className={
+                    disabled
+                      ? 'btn-subtle shrink-0 px-3 py-1 text-[11px] opacity-55'
+                      : 'btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px]'
+                  }
+                  title="优先用免费洗签；付费洗签按 35 → 70 → 140 灵石递增，每轮最多 3 次"
+                >
+                  <span>↻ 洗签</span>
+                  <span className="font-mono text-[10px] text-amber-300">
+                    {reroll.freeLeft > 0
+                      ? `免费 余${reroll.freeLeft}`
+                      : reroll.exhausted
+                        ? `已满 ${reroll.maxPaid}/${reroll.maxPaid}`
+                        : `${reroll.nextGoldCost}石 (${reroll.usedPaid}/${reroll.maxPaid})`}
+                  </span>
+                </button>
+              );
+            })()}
           </div>
 
           <div className="space-y-1.5">

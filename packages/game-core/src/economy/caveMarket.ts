@@ -21,8 +21,16 @@ import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
 import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 import { realmExpPillFor } from '../reward/expPills.js';
 
-export const CAVE_MARKET_REFRESH_GOLD = 150;
-export const CAVE_MARKET_MAX_REFRESH_PER_DAY = 3;
+/** 洞府坊市每日刷新递增灵石阶梯（150 → 300 → 600，每日上限 3 次防无限刷） */
+export const CAVE_MARKET_REFRESH_GOLD_STEPS = [150, 300, 600] as const;
+export const CAVE_MARKET_REFRESH_GOLD = CAVE_MARKET_REFRESH_GOLD_STEPS[0];
+export const CAVE_MARKET_MAX_REFRESH_PER_DAY = CAVE_MARKET_REFRESH_GOLD_STEPS.length;
+
+export function caveMarketRefreshCost(refreshCount: number): number {
+  const idx = Math.max(0, Math.floor(refreshCount));
+  if (idx >= CAVE_MARKET_MAX_REFRESH_PER_DAY) return 0;
+  return CAVE_MARKET_REFRESH_GOLD_STEPS[idx] ?? CAVE_MARKET_REFRESH_GOLD_STEPS[CAVE_MARKET_REFRESH_GOLD_STEPS.length - 1]!;
+}
 
 export type CaveMarketOfferKind = 'item' | 'aspect_shard' | 'equipment' | 'treasure';
 
@@ -353,9 +361,10 @@ export function refreshCaveMarket(
   if (market.refreshCount >= CAVE_MARKET_MAX_REFRESH_PER_DAY) {
     return { ok: false, state, message: `今日刷新次数已达上限（${CAVE_MARKET_MAX_REFRESH_PER_DAY} 次）。` };
   }
-  const paid = transactItems(state, { cost: [{ itemId: 'gold', count: CAVE_MARKET_REFRESH_GOLD }] });
+  const cost = caveMarketRefreshCost(market.refreshCount);
+  const paid = transactItems(state, { cost: [{ itemId: 'gold', count: cost }] });
   if (!paid.ok) {
-    return { ok: false, state, message: `灵石不足（需要 ${CAVE_MARKET_REFRESH_GOLD} 灵石刷新坊市）。` };
+    return { ok: false, state, message: `灵石不足（本次刷新坊市需 ${cost} 灵石）。` };
   }
   const nextMarket: CaveMarketState = {
     day: market.day,
@@ -365,7 +374,7 @@ export function refreshCaveMarket(
   return {
     ok: true,
     state: { ...paid.state, caveMarket: nextMarket },
-    message: `洞府坊市已刷新（今日 ${nextMarket.refreshCount}/${CAVE_MARKET_MAX_REFRESH_PER_DAY}）。`,
+    message: `洞府坊市已刷新（消耗 ${cost} 灵石 · 今日 ${nextMarket.refreshCount}/${CAVE_MARKET_MAX_REFRESH_PER_DAY}）。`,
   };
 }
 

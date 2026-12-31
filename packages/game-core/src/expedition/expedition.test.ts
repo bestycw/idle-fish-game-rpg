@@ -331,25 +331,34 @@ describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
     assert.equal(p.expeditionRun?.pendingBlessingChoices?.length, 3);
     assert.equal(p.expeditionRun?.rerollsLeft, 1);
 
-    // 免费洗签重抽 1 次，再花 35 灵石重抽 1 次
+    // 免费洗签重抽 1 次，再按 35 -> 70 -> 140 灵石递增付费重抽 3 次，第 4 次触发每轮上限拦截
     const firstChoices = [...p.expeditionRun!.pendingBlessingChoices!];
     const r1 = rerollExpeditionBlessings(p);
     assert.ok(r1.ok);
     assert.equal(r1.state.expeditionRun?.rerollsLeft, 0);
+    assert.equal(r1.state.expeditionRun?.draftPaidRerolls, 0);
     assert.equal(r1.state.gold, p.gold);
     assert.notDeepEqual(r1.state.expeditionRun?.pendingBlessingChoices, firstChoices);
 
-    const goldBeforePaid = r1.state.gold;
-    const r2 = rerollExpeditionBlessings(r1.state);
-    assert.ok(r2.ok);
-    assert.equal(r2.state.gold, goldBeforePaid - 35);
+    let paidState = { ...r1.state, gold: r1.state.gold + 400 };
+    for (const stepCost of [35, 70, 140]) {
+      const before = paidState.gold;
+      const res = rerollExpeditionBlessings(paidState);
+      assert.ok(res.ok, `expected reroll at cost ${stepCost} to succeed`);
+      assert.equal(before - res.state.gold, stepCost);
+      paidState = res.state;
+    }
+    assert.equal(paidState.expeditionRun?.draftPaidRerolls, 3);
+    const rOver = rerollExpeditionBlessings(paidState);
+    assert.equal(rOver.ok, false, '4th paid reroll in same draft must be blocked');
 
-    // 选定开局赐福后留在第 1 层（不跳过第 1 层）
-    const pickId = r2.state.expeditionRun!.pendingBlessingChoices![0]!;
-    const picked = pickExpeditionBlessing(r2.state, pickId);
+    // 选定开局赐福后留在第 1 层（不跳过第 1 层），且本轮付费洗签计数归零
+    const pickId = paidState.expeditionRun!.pendingBlessingChoices![0]!;
+    const picked = pickExpeditionBlessing(paidState, pickId);
     assert.ok(picked.ok);
     assert.equal(picked.state.expeditionRun?.depth, 1);
     assert.equal(picked.state.expeditionRun?.phase, 'choosing');
+    assert.equal(picked.state.expeditionRun?.draftPaidRerolls, 0);
     assert.equal(picked.state.expeditionRun?.blessingStacks?.[pickId], 1);
 
     // 验证同名叠重 + 一路打通解锁「一煞」并获秘境灵印

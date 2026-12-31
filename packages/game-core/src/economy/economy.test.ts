@@ -87,10 +87,13 @@ describe('Phase 1d & Phase 2: 6 Core Slots, Cave Market, Progressive Disclosure,
     assert.ok(buyGear.item && isCoreEquipSlot(buyGear.item.slot));
     p = buyGear.state;
 
-    // Refresh up to daily cap
+    // Refresh up to daily cap with escalating gold costs: 150 -> 300 -> 600
+    const expectedRefreshCosts = [150, 300, 600];
     for (let i = 0; i < CAVE_MARKET_MAX_REFRESH_PER_DAY; i += 1) {
+      const goldBefore = p.gold;
       const ref = refreshCaveMarket(p, now);
       assert.equal(ref.ok, true);
+      assert.equal(goldBefore - ref.state.gold, expectedRefreshCosts[i]);
       p = ref.state;
     }
     const overRef = refreshCaveMarket(p, now);

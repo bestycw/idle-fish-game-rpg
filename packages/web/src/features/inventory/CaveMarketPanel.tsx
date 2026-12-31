@@ -1,8 +1,8 @@
 import {
   CAVE_MARKET_MAX_REFRESH_PER_DAY,
-  CAVE_MARKET_REFRESH_GOLD,
   MECHANISM_TAGS,
   buyCaveMarketOffer,
+  caveMarketRefreshCost,
   consolidateGearToCoreSixSlots,
   getCaveMarketStock,
   getGameProgression,
@@ -130,17 +130,23 @@ export function CaveMarketPanel({
               }
             />
           </div>
-          <button
-            type="button"
-            disabled={
-              market.refreshCount >= CAVE_MARKET_MAX_REFRESH_PER_DAY ||
-              player.gold < CAVE_MARKET_REFRESH_GOLD
-            }
-            onClick={handleRefresh}
-            className="btn-jade btn-jade--gold shrink-0 whitespace-nowrap px-3 py-1.5 text-xs"
-          >
-            ↻ 刷新 · {CAVE_MARKET_REFRESH_GOLD}石 ({market.refreshCount}/{CAVE_MARKET_MAX_REFRESH_PER_DAY})
-          </button>
+          {(() => {
+            const refreshExhausted = market.refreshCount >= CAVE_MARKET_MAX_REFRESH_PER_DAY;
+            const refreshCost = caveMarketRefreshCost(market.refreshCount);
+            return (
+              <button
+                type="button"
+                disabled={refreshExhausted || player.gold < refreshCost}
+                onClick={handleRefresh}
+                title="每日最多刷新 3 次，灵石费用按 150 → 300 → 600 递增"
+                className="btn-jade btn-jade--gold shrink-0 whitespace-nowrap px-3 py-1.5 text-xs"
+              >
+                {refreshExhausted
+                  ? `↻ 刷新已满 (${market.refreshCount}/${CAVE_MARKET_MAX_REFRESH_PER_DAY})`
+                  : `↻ 刷新 · ${refreshCost}石 (${market.refreshCount}/${CAVE_MARKET_MAX_REFRESH_PER_DAY})`}
+              </button>
+            );
+          })()}
         </div>
 
         {showWishlist ? (

@@ -101,7 +101,9 @@ export interface ExpeditionMerchantOffer {
   sold?: boolean;
 }
 
-export const EXPEDITION_REROLL_GOLD_COST = 35;
+export const EXPEDITION_REROLL_GOLD_STEPS = [35, 70, 140] as const;
+export const EXPEDITION_REROLL_GOLD_COST = EXPEDITION_REROLL_GOLD_STEPS[0];
+export const EXPEDITION_MAX_PAID_REROLLS_PER_DRAFT = EXPEDITION_REROLL_GOLD_STEPS.length;
 
 export type ExpeditionChainKey =
   | 'chain_sword'
@@ -193,6 +195,8 @@ export interface ExpeditionRun {
   rerollsLeft?: number;
   /** 本局累计洗签次数（保证洗签随机种子可复现且不重复） */
   rerollCount?: number;
+  /** 本轮三选一已使用的付费洗签次数（每轮上限 3 次，费用 35→70→140 递增） */
+  draftPaidRerolls?: number;
   /** 当前三选一展示用的四阶动态气运概率表 */
   pendingPoolOdds?: BlessingPoolOdds;
   /** 新手首趟秘境：0体力满额体验标记（取消时不额外返还体力） */
@@ -1168,6 +1172,7 @@ export function startExpedition(
     blessingStacks: {},
     rerollsLeft: getExpeditionTalentLevel(state, 'talent_reroll') + (lucidActive ? 1 : 0),
     rerollCount: 0,
+    draftPaidRerolls: 0,
     chainFlags: [],
     completedChains: [],
     currentChoices,
@@ -1880,6 +1885,7 @@ function executeExpeditionBattle(
         pendingBlessingChoices: choices,
         pendingPoolOdds: odds,
         pendingDraftIsOpening: undefined,
+        draftPaidRerolls: 0,
         history: [
           ...updatedRun.history,
           `第${run.depth}层破敌【${node.title}】（${finished.turn}回合 · 因果占比 ${telemetry.ruleDamageSharePct}%），获六阶天道秘宝三选一！`,
@@ -2277,6 +2283,7 @@ export function pickExpeditionBlessing(
     pendingBlessingChoices: undefined,
     pendingPoolOdds: undefined,
     pendingDraftIsOpening: undefined,
+    draftPaidRerolls: 0,
   };
 
   // 若为灵枢「开局赐福」触发的第 1 层起手选牌，选完留在第 1 层继续选岔路！
@@ -2305,26 +2312,60 @@ export function pickExpeditionBlessing(
   };
 }
 
-/** 三选一「洗签重抽」：优先消耗灵枢免费洗签次数，否则花 35 灵石重洗本轮 3 张秘宝 */
+export interface ExpeditionRerollPreview {
+  freeLeft: number;
+  usedPaid: number;
+  maxPaid: number;
+  nextGoldCost: number;
+  exhausted: boolean;
+}
+
+/** 预览当前三选一洗签状态：先耗灵枢免费次数，付费按 35→70→140 灵石递增，每轮最多 3 次 */
+export function getExpeditionRerollPreview(
+  run: Pick<ExpeditionRun, 'rerollsLeft' | 'draftPaidRerolls'>,
+): ExpeditionRerollPreview {
+  const freeLeft = Math.max(0, run.rerollsLeft ?? 0);
+  const usedPaid = Math.max(0, run.draftPaidRerolls ?? 0);
+  const maxPaid = EXPEDITION_MAX_PAID_REROLLS_PER_DRAFT;
+  const exhausted = freeLeft <= 0 && usedPaid >= maxPaid;
+  const nextGoldCost =
+    freeLeft > 0
+      ? 0
+      : usedPaid < maxPaid
+        ? EXPEDITION_REROLL_GOLD_STEPS[usedPaid]!
+        : EXPEDITION_REROLL_GOLD_STEPS[maxPaid - 1]!;
+  return { freeLeft, usedPaid, maxPaid, nextGoldCost, exhausted };
+}
+
+/** 三选一「洗签重抽」：优先消耗灵枢免费洗签次数，否则按 35→70→140 灵石递增重洗，每轮上限 3 次 */
 export function rerollExpeditionBlessings(player: PlayerState): ExpeditionActionResult {
   const run = player.expeditionRun;
   if (!run || run.phase !== 'blessing_pick') {
     return { ok: false, state: player, message: '当前不在三选一秘宝阶段，无法洗签。' };
   }
+  const preview = getExpeditionRerollPreview(run);
   let nextState = player;
-  const freeLeft = run.rerollsLeft ?? 0;
-  let nextFree = freeLeft;
-  let usedGold = false;
+  let nextFree = preview.freeLeft;
+  let nextDraftPaid = preview.usedPaid;
+  let paidCost = 0;
 
-  if (freeLeft > 0) {
-    nextFree = freeLeft - 1;
+  if (preview.freeLeft > 0) {
+    nextFree = preview.freeLeft - 1;
   } else {
-    const tx = transactItems(player, { cost: [{ itemId: 'gold', count: EXPEDITION_REROLL_GOLD_COST }] });
+    if (preview.exhausted) {
+      return {
+        ok: false,
+        state: player,
+        message: `本轮三选一付费洗签已达上限（${preview.maxPaid}/${preview.maxPaid} 次），请择一领悟！`,
+      };
+    }
+    paidCost = preview.nextGoldCost;
+    const tx = transactItems(player, { cost: [{ itemId: 'gold', count: paidCost }] });
     if (!tx.ok) {
-      return { ok: false, state: player, message: `免费洗签已用尽，需 ${EXPEDITION_REROLL_GOLD_COST} 灵石重抽。` };
+      return { ok: false, state: player, message: `免费洗签已用尽，本次洗签需 ${paidCost} 灵石。` };
     }
     nextState = tx.state;
-    usedGold = true;
+    nextDraftPaid = preview.usedPaid + 1;
   }
 
   const nextRerollCount = (run.rerollCount ?? 0) + 1;
@@ -2342,12 +2383,13 @@ export function rerollExpeditionBlessings(player: PlayerState): ExpeditionAction
     ...run,
     rerollsLeft: nextFree,
     rerollCount: nextRerollCount,
+    draftPaidRerolls: nextDraftPaid,
     pendingBlessingChoices: finalChoices,
     pendingPoolOdds: odds,
     history: [
       ...run.history,
-      usedGold
-        ? `消耗 ${EXPEDITION_REROLL_GOLD_COST} 灵石洗签重抽天道秘宝。`
+      paidCost > 0
+        ? `消耗 ${paidCost} 灵石洗签重抽天道秘宝（本轮 ${nextDraftPaid}/${preview.maxPaid}）。`
         : `施展灵枢洗签秘术重抽秘宝（余 ${nextFree} 次免费）。`,
     ].slice(-16),
   };
@@ -2355,9 +2397,10 @@ export function rerollExpeditionBlessings(player: PlayerState): ExpeditionAction
   return {
     ok: true,
     state: { ...nextState, expeditionRun: nextRun },
-    message: usedGold
-      ? `已花 ${EXPEDITION_REROLL_GOLD_COST} 灵石重洗三签！`
-      : `免费洗签成功（本局余 ${nextFree} 次免费）！`,
+    message:
+      paidCost > 0
+        ? `已花 ${paidCost} 灵石重洗三签（本轮 ${nextDraftPaid}/${preview.maxPaid}）！`
+        : `免费洗签成功（本局余 ${nextFree} 次免费）！`,
   };
 }
 

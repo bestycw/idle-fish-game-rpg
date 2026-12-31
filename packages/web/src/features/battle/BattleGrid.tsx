@@ -141,12 +141,12 @@ function GridCell({
         <span
           key={f.id}
           className={cn(
-            'battle-cell-float pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 font-mono text-[11px] font-bold tabular-nums',
-            f.kind === 'heal' && 'text-emerald-800',
-            f.kind === 'damage' && 'text-orange-800',
-            f.kind === 'crit' && 'text-amber-800 drop-shadow-[0_0_6px_rgba(251,191,36,0.85)]',
-            f.kind === 'miss' && 'text-slate-800',
-            f.kind === 'block' && 'text-sky-800',
+            'battle-cell-float pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 font-mono text-[11px] font-bold tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]',
+            f.kind === 'heal' && 'text-emerald-300',
+            f.kind === 'damage' && 'text-orange-300',
+            f.kind === 'crit' && 'text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]',
+            f.kind === 'miss' && 'text-stone-300',
+            f.kind === 'block' && 'text-sky-300',
           )}
         >
           {f.text}

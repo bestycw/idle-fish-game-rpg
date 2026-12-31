@@ -1,5 +1,6 @@
 import { extractBattleTelemetry, type BattleEvent, type BattleState, type UnitRuntime } from '@moyu/game-core';
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BattleGrid } from '@/features/battle/BattleGrid';
 import { useBattleGridFx } from '@/features/battle/useBattleGridFx';
 import { formatEventLine } from '@/features/shared/battleLog';
@@ -142,29 +143,27 @@ export function ExpeditionMiniBattleModal({
   const chainDepth = Number(currentEv?.payload.chainDepth ?? 0);
   const won = battle.status === 'won';
 
-  return (
+  const content = (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/84 p-2 backdrop-blur-md sm:p-4"
-      role="presentation"
-      onClick={done ? onClose : undefined}
+      className="expedition-battle-fullscreen fixed inset-0 z-[120] flex h-[100dvh] w-full flex-col overflow-hidden bg-[#070e12]"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 90% 55% at 50% 42%, rgba(26,56,64,0.34), rgba(7,14,18,0.99) 72%)',
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
     >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-        className="expedition-battle-stage reveal-up flex max-h-[92vh] w-full max-w-3xl flex-col gap-3 overflow-y-auto rounded-xl bg-[#0b1217]/96 p-3.5 shadow-[0_32px_96px_rgba(0,0,0,0.88)] sm:p-5"
-      >
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <strong className="font-display text-base text-stone-100">{title}</strong>
-              <span className="meta-pill font-mono">
-                第 {snapshot.turn} 回合
-              </span>
-            </div>
+      <section className="expedition-battle-stage reveal-up mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-2.5 py-2 sm:px-5 sm:py-4">
+        {/* 一、极简单行战盘顶栏（固定不滚，彻底遮盖秘境与导航） */}
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] pb-1.5 sm:pb-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <strong className="truncate font-display text-sm text-amber-100 sm:text-base">{title}</strong>
+            <span className="meta-pill shrink-0 font-mono text-[10px]">
+              第 {snapshot.turn} 回合
+            </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex shrink-0 items-center gap-1.5 text-xs">
             <button
               type="button"
               onClick={() => setSpeedMs((s) => (s === 155 ? 75 : s === 75 ? 290 : 155))}
@@ -198,15 +197,19 @@ export function ExpeditionMiniBattleModal({
           </div>
         </header>
 
-        {/* 玄墨暗金 3×3 九宫格实景交锋（带真实受击闪光与伤害飘字） */}
-        <BattleGrid battle={snapshot} compact layout="focus" fx={fx} floats={floats} />
+        {/* 二、中央玄墨九宫对峙舞台（单屏同时完整展示敌我双方，零溢出） */}
+        <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto py-1 sm:py-3">
+          <div className="w-full">
+            <BattleGrid battle={snapshot} compact layout="focus" fx={fx} floats={floats} />
+          </div>
+        </div>
 
-        {/* 交锋进行中：无框单行实时招式播报 */}
+        {/* 三、底栏常驻锁定（战斗中显实时播报；战罢固定显完整「交锋大捷」+ 继续按钮，绝不裁切！） */}
         {!done ? (
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-3.5 py-2.5 text-xs">
+          <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-white/[0.08] bg-[#0a141a]/95 px-3 py-2 text-xs">
             <div className="min-w-0 space-y-0.5">
               {chainName ? (
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold text-amber-300">
                   <span>{chainDepth > 1 ? `${chainDepth}段连锁` : '因果触发'}</span>
                   <span className="meta-pill meta-pill--gold">{chainName}</span>
                 </div>
@@ -222,43 +225,48 @@ export function ExpeditionMiniBattleModal({
             <span className="shrink-0 font-mono text-[10px] text-stone-500">
               {cursor}/{replayEvents.length}
             </span>
-          </div>
+          </footer>
         ) : (
-          /* 战局落幕：去边框极简战果区 + 唯一朱砂继续按钮（Space/Enter 直通） */
-          <footer className="reveal-up flex flex-col gap-3 border-t border-white/[0.07] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <strong className={`font-display text-lg font-bold ${won ? 'text-amber-200' : 'text-stone-300'}`}>
-                  {won ? '交锋大捷' : '暂避锋芒'}
-                </strong>
-                <span className="font-mono text-xs text-stone-400">
-                  {telemetry.turns}回合 · 总伤 {telemetry.totalDamage.toLocaleString()}
-                  {telemetry.ruleDamageSharePct > 0 ? ` · 因果 ${telemetry.ruleDamageSharePct}%` : ''}
-                </span>
-              </div>
-              {lootSummary ? (
-                <p className="text-xs text-amber-100/90">{lootSummary}</p>
-              ) : null}
-              {telemetry.ruleTriggers.length > 0 ? (
-                <div className="flex flex-wrap gap-1 pt-0.5">
-                  {telemetry.ruleTriggers.slice(0, 4).map((t) => (
-                    <span key={t.name} className="meta-pill">
-                      {t.name} ×{t.count}
-                    </span>
-                  ))}
+          <footer className="reveal-up shrink-0 border-t border-amber-400/25 bg-[#0b161d]/98 px-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-4 sm:py-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-0.5 sm:space-y-1">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <strong className={`font-display text-base font-bold sm:text-lg ${won ? 'text-amber-200' : 'text-stone-300'}`}>
+                    {won ? '交锋大捷' : '暂避锋芒'}
+                  </strong>
+                  <span className="font-mono text-[11px] text-stone-400">
+                    {telemetry.turns}回合 · 总伤 {telemetry.totalDamage.toLocaleString()}
+                    {telemetry.ruleDamageSharePct > 0 ? ` · 因果 ${telemetry.ruleDamageSharePct}%` : ''}
+                  </span>
                 </div>
-              ) : null}
+                {lootSummary ? (
+                  <p className="line-clamp-2 text-[11px] leading-snug text-amber-100/90 sm:text-xs">
+                    {lootSummary}
+                  </p>
+                ) : null}
+                {telemetry.ruleTriggers.length > 0 ? (
+                  <div className="hidden flex-wrap gap-1 pt-0.5 sm:flex">
+                    {telemetry.ruleTriggers.slice(0, 4).map((t) => (
+                      <span key={t.name} className="meta-pill">
+                        {t.name} ×{t.count}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-seal w-full shrink-0 px-5 py-2 text-xs sm:w-auto sm:py-2.5 sm:text-sm"
+              >
+                {continueLabel ?? (won ? '收下战利品 · 继续前行 →' : '继续 →')}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-seal shrink-0 px-5 py-2.5 text-sm"
-            >
-              {continueLabel ?? (won ? '收下战利品 · 继续前行 →' : '继续 →')}
-            </button>
           </footer>
         )}
       </section>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }

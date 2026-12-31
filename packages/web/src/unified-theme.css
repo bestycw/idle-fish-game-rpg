@@ -1158,12 +1158,58 @@ textarea {
 }
 
 /* 秘境九宫实况战盘 & 全屏战盘：无外框沉浸墨盘（彻底消除层层嵌套方框与刺眼金边） */
+.expedition-battle-fullscreen[aria-modal="true"] {
+  padding: 0 !important;
+  max-height: 100dvh !important;
+}
+
 .expedition-battle-stage .battle-arena,
 .battle-tactical-screen .battle-arena {
   background: transparent;
   border: 0 !important;
   border-radius: 0;
   padding: 6px 2px;
+}
+
+/* 血条内采用 flex 两端对齐，隐藏冗余格号，彻底解决「张. / 主.」名字被挤成一字 */
+.expedition-battle-stage .battle-unit-health > div:last-child,
+.battle-tactical-screen .battle-unit-health > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 5px;
+}
+
+.expedition-battle-stage .battle-health-name,
+.battle-tactical-screen .battle-health-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 11px;
+}
+
+.expedition-battle-stage .battle-health-value,
+.battle-tactical-screen .battle-health-value {
+  flex-shrink: 0;
+  font-size: 9px;
+}
+
+.expedition-battle-stage .battle-health-slot,
+.battle-tactical-screen .battle-health-slot {
+  display: none;
+}
+
+.expedition-battle-stage .battle-unit-down .battle-health-slot,
+.battle-tactical-screen .battle-unit-down .battle-health-slot {
+  display: inline;
+  flex-shrink: 0;
+  font-size: 9px;
+  color: #fca5a5;
+}
+
+.expedition-battle-stage .battle-unit-down .battle-health-value,
+.battle-tactical-screen .battle-unit-down .battle-health-value {
+  display: none;
 }
 
 .expedition-battle-stage .battle-side > p:first-child,
@@ -1219,6 +1265,81 @@ textarea {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.1);
   color: #e6dfd0;
+}
+
+/* 手机端单屏九宫对峙优化：压缩行标与格高，一屏同时看全敌我双方 3×3 + 底部常驻战果 */
+@media (max-width: 720px) {
+  .expedition-battle-stage .battle-arena,
+  .battle-tactical-screen .battle-arena {
+    gap: 5px;
+    padding: 2px 0;
+  }
+
+  .expedition-battle-stage .battle-side > p:first-child,
+  .battle-tactical-screen .battle-side > p:first-child {
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+
+  .expedition-battle-stage .battle-formation-row > p,
+  .battle-tactical-screen .battle-formation-row > p {
+    display: none;
+  }
+
+  .expedition-battle-stage .battle-arena-divider,
+  .battle-tactical-screen .battle-arena-divider {
+    padding-top: 2px;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+  }
+
+  .expedition-battle-stage .battle-unit-frame,
+  .expedition-battle-stage .battle-empty-slot,
+  .battle-tactical-screen .battle-unit-frame,
+  .battle-tactical-screen .battle-empty-slot {
+    min-height: 44px !important;
+    padding: 2px !important;
+  }
+
+  .expedition-battle-stage .battle-health-name,
+  .battle-tactical-screen .battle-health-name {
+    font-size: 10px;
+  }
+
+  .expedition-battle-stage .battle-health-value,
+  .battle-tactical-screen .battle-health-value {
+    font-size: 8px;
+  }
+
+  .expedition-battle-stage .battle-unit-health,
+  .battle-tactical-screen .battle-unit-health {
+    height: 20px !important;
+  }
+
+  .expedition-battle-stage .battle-unit-energy,
+  .battle-tactical-screen .battle-unit-energy {
+    height: 10px !important;
+    min-height: 10px !important;
+    margin-top: 2px !important;
+  }
+
+  .expedition-battle-stage .battle-unit-energy-value,
+  .battle-tactical-screen .battle-unit-energy-value {
+    font-size: 8px;
+  }
+
+  .expedition-battle-stage .battle-unit-statuses,
+  .battle-tactical-screen .battle-unit-statuses {
+    height: 13px !important;
+    margin-top: 2px !important;
+  }
+
+  .expedition-battle-stage .battle-unit-statuses > span,
+  .battle-tactical-screen .battle-unit-statuses > span {
+    font-size: 8px;
+    padding: 0 3px;
+  }
 }
 
 /* 主战场去外框统一墨调（覆盖旧 moon-pass 褐色硬边框） */
