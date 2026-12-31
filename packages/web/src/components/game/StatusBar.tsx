@@ -25,6 +25,72 @@ type StatusBarProps = {
   onSettings?: () => void;
 };
 
+function fmtCompact(n: number): string {
+  return n >= 10000 ? `${(n / 10000).toFixed(1).replace(/\.0$/, '')}万` : String(n);
+}
+
+/** 手机端顶栏第二行极简资源带：完整呈现「修为 · 体力 · 灵石 · 命缘 · 悟道」五大核心资源 */
+export function MobileResourceStrip({ player }: { player: PlayerState }) {
+  const stamina = getStaminaView(player);
+  const preset = resolveWorldPreset(player);
+  const xiuwei = player.currencies.xiuwei ?? 0;
+  const fateTokens = getItemCount(player, 'fate_token');
+  const daoSeals = getDaoSealBalance(player);
+
+  return (
+    <div
+      className="flex items-center justify-between gap-1 text-[10px]"
+      aria-label="核心资源总览"
+    >
+      <div className="flex shrink-0 items-center gap-1" title={`修为 ${xiuwei}`}>
+        <span className="text-stone-400">修为</span>
+        <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
+          {fmtCompact(xiuwei)}
+        </span>
+      </div>
+
+      <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
+
+      <div className="flex shrink-0 items-center gap-0.5" title={`体力 ${stamina.current}/${stamina.max}`}>
+        <Zap size={11} className="text-amber-300/80" aria-hidden="true" />
+        <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
+          {stamina.current}
+        </span>
+      </div>
+
+      <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
+
+      <div className="flex shrink-0 items-center gap-1" title={`${tItem('gold', preset)} ${player.gold}`}>
+        <span className="text-stone-400">{tItem('gold', preset)}</span>
+        <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
+          {fmtCompact(player.gold)}
+        </span>
+      </div>
+
+      <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
+
+      <div className="flex shrink-0 items-center gap-1" title={`命缘币 ${fateTokens}`}>
+        <span className="text-stone-400">命缘</span>
+        <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
+          {fmtCompact(fateTokens)}
+        </span>
+      </div>
+
+      <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
+
+      <div
+        className="flex shrink-0 items-center gap-1"
+        title={`悟道印 ${daoSeals}（灵枢天赋 · 祈愿 · 道藏揭秘 · 宝库兑换）`}
+      >
+        <span className="text-stone-400">悟道</span>
+        <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
+          {fmtCompact(daoSeals)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function StatusBar({
   player,
   adventure,
@@ -55,8 +121,6 @@ export function StatusBar({
   const fateTokens = getItemCount(player, 'fate_token');
   const daoSeals = getDaoSealBalance(player);
   const staminaPct = Math.max(0, Math.min(100, Math.round((stamina.current / Math.max(1, stamina.max)) * 100)));
-  const fmtMobile = (n: number) =>
-    n >= 10000 ? `${(n / 10000).toFixed(1).replace(/\.0$/, '')}万` : String(n);
 
   if (compact) {
     return (
@@ -80,48 +144,42 @@ export function StatusBar({
   }
 
   return (
-    <div className={cn('flex flex-nowrap items-center justify-between gap-2 md:gap-x-4', className)}>
-      {/* 极简素雅资源条：战力与修为置顶前置，桌面全显、手机聚焦「战力·修为·体力·灵石」零溢出 */}
-      <div className="flex min-w-0 flex-nowrap items-center gap-1.5 text-[11px] sm:gap-2.5 md:gap-3.5 md:text-xs">
-        <span className="mr-0.5 h-3 w-px shrink-0 bg-white/12 md:hidden" aria-hidden="true" />
+    <div className={cn('flex flex-nowrap items-center justify-end gap-2 md:justify-between md:gap-x-4', className)}>
+      {/* 手机端第一行右侧仅显「战力」，五大资源落在顶栏第二行；桌面/平板单行全显六项核心数值 */}
+      <div className="flex min-w-0 flex-nowrap items-center gap-2 text-[11px] md:gap-3 lg:gap-3.5 md:text-xs">
         <div
           className="flex shrink-0 items-center gap-1"
           title={`出战战力 ${deployedPower}`}
         >
-          <span className="text-[10px] text-amber-300/75 md:hidden">战</span>
-          <span className="hidden text-[11px] text-muted-foreground md:inline">战力</span>
+          <span className="text-[10px] text-amber-300/80 md:text-[11px] md:text-muted-foreground">战力</span>
           <span className="font-mono text-xs font-semibold tabular-nums text-amber-200 md:hidden">
-            {fmtMobile(deployedPower)}
+            {fmtCompact(deployedPower)}
           </span>
           <span className="hidden font-mono text-xs font-semibold tabular-nums text-amber-200 md:inline">
             {deployedPower}
           </span>
         </div>
 
-        <span className="h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
+        <span className="hidden h-3 w-px shrink-0 bg-white/10 md:inline-block" aria-hidden="true" />
 
         <div
-          className="flex shrink-0 items-center gap-1"
+          className="hidden shrink-0 items-center gap-1 md:flex"
           title={`修为 ${xiuwei}（用于仙途与道友修炼破境）`}
         >
-          <span className="text-[10px] text-stone-400 md:hidden">修</span>
-          <span className="hidden text-[11px] text-muted-foreground md:inline">修为</span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100 md:hidden">
-            {fmtMobile(xiuwei)}
-          </span>
-          <span className="hidden font-mono text-xs font-semibold tabular-nums text-stone-100 md:inline">
+          <span className="text-[11px] text-muted-foreground">修为</span>
+          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">
             {xiuwei}
           </span>
         </div>
 
-        <span className="h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
+        <span className="hidden h-3 w-px shrink-0 bg-white/10 md:inline-block" aria-hidden="true" />
 
         <div
-          className="flex shrink-0 items-center gap-1 md:gap-1.5"
+          className="hidden shrink-0 items-center gap-1.5 md:flex"
           title={`体力 ${stamina.current}/${stamina.max}`}
         >
           <Zap size={12} className="text-amber-300/80" aria-hidden="true" />
-          <span className="hidden text-[11px] text-muted-foreground md:inline">体力</span>
+          <span className="text-[11px] text-muted-foreground">体力</span>
           <div className="hidden h-1.5 w-11 overflow-hidden rounded-full bg-white/10 lg:block">
             <div
               className="h-full rounded-full bg-amber-300/80 transition-all"
@@ -129,38 +187,38 @@ export function StatusBar({
             />
           </div>
           <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">
-            {stamina.current}<span className="hidden text-[11px] text-stone-400 sm:inline">/{stamina.max}</span>
+            {stamina.current}<span className="text-[11px] text-stone-400">/{stamina.max}</span>
           </span>
         </div>
 
-        <span className="h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
+        <span className="hidden h-3 w-px shrink-0 bg-white/10 md:inline-block" aria-hidden="true" />
 
         <div
-          className="flex shrink-0 items-center gap-1"
+          className="hidden shrink-0 items-center gap-1 md:flex"
           title={`${tItem('gold', preset)} ${player.gold}`}
         >
-          <span className="text-[10px] text-stone-400 md:hidden">灵</span>
-          <span className="hidden text-[11px] text-muted-foreground md:inline">{tItem('gold', preset)}</span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100 md:hidden">
-            {fmtMobile(player.gold)}
-          </span>
-          <span className="hidden font-mono text-xs font-semibold tabular-nums text-stone-100 md:inline">
+          <span className="text-[11px] text-muted-foreground">{tItem('gold', preset)}</span>
+          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">
             {player.gold}
           </span>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-1.5 lg:flex" title={`命缘币 ${fateTokens}`}>
-          <span className="h-3 w-px bg-white/10" aria-hidden="true" />
-          <span className="pl-1 text-[11px] text-muted-foreground">命缘币</span>
+        <div className="hidden shrink-0 items-center gap-1.5 md:flex" title={`命缘币 ${fateTokens}`}>
+          <span className="h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
+          <span className="pl-0.5 text-[11px] text-muted-foreground lg:pl-1">
+            命缘<span className="hidden lg:inline">币</span>
+          </span>
           <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{fateTokens}</span>
         </div>
 
         <div
-          className="hidden shrink-0 items-center gap-1.5 lg:flex"
+          className="hidden shrink-0 items-center gap-1.5 md:flex"
           title={`悟道印 ${daoSeals}（秘境灵枢 · 开局祈愿 · 道藏揭秘 · 宝库兑换通用）`}
         >
-          <span className="h-3 w-px bg-white/10" aria-hidden="true" />
-          <span className="pl-1 text-[11px] text-muted-foreground">悟道印</span>
+          <span className="h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
+          <span className="pl-0.5 text-[11px] text-muted-foreground lg:pl-1">
+            悟道<span className="hidden lg:inline">印</span>
+          </span>
           <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{daoSeals}</span>
         </div>
       </div>

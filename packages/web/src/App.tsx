@@ -32,7 +32,7 @@ import { ActUnlockCeremonyModal } from '@/components/game/ActUnlockCeremonyModal
 import { BottomNav, type NavTab, type PrimaryNavTab } from '@/components/game/BottomNav';
 import { GameShell } from '@/components/game/GameShell';
 import { ObtainOverlay } from '@/components/game/ObtainOverlay';
-import { StatusBar } from '@/components/game/StatusBar';
+import { MobileResourceStrip, StatusBar } from '@/components/game/StatusBar';
 import { BattlePrepScreen } from './features/battle/BattlePrepScreen';
 import type { PartnerRosterFilters } from './features/character/PartnerRosterScreen';
 import { HomeSanctuaryScreen } from './features/home/HomeSanctuaryScreen';
@@ -543,6 +543,14 @@ export default function App() {
             onBossKey={combatFocus ? undefined : openBossKey}
             onSettings={combatFocus ? undefined : () => setSettingsOpen(true)}
           />
+        )
+      }
+      subStatus={
+        screen === 'prologue' ||
+        screen === 'battle' ||
+        screen === 'result' ||
+        combatFocus ? null : (
+          <MobileResourceStrip player={player} />
         )
       }
     >

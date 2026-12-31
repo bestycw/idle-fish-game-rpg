@@ -11,6 +11,8 @@ type GameShellProps = {
   /** 点击玩家道号入口（默认打开主角详情） */
   onOpenProfile?: () => void;
   status?: React.ReactNode;
+  /** 手机端顶栏第二行（全量核心资源带，桌面端隐藏） */
+  subStatus?: React.ReactNode;
   notice?: string | null;
   /** 关闭居中提示（遮罩/卡片点击） */
   onDismissNotice?: () => void;
@@ -43,6 +45,7 @@ export function GameShell({
   playerRealm,
   onOpenProfile,
   status,
+  subStatus,
   notice,
   onDismissNotice,
   dock,
@@ -74,38 +77,50 @@ export function GameShell({
               'game-stage-topbar',
             )}
           >
-            {!hideBrand ? (
-              <button
-                type="button"
-                onClick={onOpenProfile}
-                title={onOpenProfile ? `查看主角【${displayName}】详情` : displayName}
-                className="game-stage-brand group flex items-center text-left transition hover:brightness-110"
-              >
-                <span className="game-stage-seal shrink-0" aria-hidden="true">{sealGlyph}</span>
-                <div className="min-w-0">
-                  <div className="max-w-[64px] truncate font-display text-xs font-bold tracking-wide text-amber-100 md:max-w-[140px] md:text-base">
-                    {displayName}
+            <div className="game-stage-topbar-row">
+              {!hideBrand ? (
+                <button
+                  type="button"
+                  onClick={onOpenProfile}
+                  title={onOpenProfile ? `查看主角【${displayName}】详情` : displayName}
+                  className="game-stage-brand group flex items-center text-left transition hover:brightness-110"
+                >
+                  <span className="game-stage-seal shrink-0" aria-hidden="true">{sealGlyph}</span>
+                  <div className="min-w-0">
+                    <div className="flex max-w-[148px] items-baseline gap-1 truncate font-display text-xs font-bold tracking-wide text-amber-100 md:max-w-[140px] md:text-base">
+                      <span className="truncate">{displayName}</span>
+                      {playerRealm ? (
+                        <span className="shrink-0 font-sans text-[10px] font-normal text-stone-400 md:hidden">
+                          · {playerRealm}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="hidden truncate text-[10px] text-muted-foreground md:block">{desktopSub}</p>
                   </div>
-                  <p className="hidden truncate text-[10px] text-muted-foreground md:block">{desktopSub}</p>
+                </button>
+              ) : null}
+              {status ? (
+                <div className="game-stage-resources">
+                  {status}
                 </div>
-              </button>
-            ) : null}
-            {status ? (
-              <div className="game-stage-resources">
-                {status}
+              ) : null}
+              {onBag ? (
+                <button
+                  type="button"
+                  className="game-stage-bag inline-flex shrink-0 items-center justify-center gap-1"
+                  onClick={onBag}
+                  aria-label="打开行囊"
+                  title="行囊"
+                >
+                  <Backpack size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <span className="hidden md:inline">行囊</span>
+                </button>
+              ) : null}
+            </div>
+            {subStatus ? (
+              <div className="game-stage-topbar-sub md:hidden">
+                {subStatus}
               </div>
-            ) : null}
-            {onBag ? (
-              <button
-                type="button"
-                className="game-stage-bag inline-flex shrink-0 items-center justify-center gap-1"
-                onClick={onBag}
-                aria-label="打开行囊"
-                title="行囊"
-              >
-                <Backpack size={15} strokeWidth={1.8} aria-hidden="true" />
-                <span className="hidden md:inline">行囊</span>
-              </button>
             ) : null}
           </header>
         ) : null}
