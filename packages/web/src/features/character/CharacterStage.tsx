@@ -8,7 +8,7 @@ import { equipmentDisplayName } from '@/lib/equipmentRarity';
 export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice, onGoGacha, onSelect, onFormation }: {
   player: PlayerState; templateId: string;
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
-  onBack: () => void; onNotice: (message: string) => void; onGoGacha: () => void; onSelect: (id: string) => void;
+  onBack: () => void; onNotice: (message: string) => void; onGoGacha?: () => void; onSelect: (id: string) => void;
   onFormation?: () => void;
 }) {
   const progression = getGameProgression(player);

@@ -1,5 +1,6 @@
 import { tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
 import { useState } from 'react';
+import { InfoTip } from '@/components/game/InfoTip';
 import { EquipmentForgePanel } from './EquipmentForgePanel';
 import { EquipCraftPanel, SealStampBanner } from './EquipCraftPanel';
 import { EquipTooltip } from './EquipTooltip';
@@ -31,20 +32,36 @@ export function WorkshopScreen({
 }) {
   const preset = resolveWorldPreset(player);
   const progression = getGameProgression(player);
-  const [localTab, setLocalTab] = useState<'market' | 'dojo' | 'artifact' | 'gear'>('artifact');
+  const [localTab, setLocalTab] = useState<'market' | 'dojo' | 'artifact' | 'gear'>('dojo');
   const rawTab = controlledTab ?? localTab;
-  const tab: 'market' | 'dojo' | 'artifact' | 'gear' =
-    (rawTab === 'market' && !progression.features.caveMarket) ||
-    (rawTab === 'gear' && !progression.features.gearWorkshop)
-      ? player.natalArtifact
-        ? 'dojo'
-        : 'artifact'
-      : rawTab;
+  const isTabOpen = (t: 'market' | 'dojo' | 'artifact' | 'gear') => {
+    if (t === 'market') return progression.features.caveMarket;
+    if (t === 'dojo') return progression.features.idleDojo;
+    if (t === 'artifact') return progression.features.natalArtifact;
+    return progression.features.gearWorkshop;
+  };
+  const fallbackTab: 'market' | 'dojo' | 'artifact' | 'gear' = progression.features.idleDojo
+    ? 'dojo'
+    : progression.features.gearWorkshop
+      ? 'gear'
+      : progression.features.natalArtifact
+        ? 'artifact'
+        : 'market';
+  const tab: 'market' | 'dojo' | 'artifact' | 'gear' = isTabOpen(rawTab) ? rawTab : fallbackTab;
   const setTab = (next: 'market' | 'dojo' | 'artifact' | 'gear') => {
+    if (!isTabOpen(next)) return;
     setLocalTab(next);
     onTab?.(next);
   };
   const [gearMode, setGearMode] = useState<'enhance' | 'forge' | 'wash'>('enhance');
+  const availableGearModes: readonly ('enhance' | 'forge' | 'wash')[] = [
+    ...(progression.features.gearEnhance ? (['enhance'] as const) : []),
+    ...(progression.features.gearForge ? (['forge'] as const) : []),
+    ...(progression.features.gearWash ? (['wash'] as const) : []),
+  ];
+  const effectiveGearMode: 'enhance' | 'forge' | 'wash' = availableGearModes.includes(gearMode)
+    ? gearMode
+    : (availableGearModes[0] ?? 'enhance');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const items = player.inventory.filter(
     (item) => item.affixes.length || item.conditions?.length || item.rareAffixes?.length,
@@ -67,22 +84,45 @@ export function WorkshopScreen({
               坊市货栈
             </button>
           ) : null}
-          <button type="button" aria-pressed={tab === 'dojo'} onClick={() => setTab('dojo')}>
-            摸鱼道场
-            {dojoReady ? <span className="ml-1 text-[10px] text-amber-300">●</span> : null}
-          </button>
-          <button type="button" aria-pressed={tab === 'artifact'} onClick={() => setTab('artifact')}>
-            本命法宝
-            {treasureCount > 0 ? (
-              <span className="ml-1 font-mono text-[10px] text-amber-300">·{treasureCount}</span>
-            ) : !player.natalArtifact ? (
-              <span className="ml-1 text-[10px] text-emerald-300">●</span>
-            ) : null}
-          </button>
+          {progression.features.idleDojo ? (
+            <button type="button" aria-pressed={tab === 'dojo'} onClick={() => setTab('dojo')}>
+              摸鱼道场
+              {dojoReady ? <span className="ml-1 text-[10px] text-amber-300">●</span> : null}
+            </button>
+          ) : null}
+          {progression.features.natalArtifact ? (
+            <button type="button" aria-pressed={tab === 'artifact'} onClick={() => setTab('artifact')}>
+              本命法宝
+              {treasureCount > 0 ? (
+                <span className="ml-1 font-mono text-[10px] text-amber-300">·{treasureCount}</span>
+              ) : !player.natalArtifact ? (
+                <span className="ml-1 text-[10px] text-emerald-300">●</span>
+              ) : null}
+            </button>
+          ) : null}
           {progression.features.gearWorkshop ? (
             <button type="button" aria-pressed={tab === 'gear'} onClick={() => setTab('gear')}>
-              装备工坊{player.pendingReroll ? '·待选' : ''}
+              装备工坊{player.pendingReroll && progression.features.gearWash ? '·待选' : ''}
             </button>
+          ) : null}
+          {!progression.features.natalArtifact ? (
+            <span className="inline-flex items-center px-1.5 py-1 text-[11px] text-stone-500">
+              <InfoTip
+                tone="stone"
+                label="◦ 炼气六层 · 法宝与坊市"
+                title="下一阶洞府启封"
+                body="任意道友修炼至【炼气 6 层】或升至【Lv.5】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
+              />
+            </span>
+          ) : !progression.features.gearForge ? (
+            <span className="inline-flex items-center px-1.5 py-1 text-[11px] text-stone-500">
+              <InfoTip
+                tone="stone"
+                label="◦ 筑基 · 定向锻造"
+                title="下一阶工坊启封"
+                body="突破【筑基境】或渡过第 1 重破劫飞升后，装备工坊将开放「定向锻造」，同时解锁修炼塔与摸鱼连押。"
+              />
+            </span>
           ) : null}
         </nav>
 
@@ -116,29 +156,36 @@ export function WorkshopScreen({
         <NatalArtifactPanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
       ) : (
         <div className="space-y-3">
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {(
               [
-                ['enhance', '装备强化'],
-                ['forge', '定向锻造'],
-                ['wash', `词缀洗练${player.pendingReroll ? '·待选' : ''}`],
+                ['enhance', '装备强化', progression.features.gearEnhance],
+                ['forge', '定向锻造', progression.features.gearForge],
+                ['wash', `词缀洗练${player.pendingReroll ? '·待选' : ''}`, progression.features.gearWash],
               ] as const
-            ).map(([gk, gl]) => (
-              <button
-                key={gk}
-                type="button"
-                aria-pressed={gearMode === gk}
-                onClick={() => setGearMode(gk)}
-                className="btn-tablet px-3 py-1 text-xs"
-              >
-                {gl}
-              </button>
-            ))}
+            )
+              .filter(([, , open]) => open)
+              .map(([gk, gl]) => (
+                <button
+                  key={gk}
+                  type="button"
+                  aria-pressed={effectiveGearMode === gk}
+                  onClick={() => setGearMode(gk)}
+                  className="btn-tablet px-3 py-1 text-xs"
+                >
+                  {gl}
+                </button>
+              ))}
+            {!progression.features.gearForge ? (
+              <span className="ml-1 text-[11px] text-stone-500">◦ 筑基境启定向锻造</span>
+            ) : !progression.features.gearWash ? (
+              <span className="ml-1 text-[11px] text-stone-500">◦ 开光境启词缀洗练</span>
+            ) : null}
           </div>
           <section className="stage-surface stage-workbench">
-            {gearMode === 'enhance' ? (
+            {effectiveGearMode === 'enhance' ? (
               <EnhanceWorkbench player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
-            ) : gearMode === 'forge' ? (
+            ) : effectiveGearMode === 'forge' ? (
               <>
                 <header className="workshop-section-heading">
                   <div>
@@ -149,9 +196,11 @@ export function WorkshopScreen({
                 </header>
                 <EquipmentForgePanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
                 <MedicChoice player={player} setPlayer={setPlayer} />
-                <button type="button" className="stage-text-link" onClick={onGear}>
-                  去猎装攒碎片 ›
-                </button>
+                {progression.features.dungeonsTower ? (
+                  <button type="button" className="stage-text-link" onClick={onGear}>
+                    去猎装攒碎片 ›
+                  </button>
+                ) : null}
               </>
             ) : (
               <>

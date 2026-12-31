@@ -54,23 +54,27 @@ export function TrialsScreen({
   const frontier = worldFrontier(player);
   const clearedAll = worldView(player).clearedRegions.length >= 10;
 
+  const canTower = progression.features.tower || progression.features.dungeonsTower;
+  const canDungeons = progression.features.dungeonsTower;
+
   // 若目标分页尚未到揭幕幕次，纯净回落至秘境行
   const effectiveCategory: TrialsCategory =
     (category === 'ascension' && !progression.features.ascension) ||
-    ((category === 'dungeons' || category === 'tower') && !progression.features.dungeonsTower)
+    (category === 'tower' && !canTower) ||
+    (category === 'dungeons' && !canDungeons)
       ? 'expedition'
       : category;
 
-  const isLegacyFarm = effectiveCategory === 'dungeons' || effectiveCategory === 'tower';
+  const isLegacyFarm = canDungeons && (effectiveCategory === 'dungeons' || effectiveCategory === 'tower');
   const fullWidthStage =
     effectiveCategory === 'expedition' ||
     effectiveCategory === 'ascension' ||
     effectiveCategory === 'dungeons';
-  const showSubnav = progression.features.ascension || progression.features.dungeonsTower;
+  const showSubnav = progression.features.ascension || canTower || canDungeons;
 
   return (
     <div className={effectiveCategory === 'dungeons' ? 'stage-trials night-trials' : 'stage-trials'}>
-      {/* 纯净揭幕二级导航：仅当解锁 ≥2 种秘境玩法时展示（Act 1~2 零多余标签！） */}
+      {/* 纯净揭幕二级导航：仅当解锁 ≥2 种秘境玩法时展示（Act 1~2 初阶零多余标签！） */}
       {showSubnav ? (
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:border-b sm:border-white/[0.08]">
           <nav className="stage-subnav !pb-0 border-b border-white/[0.08] sm:border-b-0" aria-label="秘境核心模式">
@@ -95,7 +99,16 @@ export function TrialsScreen({
                 ) : null}
               </button>
             ) : null}
-            {progression.features.dungeonsTower ? (
+            {canTower && !canDungeons ? (
+              <button
+                type="button"
+                aria-pressed={effectiveCategory === 'tower'}
+                onClick={() => onCategory('tower')}
+              >
+                修炼塔
+              </button>
+            ) : null}
+            {canDungeons ? (
               <button
                 type="button"
                 aria-pressed={isLegacyFarm}

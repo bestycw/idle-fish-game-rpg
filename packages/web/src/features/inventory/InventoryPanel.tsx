@@ -1,4 +1,5 @@
 import {
+  getGameProgression,
   isItemUnseen,
   artOn, setArt,
   markItemSeen,
@@ -47,6 +48,7 @@ export function InventoryPanel({
 }: InventoryPanelProps) {
   void _onBack;
   const preset = resolveWorldPreset(player);
+  const progression = getGameProgression(player);
   const [openId, setOpenId] = useState<string | null>(null);
   const [disassembleId, setDisassembleId] = useState<string | null>(null);
   const dismantling = player.inventory.find(item => item.id === disassembleId);
@@ -85,13 +87,15 @@ export function InventoryPanel({
           </span>
         </div>
         <BagCleanup player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
-        <button
-          type="button"
-          onClick={onOpenGear}
-          className="font-mono text-[11px] tracking-wide text-muted-foreground/80 transition hover:text-primary"
-        >
-          去刷装备 ›
-        </button>
+        {onOpenGear ? (
+          <button
+            type="button"
+            onClick={onOpenGear}
+            className="font-mono text-[11px] tracking-wide text-muted-foreground/80 transition hover:text-primary"
+          >
+            {progression.features.dungeonsTower ? '去刷装备 ›' : '去秘境寻宝 ›'}
+          </button>
+        ) : null}
       </div>
       <StackedItemLedger player={player} onOpenWorkshop={onOpenWorkshop} onOpenDojo={onOpenDojo} />
       <div
@@ -104,8 +108,12 @@ export function InventoryPanel({
           <div className="flex h-full min-h-40 flex-col items-center justify-center px-6 py-10 text-center">
             <span className="size-2 rotate-45 border border-amber-700/50 bg-amber-900/40" />
             <p className="font-display mt-3 text-lg tracking-wide text-foreground/50">空囊</p>
-            <p className="mt-1 text-[12px] text-muted-foreground">猎装入袋后，点格子检视。</p>
-            {onOpenGear ? <button type="button" className="mt-3 text-sm text-primary" onClick={onOpenGear}>进入猎装秘境 ›</button> : null}
+            <p className="mt-1 text-[12px] text-muted-foreground">灵器入袋后，点格子检视。</p>
+            {onOpenGear ? (
+              <button type="button" className="mt-3 text-sm text-primary" onClick={onOpenGear}>
+                {progression.features.dungeonsTower ? '进入猎装秘境 ›' : '踏入山海秘境 ›'}
+              </button>
+            ) : null}
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,3rem)] gap-1">

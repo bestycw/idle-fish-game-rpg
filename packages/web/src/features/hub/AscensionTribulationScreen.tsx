@@ -9,6 +9,7 @@ import {
   getDailyTrialSpec,
   getDojoRealmTier,
   getEncounterModifier,
+  getGameProgression,
   getRealmGrade,
   getTribulationMechanic,
   gradeLabelForOrder,
@@ -119,9 +120,12 @@ export function AscensionTribulationScreen({
   pushNotice: (msg: string) => void;
 }) {
   const view = worldView(player);
+  const progression = getGameProgression(player);
+  const canThunderMarks = progression.features.ascensionThunderMarks;
   const frontier = worldFrontier(player);
   const [selectedOrder, setSelectedOrder] = useState<number>(frontier);
   const [thunderMarks, setThunderMarks] = useState<0 | 1 | 2 | 3>(0);
+  const activeMarks: 0 | 1 | 2 | 3 = canThunderMarks ? thunderMarks : 0;
   const [dailyLast, setDailyLast] = useState<BattleTelemetry | null>(null);
   const preset = resolveWorldPreset(player);
   const dojoTier = getDojoRealmTier(player);
@@ -131,7 +135,7 @@ export function AscensionTribulationScreen({
   const foundation = useMemo(() => daoFoundationSummary(player), [player]);
   const daoOpen = useMemo(() => normalizeDaoOpen(player.daoOpen), [player.daoOpen]);
   const earnedGrade = getRealmGrade(player, selectedOrder);
-  const selectedThunder = thunderSpecForMarks(thunderMarks);
+  const selectedThunder = thunderSpecForMarks(activeMarks);
   const activeLaws = player.activeLaws ?? [];
 
   const clearedSet = useMemo(() => new Set(view.clearedRegions), [view.clearedRegions]);
@@ -148,8 +152,8 @@ export function AscensionTribulationScreen({
   }, [player, selectedOrder]);
 
   const bossDetail = useMemo(
-    () => (bossChoice ? regionChallengeDetails(player, { ...bossChoice, thunderMarks }) : null),
-    [player, bossChoice, thunderMarks],
+    () => (bossChoice ? regionChallengeDetails(player, { ...bossChoice, thunderMarks: activeMarks }) : null),
+    [player, bossChoice, activeMarks],
   );
 
   const modifiers = useMemo(
@@ -182,7 +186,7 @@ export function AscensionTribulationScreen({
     const next = selectWorldRegion(player, selectedOrder, 0);
     if (next) setPlayer(next);
     playSfx('click');
-    onChallenge(bossChoice.id, thunderMarks);
+    onChallenge(bossChoice.id, activeMarks);
   };
 
   const handleRunDailyTrial = () => {
@@ -391,65 +395,71 @@ export function AscensionTribulationScreen({
             </div>
           </div>
 
-          {/* 天劫雷纹加码：统一分段选择条，一眼看出 4 选 1 单选开关 */}
-          <div className="space-y-2.5 border-b border-white/[0.08] pb-3.5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <strong className="font-display text-xs text-stone-100">天劫雷纹加码</strong>
-                {earnedGrade ? (
-                  <span className={`meta-pill ${earnedGrade === 'heaven' ? 'meta-pill--gold' : ''}`}>
-                    已证 · {gradeLabelForOrder(selectedOrder, earnedGrade)}
-                  </span>
-                ) : null}
-                <InfoTip
-                  iconOnly
-                  title="天劫雷纹与凡/地/天品道基"
-                  body="0纹轻松过劫拿大道道果；1~2纹证地品解锁【雷纹超频印（法阵1槽免衰减）】与【破境逆天改命】；3纹证天品无暇道基永久撬开规则总线【4段连携·125%暴走】！已通旧劫随时 0 体力重渡补证。"
-                />
-              </div>
-              <span className="font-mono text-[11px] text-stone-300">
-                {selectedThunder.gradeTitle} · 敌压 ×{selectedThunder.pressureMult.toFixed(2)}
-              </span>
-            </div>
-            <div className="jade-segment flex-wrap text-[11px]" role="group" aria-label="天劫雷纹档位">
-              {THUNDER_MARK_SPECS.map((sp) => {
-                const active = thunderMarks === sp.marks;
-                return (
-                  <button
-                    key={sp.marks}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setThunderMarks(sp.marks)}
-                  >
-                    {sp.marks === 0 ? '0纹·顺天' : sp.label}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-[11px] text-stone-400">{selectedThunder.rewardSummary}</p>
+          {/* 天劫雷纹加码（开光境 / 破劫二重起解锁；之前保持 0 纹纯净渡劫零复杂度干扰！） */}
+          {canThunderMarks || (daoOpen.smuggledBlessings?.length ?? 0) > 0 ? (
+            <div className="space-y-2.5 border-b border-white/[0.08] pb-3.5 text-xs">
+              {canThunderMarks ? (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="font-display text-xs text-stone-100">天劫雷纹加码</strong>
+                      {earnedGrade ? (
+                        <span className={`meta-pill ${earnedGrade === 'heaven' ? 'meta-pill--gold' : ''}`}>
+                          已证 · {gradeLabelForOrder(selectedOrder, earnedGrade)}
+                        </span>
+                      ) : null}
+                      <InfoTip
+                        iconOnly
+                        title="天劫雷纹与凡/地/天品道基"
+                        body="0纹轻松过劫拿大道道果；1~2纹证地品解锁【雷纹超频印（法阵1槽免衰减）】与【破境逆天改命】；3纹证天品无暇道基永久撬开规则总线【4段连携·125%暴走】！已通旧劫随时 0 体力重渡补证。"
+                      />
+                    </div>
+                    <span className="font-mono text-[11px] text-stone-300">
+                      {selectedThunder.gradeTitle} · 敌压 ×{selectedThunder.pressureMult.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="jade-segment flex-wrap text-[11px]" role="group" aria-label="天劫雷纹档位">
+                    {THUNDER_MARK_SPECS.map((sp) => {
+                      const active = activeMarks === sp.marks;
+                      return (
+                        <button
+                          key={sp.marks}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setThunderMarks(sp.marks)}
+                        >
+                          {sp.marks === 0 ? '0纹·顺天' : sp.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-stone-400">{selectedThunder.rewardSummary}</p>
+                </>
+              ) : null}
 
-            {/* 若身上藏有元婴携回的秘宝残韵，用统一暖金勾选键携带 */}
-            {(daoOpen.smuggledBlessings?.length ?? 0) > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
-                <span className="text-stone-400">携入秘宝残韵：</span>
-                {(daoOpen.smuggledBlessings ?? []).map((bid, idx) => {
-                  const active = daoOpen.activeSmuggledBlessing === bid;
-                  const bName = EXPEDITION_BLESSING_MAP.get(bid)?.name ?? '秘境秘宝残韵';
-                  return (
-                    <button
-                      key={`${bid}_${idx}`}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setPlayer((p) => setActiveSmuggledBlessing(p, active ? undefined : bid))}
-                      className="btn-tablet px-2.5 py-0.5 text-[11px]"
-                    >
-                      {active ? `✓ 已携 · ${bName}` : `+ 携入 · ${bName}`}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
+              {/* 若身上藏有元婴携回的秘宝残韵，用统一暖金勾选键携带 */}
+              {(daoOpen.smuggledBlessings?.length ?? 0) > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
+                  <span className="text-stone-400">携入秘宝残韵：</span>
+                  {(daoOpen.smuggledBlessings ?? []).map((bid, idx) => {
+                    const active = daoOpen.activeSmuggledBlessing === bid;
+                    const bName = EXPEDITION_BLESSING_MAP.get(bid)?.name ?? '秘境秘宝残韵';
+                    return (
+                      <button
+                        key={`${bid}_${idx}`}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setPlayer((p) => setActiveSmuggledBlessing(p, active ? undefined : bid))}
+                        className="btn-tablet px-2.5 py-0.5 text-[11px]"
+                      >
+                        {active ? `✓ 已携 · ${bName}` : `+ 携入 · ${bName}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* 破劫出战按钮（桌面均衡、手机全宽拇指热区！） */}
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
@@ -472,11 +482,11 @@ export function AscensionTribulationScreen({
               {!isOpen
                 ? '需先渡过前一重天劫'
                 : isCleared
-                  ? thunderMarks > 0
+                  ? activeMarks > 0
                     ? `0 体力重渡补证 · ${selectedThunder.label} →`
                     : '0 体力重战验构筑 →'
-                  : thunderMarks > 0
-                    ? `引 ${thunderMarks} 纹天雷 · 冲${selectedThunder.gradeTitle} →`
+                  : activeMarks > 0
+                    ? `引 ${activeMarks} 纹天雷 · 冲${selectedThunder.gradeTitle} →`
                     : `免费迎战 · 渡${currentMeta.tierLabel}天劫 →`}
             </button>
           </div>

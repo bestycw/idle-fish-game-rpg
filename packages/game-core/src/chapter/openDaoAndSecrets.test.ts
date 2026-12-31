@@ -151,7 +151,8 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
   });
 
   it('隐秘① + 带薪摸鱼赌局：假文档静默热区日限 3 次 + 暗度陈仓蓄盾 + 连押见好就收', () => {
-    let p = createInitialPlayer(906);
+    // 筑基境（或破劫一重）起开放带薪摸鱼连押加码赌局
+    let p = { ...createInitialPlayer(906), chapterCleared: 1 };
     const now = Date.UTC(2026, 4, 15, 10, 0, 0);
 
     // 1. 带薪摸鱼赌局连押 1 → 2 → 见好就收 ×1.8
@@ -286,7 +287,7 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     assert.equal(normalizeNatalArtifact(pArt.natalArtifact)?.equippedPowers.length, 2);
 
     // 3. 摸鱼赌局推进双界现实轴（不再永远静止在未初始化态）
-    const g1 = pushMoyuGamble(createInitialPlayer(913), Date.UTC(2026, 4, 20));
+    const g1 = pushMoyuGamble({ ...createInitialPlayer(913), chapterCleared: 1 }, Date.UTC(2026, 4, 20));
     const cashed = cashOutMoyuGamble(g1.state, Date.UTC(2026, 4, 20));
     const axes = cashed.state.narrative?.parallelWorldAxes;
     assert.ok(axes && (axes.grit > 28 || axes.officeGrind !== 52));
@@ -327,15 +328,17 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     };
     assert.equal(getGameProgression(midRun).act, 1);
 
-    // 真正完成首趟秘境归卷后进入 Act 2 初阶（先开法宝/摸鱼/破劫，坊市工坊待铸宝后展开）
+    // 真正完成首趟秘境归卷后进入 Stage 1（先开摸鱼道场 + 装备强化 + 核心寻访，法宝与坊市待炼气6层/Lv.5或再探1趟展开）
     const finished: PlayerState = {
       ...maiden.state,
       expeditionRun: { ...maiden.state.expeditionRun!, phase: 'finished', outcome: 'cleared' },
     };
     const prog2a = getGameProgression(finished);
     assert.equal(prog2a.act, 2);
-    assert.equal(prog2a.features.natalArtifact, true);
     assert.equal(prog2a.features.idleDojo, true);
+    assert.equal(prog2a.features.gearEnhance, true);
+    assert.equal(prog2a.features.gearForge, false);
+    assert.equal(prog2a.features.natalArtifact, false);
     assert.equal(prog2a.features.caveMarket, false);
 
     // 即便首趟秘境选择撤离并收卷清空 expeditionRun，凭结算所获悟道印仍稳健迈入 Act 2（绝不在探索中提前弹窗，收卷后不丢进度）
@@ -345,8 +348,20 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     };
     assert.equal(getGameProgression(retreatedClearedRun).act, 2);
 
-    // 铸就本命法宝后，顺势展开坊市/工坊/灵枢/寻访
-    const afterArtifact = awakenNatalArtifact(finished, 'hero', '青锋').state;
+    // 修炼至炼气 6 层（或铸就本命法宝后），顺势展开本命法宝/坊市/灵枢/破劫
+    const atQi6: PlayerState = {
+      ...finished,
+      roster: {
+        ...finished.roster,
+        hero: { ...finished.roster.hero!, cultivationNodes: 6 },
+      },
+    };
+    assert.equal(getGameProgression(atQi6).features.natalArtifact, true);
+    assert.equal(getGameProgression(atQi6).features.caveMarket, true);
+    assert.equal(getGameProgression(atQi6).features.expeditionTalents, true);
+    assert.equal(getGameProgression(atQi6).features.ascension, true);
+
+    const afterArtifact = awakenNatalArtifact(atQi6, 'hero', '青锋').state;
     assert.equal(getGameProgression(afterArtifact).features.caveMarket, true);
     assert.equal(getGameProgression(afterArtifact).features.expeditionTalents, true);
   });

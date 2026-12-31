@@ -454,13 +454,27 @@ export function chooseDaoBranch(
     return { ok: false, state, message: '暂无可用大道道果，请先渡过下一重破劫飞升。' };
   }
   const open = normalizeDaoOpen(state.daoOpen);
-  // 仅写入玩家亲手点选的枝干，避免老档推导值吃掉后续道果
+  // 仅写入玩家亲手点选的枝干，避免老档推导值吃掉后续道果；
+  // 同时若原本是未初始化 daoOpen 的老档，把老档已拥有的旧枝干转存进 earlyUnlocks，确保绝不倒退锁回！
   const baseChosen = state.daoOpen != null ? open.chosenBranches : [];
+  const preservedEarly = [...open.earlyUnlocks];
+  if (state.daoOpen == null) {
+    for (const legacyBranch of current) {
+      if (legacyBranch === 'causal') preservedEarly.push('causal_slot');
+      else if (legacyBranch === 'aspect') preservedEarly.push('aspect_early');
+      else if (legacyBranch === 'demon') preservedEarly.push('karma_rift', 'demon_slot');
+      else if (legacyBranch === 'artifact') preservedEarly.push('twin_early');
+    }
+  }
   const nextChosen = [...new Set([...baseChosen, branchId])];
   const isPrimary = nextChosen.length <= 2;
   let next: PlayerState = {
     ...state,
-    daoOpen: { ...open, chosenBranches: nextChosen },
+    daoOpen: {
+      ...open,
+      chosenBranches: nextChosen,
+      earlyUnlocks: [...new Set(preservedEarly)],
+    },
   };
   // 若选「劫海魔修道」且尚无万物赋予道韵，直赠基础双生与回春种子防止炼魔台空壳（且不占器灵枝干！）
   if (branchId === 'demon' && !next.twin?.hasTwin) {
@@ -595,11 +609,16 @@ export function settleTribulationGrade(
     next = { ...next, daoOpen: { ...open, pendingLawReward: true } };
   }
 
-  // 补证或高纹嘉奖差额（仅升级品阶时一次性发放，防反复重打白嫖）
+  // 引 1~3 纹雷劫证地/天品道基时额外赐予修为/命缘币/悟道印（0纹凡品保持原版基准平衡）
+  const gradeXiuwei = spec.grade === 'heaven' ? 160 : spec.grade === 'earth' ? 80 : 0;
   const fateBonus = spec.grade === 'heaven' ? 80 : spec.grade === 'earth' ? 40 : 0;
   const sealBonus = spec.grade === 'heaven' ? 12 : spec.grade === 'earth' ? 6 : 0;
-  if (fateBonus > 0) {
-    const tx = transactItems(next, { gain: [{ itemId: 'fate_token', count: fateBonus }] });
+  const gains = [
+    ...(gradeXiuwei > 0 ? [{ itemId: 'xiuwei', count: gradeXiuwei }] : []),
+    ...(fateBonus > 0 ? [{ itemId: 'fate_token', count: fateBonus }] : []),
+  ];
+  if (gains.length > 0) {
+    const tx = transactItems(next, { gain: gains });
     if (tx.ok) next = tx.state;
   }
   if (sealBonus > 0) next = grantDaoSeals(next, sealBonus);
@@ -611,7 +630,12 @@ export function settleTribulationGrade(
       : spec.grade === 'earth'
         ? '【已获雷纹超频印 & 破境逆天改命资格】'
         : '';
-  const bonusStr = fateBonus > 0 ? `（命缘币 +${fateBonus} · 悟道印 +${sealBonus}）` : '';
+  const bonusParts = [
+    ...(gradeXiuwei > 0 ? [`修为 +${gradeXiuwei}`] : []),
+    ...(fateBonus > 0 ? [`命缘币 +${fateBonus}`] : []),
+    ...(sealBonus > 0 ? [`悟道印 +${sealBonus}`] : []),
+  ];
+  const bonusStr = bonusParts.length > 0 ? `（${bonusParts.join(' · ')}）` : '';
   return {
     state: next,
     grade: spec.grade,

@@ -28,6 +28,7 @@ import {
   partnerOverview,
   previewPillLevelUp,
   pushMoyuGamble,
+  quickIdleDojo,
   resolveArtifactTemperament,
   startIdleDojo,
   totalTreasureCount,
@@ -274,13 +275,15 @@ export function HomeSanctuaryScreen({
     pushNotice(res.message);
   };
 
-  const gambleStreak = player.idleDojo?.gambleStreak ?? 0;
+  const gambleStreak = progression.features.moyuGamble ? (player.idleDojo?.gambleStreak ?? 0) : 0;
 
   const onDojoQuick = () => {
-    const res = pushMoyuGamble(player, Date.now());
+    const res = progression.features.moyuGamble
+      ? pushMoyuGamble(player, Date.now())
+      : quickIdleDojo(player, Date.now());
     if (res.ok) {
       setPlayer(res.state);
-      playSfx(res.bust ? 'crit' : 'win');
+      playSfx('bust' in res && res.bust ? 'crit' : 'win');
     }
     pushNotice(res.message);
   };
@@ -432,6 +435,18 @@ export function HomeSanctuaryScreen({
                 </button>
               ) : null}
             </div>
+
+            {/* 下阶天机预告：克制单行淡墨，清晰锚定境界突破价值 */}
+            {progression.nextRealmUnlock ? (
+              <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[11px] text-stone-400 sm:justify-start">
+                <span className="text-amber-300/80">下阶天机</span>
+                <span className="text-stone-200">{progression.nextRealmUnlock.requirementLabel}</span>
+                <span>→ 启 {progression.nextRealmUnlock.unlockSummary}</span>
+                {progression.nextRealmUnlock.readyToBreak ? (
+                  <span className="text-amber-300">✦ 修为已足</span>
+                ) : null}
+              </p>
+            ) : null}
           </div>
         </div>
       </section>
@@ -777,7 +792,13 @@ export function HomeSanctuaryScreen({
                 <button
                   key={t.order}
                   type="button"
-                  onClick={() => onNavigate('trials:ascension')}
+                  onClick={() => {
+                    if (progression.features.ascension) {
+                      onNavigate('trials:ascension');
+                    } else {
+                      pushNotice('修炼至【炼气 6 层】（或升至 Lv.5 / 再探 1 趟秘境）后开启破劫飞升。');
+                    }
+                  }}
                   className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] transition ${
                     g === 'heaven'
                       ? 'border-amber-300/70 bg-amber-500/20 text-amber-100'

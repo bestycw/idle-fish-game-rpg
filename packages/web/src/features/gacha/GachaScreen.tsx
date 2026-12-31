@@ -7,6 +7,7 @@ import {
   autoDeployCompanion,
   exchangeLegacyToFateTokens,
   GACHA_LEGENDARY_PITY,
+  getGameProgression,
   getItemCount,
   normalizeSoulAspects,
   primaryFreeTicketFocus,
@@ -53,8 +54,11 @@ function parseDeployHint(message: string): string | undefined {
 
 export function GachaScreen({ player, setPlayer, onBack: _onBack, pushNotice, onOpenCharacter, onTrials, lastItems, setLastItems, onFormation }: GachaScreenProps) {
   void _onBack;
+  const progression = getGameProgression(player);
+  const canAspectBanner = progression.features.gachaAspect;
   const teachPull = shouldForceCh1TeachRare(player);
-  const [banner, setBanner] = useState<'classic' | 'core' | 'aspect'>(teachPull ? 'classic' : 'core');
+  const [rawBanner, setBanner] = useState<'classic' | 'core' | 'aspect'>(teachPull ? 'classic' : 'core');
+  const banner: 'classic' | 'core' | 'aspect' = rawBanner === 'aspect' && !canAspectBanner ? 'core' : rawBanner;
   const [revealItems, setRevealItems] = useState<GachaPullItem[]>([]);
   const [lastAspectItems, setLastAspectItems] = useState<AspectPullItem[]>([]);
   const [deployHint, setDeployHint] = useState<string | undefined>();
@@ -131,7 +135,11 @@ export function GachaScreen({ player, setPlayer, onBack: _onBack, pushNotice, on
             <InfoTip
               iconOnly
               title="寻访卡池说明"
-              body="「核心本体」35 位深做角色零白板；「名宿法相」72 尊古圣英灵零养成随时附体并激活绝品羁绊；重复自动升星，满星转星尘/命缘币。"
+              body={
+                canAspectBanner
+                  ? '「核心本体」35 位深做角色零白板；「名宿法相」72 尊古圣英灵零养成随时附体并激活绝品羁绊；重复自动升星，满星转星尘/命缘币。'
+                  : '「核心本体」35 位深做道友零白板，重复自动升星，满星转星尘/命缘币。破境择选【诸圣法相道】后将再启名宿法相池。'
+              }
             />
           </div>
           <div className="partner-recruit-wallet">
@@ -150,10 +158,12 @@ export function GachaScreen({ player, setPlayer, onBack: _onBack, pushNotice, on
 
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {([
-            ['core', '核心本体'],
-            ['aspect', '名宿法相'],
-            ['classic', '经典全池'],
-          ] as const).map(([key, label]) => (
+            ['core', '核心本体', true],
+            ['aspect', '名宿法相', canAspectBanner],
+            ['classic', '经典全池', true],
+          ] as const)
+            .filter(([, , visible]) => visible)
+            .map(([key, label]) => (
             <button
               key={key}
               type="button"

@@ -1347,13 +1347,46 @@ function finalizeExpeditionPayout(
       : Math.max(10, Math.round((run.depth * 8 + (outcome === 'cleared' ? 25 : 0)) * abyssBonus * modeMult * run.riskMultiplier));
 
   const isEmpowered = run.mode === 'empowered' || EXPEDITION_ECONOMY_CONFIG.freeStaminaMode;
+  const realmOrderMap: Record<ExpeditionRealmId, number> = {
+    realm_shield_corridor: 0,
+    realm_oil_cavern: 1,
+    realm_raven_cliff: 2,
+    realm_blood_tomb: 3,
+    realm_mirror_realm: 4,
+    realm_void_abyss: 5,
+  };
+  const realmIdx = realmOrderMap[run.realmId] ?? 0;
   const xiuweiGain = isEmpowered
     ? outcome === 'cleared'
-      ? Math.max(12, Math.round((16 + run.depth * 4 + (run.shaTier ?? 0) * 6) * ascMult * Math.min(2, run.riskMultiplier)))
+      ? Math.max(
+          20,
+          Math.round(
+            (26 + run.depth * 6 + (run.shaTier ?? 0) * 10 + realmIdx * 8) *
+              ascMult *
+              Math.min(2.5, run.riskMultiplier),
+          ),
+        )
       : outcome === 'retreated'
-        ? Math.max(6, Math.round((8 + run.depth * 3) * ascMult))
-        : Math.max(4, Math.round(run.depth * 2))
+        ? Math.max(10, Math.round((12 + run.depth * 4 + realmIdx * 4) * ascMult))
+        : Math.max(6, Math.round(run.depth * 3))
     : 0;
+  const expPillItemId =
+    run.realmId === 'realm_blood_tomb' ||
+    run.realmId === 'realm_mirror_realm' ||
+    run.realmId === 'realm_void_abyss' ||
+    (run.shaTier ?? 0) >= 3
+      ? 'exp_pill_3'
+      : run.realmId === 'realm_oil_cavern' ||
+          run.realmId === 'realm_raven_cliff' ||
+          (run.shaTier ?? 0) >= 1
+        ? 'exp_pill_2'
+        : 'exp_pill_1';
+  const expPillLabel =
+    expPillItemId === 'exp_pill_3'
+      ? '大培元丹'
+      : expPillItemId === 'exp_pill_2'
+        ? '中培元丹'
+        : '小培元丹';
   const expPillCount = isEmpowered
     ? outcome === 'cleared'
       ? Math.max(1, Math.min(3, Math.floor((run.depth + (run.shaTier ?? 0)) / 3)))
@@ -1361,12 +1394,13 @@ function finalizeExpeditionPayout(
         ? 1
         : 0
     : 0;
+  const expScale = Math.min(2.6, 1 + Math.max(0, player.chapterCleared ?? 0) * 0.3);
   const partyExpPerMember = isEmpowered
     ? outcome === 'cleared'
-      ? Math.round((28 + run.depth * 14 + (run.shaTier ?? 0) * 16) * Math.min(1.6, ascMult))
+      ? Math.round((32 + run.depth * 16 + (run.shaTier ?? 0) * 18 + realmIdx * 12) * expScale)
       : outcome === 'retreated'
-        ? Math.round((14 + run.depth * 9) * Math.min(1.6, ascMult))
-        : Math.round(10 + run.depth * 4)
+        ? Math.round((16 + run.depth * 10 + realmIdx * 6) * expScale)
+        : Math.round(12 + run.depth * 5)
     : 0;
 
   const gains = [
@@ -1377,7 +1411,7 @@ function finalizeExpeditionPayout(
     ...(spiritOre > 0 ? [{ itemId: 'mat_ore_spirit', count: spiritOre }] : []),
     ...(fateTokens > 0 ? [{ itemId: 'fate_token', count: fateTokens }] : []),
     ...(xiuweiGain > 0 ? [{ itemId: 'xiuwei', count: xiuweiGain }] : []),
-    ...(expPillCount > 0 ? [{ itemId: 'exp_pill_1', count: expPillCount }] : []),
+    ...(expPillCount > 0 ? [{ itemId: expPillItemId, count: expPillCount }] : []),
   ];
 
   const tx = transactItems(player, { gain: gains });
@@ -1387,7 +1421,7 @@ function finalizeExpeditionPayout(
   }
   const growthNote =
     isEmpowered && (xiuweiGain > 0 || partyExpPerMember > 0)
-      ? `，修为 +${xiuweiGain}，出战经验 +${partyExpPerMember}${expPillCount > 0 ? `，小培元丹 ×${expPillCount}` : ''}`
+      ? `，修为 +${xiuweiGain}，出战经验 +${partyExpPerMember}${expPillCount > 0 ? `，${expPillLabel} ×${expPillCount}` : ''}`
       : '';
 
   // 通关或燃引魔香深入 4 层以上：额外掉落 1 枚随机历史名宿残魂（把秘境探索直接连回法相系统）
@@ -1418,22 +1452,23 @@ function finalizeExpeditionPayout(
     ? `，天材地宝：${keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}`
     : '';
 
-  // 秘境行 2.0 + 破劫跨系统咬合：发放统一「悟道印」（受破劫飞升境界倍率加成）并记录煞阶通关解锁
+  // 秘境行 2.0 + 破劫跨系统咬合：发放统一「悟道印」（受破劫飞升境界倍率与出征模式倍率双重约束，堵死0体力白嫖）
   const shaTier = run.shaTier ?? 0;
   const shaSpec = getShaTierSpec(shaTier);
   const earnedSeals =
     outcome === 'cleared'
       ? Math.max(
-          8,
+          isEmpowered ? 8 : 4,
           Math.round(
             (10 + run.depth * 2 + shaSpec.sealBonus + run.demonInfusions.length * 3) *
               (greedBonus > 1 ? 1.2 : 1) *
+              modeMult *
               ascMult,
           ),
         )
       : outcome === 'retreated'
         ? Math.max(3, Math.round((run.depth * 2 + shaSpec.sealBonus * 0.5) * modeMult * ascMult))
-        : Math.max(1, Math.floor(run.depth * 0.8));
+        : Math.max(1, Math.floor(run.depth * 0.8 * modeMult));
 
   const prevMeta = normalizeExpeditionMeta(next.expeditionMeta);
   const prevClearedTier = prevMeta.highestClearedTierByRealm[run.realmId];
@@ -1775,8 +1810,9 @@ function executeExpeditionBattle(
     nextBag.equipment.push(bonusEq);
   }
 
-  // 终层魔主掉落「天材地宝」（基础 45%，煞阶、炼魔喂招、引魔香与天机劫气叠加至 100% 必掉！）
-  if (isBoss) {
+  // 终层魔主掉落「天材地宝」（仅满额出征产出，杜绝0体力自由演武无限刷奇珍）
+  const isEmpoweredBattle = run.mode === 'empowered' || EXPEDITION_ECONOMY_CONFIG.freeStaminaMode;
+  if (isBoss && isEmpoweredBattle) {
     const treasureChance = Math.min(
       1,
       0.45 +
@@ -2108,12 +2144,16 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
     };
     const bonusTreasureId = chainTreasureMap[chainKey];
     const bonusTreasureName = HEAVENLY_TREASURE_MAP.get(bonusTreasureId)?.name ?? '奇珍';
-    bag = { ...bag, treasures: [...(bag.treasures ?? []), bonusTreasureId] };
+    const chainEmpowered = run.mode === 'empowered' || EXPEDITION_ECONOMY_CONFIG.freeStaminaMode;
+    if (chainEmpowered) {
+      bag = { ...bag, treasures: [...(bag.treasures ?? []), bonusTreasureId] };
+    }
     const completedChains = run.completedChains?.includes(chainKey)
       ? [...(run.completedChains ?? [])]
       : [...(run.completedChains ?? []), chainKey];
     const chainFlags = (run.chainFlags ?? []).filter((k) => k !== chainKey);
     const tierLabel = def ? BLESSING_TIER_META[def.poolTier].label : '高阶';
+    const treasureSuffix = chainEmpowered ? `＋天材地宝【${bonusTreasureName}】` : '（自由演武仅获秘宝与资材）';
     const advanced = advanceLayer(
       nextState,
       {
@@ -2124,12 +2164,12 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
         chainFlags,
         completedChains,
       },
-      `✦ 连锁奇遇大成！获【${tierLabel}·${def?.name ?? opt.blessingId}】＋天材地宝【${bonusTreasureName}】！`,
+      `✦ 连锁奇遇大成！获【${tierLabel}·${def?.name ?? opt.blessingId}】${treasureSuffix}！`,
     );
     return {
       ok: true,
       state: { ...nextState, expeditionRun: advanced },
-      message: `✦ 跨层奇遇收束成功！喜获${tierLabel}秘宝【${def?.name ?? opt.blessingId}】＋天材地宝【${bonusTreasureName}】！`,
+      message: `✦ 跨层奇遇收束成功！喜获${tierLabel}秘宝【${def?.name ?? opt.blessingId}】${treasureSuffix}！`,
     };
   }
 

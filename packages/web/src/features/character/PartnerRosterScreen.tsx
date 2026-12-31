@@ -111,7 +111,7 @@ export function PartnerRosterScreen({
               onClick={onGoGacha}
               className="btn-gilt px-4 py-1.5 text-xs"
             >
-              寻访 · 唤醒法相
+              {progression.features.soulAspects ? '寻访 · 唤醒法相' : '寻访道友'}
             </button>
           ) : null}
         </div>

@@ -665,7 +665,7 @@ export function ExpeditionScreen({
                       ) : null}
                     </button>
                   ) : null}
-                  {avatarReady && !daoOpen.rogueAvatar ? (
+                  {progression.features.avatarRoam && avatarReady && !daoOpen.rogueAvatar ? (
                     <button
                       type="button"
                       disabled={stamina.current < 10}

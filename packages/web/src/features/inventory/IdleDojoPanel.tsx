@@ -6,8 +6,10 @@ import {
   consolidateLegacyResources,
   CORE_RESOURCE_PILLARS,
   getCoreResourceSnapshot,
+  getGameProgression,
   getIdleDojoView,
   pushMoyuGamble,
+  quickIdleDojo,
   tryClaimDaily,
   type PlayerState,
 } from '@moyu/game-core';
@@ -45,6 +47,7 @@ export function IdleDojoPanel({
     return () => window.clearInterval(timer);
   }, []);
 
+  const progression = getGameProgression(player);
   const view = getIdleDojoView(player, now);
   const snap = getCoreResourceSnapshot(player);
   const ascMult = ascensionLootMultiplier(player);
@@ -70,13 +73,14 @@ export function IdleDojoPanel({
     pushNotice(res.message);
   };
 
-  const gambleStreak = player.idleDojo?.gambleStreak ?? 0;
+  const canGamble = progression.features.moyuGamble;
+  const gambleStreak = canGamble ? (player.idleDojo?.gambleStreak ?? 0) : 0;
 
   const onPushMoyu = () => {
-    const res = pushMoyuGamble(player, Date.now());
+    const res = canGamble ? pushMoyuGamble(player, Date.now()) : quickIdleDojo(player, Date.now());
     if (res.ok) {
       setPlayer(res.state);
-      playSfx(res.bust ? 'crit' : 'win');
+      playSfx('bust' in res && res.bust ? 'crit' : 'win');
     } else {
       playSfx('click');
     }
@@ -226,6 +230,7 @@ export function IdleDojoPanel({
               <span>已蓄灵气</span>
               <span className="font-mono text-stone-200">
                 {view.readyHours}/{view.capHours} 时辰
+                {progression.features.idleDojoCap24h ? ' · 辟谷扩容' : ''}
               </span>
             </div>
             {view.readyHours > 0 ? (

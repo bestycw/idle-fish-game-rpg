@@ -2,7 +2,8 @@ import { transactItems } from '../items/ledger.js';
 import { GATHER_CAP, GATHER_HOUR, HERB_ID, normalizeGathering } from '../reward/gathering.js';
 import { ascensionTierCount, normalizeExpeditionMeta } from '../expedition/realms.js';
 import { daoHeartDojoMultiplier, normalizeKarmaState } from '../expedition/karmaTribulation.js';
-import { grantSecretDiscovery, isPrimaryDaoBranch, normalizeDaoOpen } from '../chapter/daoOpen.js';
+import { grantSecretDiscovery, hasDaoBranch, isPrimaryDaoBranch, normalizeDaoOpen } from '../chapter/daoOpen.js';
+import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 import { grantHeavenlyTreasure, rollHeavenlyTreasure } from '../equipment/natalArtifact.js';
 import { createRng } from '../shared/rng.js';
 import type { PlayerState } from '../shared/types.js';
@@ -23,6 +24,8 @@ export interface IdleDojoState {
   recentAnecdotes?: string[];
   /** 带薪摸鱼赌局（Push-Your-Luck）：当前连押轮次 0=未押 1=稳健(×1.0) 2=神游(×1.8) */
   gambleStreak?: 0 | 1 | 2;
+  /** 第 3 轮大成奇珍每日仅限 1 次防印钞 */
+  gambleTreasureDay?: string;
   /** 老板键假文档每日静默热区限次追踪 */
   stealthDay?: string;
   stealthTapsToday?: number;
@@ -81,6 +84,7 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
     ? raw.recentAnecdotes.filter((s): s is string => typeof s === 'string').slice(-6)
     : [];
   const gambleStreak = raw.gambleStreak === 1 || raw.gambleStreak === 2 ? raw.gambleStreak : 0;
+  const gambleTreasureDay = typeof raw.gambleTreasureDay === 'string' ? raw.gambleTreasureDay : undefined;
   const stealthDay = typeof raw.stealthDay === 'string' ? raw.stealthDay : undefined;
   const stealthTapsToday =
     typeof raw.stealthTapsToday === 'number' && Number.isInteger(raw.stealthTapsToday) && raw.stealthTapsToday >= 0
@@ -91,8 +95,21 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
     quickCount,
     recentAnecdotes,
     ...(gambleStreak ? { gambleStreak } : {}),
+    ...(gambleTreasureDay ? { gambleTreasureDay } : {}),
     ...(stealthDay ? { stealthDay, stealthTapsToday } : {}),
   };
+}
+
+/** 辟谷境（tier >= 3）或破劫三重起，摸鱼道场离线蓄满上限由 12h 跃升至 24h */
+export function effectiveDojoCapHours(player: PlayerState): number {
+  const maxTier = getCultivationMetrics(player).maxTier;
+  return maxTier >= 3 || ascensionTierCount(player) >= 3 ? 24 : GATHER_CAP;
+}
+
+/** 筑基境（tier >= 1）、破劫一重或已择魔修道后，解锁带薪摸鱼连押加码赌局 */
+export function canUseMoyuGamble(player: PlayerState): boolean {
+  const maxTier = getCultivationMetrics(player).maxTier;
+  return maxTier >= 1 || ascensionTierCount(player) >= 1 || hasDaoBranch(player, 'demon');
 }
 
 export function getDojoRealmTier(player: PlayerState): DojoRealmTier {
@@ -150,10 +167,11 @@ export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojo
   const demonClears = normalizeKarmaState(player.karma).demonClears;
   const daoHeartMultiplier = daoHeartDojoMultiplier(player);
   const effectiveMultiplier = Number((tier.multiplier * daoHeartMultiplier).toFixed(2));
+  const capHours = effectiveDojoCapHours(player);
   const job = normalizeGathering(player.gathering);
   const elapsed = job && now >= job.since ? now - job.since : 0;
-  const readyHours = job ? Math.min(GATHER_CAP, Math.floor(elapsed / GATHER_HOUR)) : 0;
-  const nextMs = !job || readyHours >= GATHER_CAP ? 0 : GATHER_HOUR - (elapsed % GATHER_HOUR);
+  const readyHours = job ? Math.min(capHours, Math.floor(elapsed / GATHER_HOUR)) : 0;
+  const nextMs = !job || readyHours >= capHours ? 0 : GATHER_HOUR - (elapsed % GATHER_HOUR);
 
   const dojo = normalizeIdleDojo(player.idleDojo);
   const day = todayKey(now);
@@ -167,7 +185,7 @@ export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojo
     effectiveMultiplier,
     active: Boolean(job),
     readyHours,
-    capHours: GATHER_CAP,
+    capHours,
     nextMs,
     hourlyYield: computeIdleDojoYield(1, effectiveMultiplier),
     pendingYield: computeIdleDojoYield(readyHours, effectiveMultiplier),
@@ -185,13 +203,16 @@ function applyDojoPayout(
   extraMeta?: Partial<IdleDojoState>,
   nextGathering?: PlayerState['gathering'],
 ): { ok: boolean; state: PlayerState; message: string; anecdote: string } {
+  const pillRank = Math.max(getCultivationMetrics(player).maxTier, ascensionTierCount(player));
+  const pillItemId = pillRank >= 4 ? 'exp_pill_3' : pillRank >= 2 ? 'exp_pill_2' : 'exp_pill_1';
+  const pillLabel = pillItemId === 'exp_pill_3' ? '大培元丹' : pillItemId === 'exp_pill_2' ? '中培元丹' : '小培元丹';
   const gains = [
     ...(payout.xiuwei > 0 ? [{ itemId: 'xiuwei', count: payout.xiuwei }] : []),
     ...(payout.gold > 0 ? [{ itemId: 'gold', count: payout.gold }] : []),
     ...(payout.enhanceStones > 0 ? [{ itemId: 'enhance_stone', count: payout.enhanceStones }] : []),
     ...(payout.fragments > 0 ? [{ itemId: 'equipment_fragments', count: payout.fragments }] : []),
     ...(payout.herbs > 0 ? [{ itemId: HERB_ID, count: payout.herbs }] : []),
-    ...(payout.expPills > 0 ? [{ itemId: 'exp_pill_1', count: payout.expPills }] : []),
+    ...(payout.expPills > 0 ? [{ itemId: pillItemId, count: payout.expPills }] : []),
   ];
   const tx = transactItems(player, { gain: gains });
   if (!tx.ok) return { ok: false, state: player, message: tx.message, anecdote: '' };
@@ -213,7 +234,7 @@ function applyDojoPayout(
   const parts = [
     `修为 +${payout.xiuwei}`,
     `灵石 +${payout.gold}`,
-    ...(payout.expPills > 0 ? [`经验丹 ×${payout.expPills}`] : []),
+    ...(payout.expPills > 0 ? [`${pillLabel} ×${payout.expPills}`] : []),
     ...(payout.enhanceStones > 0 ? [`淬灵石 +${payout.enhanceStones}`] : []),
     ...(payout.fragments > 0 ? [`碎片 +${payout.fragments}`] : []),
     ...(totalSeals > 0 ? [`悟道印 +${totalSeals}`] : []),
@@ -264,9 +285,10 @@ export function collectIdleDojo(
   if (view.readyHours <= 0) {
     return { ok: false, state: player, message: '灵气尚在聚敛中，可点「带薪小憩」立即结算 2 小时收益。' };
   }
+  const capHours = effectiveDojoCapHours(player);
   const nextGathering = {
     ...job,
-    since: view.readyHours >= GATHER_CAP ? now : job.since + view.readyHours * GATHER_HOUR,
+    since: view.readyHours >= capHours ? now : job.since + view.readyHours * GATHER_HOUR,
     hours: job.hours + view.readyHours,
   };
   const res = applyDojoPayout(player, view.pendingYield, player.seed + job.hours + view.readyHours, undefined, nextGathering);
@@ -296,7 +318,8 @@ export function quickIdleDojo(
     ensured.seed + used * 17 + Math.floor(now / 60000),
     { quickDay: day, quickCount: used + 1 },
   );
-  return { ok: res.ok, state: res.state, message: res.message };
+  const nudged = res.ok ? nudgeParallelAxes(res.state, { grit: 5, officeGrind: -3 }) : res.state;
+  return { ok: res.ok, state: nudged, message: res.message };
 }
 
 function scaleDojoYield(base: IdleDojoYield, factor: number): IdleDojoYield {
@@ -342,6 +365,10 @@ export function pushMoyuGamble(
   now = Date.now(),
 ): { ok: boolean; state: PlayerState; message: string; bust?: boolean } {
   if (player.battleSession) return { ok: false, state: player, message: '战斗中无法摸鱼。' };
+  // 筑基境 / 破劫一重前（且未择魔修道），不走加劫赌局，稳妥执行一次安全带薪小憩（无+20劫术语泄露与零风险白嫖漏洞）
+  if (!canUseMoyuGamble(player)) {
+    return quickIdleDojo(player, now);
+  }
   const day = todayKey(now);
   const dojo = normalizeIdleDojo(player.idleDojo);
   const streak = dojo.gambleStreak ?? 0;
@@ -372,7 +399,7 @@ export function pushMoyuGamble(
     };
   }
 
-  // streak === 2 → 第 3 轮极限收口
+  // streak === 2 → 第 3 轮极限收口（奇珍每日限 1 次，超限改赠额外悟道印 +4）
   const view = getIdleDojoView(player, now);
   const rng = createRng((player.seed * 7919 + Math.floor(now / 1000)) >>> 0);
   const ambushed = rng.next() < 0.35;
@@ -396,13 +423,29 @@ export function pushMoyuGamble(
   }
 
   const grandYield = scaleDojoYield(view.quickYield, 3);
-  const res = applyDojoPayout(nudgeParallelAxes(player, { grit: 10 }), grandYield, player.seed + 777, { gambleStreak: 0 });
-  const treasure = rollHeavenlyTreasure(rng, (player.chapterCleared ?? 0) >= 2);
-  const withTreasure = grantHeavenlyTreasure(res.state, treasure.id, 1);
+  const canWinTreasureToday = dojo.gambleTreasureDay !== day;
+  if (!canWinTreasureToday) {
+    grandYield.daoSeals += 4;
+  }
+  const res = applyDojoPayout(
+    nudgeParallelAxes(player, { grit: 10 }),
+    grandYield,
+    player.seed + 777,
+    { gambleStreak: 0, ...(canWinTreasureToday ? { gambleTreasureDay: day } : {}) },
+  );
+  if (canWinTreasureToday) {
+    const treasure = rollHeavenlyTreasure(rng, (player.chapterCleared ?? 0) >= 2);
+    const withTreasure = grantHeavenlyTreasure(res.state, treasure.id, 1);
+    return {
+      ok: true,
+      state: withTreasure,
+      message: `✦ 【带薪渡劫大成 ×3.0！】神游天外顺手牵回天材地宝【${treasure.name}】！${res.message}`,
+    };
+  }
   return {
     ok: true,
-    state: withTreasure,
-    message: `✦ 【带薪渡劫大成 ×3.0！】神游天外顺手牵回天材地宝【${treasure.name}】！${res.message}`,
+    state: res.state,
+    message: `✦ 【带薪渡劫大成 ×3.0！】今日奇珍已入匣，转赠额外悟道印 +4！${res.message}`,
   };
 }
 

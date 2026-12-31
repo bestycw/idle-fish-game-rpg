@@ -31,6 +31,7 @@ import {
   normalizeDaoOpen,
   type RogueAvatarEncounter,
 } from '../chapter/daoOpen.js';
+import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -44,6 +45,9 @@ import {
 export const AVATAR_ROAM_STAMINA = 10;
 
 export function canDispatchAvatar(player: PlayerState, realmId: ExpeditionRealmId): boolean {
+  const maxTier = getCultivationMetrics(player).maxTier;
+  const realmGate = maxTier >= 5 || (player.chapterCleared ?? 0) >= 5;
+  if (!realmGate) return false;
   const meta = normalizeExpeditionMeta(player.expeditionMeta);
   const realmCleared = meta.highestClearedTierByRealm[realmId] != null;
   return realmCleared || (player.chapterCleared ?? 0) >= 5;
@@ -86,7 +90,7 @@ export function dispatchAvatarRoam(
   const realm = getExpeditionRealm(opts.realmId);
   if (!realm) return { ok: false, state: player, message: '未知秘境。' };
   if (!canDispatchAvatar(player, opts.realmId)) {
-    return { ok: false, state: player, message: '请先通关该卷秘境（或渡过五重元婴劫）方可遣元婴出窍！' };
+    return { ok: false, state: player, message: '需突破【元婴境】（或渡过五重天劫）并通关该卷秘境，方可遣元婴出窍！' };
   }
 
   const spend = trySpendStamina(player, AVATAR_ROAM_STAMINA);

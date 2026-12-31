@@ -478,11 +478,14 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
     };
     return runSaveMigrateHooks(baseLoaded, { loadedVersion });
   }
-  const fresh = stripDevSampleGear(
-    rebalanceStarterKitInventory(
-      grantStarterEquipmentKit(ensureStarterTrialRoster(createInitialPlayer())),
+  const fresh: PlayerState = {
+    ...stripDevSampleGear(
+      rebalanceStarterKitInventory(
+        grantStarterEquipmentKit(ensureStarterTrialRoster(createInitialPlayer())),
+      ),
     ),
-  );
+    daoOpen: normalizeDaoOpen(undefined),
+  };
   adapter.save(fresh);
   return fresh;
 }

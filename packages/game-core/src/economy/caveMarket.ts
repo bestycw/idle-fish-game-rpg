@@ -18,6 +18,7 @@ import {
   type TreasureId,
 } from '../equipment/natalArtifact.js';
 import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
+import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 
 export const CAVE_MARKET_REFRESH_GOLD = 150;
 export const CAVE_MARKET_MAX_REFRESH_PER_DAY = 3;
@@ -192,6 +193,22 @@ export function getCaveMarketStock(
   ];
 
   const extraBranchOffers: CaveMarketOffer[] = [];
+  // 金丹境（tier >= 4）或破劫四重起，坊市解锁【双奇珍黑货】席位
+  if (getCultivationMetrics(state).maxTier >= 4 || chapter >= 4) {
+    let secondTreasure = rollHeavenlyTreasure(rng, true);
+    if (secondTreasure.id === pickedTreasure.id) {
+      secondTreasure = rollHeavenlyTreasure(rng, true);
+    }
+    extraBranchOffers.push({
+      id: `offer_jindan_treasure_${secondTreasure.id}_${market.refreshCount}`,
+      kind: 'treasure',
+      title: `金丹秘藏 · ${secondTreasure.name}`,
+      subtitle: `金丹境坊市双珍席位 · 可祭炼法宝解锁【${secondTreasure.powerName}】，或吞服证道`,
+      goldCost: secondTreasure.rarity === 'legendary' ? 440 : 340,
+      maxStock: 1,
+      treasureId: secondTreasure.id,
+    });
+  }
   if (isPrimaryDaoBranch(state, 'aspect')) {
     const bonusPool = aspectCandidates.filter((a) => a.id !== pickedAspect.id && a.rarity === 'legendary');
     const bonusAspect = rng.pick(bonusPool.length ? bonusPool : aspectCandidates);

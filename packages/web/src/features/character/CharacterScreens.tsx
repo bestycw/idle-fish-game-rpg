@@ -999,13 +999,17 @@ export function CharacterSheet({
               {!owned ? (
                 <div className="rounded-xl border border-dashed border-border/70 bg-card/40 px-3 py-3 text-center">
                   <p className="text-sm text-muted-foreground">未获得 · 可预览技能与职能</p>
-                  <button
-                    type="button"
-                    onClick={() => onGoGacha?.()}
-                    className="mt-2 rounded-full border border-primary/45 bg-primary/15 px-4 py-1.5 text-sm text-primary"
-                  >
-                    去召唤
-                  </button>
+                  {onGoGacha ? (
+                    <button
+                      type="button"
+                      onClick={() => onGoGacha()}
+                      className="mt-2 rounded-full border border-primary/45 bg-primary/15 px-4 py-1.5 text-sm text-primary"
+                    >
+                      去寻访
+                    </button>
+                  ) : (
+                    <p className="mt-1.5 text-[11px] text-stone-400">完成首趟秘境后开启道友寻访</p>
+                  )}
                 </div>
               ) : (
                 <>

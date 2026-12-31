@@ -33,14 +33,21 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     assert.equal(v0.currentStep?.id, 'guide_4_expedition');
     assert.equal(v0.currentStep?.ready, false);
 
-    // 第1步：初试锋芒（首战推进 → 揭幕炼气定锚洞府，但道藏/心魔仍待破境择道！）
+    // 第1步：初试锋芒（首战推进 → 揭幕 Stage 1 洞府：摸鱼道场 + 装备强化 + 核心寻访，但法宝/坊市/破劫仍待炼气6层/Lv.5！）
     p = { ...p, wins: 1 };
     const prog2 = getGameProgression(p);
     assert.equal(prog2.act, 2);
     assert.equal(prog2.tabs.workshop, true);
     assert.equal(prog2.tabs.codex, false);
+    assert.equal(prog2.features.idleDojo, true);
+    assert.equal(prog2.features.gearEnhance, true);
+    assert.equal(prog2.features.gearForge, false);
+    assert.equal(prog2.features.gacha, true);
+    assert.equal(prog2.features.gachaAspect, false);
+    assert.equal(prog2.features.natalArtifact, false);
+    assert.equal(prog2.features.caveMarket, false);
+    assert.equal(prog2.features.ascension, false);
     assert.equal(prog2.features.karmaTribulation, false);
-    assert.equal(prog2.features.ascension, true);
 
     const sealsBefore = getDaoSealBalance(p);
     const c1 = claimNoviceGuideStep(p, 'guide_4_expedition');
@@ -58,18 +65,32 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     assert.equal(claimNoviceGuideStep(p, 'guide_3_grow').ok, true);
     p = claimNoviceGuideStep(p, 'guide_3_grow').state;
 
-    // 第3步：铸就本命法宝
-    p = awakenNatalArtifact(p, 'hero', '青锋').state;
-    const c3 = claimNoviceGuideStep(p, 'guide_2_artifact');
-    assert.equal(c3.ok, true);
-    assert.ok(getItemCount(c3.state, 'fate_token') >= 120);
-    p = c3.state;
-
-    // 第4步：双界吐纳（摸鱼不直接暴开所有终局，保持克制直到破境择道！）
+    // 第3步：双界吐纳（Stage 1 已开放摸鱼道场，先开启灵脉稳涨修为，仍不暴开后续系统！）
+    assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_1_dojo');
     p = quickIdleDojo(p, Date.UTC(2026, 4, 10)).state;
     assert.equal(getGameProgression(p).act, 2);
     assert.equal(getGameProgression(p).tabs.codex, false);
     p = claimNoviceGuideStep(p, 'guide_1_dojo').state;
+
+    // 第4步：修炼至炼气 6 层解封 Stage 2（本命法宝 + 坊市货栈 + 破劫飞升），再铸就本命法宝
+    assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_2_artifact');
+    while ((p.roster.hero?.cultivationNodes ?? 0) < 6) {
+      const r = tryCultivateNode(p, 'hero');
+      assert.equal(r.ok, true, r.message);
+      p = r.state;
+    }
+    const progStage2 = getGameProgression(p);
+    assert.equal(progStage2.features.natalArtifact, true);
+    assert.equal(progStage2.features.caveMarket, true);
+    assert.equal(progStage2.features.ascension, true);
+    assert.equal(progStage2.features.gearForge, false);
+    assert.equal(getNoviceGuideView(p).currentStep?.target, 'workshop:artifact');
+
+    p = awakenNatalArtifact(p, 'hero', '青锋').state;
+    const c4 = claimNoviceGuideStep(p, 'guide_2_artifact');
+    assert.equal(c4.ok, true);
+    assert.ok(getItemCount(c4.state, 'fate_token') >= 120);
+    p = c4.state;
 
     // 渡过第 1 重破劫 → 先领第 5 步【破劫飞升】拿血煞魔珠，再亲手拍板【破境择道】！
     p = { ...p, chapterCleared: 1 };

@@ -5,6 +5,7 @@ import {
   buyCaveMarketOffer,
   consolidateGearToCoreSixSlots,
   getCaveMarketStock,
+  getGameProgression,
   isAspectAlignedWithMechanisms,
   isCoreEquipSlot,
   normalizeWishlistMechanisms,
@@ -52,7 +53,16 @@ export function CaveMarketPanel({
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   pushNotice: (msg: string) => void;
 }) {
+  const progression = getGameProgression(player);
   const { market, offers } = useMemo(() => getCaveMarketStock(player), [player]);
+  const visibleOffers = useMemo(
+    () =>
+      progression.features.soulAspects
+        ? offers
+        : offers.filter((o) => o.kind !== 'aspect_shard'),
+    [offers, progression.features.soulAspects],
+  );
+  const showWishlist = progression.features.causalForge || progression.features.soulAspects;
   const wishlist = useMemo(() => normalizeWishlistMechanisms(player.wishlistMechanisms), [player.wishlistMechanisms]);
   const legacySlotCount = useMemo(
     () => player.inventory.filter((e) => !isCoreEquipSlot(e.slot)).length,
@@ -66,12 +76,12 @@ export function CaveMarketPanel({
   const { featuredOffers, dailyOffers } = useMemo(() => {
     const featured: typeof offers = [];
     const daily: typeof offers = [];
-    for (const o of offers) {
+    for (const o of visibleOffers) {
       if (offerTag(o, wishlist)?.featured) featured.push(o);
       else daily.push(o);
     }
     return { featuredOffers: featured, dailyOffers: daily };
-  }, [offers, wishlist]);
+  }, [visibleOffers, wishlist]);
 
   const handleBuy = (offerId: string) => {
     const res = buyCaveMarketOffer(player, offerId);
@@ -113,7 +123,11 @@ export function CaveMarketPanel({
             <InfoTip
               iconOnly
               title="云游坊市说明"
-              body="上卷为每日轮换稀珍（天材地宝、名宿残魂、六槽秘藏）；下卷为日常补给。勾选心愿标签可高亮契合残魂。"
+              body={
+                progression.features.soulAspects
+                  ? '上卷为每日轮换稀珍（天材地宝、名宿残魂、六槽秘藏）；下卷为日常补给。勾选心愿标签可高亮契合残魂。'
+                  : '上卷为每日轮换稀珍（天材地宝与六槽秘藏）；下卷为日常补给与淬灵资材。突破金丹境后更享双奇珍席位。'
+              }
             />
           </div>
           <button
@@ -129,28 +143,30 @@ export function CaveMarketPanel({
           </button>
         </div>
 
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] sm:flex-wrap sm:overflow-visible">
-          <span className="shrink-0 text-muted-foreground">心愿：</span>
-          {MECHANISM_TAGS.map((tag) => {
-            const on = wishlist.includes(tag.id);
-            return (
-              <button
-                key={tag.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  const res = toggleWishlistMechanism(player, tag.id);
-                  setPlayer(res.state);
-                  pushNotice(res.message);
-                }}
-                className="btn-tablet shrink-0 whitespace-nowrap px-2.5 py-0.5 text-[11px]"
-              >
-                {on ? '✦ ' : ''}
-                {tag.name}
-              </button>
-            );
-          })}
-        </div>
+        {showWishlist ? (
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] sm:flex-wrap sm:overflow-visible">
+            <span className="shrink-0 text-muted-foreground">心愿：</span>
+            {MECHANISM_TAGS.map((tag) => {
+              const on = wishlist.includes(tag.id);
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    const res = toggleWishlistMechanism(player, tag.id);
+                    setPlayer(res.state);
+                    pushNotice(res.message);
+                  }}
+                  className="btn-tablet shrink-0 whitespace-nowrap px-2.5 py-0.5 text-[11px]"
+                >
+                  {on ? '✦ ' : ''}
+                  {tag.name}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </header>
 
       {/* 上卷：今日稀珍（点 ⓘ 查详情，主行干净利落） */}

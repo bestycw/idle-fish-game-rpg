@@ -344,42 +344,71 @@ export default function App() {
     ) {
       return;
     }
-    setTrialsCategory('dungeons');
+    const prog = getGameProgression(playerRef.current);
+    setTrialsCategory(prog.features.dungeonsTower ? 'dungeons' : 'expedition');
     setScreen('trials');
   };
 
   const openDojo = () => {
+    const prog = getGameProgression(playerRef.current);
+    if (!prog.tabs.workshop || !prog.features.idleDojo) {
+      setScreen('home');
+      pushNotice('完成首趟秘境（或修炼至炼气 3 层）后开启洞府摸鱼道场。');
+      return;
+    }
     setWorkshopTab('dojo');
     setScreen('workshop');
   };
 
   const handleGuideNavigate = (target: NoviceGuideTarget) => {
     battleCtrl.stopPlayback();
+    const prog = getGameProgression(playerRef.current);
     if (target === 'home') {
       setScreen('home');
     } else if (target === 'workshop:dojo') {
-      setWorkshopTab('dojo');
-      setScreen('workshop');
+      if (prog.tabs.workshop && prog.features.idleDojo) {
+        setWorkshopTab('dojo');
+        setScreen('workshop');
+      } else {
+        setTrialsCategory('expedition');
+        setScreen('trials');
+        pushNotice('先完成首趟秘境（或修炼至炼气 3 层）开启洞府摸鱼道场。');
+      }
     } else if (target === 'workshop:artifact') {
-      setWorkshopTab('artifact');
-      setScreen('workshop');
+      if (prog.tabs.workshop && prog.features.natalArtifact) {
+        setWorkshopTab('artifact');
+        setScreen('workshop');
+      } else {
+        setScreen('characters');
+        pushNotice('修炼至【炼气 6 层】（或升至 Lv.5 / 再探 1 趟秘境）后启封本命法宝。');
+      }
     } else if (target === 'characters') {
       setScreen('characters');
     } else if (target === 'trials:expedition') {
       setTrialsCategory('expedition');
       setScreen('trials');
     } else if (target === 'trials:ascension') {
-      setTrialsCategory('ascension');
-      setScreen('trials');
+      if (prog.features.ascension) {
+        setTrialsCategory('ascension');
+        setScreen('trials');
+      } else {
+        setScreen('characters');
+        pushNotice('修炼至【炼气 6 层】（或升至 Lv.5 / 再探 1 趟秘境）后启封破劫飞升。');
+      }
     } else if (target === 'codex') {
-      if (progression.tabs.codex) {
+      if (prog.tabs.codex) {
         setScreen('codex');
       } else {
         setScreen('home');
         pushNotice('请先在仙途择道点亮【因果阵道】或【万物器灵道】，再开启《道藏》。');
       }
     } else if (target === 'gacha') {
-      setScreen('gacha');
+      if (prog.features.gacha) {
+        setScreen('gacha');
+      } else {
+        setScreen('characters');
+        pushNotice('完成首趟秘境（或修炼至炼气 3 层）后开启道友寻访。');
+      }
     }
   };
 
@@ -409,13 +438,23 @@ export default function App() {
     }
     battleCtrl.stopPlayback();
     if (!savePlayerNow(clearBattleSession(clearParallelMainlineDefeatRipple(current)))) return;
+    const prog = getGameProgression(playerRef.current);
     if (action.kind === 'character') openCharacter(action.targetId!, back);
     else if (action.kind === 'formation') openFormation(back);
-    else if (action.kind === 'gacha') setScreen('gacha');
-    else {
-      setTrialsCategory(action.kind === 'tower' ? 'tower' : 'dungeons');
-      if (action.kind === 'gear' && action.dungeonId) {
-        setSourceRequest((prev) => ({ id: action.dungeonId, sequence: prev.sequence + 1 }));
+    else if (action.kind === 'gacha') {
+      if (prog.features.gacha) setScreen('gacha');
+      else setScreen('characters');
+    } else if (action.kind === 'tower') {
+      setTrialsCategory(prog.features.tower || prog.features.dungeonsTower ? 'tower' : 'expedition');
+      setScreen('trials');
+    } else {
+      if (prog.features.dungeonsTower) {
+        setTrialsCategory('dungeons');
+        if (action.kind === 'gear' && action.dungeonId) {
+          setSourceRequest((prev) => ({ id: action.dungeonId, sequence: prev.sequence + 1 }));
+        }
+      } else {
+        setTrialsCategory('expedition');
       }
       setScreen('trials');
     }
@@ -479,11 +518,12 @@ export default function App() {
     if (tab !== 'trials' && playerRef.current.expeditionRun?.phase === 'finished') {
       setPlayer((p) => clearFinishedExpedition(p));
     }
+    const prog = getGameProgression(playerRef.current);
     if (tab === 'home') setScreen('home');
     else if (tab === 'trials') setScreen('trials');
-    else if (tab === 'codex') setScreen('codex');
-    else if (tab === 'workshop') setScreen('workshop');
-    else if (tab === 'gacha') setScreen('gacha');
+    else if (tab === 'codex') setScreen(prog.tabs.codex ? 'codex' : 'home');
+    else if (tab === 'workshop') setScreen(prog.tabs.workshop ? 'workshop' : 'home');
+    else if (tab === 'gacha') setScreen(prog.features.gacha ? 'gacha' : 'characters');
     else if (tab === 'characters') setScreen('characters');
     else setScreen('bag');
   };
@@ -632,7 +672,10 @@ export default function App() {
               setTrialsCategory('expedition');
               setScreen('trials');
             }}
-            onGoGacha={() => setScreen('gacha')}
+            onGoGacha={() => {
+              if (progression.features.gacha) setScreen('gacha');
+              else setScreen('characters');
+            }}
           />
         </Suspense>
       ) : null}
@@ -696,7 +739,9 @@ export default function App() {
             actionNotice={notice}
             onBackToHub={handleBackToHub}
             onGoGacha={(updated) => {
-              if (savePlayerNow(clearBattleSession(updated ?? playerRef.current))) setScreen('gacha');
+              if (savePlayerNow(clearBattleSession(updated ?? playerRef.current))) {
+                setScreen(getGameProgression(playerRef.current).features.gacha ? 'gacha' : 'characters');
+              }
             }}
             onGoGear={(updated) => {
               if (updated && !savePlayerNow(clearBattleSession(updated))) return;
@@ -726,7 +771,7 @@ export default function App() {
               pushNotice={pushNotice}
               onOpenCharacter={(id) => openCharacter(id, 'gacha')}
               onTrials={() => {
-                setTrialsCategory('dungeons');
+                setTrialsCategory(progression.features.dungeonsTower ? 'dungeons' : 'expedition');
                 setScreen('trials');
               }}
               lastItems={lastGachaItems}
@@ -742,8 +787,8 @@ export default function App() {
           <InventoryPanel
             player={player}
             onOpenGear={openGearDungeons}
-            onOpenWorkshop={() => setScreen('workshop')}
-            onOpenDojo={openDojo}
+            onOpenWorkshop={progression.tabs.workshop ? () => setScreen('workshop') : undefined}
+            onOpenDojo={progression.features.idleDojo ? openDojo : undefined}
             setPlayer={setPlayer}
             onBack={() => setScreen('trials')}
             pushNotice={pushNotice}
@@ -757,7 +802,7 @@ export default function App() {
             player={player}
             onOpen={(id) => openCharacter(id, 'characters')}
             onOpenFormation={() => openFormation('characters')}
-            onGoGacha={() => setScreen('gacha')}
+            onGoGacha={progression.features.gacha ? () => setScreen('gacha') : undefined}
             filters={partnerFilters}
             setFilters={setPartnerFilters}
           />
@@ -793,7 +838,7 @@ export default function App() {
             onBack={() => setScreen(characterBack)}
             onSelect={setSelectedId}
             onNotice={pushNotice}
-            onGoGacha={() => setScreen('gacha')}
+            onGoGacha={progression.features.gacha ? () => setScreen('gacha') : undefined}
             onFormation={() => openFormation('character')}
           />
         </Suspense>

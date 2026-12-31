@@ -1,6 +1,7 @@
 import {
   EMPTY_SETTLEMENT,
   battleRecovery,
+  getGameProgression,
   realityView,
   hasOwnedRareCompanion,
   isDangerEntryBoss,
@@ -85,8 +86,22 @@ export function ResultScreen({
   onRecoverAction,
 }: ResultScreenProps) {
   const won = battle.status === 'won';
+  const progression = getGameProgression(player);
   const summary = useMemo(() => summarizeBattle(battle), [battle]);
-  const recovery = onRecoverAction ? battleRecovery(player, battle) : null;
+  const rawRecovery = onRecoverAction ? battleRecovery(player, battle) : null;
+  const isRecoveryActionAllowed = (action: RecoveryAction) => {
+    if (action.kind === 'tower') return progression.features.tower || progression.features.dungeonsTower;
+    if (action.kind === 'gear') return progression.features.dungeonsTower;
+    if (action.kind === 'gacha') return progression.features.gacha;
+    return true;
+  };
+  const recovery = rawRecovery
+    ? {
+        ...rawRecovery,
+        actions: rawRecovery.actions.filter(isRecoveryActionAllowed),
+        gearRoute: rawRecovery.gearRoute && isRecoveryActionAllowed(rawRecovery.gearRoute) ? rawRecovery.gearRoute : null,
+      }
+    : null;
   const session = player.battleSession;
   const sourceId = session?.dungeonId ?? '';
   const mutation = huntMutation(session?.huntMutation);
