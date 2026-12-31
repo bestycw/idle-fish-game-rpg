@@ -80,27 +80,43 @@ const RANK_NUM = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'];
 
 const TIER_CARD_STYLE: Record<
   BlessingPoolTier,
-  { card: string; badge: string; chip: string }
+  { row: string; stripe: string; badge: string; title: string }
 > = {
   mortal: {
-    card: 'clickable-card',
-    badge: 'meta-pill',
-    chip: 'meta-pill',
+    row: 'clickable-card',
+    stripe: 'bg-stone-500/45',
+    badge: 'bg-white/[0.05] text-stone-400',
+    title: 'text-stone-200',
   },
   spirit: {
-    card: 'clickable-card',
-    badge: 'meta-pill',
-    chip: 'meta-pill',
+    row: 'clickable-card',
+    stripe: 'bg-stone-200/65',
+    badge: 'bg-white/[0.08] text-stone-100',
+    title: 'text-stone-100',
+  },
+  mystic: {
+    row: 'clickable-card',
+    stripe: 'bg-[#72b89f]/75',
+    badge: 'bg-[#72b89f]/14 text-[#a8dec8]',
+    title: 'text-[#d8f1e6]',
+  },
+  earth: {
+    row: 'clickable-card',
+    stripe: 'bg-amber-500/75',
+    badge: 'bg-amber-500/14 text-amber-200',
+    title: 'text-amber-100',
   },
   immortal: {
-    card: 'clickable-card border-amber-400/20',
-    badge: 'meta-pill meta-pill--gold',
-    chip: 'meta-pill meta-pill--gold',
+    row: 'clickable-card bg-[#182127]/90',
+    stripe: 'bg-amber-300',
+    badge: 'bg-amber-400/20 text-amber-200 font-semibold',
+    title: 'text-amber-100',
   },
   primordial: {
-    card: 'clickable-card border-amber-300/30 bg-[#182127]',
-    badge: 'seal-tag',
-    chip: 'meta-pill meta-pill--gold',
+    row: 'clickable-card bg-[#1b1f24]/95',
+    stripe: 'bg-gradient-to-b from-amber-300 via-amber-400 to-[#c84b3e]',
+    badge: 'bg-[#a62b22]/35 text-amber-100 font-semibold ring-1 ring-amber-300/35',
+    title: 'text-amber-200',
   },
 };
 
@@ -1086,15 +1102,7 @@ export function ExpeditionScreen({
               饮悟道茶 · 重窥（余 {teaCount}）
             </button>
           </div>
-          <div
-            className={`grid gap-2 sm:gap-3 ${
-              run.currentChoices.length === 1
-                ? 'max-w-xl'
-                : run.currentChoices.length === 2
-                  ? 'sm:grid-cols-2'
-                  : 'sm:grid-cols-3'
-            }`}
-          >
+          <div className="space-y-1.5">
             {run.currentChoices.map((node, idx) => {
               const style = NODE_STYLE[node.kind];
               return (
@@ -1102,30 +1110,25 @@ export function ExpeditionScreen({
                   key={node.id}
                   type="button"
                   onClick={() => applyResult(chooseExpeditionNode(player, node.id))}
-                  style={{ animationDelay: `${idx * 45}ms` }}
-                  className="clickable-card omen-card reveal-up flex flex-row items-stretch overflow-hidden rounded-xl p-0 text-left sm:min-h-[152px] sm:flex-col sm:justify-between"
+                  style={{ animationDelay: `${idx * 35}ms` }}
+                  className="clickable-card omen-card reveal-up flex w-full items-stretch overflow-hidden rounded-lg p-0 text-left"
                 >
-                  {/* 手机端：左侧纤细色条；桌面端：顶部色条 */}
-                  <div className={`w-1 shrink-0 sm:h-0.5 sm:w-full ${style.stripe}`} />
-                  <div className="flex flex-1 items-center justify-between gap-3 px-3 py-2.5 sm:flex-col sm:items-stretch sm:justify-between sm:p-4">
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:block">
-                      <div className="shrink-0 sm:flex sm:items-start sm:justify-between sm:gap-2">
-                        <NodeSigilSvg kind={node.kind} />
-                        <span className={`hidden sm:inline ${style.pill}`}>
-                          {style.label}
-                        </span>
-                      </div>
-                      <div className="min-w-0 flex-1 sm:mt-2.5">
-                        <div className="flex flex-wrap items-baseline gap-1.5">
-                          <strong className="font-display text-sm text-stone-100 sm:text-base">{node.title}</strong>
-                          <span className="text-[11px] text-stone-400">{style.summaryTag}</span>
+                  <div className={`w-0.5 shrink-0 ${style.stripe}`} />
+                  <div className="flex flex-1 items-center justify-between gap-3 px-3 py-2.5">
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <NodeSigilSvg kind={node.kind} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <strong className="font-display text-sm text-stone-100">{node.title}</strong>
+                          <span className={style.pill}>{style.label}</span>
+                          <span className="hidden text-[11px] text-stone-400 sm:inline">{style.summaryTag}</span>
                         </div>
-                        <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground sm:mt-1.5 sm:line-clamp-2 sm:text-xs sm:leading-relaxed">
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
                           {node.hint}
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 text-xs font-medium text-amber-300 sm:mt-3 sm:border-t sm:border-white/[0.07] sm:pt-2">
+                    <span className="shrink-0 text-xs font-medium text-amber-300/90">
                       <span className="sm:hidden">→</span>
                       <span className="hidden sm:inline">{style.actionText}</span>
                     </span>
@@ -1255,49 +1258,52 @@ export function ExpeditionScreen({
       )}
 
       {run.phase === 'blessing_pick' && run.pendingBlessingChoices && run.pendingBlessingChoices.length > 0 && (
-        <div className="gilded-altar reveal-up rounded-xl p-4 space-y-3">
+        <div className="reveal-up space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <strong className="font-display text-base font-bold text-amber-200">
-                {run.pendingDraftIsOpening ? '✦ 开局赐福 · 三选一' : '✦ 胜战赐福 · 三选一'}
+            <div className="flex flex-wrap items-center gap-2">
+              <strong className="font-display text-sm font-bold text-amber-100 sm:text-base">
+                {run.pendingDraftIsOpening ? '✦ 开局赐福 · 择一秘宝' : '✦ 胜战赐福 · 择一秘宝'}
               </strong>
-              <InfoTip
-                iconOnly
-                title="四阶天道秘宝规则"
-                body={
-                  run.pendingDraftIsOpening
-                    ? '择一起手秘宝定调本局流派，选定后开启第 1 层岔路。'
-                    : `同名秘宝可升重（Ⅰ→Ⅱ→Ⅲ），同系集齐 2 条激活羁绊；选定后深入第 ${run.depth + 1} 层。`
-                }
-              />
+              {run.pendingPoolOdds ? (
+                <InfoTip
+                  tone="stone"
+                  label="六阶气运池"
+                  title="六阶天道秘宝气运金字塔"
+                  body={
+                    <div className="space-y-1.5">
+                      <p className="text-stone-300">
+                        前层以凡/灵/玄筑底，随层数深入、煞阶、养魔与气运天赋抬升地/仙/鸿蒙出率；同名叠重（Ⅰ→Ⅲ），同系 2 条激活羁绊。
+                      </p>
+                      <div className="grid grid-cols-3 gap-1.5 pt-1 font-mono text-[11px]">
+                        <span>凡品 <b className="text-stone-300">{run.pendingPoolOdds.mortal}%</b></span>
+                        <span>灵品 <b className="text-stone-100">{run.pendingPoolOdds.spirit}%</b></span>
+                        <span>玄品 <b className="text-[#a8dec8]">{run.pendingPoolOdds.mystic ?? 0}%</b></span>
+                        <span>地品 <b className="text-amber-200">{run.pendingPoolOdds.earth ?? 0}%</b></span>
+                        <span>仙品 <b className="text-amber-300">{run.pendingPoolOdds.immortal}%</b></span>
+                        <span>鸿蒙 <b className="text-rose-300">{run.pendingPoolOdds.primordial}%</b></span>
+                      </div>
+                    </div>
+                  }
+                />
+              ) : null}
             </div>
             <button
               type="button"
               disabled={(run.rerollsLeft ?? 0) <= 0 && player.gold < EXPEDITION_REROLL_GOLD_COST}
               onClick={() => applyResult(rerollExpeditionBlessings(player))}
-              className="btn-jade btn-jade--gold shrink-0 px-3.5 py-1.5 text-xs"
+              className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px]"
             >
-              <span>↻ 洗签重抽</span>
+              <span>↻ 洗签</span>
               <span className="font-mono text-[10px] text-amber-300">
                 {(run.rerollsLeft ?? 0) > 0
-                  ? `免费余 ${run.rerollsLeft}`
-                  : `${EXPEDITION_REROLL_GOLD_COST} 灵石`}
+                  ? `余 ${run.rerollsLeft}`
+                  : `${EXPEDITION_REROLL_GOLD_COST}石`}
               </span>
             </button>
           </div>
 
-          {run.pendingPoolOdds ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-400">
-              <span>气运池：</span>
-              <span>凡品 <b className="font-mono text-stone-200">{run.pendingPoolOdds.mortal}%</b></span>
-              <span>灵品 <b className="font-mono text-stone-200">{run.pendingPoolOdds.spirit}%</b></span>
-              <span>仙品 <b className="font-mono text-amber-200">{run.pendingPoolOdds.immortal}%</b></span>
-              <span>鸿蒙 <b className="font-mono text-amber-300">{run.pendingPoolOdds.primordial}%</b></span>
-            </div>
-          ) : null}
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            {run.pendingBlessingChoices.map((bid) => {
+          <div className="space-y-1.5">
+            {run.pendingBlessingChoices.map((bid, idx) => {
               const def = EXPEDITION_BLESSING_MAP.get(bid);
               if (!def) return null;
               const tierStyle = TIER_CARD_STYLE[def.poolTier];
@@ -1314,38 +1320,43 @@ export function ExpeditionScreen({
                 <button
                   key={bid}
                   type="button"
+                  aria-label={`领悟此秘宝：${def.name}`}
                   onClick={() => applyResult(pickExpeditionBlessing(player, bid))}
-                  className={`omen-card flex flex-col justify-between rounded-xl p-3.5 text-left transition ${tierStyle.card}`}
+                  style={{ animationDelay: `${idx * 35}ms` }}
+                  className={`omen-card reveal-up flex w-full items-stretch overflow-hidden rounded-lg p-0 text-left ${tierStyle.row}`}
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
-                      <div className="flex items-center gap-1">
-                        <span className={`rounded px-1.5 py-0.5 ${tierStyle.badge}`}>
-                          {def.poolTier === 'primordial' ? '✦ ' : ''}{tierLabel}
+                  <div className={`w-1 shrink-0 ${tierStyle.stripe}`} />
+                  <div className="flex flex-1 items-center justify-between gap-3 px-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] leading-tight ${tierStyle.badge}`}>
+                          {def.poolTier === 'primordial' ? '禁 · ' : ''}{tierLabel}
                         </span>
-                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-amber-200">{def.tag}</span>
+                        <strong className={`font-display text-sm ${tierStyle.title}`}>
+                          {def.name}
+                        </strong>
+                        <span className="meta-pill text-[10px]">{def.tag}</span>
                         {def.isPact ? (
-                          <span className="seal-tag px-1.5 py-0.5 text-[10px]">
-                            魔契
+                          <span className="seal-tag px-1.5 py-0 text-[10px]">魔契</span>
+                        ) : null}
+                        {curRank > 0 ? (
+                          <span className="font-mono text-[10px] font-semibold text-emerald-300">
+                            ↑ 升至{RANK_NUM[nextRank] ?? nextRank}重
+                          </span>
+                        ) : null}
+                        {completesSyn ? (
+                          <span className="text-[10px] font-semibold text-emerald-300">
+                            ✦ 激活【{completesSyn.name}】
                           </span>
                         ) : null}
                       </div>
-                      {curRank > 0 ? (
-                        <span className="font-mono font-bold text-emerald-300">
-                          ↑ 升至 {RANK_NUM[nextRank] ?? nextRank}重
-                        </span>
-                      ) : null}
-                    </div>
-                    <strong className="mt-2 block font-display text-sm text-amber-100">{def.name}</strong>
-                    <p className="mt-1 text-[11px] leading-relaxed text-stone-300">{def.blurb}</p>
-                    {completesSyn ? (
-                      <p className="mt-1.5 text-[10px] font-semibold text-emerald-300">
-                        ✦ 选此将激活【{completesSyn.name}】！
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-stone-300/90 sm:line-clamp-1">
+                        {def.blurb}
                       </p>
-                    ) : null}
-                  </div>
-                  <div className="mt-3 border-t border-white/10 pt-2 text-[11px] font-medium text-amber-300">
-                    {curRank > 0 ? `叠重强化至 ${RANK_NUM[nextRank] ?? nextRank}重 →` : '领悟此秘宝 →'}
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-amber-300/85">
+                      {curRank > 0 ? `升重 →` : '→'}
+                    </span>
                   </div>
                 </button>
               );
@@ -1372,11 +1383,13 @@ export function ExpeditionScreen({
             const tone =
               def?.poolTier === 'primordial'
                 ? 'rose'
-                : def?.poolTier === 'immortal'
+                : def?.poolTier === 'immortal' || def?.poolTier === 'earth'
                   ? 'amber'
-                  : def?.poolTier === 'spirit'
-                    ? 'sky'
-                    : 'stone';
+                  : def?.poolTier === 'mystic'
+                    ? 'emerald'
+                    : def?.poolTier === 'spirit'
+                      ? 'sky'
+                      : 'stone';
             return (
               <InfoTip
                 key={bid}

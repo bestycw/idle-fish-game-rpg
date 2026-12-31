@@ -3,7 +3,7 @@ import { isAdjacent } from '../formation/grid.js';
 import { isLiving } from '../combat/lifecycle.js';
 import { registerBusRule, scaleChainValue, type RuleBusContext } from '../combat/ruleBus.js';
 
-export type BlessingPoolTier = 'mortal' | 'spirit' | 'immortal' | 'primordial';
+export type BlessingPoolTier = 'mortal' | 'spirit' | 'mystic' | 'earth' | 'immortal' | 'primordial';
 export type BlessingTag = '破盾' | '连携' | '续航' | '暗影' | '爆发' | '贪婪';
 
 export const BLESSING_TIER_META: Record<
@@ -12,13 +12,17 @@ export const BLESSING_TIER_META: Record<
 > = {
   mortal: { label: '凡品', short: '凡', order: 0 },
   spirit: { label: '灵品', short: '灵', order: 1 },
-  immortal: { label: '仙品', short: '仙', order: 2 },
-  primordial: { label: '鸿蒙禁忌', short: '鸿蒙', order: 3 },
+  mystic: { label: '玄品', short: '玄', order: 2 },
+  earth: { label: '地品', short: '地', order: 3 },
+  immortal: { label: '仙品', short: '仙', order: 4 },
+  primordial: { label: '鸿蒙禁忌', short: '鸿蒙', order: 5 },
 };
 
 export interface BlessingPoolOdds {
   mortal: number;
   spirit: number;
+  mystic: number;
+  earth: number;
   immortal: number;
   primordial: number;
 }
@@ -27,7 +31,7 @@ export interface ExpeditionBlessingDef {
   id: string;
   name: string;
   rarity: 'rare' | 'epic' | 'legendary';
-  /** 四阶天道秘宝池分级：凡品 / 灵品 / 仙品 / 鸿蒙禁忌 */
+  /** 六阶天道秘宝池分级：凡品 / 灵品 / 玄品 / 地品 / 仙品 / 鸿蒙禁忌 */
   poolTier: BlessingPoolTier;
   tag: BlessingTag;
   /** 双刃剑魔契标记（高代价换质变） */
@@ -119,14 +123,16 @@ export function computeActiveSynergies(blessingIds: readonly string[]): Expediti
 }
 
 /**
- * 24 条四阶「天道秘宝池」：
- * - 凡品 (6)：扎实节奏与数值底盘
- * - 灵品 (7)：明确流派引擎（破盾/溢疗/毒血/雷链/暗影/爆发）
- * - 仙品 (7)：核心质变 + 双刃剑魔契（高代价换爆炸威力）
- * - 鸿蒙禁忌 (4)：改写底层规则的终极神物（深层/高煞阶/养魔/连锁奇遇出货）
+ * 25 条六阶「天道秘宝池」：
+ * - 凡品 (4)：基础数值稳底盘
+ * - 灵品 (4)：流派起手引擎（燃血/满势/回气/毒血）
+ * - 玄品 (4)：跨格连携与进阶机制放大（碎盾溅射/溢疗雷矛/雷脉传导/剑意追斩）
+ * - 地品 (4)：强力规则转化与高风险双刃魔契（万影爆杀/贪狼/舍身/暴虐）
+ * - 仙品 (5)：战局核心质变神通（双重咏唱/无损接力/法相天雷/天道反噬/涅槃）
+ * - 鸿蒙禁忌 (4)：改写底层规则的稀世禁物（深层/高煞阶/养魔/连锁奇遇出货）
  */
 export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
-  // ─── 凡品池 (mortal · 6) ───
+  // ─── 一阶 · 凡品池 (mortal · 4) ───
   {
     id: 'blessing_first_strike',
     name: '先发制人',
@@ -162,40 +168,6 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
     },
   },
   {
-    id: 'blessing_blood_frenzy',
-    name: '燃血战意',
-    rarity: 'rare',
-    poolTier: 'mortal',
-    tag: '爆发',
-    blurb: '开战血量低于 70% 单位攻击 +28%，直击附带 25% 攻燃血追伤。',
-    onBattleStart(state, rank) {
-      const mult = 1 + 0.28 * rankScale(rank);
-      for (const u of state.player.units) {
-        if (!u.shadeOf && u.hp < u.maxHp * 0.7) {
-          u.atk = Math.max(1, Math.round(u.atk * mult));
-        }
-      }
-    },
-  },
-  {
-    id: 'blessing_opening_spark',
-    name: '开局引信 · 全员满势',
-    rarity: 'epic',
-    poolTier: 'mortal',
-    tag: '爆发',
-    blurb: '开战全队暴击 +25、获 15% 护盾并立刻 +15 气，瞬间点燃法阵！',
-    onBattleStart(state, rank) {
-      const s = rankScale(rank);
-      for (const u of state.player.units) {
-        if (!u.shadeOf) {
-          u.critRating = (u.critRating ?? 0) + Math.round(25 * s);
-          u.shield += Math.max(1, Math.floor(u.maxHp * 0.15 * s));
-          u.qi = Math.min(u.maxQi, u.qi + Math.round(15 * s));
-        }
-      }
-    },
-  },
-  {
     id: 'blessing_spirit_breath',
     name: '灵息润脉',
     rarity: 'rare',
@@ -221,14 +193,40 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
     },
   },
 
-  // ─── 灵品池 (spirit · 7) ───
+  // ─── 二阶 · 灵品池 (spirit · 4) ───
   {
-    id: 'blessing_shatter_nova',
-    name: '碎盾星爆',
+    id: 'blessing_blood_frenzy',
+    name: '燃血战意',
+    rarity: 'rare',
+    poolTier: 'spirit',
+    tag: '爆发',
+    blurb: '开战血量低于 70% 单位攻击 +28%，直击附带 25% 攻燃血追伤。',
+    onBattleStart(state, rank) {
+      const mult = 1 + 0.28 * rankScale(rank);
+      for (const u of state.player.units) {
+        if (!u.shadeOf && u.hp < u.maxHp * 0.7) {
+          u.atk = Math.max(1, Math.round(u.atk * mult));
+        }
+      }
+    },
+  },
+  {
+    id: 'blessing_opening_spark',
+    name: '开局引信 · 全员满势',
     rarity: 'epic',
     poolTier: 'spirit',
-    tag: '破盾',
-    blurb: '破敌盾时，对敌方全体溅射 45% 破盾量（至少 35% 攻）穿甲雷伤。',
+    tag: '爆发',
+    blurb: '开战全队暴击 +25、获 15% 护盾并立刻 +15 气，瞬间点燃法阵！',
+    onBattleStart(state, rank) {
+      const s = rankScale(rank);
+      for (const u of state.player.units) {
+        if (!u.shadeOf) {
+          u.critRating = (u.critRating ?? 0) + Math.round(25 * s);
+          u.shield += Math.max(1, Math.floor(u.maxHp * 0.15 * s));
+          u.qi = Math.min(u.maxQi, u.qi + Math.round(15 * s));
+        }
+      }
+    },
   },
   {
     id: 'blessing_qi_tide',
@@ -239,22 +237,6 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
     blurb: '任意追击或破盾触发时，全队存活本体立刻回复 10 气。',
   },
   {
-    id: 'blessing_shadow_bloom',
-    name: '万影生花',
-    rarity: 'legendary',
-    poolTier: 'spirit',
-    tag: '暗影',
-    blurb: '己方分身消散时，炸伤最低血敌人（65% 攻）并为主人补 12 气。',
-  },
-  {
-    id: 'blessing_overheal_spear',
-    name: '溢生雷矛',
-    rarity: 'epic',
-    poolTier: 'spirit',
-    tag: '续航',
-    blurb: '触发溢疗时，将 80% 溢疗凝成雷矛贯射敌方最高血单位（上限 120% 攻）。',
-  },
-  {
     id: 'blessing_venom_surge',
     name: '蚀骨毒潮',
     rarity: 'epic',
@@ -262,11 +244,29 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
     tag: '连携',
     blurb: '回合末，所有携带中毒或流血的敌人承受 35% 最高攻穿盾蚀伤。',
   },
+
+  // ─── 三阶 · 玄品池 (mystic · 4) ───
+  {
+    id: 'blessing_shatter_nova',
+    name: '碎盾星爆',
+    rarity: 'epic',
+    poolTier: 'mystic',
+    tag: '破盾',
+    blurb: '破敌盾时，对敌方全体溅射 45% 破盾量（至少 35% 攻）穿甲雷伤。',
+  },
+  {
+    id: 'blessing_overheal_spear',
+    name: '溢生雷矛',
+    rarity: 'epic',
+    poolTier: 'mystic',
+    tag: '续航',
+    blurb: '触发溢疗时，将 80% 溢疗凝成雷矛贯射敌方最高血单位（上限 120% 攻）。',
+  },
   {
     id: 'blessing_chain_overload',
     name: '雷脉超载',
     rarity: 'epic',
-    poolTier: 'spirit',
+    poolTier: 'mystic',
     tag: '连携',
     blurb: '直击扣血时，向目标相邻的 1 名敌人传导 35% 雷伤。',
   },
@@ -274,12 +274,74 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
     id: 'blessing_echo_blade',
     name: '剑意双鸣',
     rarity: 'epic',
-    poolTier: 'spirit',
+    poolTier: 'mystic',
     tag: '爆发',
     blurb: '技能直击敌人时，向最低血敌追加一记 45% 攻剑气追斩。',
   },
 
-  // ─── 仙品池 (immortal · 7，含双刃剑魔契) ───
+  // ─── 四阶 · 地品池 (earth · 4，高爆转化与双刃魔契) ───
+  {
+    id: 'blessing_shadow_bloom',
+    name: '万影生花',
+    rarity: 'legendary',
+    poolTier: 'earth',
+    tag: '暗影',
+    blurb: '己方分身消散时，炸伤最低血敌人（65% 攻）并为主人补 12 气。',
+  },
+  {
+    id: 'blessing_greed_banner',
+    name: '魔契 · 贪狼战旗',
+    rarity: 'legendary',
+    poolTier: 'earth',
+    tag: '贪婪',
+    isPact: true,
+    maxRank: 2,
+    blurb: '【双刃魔契】敌方攻击 +18%，但本趟秘境暂存灵石、碎片与灵印收益 +45%！',
+    onBattleStart(state, rank) {
+      const boost = 1 + 0.18 * rank;
+      for (const foe of state.enemy.units) {
+        foe.atk = Math.max(1, Math.round(foe.atk * boost));
+      }
+    },
+  },
+  {
+    id: 'blessing_pact_blood_law',
+    name: '魔契 · 舍身入魔',
+    rarity: 'legendary',
+    poolTier: 'earth',
+    tag: '连携',
+    isPact: true,
+    blurb: '【双刃魔契】开战全队扣除 15% 当前血，但全部自编因果法阵威力暴涨 +85%！',
+    onBattleStart(state, rank) {
+      const costPct = 0.15 + (rank - 1) * 0.05;
+      for (const u of state.player.units) {
+        if (!u.shadeOf && u.hp > 1) {
+          u.hp = Math.max(1, Math.floor(u.hp * (1 - costPct)));
+        }
+      }
+    },
+  },
+  {
+    id: 'blessing_pact_berserk_oath',
+    name: '魔契 · 暴虐献祭',
+    rarity: 'legendary',
+    poolTier: 'earth',
+    tag: '爆发',
+    isPact: true,
+    blurb: '【双刃魔契】我方防御 -25%，换取全员暴击 +55、最终伤害 +32%！',
+    onBattleStart(state, rank) {
+      const s = rankScale(rank);
+      for (const u of state.player.units) {
+        if (!u.shadeOf) {
+          u.def = Math.max(1, Math.round(u.def * 0.75));
+          u.critRating = (u.critRating ?? 0) + Math.round(55 * s);
+          u.finalDmgBonus += 0.32 * s;
+        }
+      }
+    },
+  },
+
+  // ─── 五阶 · 仙品池 (immortal · 5) ───
   {
     id: 'blessing_law_overclock',
     name: '法阵超频 · 双重咏唱',
@@ -334,58 +396,6 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
       for (const u of state.player.units) {
         if (!u.shadeOf && (u.nirvanaHpRatio == null || u.nirvanaHpRatio < ratio)) {
           u.nirvanaHpRatio = ratio;
-        }
-      }
-    },
-  },
-  {
-    id: 'blessing_greed_banner',
-    name: '魔契 · 贪狼战旗',
-    rarity: 'legendary',
-    poolTier: 'immortal',
-    tag: '贪婪',
-    isPact: true,
-    maxRank: 2,
-    blurb: '【双刃魔契】敌方攻击 +18%，但本趟秘境暂存灵石、碎片与灵印收益 +45%！',
-    onBattleStart(state, rank) {
-      const boost = 1 + 0.18 * rank;
-      for (const foe of state.enemy.units) {
-        foe.atk = Math.max(1, Math.round(foe.atk * boost));
-      }
-    },
-  },
-  {
-    id: 'blessing_pact_blood_law',
-    name: '魔契 · 舍身入魔',
-    rarity: 'legendary',
-    poolTier: 'immortal',
-    tag: '连携',
-    isPact: true,
-    blurb: '【双刃魔契】开战全队扣除 15% 当前血，但全部自编因果法阵威力暴涨 +85%！',
-    onBattleStart(state, rank) {
-      const costPct = 0.15 + (rank - 1) * 0.05;
-      for (const u of state.player.units) {
-        if (!u.shadeOf && u.hp > 1) {
-          u.hp = Math.max(1, Math.floor(u.hp * (1 - costPct)));
-        }
-      }
-    },
-  },
-  {
-    id: 'blessing_pact_berserk_oath',
-    name: '魔契 · 暴虐献祭',
-    rarity: 'legendary',
-    poolTier: 'immortal',
-    tag: '爆发',
-    isPact: true,
-    blurb: '【双刃魔契】我方防御 -25%，换取全员暴击 +55、最终伤害 +32%！',
-    onBattleStart(state, rank) {
-      const s = rankScale(rank);
-      for (const u of state.player.units) {
-        if (!u.shadeOf) {
-          u.def = Math.max(1, Math.round(u.def * 0.75));
-          u.critRating = (u.critRating ?? 0) + Math.round(55 * s);
-          u.finalDmgBonus += 0.32 * s;
         }
       }
     },
@@ -476,7 +486,7 @@ export function unregisterExpeditionBlessing(id: string): boolean {
 }
 
 /**
- * 动态四阶气运概率表（类似自走棋/黑帝斯阶梯卡池）：
+ * 动态六阶气运概率表（类似自走棋/黑帝斯阶梯卡池）：
  * 随层数深度、煞阶等级、养魔条数、灵枢「气运加护」天赋与终极深渊实时抬升仙品/鸿蒙出货率！
  */
 export function computeBlessingPoolOdds(params: {
@@ -493,28 +503,42 @@ export function computeBlessingPoolOdds(params: {
   const inf = Math.max(0, Math.min(4, params.infusionCount ?? 0));
   const luck = Math.max(0, Math.min(3, params.luckTalentLv ?? 0));
 
+  // 六阶修仙金字塔：前层以凡/灵/玄筑底，随深度、煞阶、养魔、气运与异象显著抬升地/仙/鸿蒙！
   let primordial = Math.round(
-    (1 + progress * 5 + sha * 1.1 + inf * 1.8 + luck * 2 + (params.isAnomaly ? 4 : 0)) *
-      (params.isVoidAbyss ? 1.8 : 1),
+    (0.8 + progress * 3.5 + sha * 0.8 + inf * 1.4 + luck * 1.5 + (params.isAnomaly ? 3 : 0)) *
+      (params.isVoidAbyss ? 1.6 : 1),
   );
-  primordial = Math.max(1, Math.min(28, primordial));
+  primordial = Math.max(1, Math.min(20, primordial));
 
   let immortal = Math.round(
-    9 + progress * 18 + sha * 1.8 + inf * 3.5 + luck * 4 + (params.isAnomaly ? 8 : 0),
+    3 + progress * 9 + sha * 1.3 + inf * 2.4 + luck * 2.5 + (params.isAnomaly ? 5 : 0),
   );
-  immortal = Math.max(8, Math.min(46, immortal));
+  immortal = Math.max(3, Math.min(30, immortal));
 
-  let spirit = Math.round(35 + progress * 5);
-  let mortal = Math.max(5, 100 - primordial - immortal - spirit);
-  const sum = mortal + spirit + immortal + primordial;
-  if (sum !== 100) {
-    spirit = Math.max(10, spirit - (sum - 100));
+  let earth = Math.round(
+    8 + progress * 9 + sha * 1.1 + inf * 1.8 + luck * 1.5 + (params.isAnomaly ? 3 : 0),
+  );
+  earth = Math.max(8, Math.min(28, earth));
+
+  let mystic = Math.round(16 + progress * 5 + sha * 0.5 - (params.isVoidAbyss ? 4 : 0));
+  mystic = Math.max(10, Math.min(26, mystic));
+
+  let rem = 100 - primordial - immortal - earth - mystic;
+  if (rem < 6) {
+    const deficit = 6 - rem;
+    mystic = Math.max(6, mystic - deficit);
+    rem = 100 - primordial - immortal - earth - mystic;
   }
-  return { mortal, spirit, immortal, primordial };
+
+  const mortalShare = Math.max(0.25, 0.58 - progress * 0.22 - sha * 0.03 - inf * 0.03);
+  const mortal = Math.max(2, Math.min(rem - 2, Math.round(rem * mortalShare)));
+  const spirit = Math.max(2, rem - mortal);
+
+  return { mortal, spirit, mystic, earth, immortal, primordial };
 }
 
 /**
- * 按四阶动态概率表抽选 N 张不重复天道秘宝（支持抽中已有未满重秘宝以触发「升重 Ⅰ→Ⅱ→Ⅲ」！）
+ * 按六阶动态概率表抽选 N 张不重复天道秘宝（支持抽中已有未满重秘宝以触发「升重 Ⅰ→Ⅱ→Ⅲ」！）
  */
 export function rollTieredBlessings(
   rng: Rng,
@@ -532,11 +556,11 @@ export function rollTieredBlessings(
   const pool = eligible.length >= count ? eligible : EXPEDITION_BLESSINGS;
 
   const picked: string[] = [];
-  const tierOrder: BlessingPoolTier[] = ['mortal', 'spirit', 'immortal', 'primordial'];
+  const tierOrder: BlessingPoolTier[] = ['mortal', 'spirit', 'mystic', 'earth', 'immortal', 'primordial'];
 
   const pickOneTier = (): BlessingPoolTier => {
     const weights = tierOrder.map((t) =>
-      BLESSING_TIER_META[t].order >= minOrder ? odds[t] : 0,
+      BLESSING_TIER_META[t].order >= minOrder ? (odds[t] ?? 0) : 0,
     );
     const total = weights.reduce((a, b) => a + b, 0);
     if (total <= 0) return 'spirit';

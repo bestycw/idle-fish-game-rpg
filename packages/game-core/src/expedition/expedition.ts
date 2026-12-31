@@ -323,7 +323,18 @@ function computeRunOdds(
 }
 
 function blessingMerchantCost(tier: BlessingPoolTier, merchantLv: number): number {
-  const base = tier === 'primordial' ? 52 : tier === 'immortal' ? 38 : tier === 'spirit' ? 28 : 22;
+  const base =
+    tier === 'primordial'
+      ? 56
+      : tier === 'immortal'
+        ? 42
+        : tier === 'earth'
+          ? 34
+          : tier === 'mystic'
+            ? 28
+            : tier === 'spirit'
+              ? 24
+              : 18;
   return Math.max(10, Math.round(base * (1 - merchantLv * 0.15)));
 }
 
@@ -786,7 +797,7 @@ function buildNodeByKind(
       lane,
       kind: 'elite',
       title: rng.pick(titles),
-      hint: '强敌镇守；胜后按当前气运概率弹出四阶天道秘宝三选一（支持洗签与升重）！',
+      hint: '强敌镇守；胜后按当前气运概率弹出六阶天道秘宝三选一（支持洗签与升重）！',
       encounterId: eliteEnc,
     };
   }
@@ -842,7 +853,7 @@ function buildNodeByKind(
       lane,
       kind: 'merchant',
       title: ctx.merchantLv > 0 ? '秘境行脚商（商路折扣）' : '秘境行脚商',
-      hint: '花费灵石购置四阶天道秘宝（重复购入可升重！）或秘境丹香。',
+      hint: '花费灵石购置六阶天道秘宝（重复购入可升重！）或秘境丹香。',
       merchantOffers: [
         {
           id: `m_bless_${b1}`,
@@ -1821,7 +1832,7 @@ function executeExpeditionBattle(
         pendingDraftIsOpening: undefined,
         history: [
           ...updatedRun.history,
-          `第${run.depth}层破敌【${node.title}】（${finished.turn}回合 · 因果占比 ${telemetry.ruleDamageSharePct}%），获四阶天道秘宝三选一！`,
+          `第${run.depth}层破敌【${node.title}】（${finished.turn}回合 · 因果占比 ${telemetry.ruleDamageSharePct}%），获六阶天道秘宝三选一！`,
         ],
       };
       const nodeState = runExpeditionEventHooks({

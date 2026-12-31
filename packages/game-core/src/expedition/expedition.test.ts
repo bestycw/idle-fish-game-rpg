@@ -54,13 +54,13 @@ function makePartyPlayer(seed: number, level = 8): PlayerState {
 }
 
 describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
-  it('defines 6 themed realms with 6 field laws and 25 four-tier blessings', () => {
+  it('defines 6 themed realms with 6 field laws and 25 six-tier blessings', () => {
     assert.equal(EXPEDITION_REALMS.length, 6);
     assert.equal(REALM_LAWS.length, 6);
     assert.equal(EXPEDITION_BLESSINGS.length, 25);
     assert.equal(new Set(EXPEDITION_BLESSINGS.map((b) => b.id)).size, 25);
     const tiers = new Set(EXPEDITION_BLESSINGS.map((b) => b.poolTier));
-    assert.deepEqual([...tiers].sort(), ['immortal', 'mortal', 'primordial', 'spirit']);
+    assert.deepEqual([...tiers].sort(), ['earth', 'immortal', 'mortal', 'mystic', 'primordial', 'spirit']);
   });
 
   it('allows 0-stamina free_explore, reserve swapping, consumables via unified ledger, and reload recovery', () => {
@@ -273,7 +273,7 @@ describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
   });
 
   it('Expedition 2.0: 4-tier dynamic odds, rerolls (free & paid), rank-up stacks, synergies, Sha Tier unlock & Meta Talents', () => {
-    // 1. 动态四阶气运概率：深层 + 高煞阶 + 养魔 + 气运天赋 + 万法归墟 显著抬升仙品与鸿蒙掉率
+    // 1. 动态六阶气运概率金字塔：前层凡/灵/玄筑底，深层 + 高煞阶 + 养魔 + 气运天赋 + 万法归墟 显著抬升地/仙/鸿蒙
     const earlyOdds = computeBlessingPoolOdds({ depth: 1, maxDepth: 5, shaTier: 0, infusionCount: 0, luckTalentLv: 0 });
     const deepOdds = computeBlessingPoolOdds({
       depth: 5,
@@ -284,8 +284,15 @@ describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
       isVoidAbyss: true,
       isAnomaly: true,
     });
-    assert.equal(earlyOdds.mortal + earlyOdds.spirit + earlyOdds.immortal + earlyOdds.primordial, 100);
-    assert.equal(deepOdds.mortal + deepOdds.spirit + deepOdds.immortal + deepOdds.primordial, 100);
+    assert.equal(
+      earlyOdds.mortal + earlyOdds.spirit + earlyOdds.mystic + earlyOdds.earth + earlyOdds.immortal + earlyOdds.primordial,
+      100,
+    );
+    assert.equal(
+      deepOdds.mortal + deepOdds.spirit + deepOdds.mystic + deepOdds.earth + deepOdds.immortal + deepOdds.primordial,
+      100,
+    );
+    assert.ok(earlyOdds.mortal > earlyOdds.spirit && earlyOdds.spirit > earlyOdds.mystic && earlyOdds.mystic > earlyOdds.earth && earlyOdds.earth > earlyOdds.immortal && earlyOdds.immortal > earlyOdds.primordial);
     assert.ok(deepOdds.primordial > earlyOdds.primordial * 4);
     assert.ok(deepOdds.immortal > earlyOdds.immortal * 2);
 
