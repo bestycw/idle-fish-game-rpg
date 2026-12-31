@@ -383,8 +383,9 @@ export default function App() {
         setWorkshopTab('artifact');
         setScreen('workshop');
       } else {
-        setScreen('characters');
-        pushNotice('修炼至【炼气 6 层】（或升至 Lv.5 / 再探 1 趟秘境）后启封本命法宝。');
+        setTrialsCategory('expedition');
+        setScreen('trials');
+        pushNotice('修炼至【炼气 6 层】（或升至 Lv.45 / 再探 1 趟秘境）后启封本命法宝。');
       }
     } else if (target === 'characters') {
       setScreen('characters');
@@ -396,8 +397,9 @@ export default function App() {
         setTrialsCategory('ascension');
         setScreen('trials');
       } else {
-        setScreen('characters');
-        pushNotice('修炼至【炼气 6 层】（或升至 Lv.5 / 再探 1 趟秘境）后启封破劫飞升。');
+        setTrialsCategory('expedition');
+        setScreen('trials');
+        pushNotice('修炼至【炼气 6 层】（或升至 Lv.45 / 再探 1 趟秘境）后启封破劫飞升。');
       }
     } else if (target === 'codex') {
       if (prog.tabs.codex) {
@@ -482,7 +484,9 @@ export default function App() {
     battleCtrl.battleSourceRef.current === 'chapter'
       ? chapterPendingWaves
         ? `主线 · ${formatChapterBattleWaveProgress(chapterPendingWaves)}`
-        : '区域挑战'
+        : player.battleSession?.regionChallenge?.finale
+          ? `破劫飞升 · 第 ${player.battleSession.regionChallenge.regionOrder} 重天劫`
+          : '山海试炼'
       : isGearDungeonId(battleCtrl.activeDungeonId)
         ? tGearDungeonName(battleCtrl.activeDungeonId, resolveWorldPreset(player))
         : getDungeon(battleCtrl.activeDungeonId).name ?? battleCtrl.activeDungeonId;

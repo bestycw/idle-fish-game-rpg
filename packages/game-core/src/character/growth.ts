@@ -506,7 +506,7 @@ export function deriveGrowthStats(
   const eff = effectiveLevelForStats(lv, tier);
   const effLv = eff.effectiveLevel;
   const levelFactor = (1 + (effLv - 1) * 0.035) * eff.overMainMult;
-  const tierBonus = 1 + tier * REALM_TIER_MAIN_PCT;
+  const tierBonus = (1 + tier * REALM_TIER_MAIN_PCT) * (tier >= 2 ? 1 + (tier - 1) * 0.12 : 1);
   const cultPct = cultivationMainPct(progress);
 
   const acc = {
@@ -559,10 +559,12 @@ export function deriveGrowthStats(
   if (tier > 0 && lv >= minBreakthroughLevel(tier - 1)) {
     const prevEff = effectiveLevelForStats(lv, tier - 1);
     const prevLevelFactor = (1 + (prevEff.effectiveLevel - 1) * 0.035) * prevEff.overMainMult;
-    const prevTierBonus = 1 + (tier - 1) * REALM_TIER_MAIN_PCT;
+    const prevTierBonus =
+      (1 + (tier - 1) * REALM_TIER_MAIN_PCT) * (tier - 1 >= 2 ? 1 + (tier - 2) * 0.12 : 1);
     const prevCult = cultivationMainPct({ ...progress, breakthroughTier: tier - 1, cultivationNodes: CULTIVATION_NODES_PER_TIER });
     const prevStarFactor = 1 + (acc.mainPct - cultPct + prevCult);
-    const prevScaleFloor = prevLevelFactor * prevTierBonus * prevStarFactor * foundationMult * 1.045;
+    const minBreakFloor = tier >= 2 ? 1.12 : 1.045;
+    const prevScaleFloor = prevLevelFactor * prevTierBonus * prevStarFactor * foundationMult * minBreakFloor;
     if (scale < prevScaleFloor) scale = prevScaleFloor;
     const prevSpdFloor = (1 + (prevEff.effectiveLevel - 1) * 0.01 + (tier - 1) * 0.01) * prevEff.overSpdMult;
     if (spdFactor < prevSpdFloor) spdFactor = prevSpdFloor;

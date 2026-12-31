@@ -578,11 +578,11 @@ export function HomeSanctuaryScreen({
                   onClick={onCultivateOrBreak}
                   className={
                     canBreak
-                      ? 'btn-jade btn-jade--gold px-4 py-1.5 text-xs'
+                      ? 'btn-gilt px-4 py-1.5 text-xs font-semibold'
                       : 'btn-subtle px-4 py-1.5 text-xs'
                   }
                 >
-                  破入{nextRealmName} ({breakCost}修为)
+                  ✦ 破入{nextRealmName} ({breakCost}修为)
                 </button>
               ) : !nodesFull ? (
                 <button
@@ -600,14 +600,21 @@ export function HomeSanctuaryScreen({
                 </button>
               ) : null}
 
-              {canChannelXiuwei ? (
+              {canChannelXiuwei || (nodesFull && !meetsBreakLevel) ? (
                 <button
                   type="button"
+                  disabled={!canChannelXiuwei}
                   onClick={onChannelXiuwei}
-                  className="btn-subtle px-3 py-1.5 text-xs text-amber-200/85 hover:text-amber-100"
+                  className={
+                    canChannelXiuwei
+                      ? 'btn-subtle px-3 py-1.5 text-xs text-amber-200/90 hover:text-amber-100'
+                      : 'btn-subtle px-3 py-1.5 text-xs text-stone-500 opacity-70'
+                  }
                   title="将富余修为化为道脉经验，直接推动全队无限升级"
                 >
-                  修为化气 ({channelSpend})
+                  {canChannelXiuwei
+                    ? `修为化气 (${channelSpend}→经验)`
+                    : `修为化气 (${xiuwei}/${channelSpend}修为)`}
                 </button>
               ) : null}
 
@@ -615,12 +622,21 @@ export function HomeSanctuaryScreen({
                 <button
                   type="button"
                   onClick={onQuickAutoEquip}
-                  className="btn-gilt px-3.5 py-1.5 text-xs"
+                  className={
+                    meetsBreakLevel && canBreak
+                      ? 'btn-subtle px-3 py-1.5 text-xs text-amber-200/90'
+                      : 'btn-jade px-3.5 py-1.5 text-xs'
+                  }
                 >
                   一键披挂 (+{formatPower(autoEquipDelta)}战力)
                 </button>
               ) : null}
             </div>
+            {!pillStep.ready ? (
+              <p className="text-center font-mono text-[10px] text-stone-400 sm:text-left">
+                {pillStep.costLine} · 可探秘境或收洞府灵脉获取培元丹
+              </p>
+            ) : null}
           </div>
         </div>
       </section>
@@ -1015,7 +1031,7 @@ export function HomeSanctuaryScreen({
                     if (progression.features.ascension) {
                       onNavigate('trials:ascension');
                     } else {
-                      pushNotice('修炼至【炼气 6 层】（或升至 Lv.5 / 再探 1 趟秘境）后开启破劫飞升。');
+                      pushNotice('修炼至【炼气 6 层】（或升至 Lv.45 / 再探 1 趟秘境）后开启破劫飞升。');
                     }
                   }}
                   className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] transition ${

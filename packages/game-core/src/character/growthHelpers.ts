@@ -12,6 +12,7 @@ import {
   legendTagNearHint,
   legendTagPreviewLine,
 } from './roster/legendTagBonds.js';
+import { getSoulAspectDef } from './soulAspects.js';
 import { rowLabel, rowOf } from '../formation/grid.js';
 import { resolveFormationResonances } from '../formation/resonance.js';
 import type {
@@ -748,8 +749,9 @@ export function formationHints(state: PlayerState): FormationHints {
 
   const party = buildPlayerParty(state);
   const deployedIds = deployedOrStarterIds(state);
-  const legendTagLine = legendTagPreviewLine(deployedIds);
-  const legendTagHint = legendTagLine ? null : legendTagNearHint(deployedIds);
+  const aspectTags = party.flatMap((u) => (u.soulAspect ? getSoulAspectDef(u.soulAspect.id)?.legendTags ?? [] : []));
+  const legendTagLine = legendTagPreviewLine(deployedIds, aspectTags);
+  const legendTagHint = legendTagLine ? null : legendTagNearHint(deployedIds, aspectTags);
 
   return {
     missingRoleLine:

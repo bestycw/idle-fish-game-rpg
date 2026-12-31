@@ -4,6 +4,7 @@ import {
   artOn, setArt,
   markItemSeen,
   resolveWorldPreset,
+  toggleEquipmentFavorite,
   tryDisassemble,
   wornItemIds,
   type Equipment,
@@ -77,19 +78,35 @@ export function InventoryPanel({
 
   const renderInspectPanel = (activeItem: Equipment, isMobileSheet: boolean) => (
     <div className="flex h-full min-h-0 flex-col">
-      {isMobileSheet ? (
-        <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2.5">
-          <strong className="font-display text-sm text-amber-100">装备检视</strong>
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2">
+        <strong className="font-display text-sm text-amber-100">装备检视</strong>
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setOpenId(null)}
-            className="btn-subtle px-2.5 py-1 text-xs"
+            aria-pressed={Boolean(activeItem.favorite)}
+            onClick={() => setPlayer((previous) => toggleEquipmentFavorite(previous, activeItem.id))}
+            className={cn(
+              'rounded border px-2 py-1 text-xs transition',
+              activeItem.favorite
+                ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                : 'border-white/15 bg-white/[0.04] text-stone-300 hover:text-amber-200',
+            )}
+            title={activeItem.favorite ? '取消收藏保护' : '收藏保护（防误分解）'}
           >
-            关闭
+            {activeItem.favorite ? '★ 已保护' : '☆ 保护'}
           </button>
-        </header>
-      ) : null}
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-2.5">
+          {isMobileSheet ? (
+            <button
+              type="button"
+              onClick={() => setOpenId(null)}
+              className="btn-subtle px-2.5 py-1 text-xs"
+            >
+              关闭
+            </button>
+          ) : null}
+        </div>
+      </header>
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-2">
         <EquipTooltip item={activeItem} preset={preset} />
         <div className="border-t border-white/10 pt-2.5">
           <InventoryItemActions

@@ -10,7 +10,8 @@ import { transactItems } from '../items/ledger.js';
 import { deployedHasT3 } from '../equipment/loadout.js';
 import { ENCOUNTERS } from './encounters.js';
 import { climbTower, getTowerFloor, isTowerMilestone, xiuweiForFloor } from './tower.js';
-import { applyOuterDaoHooksOnBattle } from '../traits/shadows.js';
+import { applyOuterDaoHooksOnBattle, prepareShadows } from '../traits/shadows.js';
+import { prepareTwin } from '../traits/twin.js';
 
 const PATTERNS = [
   { encounterId: 'gate_skirmish', title: '守门试锋', hint: '前锋练手；先让输出有机会完整出手。' },
@@ -52,6 +53,8 @@ export function buildTowerBattle(state: PlayerState): BattleState {
   const battle: BattleState = { ...createBattle(buildPlayerParty(state), state.seed + state.wins + stage.floor * 71, stage.encounterIndex,
     { pressure: stage.pressure, encounterModifierIds: stage.modifierIds,
       encounterDisplayName: `修炼塔 · 第${stage.floor}层 · ${stage.title}` }), towerFloor: stage.floor };
+  prepareTwin(state, battle);
+  prepareShadows(state, battle);
   applyOuterDaoHooksOnBattle(state, battle);
   return battle;
 }

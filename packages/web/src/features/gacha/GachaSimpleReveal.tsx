@@ -203,11 +203,10 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
       >
         <button
           type="button"
-          disabled={!allFlipped}
-          onClick={onDone}
-          className="w-full rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:brightness-110 disabled:opacity-45"
+          onClick={() => (allFlipped ? onDone() : skipToEnd())}
+          className="mx-auto block w-full max-w-sm rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:brightness-110"
         >
-          收下
+          {allFlipped ? '收下' : '跳过开卷'}
         </button>
       </footer>
     </div>,

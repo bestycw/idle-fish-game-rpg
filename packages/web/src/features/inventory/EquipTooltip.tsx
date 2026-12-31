@@ -185,22 +185,22 @@ export function EquipTooltip({
                 <div
                   key={c.defId}
                   className={cn(
-                    'equip-condition-row flex items-start gap-1.5 leading-snug',
+                    'equip-condition-row flex items-start gap-1.5 leading-snug text-violet-300/95',
                     compact ? 'text-[10px]' : 'text-[11px]',
                   )}
                 >
                   <DiamondMark />
                   <p className="min-w-0 flex-1">
-                    <span className="equip-condition-label">条件 · </span>
+                    <span className="font-semibold text-violet-200">条件 · </span>
                     <span className="tabular-nums">{formatted.valueText}</span>
                     {' '}
                     {formatted.sentence}
                     {' '}
-                    <span className="font-mono text-[0.92em] text-muted-foreground">
+                    <span className="font-mono text-[0.92em] text-stone-400">
                       {formatted.rangeText}
                     </span>
                     {c.extreme ? (
-                      <span className="ml-1 text-amber-800/80">极</span>
+                      <span className="ml-1 text-amber-300">极</span>
                     ) : null}
                   </p>
                 </div>
@@ -219,23 +219,23 @@ export function EquipTooltip({
                 key={`rare-${a.defId}`}
                 affix={a}
                 compact={compact}
-                tone="text-amber-800/90"
+                tone="text-amber-300/95"
               />
             ))}
           </div>
         </section>
       ) : null}
 
-      {item.socketCount > 0 ? (
+      {gemLine ? (
         <section className="equip-inspect-section">
           <h4>镶嵌</h4>
           <p
             className={cn(
-              'text-sky-800/85',
+              'text-sky-300/90',
               compact ? 'text-[10px]' : 'text-[11px]',
             )}
           >
-            {gemLine ?? '空孔'}
+            {gemLine}
           </p>
         </section>
       ) : null}

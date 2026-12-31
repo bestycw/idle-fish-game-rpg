@@ -100,7 +100,7 @@ export interface RuleBusActions {
     target: UnitRuntime,
     statusId: string,
     duration: number,
-    opts?: { value?: number; layers?: number },
+    opts?: { value?: number; layers?: number; suppressDotBus?: boolean },
   ) => void;
   spawnExtraShade?: (owner: UnitRuntime) => UnitRuntime | undefined;
 }

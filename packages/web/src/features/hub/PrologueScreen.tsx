@@ -146,7 +146,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
             <p className="font-mono text-[11px] tracking-[0.26em] text-amber-300/80">
               摸鱼修仙 · 双界独行
             </p>
-            <h2 className="font-display text-xl font-bold tracking-[0.08em] text-stone-100 sm:text-2xl">
+            <h2 className="font-display text-[18px] font-bold tracking-[0.06em] text-stone-100 sm:text-2xl">
               工位没变，你有了另一种活法。
             </h2>
             <p className="text-xs leading-relaxed text-stone-400">
@@ -284,6 +284,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
           hideContinue
         >
           <PrologueHeroNameStep
+            initialName={quickName || heroName}
             onContinue={(name) => {
               setHeroName(name);
               setStep(STEP_PREFERENCES);
@@ -481,13 +482,24 @@ function PrologueFrame({
           {title}
         </h2>
 
-        <button
-          type="button"
+        <div
+          role={onTapBody ? 'button' : undefined}
+          tabIndex={onTapBody ? 0 : undefined}
           onClick={onTapBody}
+          onKeyDown={
+            onTapBody
+              ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onTapBody();
+                  }
+                }
+              : undefined
+          }
           className="prologue-scroll mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain text-left outline-none"
         >
           {children}
-        </button>
+        </div>
 
         {tapHint ? (
           <p className="mt-2 text-center font-mono text-[9px] tracking-widest text-muted-foreground/80 animate-pulse">

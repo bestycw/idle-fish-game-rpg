@@ -916,7 +916,7 @@ function executeCustomLaw(
       const dmg = scaleChainValue(Math.floor(owner.atk * 0.2 * effectiveScale), ctx.chainDepth, scaleOpts);
       let any = false;
       for (const foe of pickOffensiveTargets()) {
-        ctx.actions.applyStatus(owner, foe, statusId, 2, { layers: 1, value: 0.04 });
+        ctx.actions.applyStatus(owner, foe, statusId, 2, { layers: 1, value: 0.04, suppressDotBus: true });
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
           bypassShield: forcePierce,

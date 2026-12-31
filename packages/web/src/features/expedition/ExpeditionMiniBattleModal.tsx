@@ -14,7 +14,6 @@ const INTERESTING_CODES = new Set<BattleEvent['code']>([
   'follow_up',
   'heal',
   'shield_gain',
-  'qi_gain',
   'status_apply',
   'status_remove',
   'unit_down',
@@ -42,15 +41,19 @@ function cloneUnitsAtStart(
 }
 
 /** 根据已结束 BattleState 的事件流，在玄墨九宫战盘里逐帧重演攻防、护盾、异常、灵气与伤害飘字 */
-function buildSnapshotAtCursor(source: BattleState, events: BattleEvent[], cursor: number): BattleState {
-  if (cursor >= events.length) return source;
+function buildSnapshotAtCursor(source: BattleState, replayEvents: BattleEvent[], cursor: number): BattleState {
+  if (cursor >= replayEvents.length) return source;
   const pUnits = cloneUnitsAtStart(source.player.units, source.initialUnitsSnapshot?.player);
   const eUnits = cloneUnitsAtStart(source.enemy.units, source.initialUnitsSnapshot?.enemy);
   const byUid = new Map<string, UnitRuntime>([...pUnits, ...eUnits].map((u) => [u.uid, u]));
   let turn = 1;
 
-  for (let i = 0; i < cursor; i += 1) {
-    const ev = events[i]!;
+  // 将全量事件流（含静默合并的 qi_gain）同步推进到当前高光帧，确保气条精准且节拍紧凑！
+  const cutoffEv = cursor > 0 ? replayEvents[cursor - 1] : undefined;
+  const rawLimit = cutoffEv ? source.events.indexOf(cutoffEv) + 1 : 0;
+
+  for (let i = 0; i < rawLimit; i += 1) {
+    const ev = source.events[i]!;
     if (ev.turn > turn) turn = ev.turn;
     const actorUid = typeof ev.payload.actorUid === 'string' ? ev.payload.actorUid : '';
     const targetUid = typeof ev.payload.targetUid === 'string' ? ev.payload.targetUid : '';
@@ -113,10 +116,10 @@ function buildSnapshotAtCursor(source: BattleState, events: BattleEvent[], curso
   return {
     ...source,
     turn,
-    status: cursor >= events.length ? source.status : 'ongoing',
+    status: cursor >= replayEvents.length ? source.status : 'ongoing',
     player: { units: pUnits },
     enemy: { units: eUnits },
-    events: events.slice(0, cursor),
+    events: replayEvents.slice(0, cursor),
   };
 }
 
@@ -192,12 +195,14 @@ export function ExpeditionMiniBattleModal({
   const chainDepth = Number(currentEv?.payload.chainDepth ?? 0);
   const won = battle.status === 'won';
 
+  const isHeartDemon = title.includes('心魔');
   const content = (
     <div
       className="expedition-battle-fullscreen fixed inset-0 z-[120] flex h-[100dvh] w-full flex-col overflow-hidden bg-[#070e12]"
       style={{
-        backgroundImage:
-          'radial-gradient(ellipse 90% 55% at 50% 42%, rgba(26,56,64,0.34), rgba(7,14,18,0.99) 72%)',
+        backgroundImage: isHeartDemon
+          ? 'radial-gradient(ellipse 90% 55% at 50% 42%, rgba(127,29,29,0.34), rgba(10,7,12,0.99) 72%)'
+          : 'radial-gradient(ellipse 90% 55% at 50% 42%, rgba(26,56,64,0.34), rgba(7,14,18,0.99) 72%)',
       }}
       role="dialog"
       aria-modal="true"
@@ -248,8 +253,20 @@ export function ExpeditionMiniBattleModal({
           </div>
         </header>
 
-        {/* 二、中央玄墨九宫对峙舞台（单屏同时完整展示敌我双方，零溢出） */}
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto py-1 sm:py-3">
+        {/* 二、中央玄墨九宫对峙舞台（单屏同时完整展示敌我双方，并叠加法则/秘宝/因果连携实时触发横幅） */}
+        <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto py-1 sm:py-3">
+          {!done && (chainName || currentEv?.code === 'crit') ? (
+            <div
+              key={`callout-${cursor}`}
+              className="pointer-events-none absolute left-1/2 top-2 z-30 -translate-x-1/2 animate-pulse rounded-full border border-amber-400/65 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3.5 py-1 text-center shadow-[0_0_24px_rgba(245,158,11,0.4)]"
+            >
+              <span className="font-display text-xs font-bold tracking-wider text-amber-200 sm:text-sm">
+                {chainName
+                  ? `⚡ ${chainDepth >= 2 ? `${chainDepth}段连锁 · ` : ''}${chainName}`
+                  : `✦ 会心暴击 · ${String(currentEv?.payload.actor ?? '')} 轰出 ${Number(currentEv?.payload.amount ?? 0)}`}
+              </span>
+            </div>
+          ) : null}
           <div className="w-full">
             <BattleGrid battle={snapshot} compact layout="focus" fx={fx} floats={floats} />
           </div>

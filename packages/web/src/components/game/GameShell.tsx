@@ -173,13 +173,13 @@ export function GameShell({
       </div>
 
       {notice ? (
-        <div className="pointer-events-none fixed inset-x-3 top-[max(0.5rem,env(safe-area-inset-top))] z-[65] flex justify-center md:inset-x-auto md:right-5 md:top-14 md:justify-end">
+        <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-[42] flex justify-center md:inset-x-auto md:bottom-5 md:right-5 md:justify-end">
           <button
             type="button"
             aria-live="polite"
             aria-label="关闭提示"
             onClick={() => onDismissNotice?.()}
-            className="pointer-events-auto max-w-lg"
+            className="pointer-events-auto max-w-md"
           >
             <div
               role="status"

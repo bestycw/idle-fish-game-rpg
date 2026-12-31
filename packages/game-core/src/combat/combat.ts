@@ -557,7 +557,14 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
     },
     applyStatus(actor, target, statusId, duration, opts) {
       if (!isLiving(target) || !rng) return;
-      applyOneStatus(state, actor, target, { statusId, duration, value: opts?.value, layers: opts?.layers }, rng);
+      applyOneStatus(
+        state,
+        actor,
+        target,
+        { statusId, duration, value: opts?.value, layers: opts?.layers },
+        rng,
+        Boolean(opts?.suppressDotBus),
+      );
     },
     spawnExtraShade(owner) {
       const units = state.player.units.includes(owner) ? state.player.units : state.enemy.units;
@@ -1076,6 +1083,7 @@ function applyOneStatus(
   target: UnitRuntime,
   def: ApplyStatusDef,
   rng: Rng,
+  suppressDotBus = false,
 ): void {
   const statusMeta = getStatusDef(def.statusId);
   const label = statusLabel(def.statusId);
@@ -1217,6 +1225,7 @@ function applyOneStatus(
   onStatusApplied(state, actor, target, def.statusId, rng);
 
   if (
+    !suppressDotBus &&
     (def.statusId === 'bleed' || def.statusId === 'poison' || def.statusId === 'burn') &&
     unitBattleSide(state, actor) !== unitBattleSide(state, target)
   ) {

@@ -72,7 +72,7 @@ export function ProloguePreferencesStep({
       <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-800/85">序章终幕 · 定参</p>
       <h2 className="font-display mt-1 text-xl tracking-wide sm:text-2xl">{heroName}，这趟什么质感？</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        只影响<strong className="font-normal text-foreground/85">剧情填充</strong>；不选也可一键用推荐默认（与 Skill 官方包一致）。
+        仅调整<strong className="font-normal text-foreground/85">江湖叙事口吻</strong>；保持默认即可直接启程。
       </p>
 
       <button
@@ -120,71 +120,75 @@ export function ProloguePreferencesStep({
         ))}
       </div>
 
-      <p className="mt-4 font-mono text-[9px] text-muted-foreground">控制点 · 文风 · 节奏（默认可不改）</p>
-      <div className="prologue-scroll mt-2 max-h-[28vh] space-y-3 overflow-y-auto pr-0.5 text-[11px]">
-        <div className="flex flex-wrap gap-1.5">
-          {(
-            [
-              ['bond', bondLine, setBondLine, BOND_LINE_LABEL],
-              ['fortune', fortuneArc, setFortuneArc, FORTUNE_ARC_LABEL],
-              ['edge', heroEdge, setHeroEdge, HERO_EDGE_LABEL],
-              ['lens', narrativeLens, setNarrativeLens, NARRATIVE_LENS_LABEL],
-              ['pressure', pressureTone, setPressureTone, PRESSURE_TONE_LABEL],
-            ] as const
-          ).map(([key, val, setVal, labels]) => (
-            <div key={key} className="w-full">
-              {Object.entries(labels).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setVal(id as never)}
-                  className={cn(
-                    'mr-1 mb-1 rounded border px-2 py-1',
-                    val === id ? 'border-primary/50 bg-primary/15' : 'border-border/60',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          ))}
+      <details className="mt-3 rounded-lg border border-border/60 bg-background/25 px-3 py-2 text-[11px]">
+        <summary className="cursor-pointer select-none font-mono text-[10px] text-amber-200/80">
+          展开高阶文风与节奏微调（默认可不改）
+        </summary>
+        <div className="mt-2.5 space-y-2.5">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['bond', bondLine, setBondLine, BOND_LINE_LABEL],
+                ['fortune', fortuneArc, setFortuneArc, FORTUNE_ARC_LABEL],
+                ['edge', heroEdge, setHeroEdge, HERO_EDGE_LABEL],
+                ['lens', narrativeLens, setNarrativeLens, NARRATIVE_LENS_LABEL],
+                ['pressure', pressureTone, setPressureTone, PRESSURE_TONE_LABEL],
+              ] as const
+            ).map(([key, val, setVal, labels]) => (
+              <div key={key} className="w-full">
+                {Object.entries(labels).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setVal(id as never)}
+                    className={cn(
+                      'mr-1 mb-1 rounded border px-2 py-1',
+                      val === id ? 'border-primary/50 bg-primary/15' : 'border-border/60',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            {(['witty', 'earnest'] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTone(id)}
+                className={cn(
+                  'flex-1 rounded border py-1.5',
+                  tone === id ? 'border-primary/50 bg-primary/15' : 'border-border/60',
+                )}
+              >
+                {id === 'witty' ? '诙谐' : '正剧'}
+              </button>
+            ))}
+            {(['slow_burn', 'fast'] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPace(id)}
+                className={cn(
+                  'flex-1 rounded border py-1.5',
+                  pace === id ? 'border-primary/50 bg-primary/15' : 'border-border/60',
+                )}
+              >
+                {id === 'slow_burn' ? '慢热' : '快'}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-2">
-          {(['witty', 'earnest'] as const).map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTone(id)}
-              className={cn(
-                'flex-1 rounded border py-1.5',
-                tone === id ? 'border-primary/50 bg-primary/15' : 'border-border/60',
-              )}
-            >
-              {id === 'witty' ? '诙谐' : '正剧'}
-            </button>
-          ))}
-          {(['slow_burn', 'fast'] as const).map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setPace(id)}
-              className={cn(
-                'flex-1 rounded border py-1.5',
-                pace === id ? 'border-primary/50 bg-primary/15' : 'border-border/60',
-              )}
-            >
-              {id === 'slow_burn' ? '慢热' : '快'}
-            </button>
-          ))}
-        </div>
-      </div>
+      </details>
 
       <button
         type="button"
         onClick={() => onConfirm({ preferences: buildPrefs() })}
-        className="prologue-continue-in mt-4 w-full rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 hover:brightness-110"
+        className="prologue-continue-in mt-3 w-full shrink-0 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 hover:brightness-110"
       >
-        提交定参 · 加载官方剧情包
+        定锚启程 · 踏入山海
       </button>
     </div>
   );

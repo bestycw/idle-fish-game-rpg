@@ -80,9 +80,9 @@ export function exchangeLegacyToFateTokens(
 
 function rollCoreRarity(rng: Rng): Rarity {
   const roll = rng.int(1, 1000);
-  if (roll <= 25) return 'legendary'; // 2.5%
-  if (roll <= 250) return 'epic';     // 22.5%
-  return 'rare';                      // 75%
+  if (roll <= 35) return 'legendary'; // 3.5%（30抽保底绝品）
+  if (roll <= 880) return 'epic';     // 84.5%（9位核心珍品轮番登场，杜绝单蓝池重复刷屏）
+  return 'rare';                      // 12%（核心良品）
 }
 
 function rollAspectRarity(rng: Rng): Rarity {
@@ -156,6 +156,7 @@ export function pullCoreBodies(
   let legPity = Math.max(0, s.gachaLegendaryPity ?? 0);
   const rng = createRng(s.seed * 31 + legPity * 19 + n * 73 + 503);
   const items: GachaPullItem[] = [];
+  const batchCounts = new Map<string, number>();
 
   for (let i = 0; i < n; i += 1) {
     let pickId: string;
@@ -165,10 +166,19 @@ export function pullCoreBodies(
     } else {
       const rarity = rollCoreRarity(rng);
       const tierPool = pool.filter((id) => getTemplate(id)?.rarity === rarity);
-      const candidates = tierPool.length > 0 ? tierPool : pool;
+      const rawCandidates = tierPool.length > 0 ? tierPool : pool;
+      // 单次十连内防过度重复：同一名非绝品角色单批尽量不超过 2 张（如单人蓝池超限则自动升档入珍品池）
+      const freshInBatch = rawCandidates.filter((id) => (batchCounts.get(id) ?? 0) < 2);
+      const candidates =
+        freshInBatch.length > 0
+          ? freshInBatch
+          : pool.filter((id) => getTemplate(id)?.rarity === 'epic' && (batchCounts.get(id) ?? 0) < 2).length > 0
+            ? pool.filter((id) => getTemplate(id)?.rarity === 'epic' && (batchCounts.get(id) ?? 0) < 2)
+            : rawCandidates;
       const missing = candidates.filter((id) => !isOwned(s, id));
       pickId = rng.pick(missing.length > 0 && rng.next() < 0.72 ? missing : candidates);
     }
+    batchCounts.set(pickId, (batchCounts.get(pickId) ?? 0) + 1);
     const applied = applyCoreOnePull(s, pickId);
     s = applied.state;
     items.push(applied.item);

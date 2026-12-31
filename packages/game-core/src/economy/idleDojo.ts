@@ -160,7 +160,7 @@ export function computeIdleDojoYield(hours: number, multiplier: number): IdleDoj
     fragments: Math.max(0, Math.round(h * 0.65 * multiplier)),
     herbs: Math.max(0, Math.round(h * 1.1)),
     daoSeals: Math.floor(h / 2) + (multiplier >= 2 ? Math.floor(h / 4) : 0),
-    expPills: Math.max(1, Math.round(h * 0.75 * Math.min(2.5, multiplier))),
+    expPills: Math.max(1, Math.min(5, Math.round(h * 0.15 * Math.min(1.5, multiplier)))),
   };
 }
 
@@ -241,10 +241,10 @@ function applyDojoPayout(
   if (!tx.ok) return { ok: false, state: player, message: tx.message, anecdote: '' };
 
   let next = tx.state;
-  // 摸鱼道场同步反哺主角道脉灵元经验（按当前级需经验自适应，12时辰离线稳升 ~12~22 级，千级同样丝滑！）
+  // 摸鱼道场温和反哺主角道脉经验（不与培元丹重复倍增：24时辰离线连丹合共 ~12~18 级，彻底杜绝日涨300级）
   const heroNow = getProgress(next, 'hero');
   const directDojoExp = payout.expPills > 0
-    ? Math.max(40, Math.round(expToNextLevel(heroNow.level, heroNow.breakthroughTier) * payout.expPills * 1.15))
+    ? Math.max(30, Math.round(expToNextLevel(heroNow.level, heroNow.breakthroughTier) * Math.min(2, payout.expPills * 0.3)))
     : 0;
   let dojoLevelsGained = 0;
   let milestoneNote = '';
@@ -448,12 +448,13 @@ export function pushMoyuGamble(
   const ambushed = rng.next() < 0.35;
   if (ambushed) {
     const prevK = normalizeKarmaState(player.karma);
+    const bustYield = scaleDojoYield(view.quickYield, 0.45);
     const res = applyDojoPayout(
       nudgeParallelAxes(
         { ...player, karma: { ...prevK, heat: Math.min(100, prevK.heat + 30) } },
         { officeGrind: 14 },
       ),
-      view.quickYield,
+      bustYield,
       player.seed + 91,
       { gambleStreak: 0 },
     );
@@ -461,7 +462,7 @@ export function pushMoyuGamble(
       ok: true,
       bust: true,
       state: res.state,
-      message: `⚡ 【突发需求评审会】惊动会议心魔！劫气 +30、班味飙升，仓促保底收走 ×1.0 收益（${res.message}）`,
+      message: `⚡ 【突发需求评审会】惊动会议心魔！劫气 +30、班味飙升，狼狈跌回 ×0.45 残存收益（${res.message}）`,
     };
   }
 

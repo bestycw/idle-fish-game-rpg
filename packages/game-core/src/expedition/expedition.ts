@@ -354,6 +354,7 @@ interface LayerGenContext {
   chainFlags: ExpeditionChainKey[];
   completedChains: ExpeditionChainKey[];
   focusTag?: BlessingTag;
+  pushedDeeperCount?: number;
 }
 
 function defaultLayerGenCtx(
@@ -387,6 +388,7 @@ function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targe
     chainFlags: [...(run.chainFlags ?? [])],
     completedChains: [...(run.completedChains ?? [])],
     focusTag: run.focusTag,
+    pushedDeeperCount: run.pushedDeeperCount ?? 0,
   };
 }
 
@@ -973,21 +975,27 @@ function generateLayerNodes(
     kinds.push(...extras);
   } else {
     const midRetreatFloor = Math.max(3, Math.ceil(maxDepth / 2));
-    const needRetreat = depth === midRetreatFloor || depth === maxDepth - 1;
+    // 古传送阵每局最多触发 1 次加码（杜绝 3 层 + 5 层双白嫖 +80% 倍率 0 战逃课）
+    const allowRetreat = (resolvedCtx.pushedDeeperCount ?? 0) < 1;
+    const needRetreat = allowRetreat && depth === midRetreatFloor;
     if (needRetreat) kinds.push('retreat');
     // 若第 4 层起身上怀揣未收束的连锁暗线，优先保证至少有一座古碑/奇遇节点可触发收束！
     const hasPendingChain =
       depth >= 4 && resolvedCtx.chainFlags.some((k) => !resolvedCtx.completedChains.includes(k));
     if (hasPendingChain && kinds.length < 3) kinds.push('stele');
+    // 每层至少保底 1 个实战节点（遭遇或精英），避免全程纯点事件无战斗张力
+    if (kinds.length < 3 && !kinds.includes('skirmish') && !kinds.includes('elite')) {
+      kinds.push(depth >= 3 ? 'elite' : 'skirmish');
+    }
 
     const pool: { value: ExpeditionNodeKind; weight: number }[] = [
-      { value: 'skirmish', weight: 22 },
-      { value: 'elite', weight: 25 },
+      ...(kinds.includes('skirmish') ? [] : [{ value: 'skirmish' as const, weight: 22 }]),
+      ...(kinds.includes('elite') ? [] : [{ value: 'elite' as const, weight: 25 }]),
       ...(kinds.includes('stele') ? [] : [{ value: 'stele' as const, weight: 26 }]),
       { value: 'anomaly', weight: 18 },
       { value: 'merchant', weight: 16 },
       { value: 'campfire', weight: avgHp < 0.65 ? 36 : 16 },
-      ...(depth >= 3 && !needRetreat ? [{ value: 'retreat' as const, weight: 14 }] : []),
+      ...(allowRetreat && depth >= 3 && !needRetreat ? [{ value: 'retreat' as const, weight: 10 }] : []),
     ];
     const needed = 3 - kinds.length;
     if (needed > 0) kinds.push(...pickWeightedDistinct(rng, pool, needed));
@@ -1061,6 +1069,10 @@ export function startExpedition(
   const isFreshMaiden = Boolean(opts.maidenRun) && isMaidenExpeditionEligible(player);
   const mode: ExpeditionMode = isFreshMaiden ? 'empowered' : (opts.mode ?? 'empowered');
   let state = player;
+  if (isFreshMaiden && getItemCount(state, RATIONS_ITEM_ID) < 1) {
+    const gifted = transactItems(state, { gain: [{ itemId: RATIONS_ITEM_ID, count: 1 }] });
+    if (gifted.ok) state = gifted.state;
+  }
   if (mode === 'empowered' && !EXPEDITION_ECONOMY_CONFIG.freeStaminaMode && !isFreshMaiden) {
     const spent = trySpendStamina(state, EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost);
     if (!spent.ok) {
@@ -1353,7 +1365,15 @@ function finalizeExpeditionPayout(
   const fateTokens =
     outcome === 'defeated'
       ? Math.max(0, Math.floor(run.depth * 3 * modeMult))
-      : Math.max(10, Math.round((run.depth * 8 + (outcome === 'cleared' ? 25 : 0)) * abyssBonus * modeMult * run.riskMultiplier));
+      : Math.max(
+          10,
+          Math.round(
+            (run.depth * 7 + (outcome === 'cleared' ? 22 : 0)) *
+              abyssBonus *
+              modeMult *
+              Math.min(2.0, run.riskMultiplier),
+          ),
+        );
 
   const isEmpowered = run.mode === 'empowered' || EXPEDITION_ECONOMY_CONFIG.freeStaminaMode;
   const realmOrderMap: Record<ExpeditionRealmId, number> = {
@@ -1403,16 +1423,17 @@ function finalizeExpeditionPayout(
         ? 1
         : 0
     : 0;
-  // 按主角当前等级自适应缩放秘境道脉经验，确保从 Lv.1 → Lv.100 → Lv.1000+ 每一趟秘境都能爽快连升！
+  // 按主角当前等级自适应缩放秘境道脉经验，高煞封顶防单趟连跳 30 级核爆（稳健 2~5.5 级/趟）
   const heroProg = getProgress(player, 'hero');
   const stepExp = expToNextLevel(heroProg.level, heroProg.breakthroughTier);
-  const shaBonus = 1 + (run.shaTier ?? 0) * 0.25 + realmIdx * 0.15;
+  const shaBonus = 1 + Math.min(2.0, (run.shaTier ?? 0) * 0.12 + realmIdx * 0.1);
+  const clearStepMult = Math.min(5.5, 1.8 * shaBonus * Math.min(1.6, run.riskMultiplier));
   const partyExpPerMember = isEmpowered
     ? outcome === 'cleared'
-      ? Math.max(220, Math.round(stepExp * 3.4 * shaBonus * Math.min(2.2, run.riskMultiplier)))
+      ? Math.max(200, Math.round(stepExp * clearStepMult))
       : outcome === 'retreated'
-        ? Math.max(100, Math.round(stepExp * (0.45 + run.depth * 0.28) * shaBonus))
-        : Math.max(45, Math.round(stepExp * (0.15 + run.depth * 0.08)))
+        ? Math.max(90, Math.round(stepExp * Math.min(2.8, (0.4 + run.depth * 0.22) * shaBonus)))
+        : Math.max(40, Math.round(stepExp * (0.15 + run.depth * 0.08)))
     : 0;
 
   const gains = [
@@ -1619,7 +1640,7 @@ function executeExpeditionBattle(
   const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
   const pressure =
     (realm.basePressure + (run.depth - 1) * realm.pressureStep) *
-    (run.maidenFree ? 0.80 : 1) *
+    (run.maidenFree ? (isBoss ? 0.46 : 0.52) : 1) *
     (1 + shaSpec.pressureBonus + karmaTier.enemyPressureBonus) *
     (opts.anomalyActive ? 1.3 : isElite ? 1.22 : 1) *
     (isBoss ? 1.35 : 1) *
@@ -1644,13 +1665,16 @@ function executeExpeditionBattle(
         : `${realm.name}${shaTier > 0 ? `·${shaSpec.label}` : ''}·第${run.depth}层·${node.title}`,
   });
 
-  // 煞阶词缀与天机劫盾：四煞起敌军开战附带 10% 护盾；大劫/极劫叠劫盾
-  const enemyShieldPct = (shaTier >= 4 ? 0.1 : 0) + karmaTier.enemyStartShieldPct;
-  if (enemyShieldPct > 0 || shaTier >= 7) {
+  // 煞阶词缀与天机劫盾：四煞起敌军开战附带递增护盾与高阶抗暴；七煞起先手蓄气
+  const enemyShieldPct = (shaTier >= 4 ? 0.1 + (shaTier - 4) * 0.03 : 0) + karmaTier.enemyStartShieldPct;
+  if (enemyShieldPct > 0 || shaTier >= 5) {
     for (const foe of battle.enemy.units) {
       if (foe.shadeOf) continue;
       if (enemyShieldPct > 0) {
         foe.shield += Math.max(1, Math.floor(foe.maxHp * enemyShieldPct));
+      }
+      if (shaTier >= 5) {
+        foe.critResist = Math.min(0.45, (foe.critResist ?? 0) + (shaTier - 4) * 0.035);
       }
       if (shaTier >= 7) {
         foe.qi = Math.min(foe.maxQi, foe.qi + 12);
@@ -1877,11 +1901,20 @@ function executeExpeditionBattle(
     : isElite
       ? 0.55 + (run.charmActive ? 0.25 : 0)
       : 0.2 + (run.charmActive ? 0.15 : 0);
+  const bossRarityWeights =
+    isBoss && shaTier >= 5
+      ? { epic: 55, legendary: 45 }
+      : isBoss && shaTier >= 1
+        ? { rare: 20, epic: 65, legendary: 15 }
+        : isBoss
+          ? { uncommon: 25, rare: 55, epic: 20 }
+          : undefined;
+
   if (rng.next() < dropChance) {
     const eq = generateSourceDrop(
       realm.baseDungeonId,
       rng,
-      { itemLevel: calcDropIlvl(isBoss ? 4 : 0) },
+      { itemLevel: calcDropIlvl(isBoss ? 4 : 0), ...(bossRarityWeights ? { rarityWeights: bossRarityWeights } : {}) },
       true,
       rng.pick(CORE_EQUIP_SLOTS),
     );
@@ -1891,7 +1924,7 @@ function executeExpeditionBattle(
     const bonusEq = generateSourceDrop(
       realm.baseDungeonId,
       rng,
-      { itemLevel: calcDropIlvl(6) },
+      { itemLevel: calcDropIlvl(6), ...(bossRarityWeights ? { rarityWeights: bossRarityWeights } : {}) },
       true,
       rng.pick(CORE_EQUIP_SLOTS),
     );

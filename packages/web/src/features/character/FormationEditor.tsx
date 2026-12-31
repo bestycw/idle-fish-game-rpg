@@ -519,9 +519,9 @@ export function FormationEditor({
       ) : null}
       {!compact && (hints.resonanceLine || hints.legendTagLine || hints.legendTagHint) ? (
         <div className="space-y-0.5 font-mono text-[10px]">
-          {hints.resonanceLine ? <p className="text-teal-800/85">{hints.resonanceLine}</p> : null}
-          {hints.legendTagLine ? <p className="text-amber-800/90">羁绊 {hints.legendTagLine}</p> : null}
-          {hints.legendTagHint ? <p className="text-muted-foreground">{hints.legendTagHint}</p> : null}
+          {hints.resonanceLine ? <p className="text-teal-300/90">{hints.resonanceLine}</p> : null}
+          {hints.legendTagLine ? <p className="text-amber-300/95">羁绊 {hints.legendTagLine}</p> : null}
+          {hints.legendTagHint ? <p className="text-stone-400">{hints.legendTagHint}</p> : null}
         </div>
       ) : null}
 

@@ -40,6 +40,7 @@ export function IdleDojoPanel({
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [alchemyOpen, setAlchemyOpen] = useState(false);
+  const [gambleBanner, setGambleBanner] = useState<{ kind: 'bust' | 'jackpot' | 'cashout'; text: string } | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -79,7 +80,15 @@ export function IdleDojoPanel({
     const res = canGamble ? pushMoyuGamble(player, Date.now()) : quickIdleDojo(player, Date.now());
     if (res.ok) {
       setPlayer(res.state);
-      playSfx('bust' in res && res.bust ? 'crit' : 'win');
+      const isBust = 'bust' in res && Boolean(res.bust);
+      playSfx(isBust ? 'crit' : 'win');
+      if (isBust) {
+        setGambleBanner({ kind: 'bust', text: res.message });
+      } else if (res.message.includes('×3.0')) {
+        setGambleBanner({ kind: 'jackpot', text: res.message });
+      } else {
+        setGambleBanner(null);
+      }
     } else {
       playSfx('click');
     }
@@ -91,6 +100,7 @@ export function IdleDojoPanel({
     if (res.ok) {
       setPlayer(res.state);
       playSfx('coin');
+      setGambleBanner({ kind: 'cashout', text: res.message });
     } else {
       playSfx('click');
     }
@@ -167,7 +177,7 @@ export function IdleDojoPanel({
                   onClick={onPushMoyu}
                   className="btn-seal whitespace-nowrap px-3.5 py-2 text-xs"
                 >
-                  {gambleStreak === 1 ? '再摸一轮 ×1.8 (+20劫)' : '孤注一掷 ×3.0+奇珍'}
+                  {gambleStreak === 1 ? '再摸一轮 ×1.8 (+20劫)' : '孤注一掷 ×3.0+奇珍 (爆跌×0.45)'}
                 </button>
               </>
             )}
@@ -194,6 +204,39 @@ export function IdleDojoPanel({
             ) : null}
           </div>
         </header>
+
+        {/* 带薪摸鱼高潮回执横幅（突发需求评审会红警 vs 带薪渡劫大成金光特写） */}
+        {gambleBanner ? (
+          <div
+            role="status"
+            className={
+              gambleBanner.kind === 'bust'
+                ? 'reveal-up flex items-start justify-between gap-2 rounded-xl border border-rose-500/60 bg-gradient-to-r from-rose-950/75 via-rose-900/45 to-black/40 px-3.5 py-2.5 text-xs text-rose-100 shadow-[0_0_24px_rgba(225,29,72,0.28)]'
+                : gambleBanner.kind === 'jackpot'
+                  ? 'reveal-up flex items-start justify-between gap-2 rounded-xl border border-amber-400/65 bg-gradient-to-r from-amber-500/20 via-amber-900/35 to-black/35 px-3.5 py-2.5 text-xs text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.28)]'
+                  : 'reveal-up flex items-start justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-950/35 px-3.5 py-2 text-xs text-emerald-100'
+            }
+          >
+            <div className="min-w-0 leading-relaxed">
+              <strong className="mr-1.5 font-display">
+                {gambleBanner.kind === 'bust'
+                  ? '🚨 突发需求评审会！'
+                  : gambleBanner.kind === 'jackpot'
+                    ? '✦ 带薪渡劫大成！'
+                    : '✓ 见好就收'}
+              </strong>
+              <span>{gambleBanner.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGambleBanner(null)}
+              className="shrink-0 text-stone-400 hover:text-stone-100"
+              aria-label="收起提示"
+            >
+              ×
+            </button>
+          </div>
+        ) : null}
 
         {/* 每时辰产率 + 当前蓄灵（统一宣纸白数字 + 灰标签，彻底去除五色彩虹字） */}
         <section className="grid gap-3 border-y border-white/[0.08] py-3 text-xs sm:grid-cols-2">

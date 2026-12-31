@@ -16,10 +16,12 @@ export function xiuweiForFloor(floor: number): number {
   return base + endlessBonus;
 }
 
-/** 每 N 层里程碑额外星尘 */
+/** 每 N 层里程碑额外命缘币 */
 export const TOWER_MILESTONE_EVERY = 5;
-/** 里程碑星尘（低频；控产勿抬太高） */
-export const TOWER_MILESTONE_STARDUST = 18;
+/** 里程碑命缘币（替代旧版星尘，纳入五大核心资源闭环） */
+export const TOWER_MILESTONE_FATE_TOKENS = 25;
+/** @deprecated 兼容导出 */
+export const TOWER_MILESTONE_STARDUST = TOWER_MILESTONE_FATE_TOKENS;
 
 export function isTowerMilestone(floor: number): boolean {
   return floor > 0 && floor % TOWER_MILESTONE_EVERY === 0;
@@ -31,6 +33,8 @@ export type ClimbTowerResult = {
   /** 刚打通的层号 */
   clearedFloor: number;
   gainedXiuwei: number;
+  gainedFateTokens: number;
+  /** @deprecated 保留字段为 0，不再产出旧货币星尘 */
   gainedStardust: number;
   /** 打完后的下一层 */
   nextFloor: number;
@@ -39,7 +43,7 @@ export type ClimbTowerResult = {
 
 /**
  * 爬塔薄壳：不进战斗，直接结算一层修为并推进层数。
- * 每 5 层额外星尘（扩展：改 TOWER_MILESTONE_* 常量即可）。
+ * 每 5 层额外发放统一命缘币。
  */
 export function climbTower(state: PlayerState): ClimbTowerResult {
   const clearedFloor = getTowerFloor(state);
@@ -47,10 +51,10 @@ export function climbTower(state: PlayerState): ClimbTowerResult {
     xiuweiForFloor(clearedFloor) * (deployedHasT3(state, 'fx_tower_xp') ? 1.1 : 1),
   );
   const milestone = isTowerMilestone(clearedFloor);
-  const gainedStardust = milestone ? TOWER_MILESTONE_STARDUST : 0;
+  const gainedFateTokens = milestone ? TOWER_MILESTONE_FATE_TOKENS : 0;
   const nextFloor = clearedFloor + 1;
   let next = grantCurrency(state, 'xiuwei', gainedXiuwei);
-  if (gainedStardust > 0) next = grantCurrency(next, 'stardust', gainedStardust);
+  if (gainedFateTokens > 0) next = grantCurrency(next, 'fateToken', gainedFateTokens);
   next = {
     ...next,
     towerFloor: nextFloor,
@@ -61,7 +65,8 @@ export function climbTower(state: PlayerState): ClimbTowerResult {
     state: next,
     clearedFloor,
     gainedXiuwei,
-    gainedStardust,
+    gainedFateTokens,
+    gainedStardust: 0,
     nextFloor,
     milestone,
   };

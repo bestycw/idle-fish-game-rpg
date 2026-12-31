@@ -668,11 +668,7 @@ export function CharacterSheet({
         )}
       >
         {item ? <EquipmentRarityBadge rarity={item.rarity} short /> : null}
-        {item && isItemUnseen(player, item.id) ? (
-          <span className="equip-state-marker equip-state-marker--new">
-            新
-          </span>
-        ) : active ? <span className="equip-state-marker" aria-hidden="true">✓</span> : null}
+        {active ? <span className="equip-state-marker" aria-hidden="true">✓</span> : null}
         <span className="equip-character-slot-position inline-flex items-center gap-0.5">
           <EquipSlotSymbol slot={slot} size={10} className="opacity-70" />
           {SLOT_SHORT_NAMES[slot] ?? slot}

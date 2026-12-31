@@ -1,10 +1,13 @@
 import { EQUIP_SLOTS, type Equipment, type EquipSlot, type PlayerState, type Rarity, type Rng } from '../shared/types.js';
+import { getProgress } from '../character/growth.js';
 import { getGearDungeon, itemLevelForGearTier } from '../dungeon/gearDungeons.js';
 import { getLineForGearDungeonId } from '../dungeon/gearDungeonLines.js';
 import { gearDungeonScaleChapterCleared } from '../chapter/powerSpine.js';
 import { isContentUnlocked } from '../chapter/progress.js';
 import { generateEquipment, type GenerateEquipmentOptions } from './generate.js';
-import { getT3Def, listT3ForSlot } from './catalog/t3.js';
+import { getT3Def, listRandomT3ForSlot, listT3ForSlot } from './catalog/t3.js';
+import { CORE_EQUIP_SLOTS } from './coreSlots.js';
+import { wearBandFromRealm } from './wear.js';
 import { getSetDef } from './sets.js';
 import { createRng } from '../shared/rng.js';
 import { resolveGearRarityWeights } from '../dungeon/gearRarityByTier.js';
@@ -188,4 +191,62 @@ export function signatureDescription(id: string, rolled = true) {
   if (!def) return '';
   const range = rolled ? signatureEffectDescription(def.effectId) : undefined;
   return range ?? getT3Def(def.effectId)?.description ?? def.hint;
+}
+
+export const MASTER_FORGE_TIERS = {
+  epic: { label: '史诗精锻', fragments: 60, gold: 2400, minRealmTier: 2, rarity: 'epic' as const },
+  legendary: { label: '传说心愿神锻', fragments: 180, gold: 10000, minRealmTier: 4, rarity: 'legendary' as const },
+} as const;
+
+export type MasterForgeTier = keyof typeof MASTER_FORGE_TIERS;
+
+/** 中后期高阶碎片与灵石水槽：在 6 核心槽位按当前最高可穿戴装等定向锻造史诗或传说器纹装备 */
+export function forgeMasterEquipment(
+  state: PlayerState,
+  slot: EquipSlot,
+  tier: MasterForgeTier,
+  desiredT3Id?: string,
+): { ok: boolean; state: PlayerState; item?: Equipment; message: string } {
+  if (state.battleSession) return { ok: false, state, message: '请先完成战斗与结算，再来神锻。' };
+  if (!CORE_EQUIP_SLOTS.includes(slot)) return { ok: false, state, message: '高阶神锻仅支持 6 核心槽位。' };
+  const cfg = MASTER_FORGE_TIERS[tier];
+  const hero = getProgress(state, 'hero');
+  if (hero.breakthroughTier < cfg.minRealmTier && (state.chapterCleared ?? 0) < cfg.minRealmTier) {
+    return { ok: false, state, message: `需达到对应大境（${tier === 'legendary' ? '金丹境' : '开光境'}）方可开启${cfg.label}。` };
+  }
+  const haveFrag = state.equipmentFragments ?? 0;
+  if (haveFrag < cfg.fragments) {
+    return { ok: false, state, message: `装备碎片不足（${haveFrag}/${cfg.fragments}）。` };
+  }
+  if (state.gold < cfg.gold) {
+    return { ok: false, state, message: `灵石不足（${state.gold}/${cfg.gold}）。` };
+  }
+  const band = wearBandFromRealm(hero.breakthroughTier);
+  const itemLevel = Math.min(100, Math.max(20, (band + 1) * 20));
+  const rng = createRng(state.seed * 41 + state.inventory.length * 19 + (tier === 'legendary' ? 997 : 311));
+  const validT3Pool = listRandomT3ForSlot(slot);
+  const chosenT3 =
+    desiredT3Id && validT3Pool.some((d) => d.id === desiredT3Id)
+      ? desiredT3Id
+      : validT3Pool.length > 0
+        ? rng.pick(validT3Pool).id
+        : undefined;
+  const base = generateEquipment(rng, slot, {
+    rarity: cfg.rarity,
+    itemLevel,
+    setIdChance: tier === 'legendary' ? 0.8 : 0.5,
+  });
+  const item: Equipment = chosenT3 ? { ...base, effectAffixId: chosenT3 } : base;
+  return {
+    ok: true,
+    state: {
+      ...state,
+      inventory: [...state.inventory, item],
+      equipmentFragments: haveFrag - cfg.fragments,
+      gold: state.gold - cfg.gold,
+      seed: state.seed + 1,
+    },
+    item,
+    message: `✦ ${cfg.label}成器：【${item.name}】（装等 ${item.itemLevel}${chosenT3 ? ` · 器纹「${getT3Def(chosenT3)?.name ?? chosenT3}」` : ''}）！`,
+  };
 }

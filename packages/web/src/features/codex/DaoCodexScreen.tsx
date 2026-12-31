@@ -258,8 +258,8 @@ export function DaoCodexScreen({
             onOpenFormation={() => setFormationOpen(true)}
           />
 
-          {/* D. 万物赋予台（第四幕或已悟道韵时纯净揭幕，避免前期空白占位） */}
-          {progression.features.twinForge || canAssignArts ? (
+          {/* D. 万物赋予台（仅选【万物器灵道】或已悟道韵时纯净揭幕，避免纯因果分支玩家困惑） */}
+          {progression.features.twinForge && (progression.chosenBranches.includes('artifact') || canAssignArts) ? (
             <section className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
                 <div className="flex items-center gap-2">

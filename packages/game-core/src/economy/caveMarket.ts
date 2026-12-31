@@ -98,7 +98,7 @@ export function getCaveMarketStock(
   const chapter = Math.max(0, state.chapterCleared ?? 0);
   const marketTier = Math.max(cult.maxTier, Math.floor(cult.maxLevel / 120));
   const gearBand = Math.max(chapter, cult.maxTier, Math.floor(cult.maxLevel / 120));
-  const equipLevel = Math.min(50, Math.max(5, (gearBand + 1) * 5));
+  const equipLevel = Math.min(100, Math.max(5, (gearBand + 1) * 10));
   const xiuweiScale = Math.min(5, 1 + marketTier * 0.45);
   const scaledXiuweiCount = Math.round(90 * xiuweiScale);
   const marketPill = realmExpPillFor(Math.max(cult.maxTier, chapter), cult.maxLevel);
@@ -210,8 +210,8 @@ export function getCaveMarketStock(
       id: `offer_treasure_${pickedTreasure.id}_${market.refreshCount}`,
       kind: 'treasure',
       title: `奇珍黑货 · ${pickedTreasure.name}`,
-      subtitle: `天材地宝（${pickedTreasure.schoolTag}系）· 可祭炼法宝解锁【${pickedTreasure.powerName}】，或吞服证道/寄拍`,
-      goldCost: pickedTreasure.rarity === 'legendary' ? 460 : 360,
+      subtitle: `天材地宝（${pickedTreasure.schoolTag}系）· 可祭炼法宝解锁【${pickedTreasure.powerName}】，或吞服证道`,
+      goldCost: pickedTreasure.rarity === 'legendary' ? 620 : 480,
       maxStock: 1,
       treasureId: pickedTreasure.id,
     },
@@ -229,7 +229,7 @@ export function getCaveMarketStock(
       kind: 'treasure',
       title: `金丹秘藏 · ${secondTreasure.name}`,
       subtitle: `金丹境坊市双珍席位 · 可祭炼法宝解锁【${secondTreasure.powerName}】，或吞服证道`,
-      goldCost: secondTreasure.rarity === 'legendary' ? 440 : 340,
+      goldCost: secondTreasure.rarity === 'legendary' ? 600 : 460,
       maxStock: 1,
       treasureId: secondTreasure.id,
     });
@@ -254,7 +254,7 @@ export function getCaveMarketStock(
       kind: 'treasure',
       title: `✦ 主修器灵特供 · ${bonusTreasure.name}`,
       subtitle: `万物器灵道主修专属奇珍黑货：可祭炼解锁【${bonusTreasure.powerName}】`,
-      goldCost: 320,
+      goldCost: 440,
       maxStock: 1,
       treasureId: bonusTreasure.id,
     });
@@ -322,7 +322,7 @@ export function buyCaveMarketOffer(
     const rng = createRng(state.seed * 53 + dayHash(market.day) + market.refreshCount * 17 + offer.bought * 11);
     const gear = generateEquipment(rng, offer.equipSlot, {
       itemLevel: offer.equipLevel ?? 5,
-      rarityWeights: { rare: 65, epic: 35 },
+      rarityWeights: (offer.equipLevel ?? 5) >= 50 ? { epic: 70, legendary: 30 } : { rare: 65, epic: 35 },
       setIdChance: 0.35,
     });
     return {

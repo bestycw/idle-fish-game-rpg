@@ -82,8 +82,9 @@ export function KarmaTribulationDrawer({
       if (res.battle) {
         setDemonBattle({
           battle: res.battle,
-          title: `心魔劫·第${state.demonClears + 1}重（${res.affix?.name ?? nextAffix.name}）`,
+          title: `活体心魔劫 · 第${state.demonClears + 1}重（${res.affix?.name ?? nextAffix.name}）`,
         });
+        setReplayOpen(true);
       }
     }
     pushNotice(res.message);
@@ -235,6 +236,16 @@ export function KarmaTribulationDrawer({
                 />
               </div>
               <span className="font-mono text-[11px] text-emerald-300">0 体力 · 斩后劫气归零</span>
+            </div>
+
+            {/* 活体心魔反演明文挑衅（直接外显核心策略乐趣，不再埋进 ? 悬浮） */}
+            <div className="rounded-lg border border-rose-500/30 bg-rose-950/25 px-3 py-2 text-[11px] leading-relaxed">
+              <div className="flex flex-wrap items-center gap-1.5 font-medium text-rose-200">
+                <span>⚡ 活体心魔识破你的【{counterLaw.detectedStyle}】</span>
+                <span className="text-amber-300">→ 演化「{counterLaw.name}」</span>
+              </div>
+              <p className="mt-0.5 text-stone-300/90">{counterLaw.blurb}</p>
+              <p className="mt-0.5 text-emerald-300/90">✦ 破局思路：{counterLaw.switchFormTip}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">

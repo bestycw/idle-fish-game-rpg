@@ -151,7 +151,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
           <div className="partner-recruit-wallet">
             <span className="resource-with-label"><ResourceArt itemId="ticket" preset={preset} />{ticketName} <b>{tickets}</b></span>
             <span className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-xs">命缘币 <b>{fateTokens}</b></span>
-            <span>{banner === 'aspect' ? `法相 ${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length}` : banner === 'core' ? `绝品2.5% · 保底${pityLeft}` : `绝品1% · 保底${pityLeft}`}</span>
+            <span>{banner === 'aspect' ? `法相 ${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length}` : banner === 'core' ? `绝品3.5% · 保底${pityLeft}` : `绝品1% · 保底${pityLeft}`}</span>
           </div>
           <button
             type="button"
@@ -222,7 +222,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               </button>
             </div>
           </section>
-          <PartyReadinessStrip player={player} onOpen={onOpenCharacter} onFormation={onFormation} />
+          <PartyReadinessStrip player={player} onOpen={onOpenCharacter} onFormation={onFormation} narrow />
           {teachPull && !revealing ? (
             <span className="rounded-md border border-teal-500/40 bg-teal-100/40 px-2 py-0.5 text-[11px] text-teal-800">
               教学必出良品

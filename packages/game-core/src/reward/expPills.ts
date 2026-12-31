@@ -27,7 +27,7 @@ export const EXP_PILL_DEFS: readonly ExpPillDef[] = [
   { id: 'exp_pill_1', tier: 1, exp: 25, levelRatio: 0.15 },
   { id: 'exp_pill_2', tier: 2, exp: 80, levelRatio: 0.45 },
   { id: 'exp_pill_3', tier: 3, exp: 220, levelRatio: 1.1 },
-  { id: 'exp_pill_4', tier: 4, exp: 600, levelRatio: 3.2 },
+  { id: 'exp_pill_4', tier: 4, exp: 600, levelRatio: 3.1 },
 ] as const;
 
 export const EXP_PILL_IDS = EXP_PILL_DEFS.map((d) => d.id);

@@ -106,7 +106,8 @@ export function dispatchAvatarRoam(
       : art?.form === 'sword'
         ? 'mirror'
         : 'sword';
-  const aspectDef = opts.aspectId ? getSoulAspectDef(opts.aspectId) : undefined;
+  const resolvedAspectId = opts.aspectId ?? normalizeSoulAspects(next).mounted.hero;
+  const aspectDef = resolvedAspectId ? getSoulAspectDef(resolvedAspectId) : undefined;
 
   // 真打一场极速缩微战（已征服的秘境由化身轻车熟路巡游，稳健带回 85% 基础收益与走私神物）
   const party = buildPlayerParty(next);

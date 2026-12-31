@@ -51,19 +51,20 @@ it('tower lost battle cannot advance or pay rewards and invalid snapshots are re
   assert.throws(() => towerStage(-1));
 });
 
-it('milestone reward is first-clear only, revisit preserves floor and cannot farm stardust', () => {
+it('milestone reward is first-clear only, revisit preserves floor and cannot farm fate tokens', () => {
   const initial = { ...skipPrologueToMainline(createInitialPlayer(2001)), towerFloor: 5 };
   const battle = buildTowerBattle(initial);
   const opened = startBattleSession(initial, battle, { id: 'tower-milestone', source: 'dungeon', dungeonId: 'tower', returnTo: 'trials' });
   // 边界夹具仅验证奖励事务；真实守关胜率另做规则模拟和浏览器实战。
   const result = settleBattleSession(opened.state, { ...battle, status: 'won' }, 'tower-milestone');
   assert.equal(result.state.towerFloor, 6);
-  assert.equal(result.state.currencies.stardust, initial.currencies.stardust + 18);
+  assert.equal(result.state.currencies.fateToken ?? 0, (initial.currencies.fateToken ?? 0) + 25);
+  assert.equal(result.state.currencies.stardust ?? 0, initial.currencies.stardust ?? 0);
   assert.equal(settleBattleSession(result.state, { ...battle, status: 'won' }, 'tower-milestone').applied, false);
   const revisit = revisitTower(clearBattleSession(result.state));
   assert.ok(revisit.ok);
   assert.equal(revisit.state.towerFloor, 6);
-  assert.equal(revisit.state.currencies.stardust, result.state.currencies.stardust);
+  assert.equal(revisit.state.currencies.fateToken ?? 0, result.state.currencies.fateToken ?? 0);
   assert.equal(revisit.gainedXiuwei, towerRevisitReward(result.state));
   assert.equal(revisit.state.stamina, result.state.stamina - 5);
   // 日限 3 次复修：第 2、3 次成功，第 4 次拦截

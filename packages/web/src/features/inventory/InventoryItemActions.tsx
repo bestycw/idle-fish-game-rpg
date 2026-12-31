@@ -1,5 +1,5 @@
 import {
-  equipItem, getTemplate, toggleEquipmentFavorite, medicWearerHint,
+  equipItem, getTemplate, medicWearerHint,
   type Equipment, type PlayerState,
 } from '@moyu/game-core';
 import { useState } from 'react';
@@ -22,10 +22,6 @@ export function InventoryItemActions({ player, item, setPlayer, pushNotice, onGo
   const blocked = equipmentWearReason(player, item, target);
   const changes = equipmentDeltaRows(item, current);
   return <section className="inventory-item-actions">
-    <button type="button" aria-pressed={Boolean(item.favorite)} onClick={() =>
-      setPlayer(previous => toggleEquipmentFavorite(previous, item.id))}>
-      {item.favorite ? '★ 已收藏保护 · 取消' : '☆ 收藏保护'}
-    </button>
     <label>为谁比较<select aria-label="装备比较角色" value={target} onChange={event => setTarget(event.target.value)}>
       {owned.map(([id]) => <option key={id} value={id}>{getTemplate(id)?.name ?? id}</option>)}
     </select></label>

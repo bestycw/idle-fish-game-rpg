@@ -27,11 +27,13 @@ export function PartyReadinessStrip({
   onOpen,
   onFormation,
   compact = false,
+  narrow = false,
 }: {
   player: PlayerState;
   onOpen: (id: string) => void;
   onFormation?: () => void;
   compact?: boolean;
+  narrow?: boolean;
 }) {
   const members = Object.keys(normalizeFormation(player.formation))
     .map((id) => partnerOverview(player, id))
@@ -59,8 +61,14 @@ export function PartyReadinessStrip({
         ) : null}
       </div>
 
-      {/* 五印横廊：每张出战卡均为清晰可点实体卡 + 右箭头 */}
-      <div className="no-scrollbar -mx-1 flex items-stretch gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-2 sm:px-0">
+      {/* 五印横廊：宽栏铺五列，窄栏（寻访侧栏）保持横滑绝不挤爆重叠 */}
+      <div
+        className={
+          narrow
+            ? 'no-scrollbar -mx-1 flex items-stretch gap-2 overflow-x-auto px-1 py-1'
+            : 'no-scrollbar -mx-1 flex items-stretch gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-2 sm:px-0'
+        }
+      >
         {members.map((member) => {
           if (!member) return null;
           const mounted = getMountedSoulAspect(player, member.template.id);
@@ -72,7 +80,11 @@ export function PartyReadinessStrip({
               key={member.template.id}
               onClick={() => onOpen(member.template.id)}
               aria-label={`查看${member.template.name}`}
-              className="clickable-card group flex min-w-[144px] shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left sm:min-w-0"
+              className={
+                narrow
+                  ? 'clickable-card group flex min-w-[138px] shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left'
+                  : 'clickable-card group flex min-w-[144px] shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left sm:min-w-0'
+              }
             >
               <InkPortrait
                 id={member.template.id}

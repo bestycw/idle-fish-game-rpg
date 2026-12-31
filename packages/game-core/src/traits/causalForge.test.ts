@@ -4,14 +4,18 @@ import {
   CAUSAL_CAUSES,
   CAUSAL_EFFECTS,
   CAUSAL_MODIFIERS,
+  DUMMY_TARGETS,
   buildCausalGraph,
   buildPlayerParty,
+  buildTowerBattle,
   createBattle,
   createInitialPlayer,
   loadOrCreatePlayer,
   persistPlayer,
+  pullCoreBodies,
   removeCustomLawAtSlot,
   runAutoBattle,
+  runDummySparring,
   setCustomLawAtSlot,
   type PlayerState,
   type SaveAdapter,
@@ -90,5 +94,35 @@ describe('traits/causalForge zero-enumeration Cause×Effect×Modifier engine', (
     const hasChainedBleed = finished.events.some((ev) => String(ev.payload.artReport ?? '').includes('自编法阵2·叠流血'));
     assert.ok(hasCustomHeal, 'expected custom law 1 (crit -> heal_party) to fire live in battle');
     assert.ok(hasChainedBleed, 'expected chained custom law 2 (overheal -> apply_bleed) to fire live from law 1 overflow');
+  });
+
+  it('preserves chainDepth >= 2 on on_dot_apply chaining, loads twin/shadows in Tower, and caps core-banner Xushu repeats', () => {
+    let p: PlayerState = { ...createInitialPlayer(77), wins: 12, chapterCleared: 6 };
+    p.roster.hero = { ...p.roster.hero!, level: 300, breakthroughTier: 3, star: 3 };
+    for (const id of ['zhangfei', 'zhaoyun', 'guanyu', 'huatuo']) {
+      p.roster[id] = { ...p.roster[id]!, owned: true, level: 300, breakthroughTier: 3, star: 3 };
+    }
+    p.formation = { hero: 2, zhangfei: 1, zhaoyun: 9, guanyu: 5, huatuo: 8 };
+    p = setCustomLawAtSlot(p, 0, { cause: 'on_crit', effect: 'apply_bleed', modifier: 'pierce' }).state;
+    p = setCustomLawAtSlot(p, 1, { cause: 'on_dot_apply', effect: 'detonate_dot', modifier: 'cross' }).state;
+    p = setCustomLawAtSlot(p, 2, { cause: 'on_crit', effect: 'strike_spirit', modifier: 'pierce' }).state;
+    const dummy = runDummySparring(p, DUMMY_TARGETS[0]!.id);
+    assert.ok(dummy.telemetry.maxChainDepth >= 2, `expected chainDepth >= 2, got ${dummy.telemetry.maxChainDepth}`);
+
+    const twinPlayer: PlayerState = {
+      ...p,
+      towerFloor: 5,
+      twin: { hasTwin: true, learned: ['regen', 'chain'], arts: [{ key: 'borrow', id: 'hero' }] },
+    };
+    const tb = buildTowerBattle(twinPlayer);
+    assert.ok(tb.player.units.some((u) => Boolean(u.shadeOf)), 'Tower battle must summon Twin shades');
+
+    const rich: PlayerState = { ...createInitialPlayer(91), currencies: { ...createInitialPlayer(91).currencies, fateToken: 3000 } };
+    const ten = pullCoreBodies(rich, 10, 'fate_token');
+    assert.equal(ten.ok, true);
+    if (ten.ok) {
+      const xushuCount = ten.items.filter((i) => i.templateId === 'xushu').length;
+      assert.ok(xushuCount <= 2, `expected <= 2 Xushu in 10-pull, got ${xushuCount}`);
+    }
   });
 });

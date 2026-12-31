@@ -1010,8 +1010,8 @@ export function ExpeditionScreen({
             </details>
           </section>
 
-          {/* 卷尾：大拇指全宽主印 + 灵枢入口 */}
-          <footer className="flex flex-col gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
+          {/* 卷尾：吸底锁定主印 + 灵枢入口（手机绝不掉出可视区） */}
+          <footer className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-white/[0.1] bg-[#0e1c21]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:-mx-6 sm:flex-row sm:justify-end sm:px-6">
             {getGameProgression(player).features.expeditionTalents ? (
               <button
                 type="button"
@@ -1178,7 +1178,7 @@ export function ExpeditionScreen({
               饮悟道茶 · 重窥（余 {teaCount}）
             </button>
           </div>
-          <div className="space-y-1.5">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
             {run.currentChoices.map((node, idx) => {
               const style = NODE_STYLE[node.kind];
               return (
@@ -1187,24 +1187,26 @@ export function ExpeditionScreen({
                   type="button"
                   onClick={() => applyResult(chooseExpeditionNode(player, node.id))}
                   style={{ animationDelay: `${idx * 35}ms` }}
-                  className="clickable-card omen-card reveal-up flex w-full items-stretch overflow-hidden rounded-lg p-0 text-left"
+                  className="clickable-card omen-card reveal-up flex w-full items-stretch overflow-hidden rounded-xl p-0 text-left sm:flex-col"
                 >
-                  <div className={`w-0.5 shrink-0 ${style.stripe}`} />
-                  <div className="flex flex-1 items-center justify-between gap-3 px-3 py-2.5">
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <NodeSigilSvg kind={node.kind} />
+                  <div className={`w-1 shrink-0 sm:h-1 sm:w-full ${style.stripe}`} />
+                  <div className="flex flex-1 items-center justify-between gap-2.5 px-3 py-2.5 sm:flex-col sm:items-stretch sm:justify-between sm:p-4">
+                    <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:flex-col sm:gap-2">
+                      <div className="flex items-center gap-2 sm:w-full sm:justify-between">
+                        <NodeSigilSvg kind={node.kind} />
+                        <span className={`${style.pill} sm:ml-auto`}>{style.label}</span>
+                      </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <strong className="font-display text-sm text-stone-100">{node.title}</strong>
-                          <span className={style.pill}>{style.label}</span>
-                          <span className="hidden text-[11px] text-stone-400 sm:inline">{style.summaryTag}</span>
+                          <strong className="font-display text-sm text-stone-100 sm:text-base">{node.title}</strong>
+                          <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-amber-200/85">{style.summaryTag}</span>
                         </div>
-                        <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground sm:line-clamp-3">
                           {node.hint}
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 text-xs font-medium text-amber-300/90">
+                    <span className="shrink-0 text-xs font-medium text-amber-300/90 sm:mt-3 sm:border-t sm:border-white/[0.08] sm:pt-2.5 sm:text-right">
                       <span className="sm:hidden">→</span>
                       <span className="hidden sm:inline">{style.actionText}</span>
                     </span>
@@ -1276,13 +1278,7 @@ export function ExpeditionScreen({
             <strong className="font-display text-base font-bold text-amber-200">
               秘境行脚商 · 当前灵石 {player.gold}
             </strong>
-            <button
-              type="button"
-              className="stage-primary text-xs"
-              onClick={() => applyResult(leaveExpeditionMerchant(player))}
-            >
-              辞别并深入第 {run.depth + 1} 层 →
-            </button>
+            <span className="text-[11px] text-stone-400">挑完所需灵物后再启程深入</span>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-3">
             {(run.activeNode.merchantOffers ?? []).map((offer) => (
@@ -1300,6 +1296,15 @@ export function ExpeditionScreen({
                 <p className="mt-1 text-[11px] text-muted-foreground">{offer.blurb}</p>
               </button>
             ))}
+          </div>
+          <div className="flex justify-end border-t border-white/[0.08] pt-3">
+            <button
+              type="button"
+              className="btn-jade btn-jade--gold w-full px-5 py-2 text-xs sm:w-auto"
+              onClick={() => applyResult(leaveExpeditionMerchant(player))}
+            >
+              辞别行脚商 · 深入第 {run.depth + 1} 层 →
+            </button>
           </div>
         </div>
       )}
@@ -1391,7 +1396,7 @@ export function ExpeditionScreen({
             })()}
           </div>
 
-          <div className="space-y-1.5">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
             {run.pendingBlessingChoices.map((bid, idx) => {
               const def = EXPEDITION_BLESSING_MAP.get(bid);
               if (!def) return null;
@@ -1412,39 +1417,41 @@ export function ExpeditionScreen({
                   aria-label={`领悟此秘宝：${def.name}`}
                   onClick={() => applyResult(pickExpeditionBlessing(player, bid))}
                   style={{ animationDelay: `${idx * 35}ms` }}
-                  className={`omen-card reveal-up flex w-full items-stretch overflow-hidden rounded-lg p-0 text-left ${tierStyle.row}`}
+                  className={`omen-card reveal-up flex w-full items-stretch overflow-hidden rounded-xl p-0 text-left sm:flex-col ${tierStyle.row} ${
+                    completesSyn ? 'ring-1 ring-emerald-400/70' : ''
+                  }`}
                 >
-                  <div className={`w-1 shrink-0 ${tierStyle.stripe}`} />
-                  <div className="flex flex-1 items-center justify-between gap-3 px-3 py-2.5">
-                    <div className="min-w-0 flex-1">
+                  <div className={`w-1 shrink-0 sm:h-1 sm:w-full ${tierStyle.stripe}`} />
+                  <div className="flex flex-1 items-center justify-between gap-2.5 px-3 py-2.5 sm:flex-col sm:items-stretch sm:justify-between sm:p-4">
+                    <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] leading-tight ${tierStyle.badge}`}>
                           {def.poolTier === 'primordial' ? '禁 · ' : ''}{tierLabel}
                         </span>
-                        <strong className={`font-display text-sm ${tierStyle.title}`}>
-                          {def.name}
-                        </strong>
                         <span className="meta-pill text-[10px]">{def.tag}</span>
                         {def.isPact ? (
                           <span className="seal-tag px-1.5 py-0 text-[10px]">魔契</span>
                         ) : null}
-                        {curRank > 0 ? (
-                          <span className="font-mono text-[10px] font-semibold text-emerald-300">
-                            ↑ 升至{RANK_NUM[nextRank] ?? nextRank}重
-                          </span>
-                        ) : null}
-                        {completesSyn ? (
-                          <span className="text-[10px] font-semibold text-emerald-300">
-                            ✦ 激活【{completesSyn.name}】
-                          </span>
-                        ) : null}
                       </div>
-                      <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-stone-300/90 sm:line-clamp-1">
+                      <strong className={`block font-display text-sm sm:text-base ${tierStyle.title}`}>
+                        {def.name}
+                      </strong>
+                      {curRank > 0 ? (
+                        <div className="font-mono text-[10px] font-semibold text-emerald-300">
+                          ↑ 升至{RANK_NUM[nextRank] ?? nextRank}重
+                        </div>
+                      ) : null}
+                      {completesSyn ? (
+                        <div className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                          ✦ 选此即刻激活羁绊【{completesSyn.name}】！
+                        </div>
+                      ) : null}
+                      <p className="line-clamp-2 text-[11px] leading-relaxed text-stone-300/90 sm:line-clamp-4">
                         {def.blurb}
                       </p>
                     </div>
-                    <span className="shrink-0 text-xs font-medium text-amber-300/85">
-                      {curRank > 0 ? `升重 →` : '→'}
+                    <span className="shrink-0 text-xs font-medium text-amber-300/90 sm:mt-3 sm:border-t sm:border-white/[0.08] sm:pt-2.5 sm:text-right">
+                      {curRank > 0 ? '升重领悟 →' : '择此秘宝 →'}
                     </span>
                   </div>
                 </button>

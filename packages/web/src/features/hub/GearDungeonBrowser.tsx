@@ -1,5 +1,5 @@
 import {
-  GEAR_TIER_LABELS, buildGearLineCatalog, resolveWorldPreset, canScavenge,
+  GEAR_TIER_LABELS, buildGearLineCatalog, resolveWorldPreset, canScavenge, displayPartyPower, formatPower,
   signatureGearForDungeon, signatureDescription, naturalSignatureChance, getSourceDropProfile, SLOT_NAMES,
   type DungeonId, type GearDungeonTier, type PlayerState,
   maxRarityForGearTier,
@@ -203,7 +203,21 @@ export function GearDungeonBrowser({ player, setPlayer, recommendedPower, deploy
       <p className="stage-loot-direction">来源倾向：{profile?.label ?? '全槽位随机'}。仍可能掉落其他槽位和套装。</p>
         </div>
       </details>
-      <p className="night-power">战力 {deployedPower}　/　建议 {rec}<span>{index+1} / {visible.length} 处</span></p>
+      <p className="night-power">
+        战力 {formatPower(displayPartyPower(player))}
+        <span className="ml-2 rounded border border-white/15 bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-amber-200">
+          {deployedPower >= rec * 1.45
+            ? '碾压'
+            : deployedPower >= rec * 1.05
+              ? '稳妥'
+              : deployedPower >= rec * 0.85
+                ? '势均'
+                : deployedPower >= rec * 0.65
+                  ? '险峻'
+                  : '极危'}
+        </span>
+        <span>{index+1} / {visible.length} 处</span>
+      </p>
       {children}
     </section>}
     <div className="stage-directory-tools">

@@ -493,20 +493,26 @@ const SHA_CN = ['凡尘', '一煞', '二煞', '三煞', '四煞', '五煞', '六
 
 export function getShaTierSpec(tier: number): ShaTierSpec {
   const t = Math.max(0, Math.min(MAX_SHA_TIER, Math.floor(tier)));
+  // 0~3煞线性平稳，4~10煞分段加速承压（消灭后期满配化神 1.4 回合秒杀十煞归墟！）
+  const highShaBoost = t >= 4 ? Math.pow(t - 3, 1.55) * 0.24 : 0;
+  const pressureBonus = Number((t * 0.14 + highShaBoost).toFixed(2));
+  const lootMultiplierBonus = Number((t * 0.14).toFixed(2));
+  const pct = Math.round(pressureBonus * 100);
+  const lootPct = Math.round(lootMultiplierBonus * 100);
   return {
     tier: t,
     label: SHA_CN[t] ?? `${t}煞`,
-    pressureBonus: Number((t * 0.14).toFixed(2)),
-    lootMultiplierBonus: Number((t * 0.18).toFixed(2)),
-    sealBonus: t * 4,
+    pressureBonus,
+    lootMultiplierBonus,
+    sealBonus: t * 3,
     affixHint:
       t === 0
         ? '标准难度，适合开荒与熟手试阵'
         : t <= 3
-          ? `敌压 +${Math.round(t * 14)}% · 奖励倍率 +${Math.round(t * 18)}% · 仙品/鸿蒙出货率提升`
+          ? `敌压 +${pct}% · 奖励倍率 +${lootPct}% · 魔主保底紫/金装`
           : t <= 6
-            ? `敌压 +${Math.round(t * 14)}% · 敌方开战附带 10% 护盾 · 高额灵印与高阶奇物`
-            : `极境煞阶：敌压 +${Math.round(t * 14)}% · 敌方附带护盾与先手 +12 气 · 鸿蒙出货大幅飙升`,
+            ? `敌压 +${pct}% · 敌方开战附带护盾 · 高额灵印与高阶奇物`
+            : `极境煞阶：敌压 +${pct}% · 敌方附带厚盾、抗暴与先手 +12 气 · 鸿蒙出货飙升`,
   };
 }
 

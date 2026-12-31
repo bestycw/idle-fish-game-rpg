@@ -2,11 +2,13 @@ import { DEFAULT_HERO_NAME } from '@moyu/game-core';
 import { useState } from 'react';
 
 export function PrologueHeroNameStep({
+  initialName = '',
   onContinue,
 }: {
+  initialName?: string;
   onContinue: (name: string) => void;
 }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

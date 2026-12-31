@@ -20,11 +20,33 @@ import { specTone } from '@/lib/tones';
 
 const COL_LABELS = ['左列', '中列', '右列'];
 
-function HpBar({ unit, slot, compact }: { unit: UnitRuntime; slot: GridSlot; compact?: boolean }) {
+function HpBar({
+  unit,
+  slot,
+  side,
+  compact,
+}: {
+  unit: UnitRuntime;
+  slot: GridSlot;
+  side: 'enemy' | 'ally';
+  compact?: boolean;
+}) {
   const pct = unit.maxHp > 0
     ? Math.min(100, Math.max(0, (unit.hp / unit.maxHp) * 100))
     : 0;
   const down = !isLiving(unit);
+  const fillTone =
+    side === 'enemy'
+      ? pct <= 25
+        ? 'bg-[#7f1d1d]'
+        : pct <= 55
+          ? 'bg-[#b45309]'
+          : 'bg-gradient-to-r from-[#991b1b] to-[#c2410c]'
+      : pct <= 25
+        ? 'bg-[#a84640]'
+        : pct <= 50
+          ? 'bg-[#946b32]'
+          : 'bg-gradient-to-r from-[#1f6b54] to-[#2e8568]';
   return (
     <div
       className={cn('battle-unit-health relative overflow-hidden rounded-sm', compact ? 'h-7' : 'h-8')}
@@ -37,10 +59,7 @@ function HpBar({ unit, slot, compact }: { unit: UnitRuntime; slot: GridSlot; com
       title={`${unit.name} · 生命 ${unit.hp}/${unit.maxHp}`}
     >
       <div
-        className={cn(
-          'absolute inset-y-0 left-0 transition-[width] duration-200',
-          pct <= 25 ? 'bg-[#a84640]' : pct <= 50 ? 'bg-[#946b32]' : 'bg-[#347b60]',
-        )}
+        className={cn('absolute inset-y-0 left-0 transition-[width] duration-200', fillTone)}
         style={{ width: `${pct}%` }}
       />
       <div className="absolute inset-0 flex items-center justify-between gap-1 px-1.5">
@@ -141,18 +160,20 @@ function GridCell({
         <span
           key={f.id}
           className={cn(
-            'battle-cell-float pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 font-mono text-[11px] font-bold tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]',
+            'battle-cell-float pointer-events-none absolute left-1/2 top-0.5 z-20 -translate-x-1/2 whitespace-nowrap font-mono font-extrabold tabular-nums drop-shadow-[0_2px_4px_rgba(0,0,0,0.98)]',
+            f.kind === 'crit'
+              ? 'text-[15px] text-amber-200 drop-shadow-[0_0_10px_rgba(245,158,11,0.95)]'
+              : 'text-[12px]',
             f.kind === 'heal' && 'text-emerald-300',
-            f.kind === 'damage' && 'text-orange-300',
-            f.kind === 'crit' && 'text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]',
+            f.kind === 'damage' && 'text-orange-200',
             f.kind === 'miss' && 'text-stone-300',
             f.kind === 'block' && 'text-sky-300',
           )}
         >
-          {f.text}
+          {f.kind === 'crit' ? `⚡${f.text}` : f.text}
         </span>
       ))}
-      <HpBar unit={unit} slot={slot} compact={compact} />
+      <HpBar unit={unit} slot={slot} side={side} compact={compact} />
       {showQi ? <QiBar unit={unit} /> : null}
       <div
         className="battle-unit-statuses flex min-h-0 flex-nowrap items-center gap-0.5 overflow-hidden"
@@ -161,7 +182,7 @@ function GridCell({
         {unit.shadeOf ? <span className="battle-shade-label">{side==='ally'?'随行影':'影卫'}</span> : unit.rank === 'boss' || unit.rank === 'elite' ? (
           <span className="battle-rank-label">{unit.rank === 'boss' ? '首领' : '精锐'}</span>
         ) : null}
-        {unit.shield > 0 ? (
+        {!down && unit.shield > 0 ? (
           <span className={cn(specTone('shield'), 'shrink-0')} title="护盾">
             盾{unit.shield}
           </span>
@@ -206,7 +227,7 @@ function SideGrid({
       <p
         className={cn(
           'mb-1.5 font-mono text-[10px] tracking-[0.14em]',
-          side === 'enemy' ? 'text-rose-800/80' : 'text-teal-800/80',
+          side === 'enemy' ? 'text-rose-300/90' : 'text-emerald-300/90',
         )}
       >
         {label}
@@ -224,7 +245,7 @@ function SideGrid({
       <div className={cn('battle-formation-rows', compact ? 'space-y-1' : 'space-y-1.5')}>
         {rows.map(({ row, slots }) => (
           <div className="battle-formation-row" key={`${side}-${row}`}>
-            <p className="mb-0.5 font-mono text-[9px] text-muted-foreground/70">
+            <p className="mb-0.5 font-mono text-[9px] font-medium text-stone-400/90">
               {rowLabel(row)}
             </p>
             <div className={cn('battle-formation-slots grid grid-cols-3', compact ? 'gap-1' : 'gap-1.5')}>

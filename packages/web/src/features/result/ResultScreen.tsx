@@ -301,8 +301,27 @@ export function ResultScreen({
               summary.shadow.raised && `复影 ${summary.shadow.raised} 次`,
             ].filter(Boolean).join(' · ') || '未触发追击或治疗'}</span>
           </div>}
+          {/* 卷首：破劫飞升专属证道颁旨（彻底告别旧版「区域挑战·战利品入袋」） */}
           {!retryHint && (!night || !won) && <div className="result-victory-seal">
-            {won ? (
+            {won && battleSource === 'chapter' && player.battleSession?.regionChallenge?.finale ? (
+              <div className="mx-auto my-2 max-w-xl rounded-2xl border border-amber-400/55 bg-gradient-to-b from-amber-500/20 via-[#15242b]/95 to-[#0c161b]/95 px-5 py-4 text-center shadow-[0_0_32px_rgba(245,158,11,0.2)]">
+                <p className="font-mono text-[11px] tracking-[0.22em] text-amber-300/90">
+                  ✦ 破劫证道 · 颁旨 ✦
+                </p>
+                <p className="mt-1 font-display text-2xl font-bold tracking-[0.14em] text-amber-100">
+                  {player.battleSession.regionChallenge.thunderMarks === 3
+                    ? '天品 · 无暇道基证成！'
+                    : player.battleSession.regionChallenge.thunderMarks === 2
+                      ? '地品 · 真元道基证成！'
+                      : `破劫大捷 · 第 ${player.battleSession.regionChallenge.regionOrder} 重功成`}
+                </p>
+                <p className="mt-1.5 text-xs text-stone-300">
+                  {player.battleSession.regionChallenge.thunderMarks === 3
+                    ? '三纹九霄天雷渡尽，永久加持《道藏》四段因果暴走与双界道场收益！'
+                    : '天劫已破，洞府摸鱼道场倍率与秘境收益同步攀升！'}
+                </p>
+              </div>
+            ) : won ? (
               <>
                 <p className="stage-result-title">
                   {receipt ? `${wasFree ? '拾遗' : '连刷'} ${batch!.wins} 胜 · ${batch!.itemIds.length} 件入袋`
@@ -459,7 +478,17 @@ export function ResultScreen({
                   : 'bg-primary py-[1.125rem] text-base text-primary-foreground shadow-[0_8px_32px_rgba(226,160,74,0.22)] hover:brightness-110',
               )}
             >
-              {towerRun ? '返回修炼塔' : chapterMidWave ? '稍后继续' : battleSource === 'dungeon' && !fromHub ? compact || retryHint ? '返回副本' : '收下 · 返回副本' : '返回冒险'}
+              {towerRun
+                ? '返回修炼塔'
+                : chapterMidWave
+                  ? '稍后继续'
+                  : battleSource === 'chapter' && player.battleSession?.regionChallenge?.finale
+                    ? '收下证道奖 · 归入仙途'
+                    : battleSource === 'dungeon' && !fromHub
+                      ? compact || retryHint
+                        ? '返回副本'
+                        : '收下 · 返回副本'
+                      : '返回仙途'}
             </button>
           </div>
           {!compact && <div className={night ? 'result-tools' : 'contents'}>

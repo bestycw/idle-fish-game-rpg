@@ -10,7 +10,8 @@ import { createBattleDisplayOpts } from '../dungeon/resolveEncounterDisplay.js';
 import type { PlayerState } from '../shared/types.js';
 import { DANGER_PRESSURE_MULT, regionDangerRules } from './dangerRules.js';
 import { overLevelThunderRelief, thunderSpecForMarks } from './daoOpen.js';
-import { applyOuterDaoHooksOnBattle } from '../traits/shadows.js';
+import { applyOuterDaoHooksOnBattle, prepareShadows } from '../traits/shadows.js';
+import { prepareTwin } from '../traits/twin.js';
 
 /** 开荒首领局部标定；回访相同，绝不读取玩家强度或失败次数。 */
 export const FIRST_REGION_BOSS_PRESSURE_MULT = .8;
@@ -55,6 +56,18 @@ export function buildRegionBattle(state: PlayerState) {
     encounterDisplayName: details.title, encounterModifierIds: details.modifierIds,
     rollEncounterModifiers: details.modifierIds === undefined,
   });
+  prepareTwin(state, battle);
+  prepareShadows(state, battle);
   applyOuterDaoHooksOnBattle(state, battle);
+  // 修正破劫七重伏弓首领血量低于五/六重的倒挂（不改动第一章伏弓开荒底稿）
+  if (choice.regionOrder === 7 && choice.finale && choice.dangerLevel === 0) {
+    for (const foe of battle.enemy.units) {
+      if (foe.rank === 'boss') {
+        foe.maxHp = Math.round(foe.maxHp * 2.5);
+        foe.hp = foe.maxHp;
+        foe.def = Math.round(foe.def * 1.35);
+      }
+    }
+  }
   return battle;
 }

@@ -1,12 +1,29 @@
 import {
-  ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
-  tItem, resolveWorldPreset, type PlayerState,
+  CORE_EQUIP_SLOTS, ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, getTemplate, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
+  tItem, resolveWorldPreset, type PlayerState, type Rarity,
 } from '@moyu/game-core';
 import { useState } from 'react';
 import { EquipmentArt } from '@/components/game/EquipmentArt';
 import { ResourceArt } from '@/components/game/ItemArt';
 import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
 import { equipmentDisplayName, equipmentRarityStyle } from '@/lib/equipmentRarity';
+
+const RARITY_ORDER: Record<Rarity, number> = {
+  legendary: 5,
+  epic: 4,
+  rare: 3,
+  uncommon: 2,
+  common: 1,
+};
+
+function wearerNameForItem(player: PlayerState, itemId: string): string | null {
+  for (const [tid, slots] of Object.entries(player.characterEquip ?? {})) {
+    if (Object.values(slots ?? {}).includes(itemId)) {
+      return getTemplate(tid)?.name ?? tid;
+    }
+  }
+  return null;
+}
 
 export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
   player: PlayerState; setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>; pushNotice: (message: string) => void;
@@ -16,7 +33,15 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
   const [selectedId, setSelectedId] = useState('');
   const [mode, setMode] = useState<'enhance' | 'inherit'>('enhance');
   const [targetId, setTargetId] = useState('');
-  const items = [...player.inventory].sort((a, b) => Number(isItemWorn(player, b.id)) - Number(isItemWorn(player, a.id)));
+  const items = [...player.inventory].sort((a, b) => {
+    const coreDiff = Number(CORE_EQUIP_SLOTS.includes(b.slot)) - Number(CORE_EQUIP_SLOTS.includes(a.slot));
+    if (coreDiff !== 0) return coreDiff;
+    const rarityDiff = (RARITY_ORDER[b.rarity] ?? 0) - (RARITY_ORDER[a.rarity] ?? 0);
+    if (rarityDiff !== 0) return rarityDiff;
+    const wornDiff = Number(isItemWorn(player, b.id)) - Number(isItemWorn(player, a.id));
+    if (wornDiff !== 0) return wornDiff;
+    return (b.itemLevel ?? 1) - (a.itemLevel ?? 1) || b.enhanceLevel - a.enhanceLevel;
+  });
   const selected = items.find(item => item.id === selectedId) ?? items[0];
   if (!selected) return <p className="stage-empty">暂无装备。先去副本收获第一件器物。</p>;
   const targets = items.filter(item => item.slot === selected.slot && item.id !== selected.id && item.enhanceLevel < selected.enhanceLevel);
@@ -43,7 +68,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
         data-equip-id={item.id}
         aria-label={`加工${equipmentDisplayName(item)}`} style={equipmentRarityStyle(item.rarity)}
         onClick={() => { setSelectedId(item.id); setTargetId(''); }}>
-        <EquipmentArt slot={item.slot} preset={preset} itemName={item.name} /><span><b>{equipmentDisplayName(item)}</b><small>{SLOT_NAMES[item.slot]} · {isItemWorn(player, item.id) ? '已穿戴' : '行囊'}</small></span>
+        <EquipmentArt slot={item.slot} preset={preset} itemName={item.name} /><span><b>{equipmentDisplayName(item)}</b><small>{SLOT_NAMES[item.slot]} · {wearerNameForItem(player, item.id) ?? (isItemWorn(player, item.id) ? '已穿戴' : '行囊')}</small></span>
         <i>+{item.enhanceLevel}</i>
       </button>)}</div>
     </aside>

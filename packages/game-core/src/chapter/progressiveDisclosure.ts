@@ -467,7 +467,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   let actTitle = stage2Open ? '辟府铸宝' : '洞府初开';
   let nextActHint: string | null = stage2Open
     ? '渡过「破劫飞升 · 第一重」获得首枚【大道道果】，从天道四枝中亲手决定你的修仙路线！'
-    : '修炼至【炼气 6 层】（或升至 Lv.5 / 再探 1 趟秘境），解锁本命法宝、坊市货栈与破劫飞升！';
+    : '修炼至【炼气 6 层】（或升至 Lv.45 / 再探 1 趟秘境），解锁本命法宝、坊市货栈与破劫飞升！';
 
   if (chosenBranches.length >= 3 || cleared >= 4) {
     act = 4;
@@ -939,19 +939,42 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
   const steps: NoviceGuideStepView[] = NOVICE_GUIDE_STEPS.map((step) => {
     const claimed = claimedSet.has(step.id);
     const ready = !claimed && step.checkReady(state);
-    // 保证任意激活步骤的直达目标 100% 已解锁，绝不出现“指到锁住模块”的死链
+    // 保证任意激活步骤的直达目标 100% 已解锁，绝不出现“指到锁住模块”或“留在原页无响应”的死链
     let effectiveTarget = step.target;
     let effectiveTargetLabel = step.targetLabel;
     let effectiveActionHint = step.actionHint;
-    if (!claimed && !ready && !isGuideTargetUnlocked(prog, step.target)) {
-      if (step.target === 'workshop:artifact' || step.target === 'trials:ascension') {
-        effectiveTarget = 'characters';
-        effectiveTargetLabel = '去修炼冲境';
+    if (!claimed && !ready && step.id === 'guide_6_aspect') {
+      const branches = effectiveChosenBranches(state);
+      const primary = branches[0];
+      if (primary === 'aspect' && prog.features.gacha) {
+        effectiveTarget = 'gacha';
+        effectiveTargetLabel = '去唤醒法相';
+        effectiveActionHint = '前往「道友 · 寻访」唤醒名宿法相，或在道友详情页为主力附体 1 尊名宿法相！';
+      } else if (primary === 'demon') {
+        effectiveTarget = 'trials:expedition';
+        effectiveTargetLabel = '去秘境引劫';
+        effectiveActionHint = '前往「秘境行」加码引劫攒天机劫气，满 100 后 0 体力斩破活体心魔！';
+      } else if (prog.tabs.codex) {
+        effectiveTarget = 'codex';
+        effectiveTargetLabel = primary === 'artifact' ? '去铭刻道韵' : '去道藏编阵';
+        effectiveActionHint =
+          primary === 'artifact'
+            ? '前往「《道藏》」为武器/胸甲铭刻万物道韵，或点亮首条因果法阵即刻演武！'
+            : '前往「《道藏》」点击一键载入启蒙回路或自编 1 条因果法阵，即刻验阵！';
+      } else {
+        effectiveTarget = 'trials:expedition';
+        effectiveTargetLabel = '去秘境历练';
+      }
+    }
+    if (!claimed && !ready && !isGuideTargetUnlocked(prog, effectiveTarget)) {
+      if (effectiveTarget === 'workshop:artifact' || effectiveTarget === 'trials:ascension') {
+        effectiveTarget = 'trials:expedition';
+        effectiveTargetLabel = '去秘境冲级';
         effectiveActionHint =
           step.target === 'workshop:artifact'
             ? '先升至【Lv.45】（或再探 1 趟秘境）解封洞府·本命法宝，再前往滴血认主'
             : '先升至【Lv.45】（或再探 1 趟秘境）解封破劫飞升，再 0 体力渡首重天劫';
-      } else if (step.target === 'workshop:dojo') {
+      } else if (effectiveTarget === 'workshop:dojo') {
         effectiveTarget = 'trials:expedition';
         effectiveTargetLabel = '踏入秘境';
         effectiveActionHint = '先完成首趟秘境（或升至 Lv.15）开启洞府灵脉，再点「带薪小憩」';

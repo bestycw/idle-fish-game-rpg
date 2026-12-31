@@ -1,5 +1,6 @@
 import { RARITY_LABELS, getTemplate, jobLabel, roleLabel, type GachaPullItem } from '@moyu/game-core';
 import { cn } from '@/lib/utils';
+import { InkPortrait } from '@/components/game/InkArt';
 import {
   gachaRevealFaceClass,
   gachaRevealGlyphClass,
@@ -23,8 +24,15 @@ export function GachaRevealCardBody({ item, size, onNameClick }: GachaRevealCard
     item.kind === 'new' ? (
       <span className="gacha-reveal-tag gacha-reveal-tag-new">初识</span>
     ) : (
-      <span className="gacha-reveal-tag">{item.stardustGained ? `星尘+${item.stardustGained}` : `碎片+${item.shardsGained}`}</span>
+      <span className="gacha-reveal-tag">{item.stardustGained ? `命缘+${item.stardustGained}` : `碎片+${item.shardsGained}`}</span>
     );
+
+  const auraBg =
+    item.rarity === 'legendary'
+      ? 'bg-gradient-to-b from-amber-500/20 via-amber-950/30 to-black/30 ring-1 ring-amber-400/45'
+      : item.rarity === 'epic'
+        ? 'bg-gradient-to-b from-fuchsia-500/18 via-purple-950/25 to-black/30 ring-1 ring-fuchsia-400/35'
+        : 'bg-gradient-to-b from-sky-500/16 via-cyan-950/25 to-black/30 ring-1 ring-sky-400/30';
 
   if (size === 'ten') {
     return (
@@ -35,10 +43,13 @@ export function GachaRevealCardBody({ item, size, onNameClick }: GachaRevealCard
         )}
       >
         <div className={cn('gacha-reveal-ribbon', gachaRevealTierClass(item.rarity))}>{tier}</div>
-        <div className={cn('gacha-reveal-ten-glyph', gachaRevealGlyphClass(item.rarity))}>
-          <span className={cn('gacha-reveal-ten-char', gachaRevealNameClass(item.rarity))}>
-            {item.name.slice(0, 1)}
-          </span>
+        <div className={cn('gacha-reveal-ten-glyph relative overflow-hidden rounded-md', gachaRevealGlyphClass(item.rarity), auraBg)}>
+          <InkPortrait
+            id={item.templateId}
+            fallbackGlyph={item.name.slice(0, 1)}
+            highlight={item.rarity === 'legendary'}
+            className="h-full w-full"
+          />
         </div>
         <button
           type="button"
@@ -68,10 +79,13 @@ export function GachaRevealCardBody({ item, size, onNameClick }: GachaRevealCard
         {tag}
       </div>
 
-      <div className={cn('gacha-reveal-glyph', gachaRevealGlyphClass(item.rarity))}>
-        <span className={cn('gacha-reveal-glyph-char', gachaRevealNameClass(item.rarity))}>
-          {item.name.slice(0, 1)}
-        </span>
+      <div className={cn('gacha-reveal-glyph relative flex items-center justify-center overflow-hidden rounded-md', gachaRevealGlyphClass(item.rarity), auraBg)}>
+        <InkPortrait
+          id={item.templateId}
+          fallbackGlyph={item.name.slice(0, 1)}
+          highlight={item.rarity === 'legendary'}
+          className="h-full w-full"
+        />
       </div>
 
       <button

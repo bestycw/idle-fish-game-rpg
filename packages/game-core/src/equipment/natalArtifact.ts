@@ -339,8 +339,8 @@ export const NATAL_ARTIFACT_TIERS: readonly NatalArtifactTierDef[] = [
 export const NATAL_ARTIFACT_MAX_LEVEL = 30;
 export const TREASURE_CONSUME_XIUWEI = 160;
 export const TREASURE_CONSUME_SEALS = 12;
-export const TREASURE_AUCTION_GOLD = 260;
-export const TREASURE_AUCTION_FATE = 45;
+export const TREASURE_AUCTION_GOLD = 160;
+export const TREASURE_AUCTION_FATE = 22;
 export const SPIRIT_ORE_TO_ARTIFACT_EXP = 180;
 
 export interface NatalArtifactState {
