@@ -40,6 +40,7 @@ import {
 } from '@moyu/game-core';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { InfoTip } from '@/components/game/InfoTip';
+import { InkPortrait, NatalArtifactArt } from '@/components/game/InkArt';
 import { playSfx } from '@/lib/sfx';
 import { rarityNameTone } from '@/lib/tones';
 
@@ -649,6 +650,11 @@ export function HomeSanctuaryScreen({
             >
               {artifact && artifactForm ? (
                 <>
+                  <NatalArtifactArt
+                    form={artifactForm.id}
+                    fallbackChar={artifactForm.sealChar}
+                    className="h-5 w-5 rounded border-amber-300/35"
+                  />
                   <span>本命·{artifactForm.shortLabel}</span>
                   <span className="font-mono text-amber-200">Lv.{artifact.level}</span>
                   {artifactTemp ? <span className="text-stone-400">· {artifactTemp.name}</span> : null}
@@ -673,13 +679,13 @@ export function HomeSanctuaryScreen({
                 onClick={() => onOpenCharacter(m.template.id)}
                 className="clickable-card group flex min-w-[136px] shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left sm:min-w-0"
               >
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/15 bg-[#0f181e] font-display text-sm group-hover:border-amber-400/55 ${rarityNameTone(
-                    m.template.rarity,
-                  )}`}
-                >
-                  {m.template.name.slice(0, 1)}
-                </span>
+                <InkPortrait
+                  id={m.template.id}
+                  fallbackGlyph={m.template.name.slice(0, 1)}
+                  highlight={Boolean(mounted)}
+                  className="h-9 w-9 group-hover:border-amber-400/55"
+                  glyphClassName={`text-sm ${rarityNameTone(m.template.rarity)}`}
+                />
                 <div className="min-w-0 flex-1">
                   <strong className="block truncate text-xs text-stone-100 group-hover:text-amber-100">
                     {m.template.name}

@@ -80,6 +80,8 @@ import { RealmMeridian } from './RealmMeridian';
 import { SkillManual } from './SkillManual';
 import { TermLabel } from '../shared/TermGloss';
 import { EquipmentArt } from '@/components/game/EquipmentArt';
+import { EquipSlotSymbol, RoleSymbol } from '@/components/game/DaoSymbols';
+import { InkPortrait } from '@/components/game/InkArt';
 import { ResourceArt } from '@/components/game/ItemArt';
 import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
 import { InfoTip } from '@/components/game/InfoTip';
@@ -663,7 +665,8 @@ export function CharacterSheet({
             新
           </span>
         ) : active ? <span className="equip-state-marker" aria-hidden="true">✓</span> : null}
-        <span className="equip-character-slot-position">
+        <span className="equip-character-slot-position inline-flex items-center gap-0.5">
+          <EquipSlotSymbol slot={slot} size={10} className="opacity-70" />
           {SLOT_SHORT_NAMES[slot] ?? slot}
         </span>
         <EquipmentArt slot={slot} preset={item ? preset : undefined} itemName={item?.name} className="stage-character-slot-art" />
@@ -742,15 +745,13 @@ export function CharacterSheet({
       {/* 极简无框卷首：姓氏印 + 角色名与核心数据 + 生平羁绊玉简 + 快捷操作 */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div
-            className={cn(
-              'flex size-11 shrink-0 items-center justify-center rounded-lg border font-display text-xl',
-              rarityFrame(template.rarity),
-              rarityNameTone(template.rarity),
-            )}
-          >
-            {template.name.slice(0, 1)}
-          </div>
+          <InkPortrait
+            id={template.id}
+            fallbackGlyph={template.name.slice(0, 1)}
+            highlight={template.isHero || template.rarity === 'legendary'}
+            className="size-12 sm:size-14 rounded-lg"
+            glyphClassName={cn('text-xl', rarityFrame(template.rarity), rarityNameTone(template.rarity))}
+          />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display truncate text-xl font-bold tracking-wide text-amber-100">
@@ -773,7 +774,12 @@ export function CharacterSheet({
                   {previewPower !== basePower ? <DeltaMark text={signedInt(previewPower - basePower)} /> : null}
                 </span>
               ) : null}
-              {spec ? <span>· {spec.label}</span> : null}
+              {spec ? (
+                <span className="inline-flex items-center gap-1">
+                  · <RoleSymbol role={template.role} size={11} className="text-stone-400" />
+                  {spec.label}
+                </span>
+              ) : null}
               {(() => {
                 const meta = getZhongtuEntry(templateId);
                 const bonds = bondsFor(templateId);

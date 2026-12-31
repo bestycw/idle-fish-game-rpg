@@ -23,6 +23,7 @@ import { useMemo, useState } from 'react';
 import { rarityNameTone } from '@/lib/tones';
 import { playSfx } from '@/lib/sfx';
 import { InfoTip } from '@/components/game/InfoTip';
+import { InkPortrait } from '@/components/game/InkArt';
 
 function tagLabel(id: string): string {
   return getLegendTagDef(id as LegendTagId)?.label ?? id;
@@ -162,10 +163,14 @@ export function SoulAspectPanel({
 
       {mounted ? (
         <div className={`folio-frame rounded-xl p-3.5 space-y-2.5 text-xs ${activeDuo ? 'folio-frame--crimson' : ''}`}>
-          <div className="flex items-start gap-2.5">
-            <span className="surname-seal surname-seal--dark h-10 w-10 shrink-0 text-lg" aria-hidden="true">
-              {mounted.def.name.slice(0, 1)}
-            </span>
+          <div className="flex items-start gap-3">
+            <InkPortrait
+              id={mounted.def.id}
+              fallbackGlyph={mounted.def.name.slice(0, 1)}
+              highlight
+              className="h-12 w-12"
+              glyphClassName="text-lg text-amber-100"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1.5">
                 <InfoTip

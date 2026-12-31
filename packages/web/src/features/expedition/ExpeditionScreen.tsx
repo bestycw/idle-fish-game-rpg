@@ -64,6 +64,7 @@ import {
 } from '@moyu/game-core';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { InfoTip } from '@/components/game/InfoTip';
+import { RealmBackdropArt } from '@/components/game/InkArt';
 import { playSfx } from '@/lib/sfx';
 import { rarityNameTone } from '@/lib/tones';
 import { DemonForgeAltarSvg, NodeSigilSvg, RealmEmblemSvg } from './ExpeditionArt';
@@ -364,11 +365,13 @@ export function ExpeditionScreen({
             </nav>
           </aside>
 
-          {/* 中央展卷正文：一页古籍卷宗（四角鎏金回纹 + 魔主谶言 + 献祭养魔 + 拇指启程区） */}
+          {/* 中央展卷正文：一页古籍卷宗（玄墨水墨山水暗底 + 魔主谶言 + 献祭养魔 + 拇指启程区） */}
           <article
             key={activeRealm.id}
-            className="folio-frame reveal-up relative overflow-hidden px-3.5 py-3 sm:px-6 sm:py-5 space-y-2.5 sm:space-y-4"
+            className="folio-frame reveal-up relative overflow-hidden px-3.5 py-3 sm:px-6 sm:py-5"
           >
+            <RealmBackdropArt realmId={activeRealm.id} />
+            <div className="relative z-10 space-y-2.5 sm:space-y-4">
             {/* 卷首：地名、意境图腾与古卷题记 */}
             <header className="space-y-1.5 sm:space-y-2">
               <div className="flex items-start justify-between gap-2.5">
@@ -694,6 +697,7 @@ export function ExpeditionScreen({
                 </span>
               </button>
             </footer>
+            </div>
           </article>
         </section>
 

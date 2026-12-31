@@ -146,60 +146,61 @@ export function DemonForgeAltarSvg({
 }
 
 export function NodeSigilSvg({ kind }: { kind: ExpeditionNodeKind }) {
-  const common = 'h-7 w-7 shrink-0';
+  const common = 'h-6 w-6 shrink-0';
+  // 全站克制玄墨鎏金单色微符（彻底消除旧版高饱和绿/青/粉/橙彩虹杂色）
   switch (kind) {
     case 'elite':
       return (
         <svg viewBox="0 0 32 32" className={common} aria-hidden="true">
-          <polygon points="16,3 28,11 24,27 8,27 4,11" fill="rgba(251,146,60,0.16)" stroke="#fb923c" strokeWidth="1.6" />
-          <path d="M11 14 L15 18 M21 14 L17 18 M12 22 H20" stroke="#fed7aa" strokeWidth="1.7" strokeLinecap="round" />
+          <polygon points="16,3.5 27.5,11 23.5,26.5 8.5,26.5 4.5,11" fill="rgba(226,185,108,0.10)" stroke="#e2b96c" strokeWidth="1.5" />
+          <path d="M11.5 13.5 L15 17 M20.5 13.5 L17 17 M12 21.5 H20" stroke="#f5e6c4" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
     case 'stele':
       return (
         <svg viewBox="0 0 32 32" className={common} aria-hidden="true">
-          <path d="M9 28 V9 C9 6 12 4 16 4 C20 4 23 6 23 9 V28 Z" fill="rgba(251,191,36,0.16)" stroke="#fbbf24" strokeWidth="1.6" />
-          <path d="M13 11 H19 M13 16 H19 M14 21 H18" stroke="#fde68a" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M9.5 27.5 V9.5 C9.5 6.5 12.2 4.5 16 4.5 C19.8 4.5 22.5 6.5 22.5 9.5 V27.5 Z" fill="rgba(226,185,108,0.08)" stroke="#d4b378" strokeWidth="1.5" />
+          <path d="M13 11.5 H19 M13 16 H19 M14 20.5 H18" stroke="#e9dec4" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       );
     case 'anomaly':
       return (
         <svg viewBox="0 0 32 32" className={common} aria-hidden="true">
-          <circle cx="16" cy="16" r="11" fill="rgba(244,63,94,0.16)" stroke="#fb7185" strokeWidth="1.6" strokeDasharray="3 2" />
-          <circle cx="16" cy="16" r="4.5" fill="#fb7185" opacity="0.85" />
+          <circle cx="16" cy="16" r="10.5" fill="rgba(226,185,108,0.09)" stroke="#e2b96c" strokeWidth="1.5" strokeDasharray="3.5 2.5" />
+          <circle cx="16" cy="16" r="4" fill="rgba(200,75,62,0.85)" />
         </svg>
       );
     case 'campfire':
       return (
         <svg viewBox="0 0 32 32" className={common} aria-hidden="true">
-          <path d="M16 5 C21 11 23 16 16 23 C9 16 11 11 16 5 Z" fill="rgba(52,211,153,0.2)" stroke="#34d399" strokeWidth="1.6" />
-          <path d="M9 26 L23 26" stroke="#a7f3d0" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M16 5.5 C20.5 11 22 15.8 16 22.2 C10 15.8 11.5 11 16 5.5 Z" fill="rgba(238,230,211,0.08)" stroke="#d9d1bf" strokeWidth="1.5" />
+          <path d="M9.5 25.5 L22.5 25.5" stroke="#a8b5ae" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
     case 'merchant':
       return (
         <svg viewBox="0 0 32 32" className={common} aria-hidden="true">
-          <circle cx="16" cy="16" r="11" fill="rgba(250,204,21,0.16)" stroke="#facc15" strokeWidth="1.6" />
-          <rect x="12.5" y="12.5" width="7" height="7" fill="none" stroke="#fef08a" strokeWidth="1.5" />
+          <circle cx="16" cy="16" r="10.5" fill="rgba(226,185,108,0.08)" stroke="#d4b378" strokeWidth="1.5" />
+          <rect x="12.5" y="12.5" width="7" height="7" fill="none" stroke="#f0dba8" strokeWidth="1.5" />
         </svg>
       );
     case 'retreat':
       return (
         <svg viewBox="0 0 32 32" className={common} aria-hidden="true">
-          <circle cx="16" cy="16" r="11" fill="rgba(34,211,238,0.16)" stroke="#22d3ee" strokeWidth="1.5" />
-          <path d="M11 16 H21 M16 11 L21 16 L16 21" fill="none" stroke="#a5f3fc" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="16" cy="16" r="10.5" fill="rgba(238,230,211,0.06)" stroke="#a8b5ae" strokeWidth="1.45" />
+          <path d="M11 16 H21 M16 11.5 L20.8 16 L16 20.5" fill="none" stroke="#e9dec4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case 'boss':
       return (
         <svg viewBox="0 0 32 32" className={common} aria-hidden="true">
-          <path d="M5 10 L11 15 L16 6 L21 15 L27 10 L24 25 H8 Z" fill="rgba(248,113,113,0.2)" stroke="#f87171" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M5.5 10.5 L11.5 15 L16 6.5 L20.5 15 L26.5 10.5 L23.5 24.5 H8.5 Z" fill="rgba(184,59,46,0.22)" stroke="#d4685c" strokeWidth="1.5" strokeLinejoin="round" />
         </svg>
       );
     default:
       return (
         <svg viewBox="0 0 32 32" className={common} aria-hidden="true">
-          <path d="M8 24 L24 8 M18 8 H24 V14 M8 14 L18 24" fill="none" stroke="#cbd5e1" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M8.5 23.5 L23.5 8.5 M18 8.5 H23.5 V14 M8.5 14.5 L17.5 23.5" fill="none" stroke="#c8d0cb" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
   }

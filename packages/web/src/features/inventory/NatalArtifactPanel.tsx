@@ -40,7 +40,9 @@ import {
   type TreasureUseMode,
 } from '@moyu/game-core';
 import { useMemo, useState } from 'react';
+import { VeinSymbol } from '@/components/game/DaoSymbols';
 import { InfoTip } from '@/components/game/InfoTip';
+import { NatalArtifactArt } from '@/components/game/InkArt';
 import { playSfx } from '@/lib/sfx';
 
 const TIER_SEAL_CLS: Record<string, string> = {
@@ -206,12 +208,19 @@ export function NatalArtifactPanel({
       {/* ═══ 上卷：本命法宝灵坛（所有长规则收进点击浮窗，主屏干净留白） ═══ */}
       {!art ? (
         <section className="folio-frame space-y-4 rounded-2xl p-4 sm:p-6">
-          <header className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-xl font-bold tracking-[0.08em] text-amber-100">
-                铸就本命法宝
-              </h3>
-              <p className="mt-0.5 text-xs text-stone-400">全队唯一 · 四态随心化形 · 吞噬装备成长</p>
+          <header className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5">
+              <NatalArtifactArt
+                form={awakenForm}
+                fallbackChar={NATAL_ARTIFACT_FORM_MAP.get(awakenForm)?.sealChar ?? '剑'}
+                className="h-16 w-16 sm:h-20 sm:w-20"
+              />
+              <div>
+                <h3 className="font-display text-xl font-bold tracking-[0.08em] text-amber-100">
+                  铸就本命法宝
+                </h3>
+                <p className="mt-0.5 text-xs text-stone-400">全队唯一 · 四态随心化形 · 吞噬装备成长</p>
+              </div>
             </div>
             <InfoTip
               iconOnly
@@ -293,15 +302,14 @@ export function NatalArtifactPanel({
         </section>
       ) : (
         <section className="folio-frame space-y-4 rounded-2xl p-4 sm:p-6">
-          {/* 1. 顶部：器型真印 + 名号 + 认主 */}
+          {/* 1. 顶部：器型真印水墨器物画 + 名号 + 认主 */}
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-xl font-bold shadow ${sealCls}`}
-                aria-hidden="true"
-              >
-                {activeForm.sealChar}
-              </span>
+            <div className="flex min-w-0 items-center gap-3.5">
+              <NatalArtifactArt
+                form={activeForm.id}
+                fallbackChar={activeForm.sealChar}
+                className={`h-16 w-16 sm:h-20 sm:w-20 ${sealCls}`}
+              />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {editingName ? (
@@ -458,8 +466,8 @@ export function NatalArtifactPanel({
                       <InfoTip
                         tone={isDom ? 'amber' : 'stone'}
                         label={
-                          <strong className={`font-display ${isDom ? 'text-amber-200' : 'text-stone-300'}`}>
-                            {isDom ? '✦ ' : ''}
+                          <strong className={`inline-flex items-center gap-1 font-display ${isDom ? 'text-amber-200' : 'text-stone-300'}`}>
+                            <VeinSymbol vein={a.key} size={12} className={isDom ? 'text-amber-300' : 'text-stone-400'} />
                             {a.name}
                           </strong>
                         }

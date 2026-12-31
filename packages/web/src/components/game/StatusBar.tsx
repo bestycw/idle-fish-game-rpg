@@ -1,4 +1,4 @@
-import { Settings, Zap } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import {
   deployedPartyPower,
   getDaoSealBalance,
@@ -10,6 +10,7 @@ import {
 } from '@moyu/game-core';
 import { cn } from '@/lib/utils';
 import { progressDisplay } from '@/lib/progressDisplay';
+import { ResourceSymbol } from './DaoSymbols';
 import { ResourceArt } from './ItemArt';
 
 type StatusBarProps = {
@@ -42,7 +43,8 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
       className="flex items-center justify-between gap-1 text-[10px]"
       aria-label="核心资源总览"
     >
-      <div className="flex shrink-0 items-center gap-1" title={`修为 ${xiuwei}`}>
+      <div className="flex shrink-0 items-center gap-0.5" title={`修为 ${xiuwei}`}>
+        <ResourceSymbol kind="xiuwei" size={11} className="text-stone-400" />
         <span className="text-stone-400">修为</span>
         <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
           {fmtCompact(xiuwei)}
@@ -52,7 +54,7 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
       <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
 
       <div className="flex shrink-0 items-center gap-0.5" title={`体力 ${stamina.current}/${stamina.max}`}>
-        <Zap size={11} className="text-amber-300/80" aria-hidden="true" />
+        <ResourceSymbol kind="stamina" size={11} className="text-amber-300/80" />
         <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
           {stamina.current}
         </span>
@@ -60,7 +62,8 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
 
       <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
 
-      <div className="flex shrink-0 items-center gap-1" title={`${tItem('gold', preset)} ${player.gold}`}>
+      <div className="flex shrink-0 items-center gap-0.5" title={`${tItem('gold', preset)} ${player.gold}`}>
+        <ResourceSymbol kind="gold" size={11} className="text-stone-400" />
         <span className="text-stone-400">{tItem('gold', preset)}</span>
         <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
           {fmtCompact(player.gold)}
@@ -69,7 +72,8 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
 
       <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
 
-      <div className="flex shrink-0 items-center gap-1" title={`命缘币 ${fateTokens}`}>
+      <div className="flex shrink-0 items-center gap-0.5" title={`命缘币 ${fateTokens}`}>
+        <ResourceSymbol kind="fate" size={11} className="text-stone-400" />
         <span className="text-stone-400">命缘</span>
         <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
           {fmtCompact(fateTokens)}
@@ -79,9 +83,10 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
       <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
 
       <div
-        className="flex shrink-0 items-center gap-1"
+        className="flex shrink-0 items-center gap-0.5"
         title={`悟道印 ${daoSeals}（灵枢天赋 · 祈愿 · 道藏揭秘 · 宝库兑换）`}
       >
+        <ResourceSymbol kind="daoSeal" size={11} className="text-stone-400" />
         <span className="text-stone-400">悟道</span>
         <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
           {fmtCompact(daoSeals)}
@@ -151,6 +156,7 @@ export function StatusBar({
           className="flex shrink-0 items-center gap-1"
           title={`出战战力 ${deployedPower}`}
         >
+          <ResourceSymbol kind="power" size={13} className="text-amber-300/85" />
           <span className="text-[10px] text-amber-300/80 md:text-[11px] md:text-muted-foreground">战力</span>
           <span className="font-mono text-xs font-semibold tabular-nums text-amber-200 md:hidden">
             {fmtCompact(deployedPower)}
@@ -166,6 +172,7 @@ export function StatusBar({
           className="hidden shrink-0 items-center gap-1 md:flex"
           title={`修为 ${xiuwei}（用于仙途与道友修炼破境）`}
         >
+          <ResourceSymbol kind="xiuwei" size={13} className="text-stone-400" />
           <span className="text-[11px] text-muted-foreground">修为</span>
           <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">
             {xiuwei}
@@ -178,7 +185,7 @@ export function StatusBar({
           className="hidden shrink-0 items-center gap-1.5 md:flex"
           title={`体力 ${stamina.current}/${stamina.max}`}
         >
-          <Zap size={12} className="text-amber-300/80" aria-hidden="true" />
+          <ResourceSymbol kind="stamina" size={13} className="text-amber-300/80" />
           <span className="text-[11px] text-muted-foreground">体力</span>
           <div className="hidden h-1.5 w-11 overflow-hidden rounded-full bg-white/10 lg:block">
             <div
@@ -197,26 +204,29 @@ export function StatusBar({
           className="hidden shrink-0 items-center gap-1 md:flex"
           title={`${tItem('gold', preset)} ${player.gold}`}
         >
+          <ResourceSymbol kind="gold" size={13} className="text-stone-400" />
           <span className="text-[11px] text-muted-foreground">{tItem('gold', preset)}</span>
           <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">
             {player.gold}
           </span>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-1.5 md:flex" title={`命缘币 ${fateTokens}`}>
-          <span className="h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
-          <span className="pl-0.5 text-[11px] text-muted-foreground lg:pl-1">
+        <div className="hidden shrink-0 items-center gap-1 md:flex" title={`命缘币 ${fateTokens}`}>
+          <span className="mr-1 h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
+          <ResourceSymbol kind="fate" size={13} className="text-stone-400" />
+          <span className="text-[11px] text-muted-foreground">
             命缘<span className="hidden lg:inline">币</span>
           </span>
           <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{fateTokens}</span>
         </div>
 
         <div
-          className="hidden shrink-0 items-center gap-1.5 md:flex"
+          className="hidden shrink-0 items-center gap-1 md:flex"
           title={`悟道印 ${daoSeals}（秘境灵枢 · 开局祈愿 · 道藏揭秘 · 宝库兑换通用）`}
         >
-          <span className="h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
-          <span className="pl-0.5 text-[11px] text-muted-foreground lg:pl-1">
+          <span className="mr-1 h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
+          <ResourceSymbol kind="daoSeal" size={13} className="text-stone-400" />
+          <span className="text-[11px] text-muted-foreground">
             悟道<span className="hidden lg:inline">印</span>
           </span>
           <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{daoSeals}</span>

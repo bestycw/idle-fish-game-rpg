@@ -12,6 +12,7 @@ import {
   roleLabel,
   type PlayerState,
 } from '@moyu/game-core';
+import { InkPortrait } from '@/components/game/InkArt';
 import { rarityNameTone } from '@/lib/tones';
 import { PartnerBuildHint } from './PartnerBuildHint';
 
@@ -72,13 +73,13 @@ export function PartyReadinessStrip({
               aria-label={`查看${member.template.name}`}
               className="clickable-card group flex min-w-[144px] shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left sm:min-w-0"
             >
-              <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-[#0f181e] font-display text-sm transition group-hover:border-amber-400/55 ${
-                  duo ? 'border-amber-300/55' : 'border-white/15'
-                } ${rarityNameTone(member.template.rarity)}`}
-              >
-                {member.template.name.slice(0, 1)}
-              </span>
+              <InkPortrait
+                id={member.template.id}
+                fallbackGlyph={member.template.name.slice(0, 1)}
+                highlight={Boolean(duo)}
+                className="h-9 w-9 group-hover:border-amber-400/55"
+                glyphClassName={`text-sm ${rarityNameTone(member.template.rarity)}`}
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-1">
                   <strong className="truncate text-xs font-semibold text-stone-100 group-hover:text-amber-100">

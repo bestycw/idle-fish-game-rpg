@@ -32,6 +32,7 @@ import {
   type TraitFamily,
 } from '@moyu/game-core';
 import { Fragment, useMemo, useState } from 'react';
+import { MechanismSymbol, type MechanismSymbolKind } from '@/components/game/DaoSymbols';
 import { TwinPanel } from '@/components/game/TwinPanel';
 import { InfoTip } from '@/components/game/InfoTip';
 import { rarityNameTone } from '@/lib/tones';
@@ -343,20 +344,35 @@ export function DaoCodexScreen({
                   >
                     全部积木
                   </button>
-                  {MECHANISM_TAGS.map((tag) => (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => setMechFilter(tag.id)}
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                        mechFilter === tag.id
-                          ? 'border-amber-400/75 bg-amber-500/25 text-amber-100'
-                          : 'border-white/10 text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      {tag.name}
-                    </button>
-                  ))}
+                  {MECHANISM_TAGS.map((tag) => {
+                    const sym: MechanismSymbolKind =
+                      tag.id === 'burst'
+                        ? 'crit'
+                        : tag.id === 'dot'
+                          ? 'bleed'
+                          : tag.id === 'heal_dmg'
+                            ? 'heal'
+                            : tag.id === 'shield'
+                              ? 'shield'
+                              : tag.id === 'shadow'
+                                ? 'shadow'
+                                : 'thunder';
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        onClick={() => setMechFilter(tag.id)}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                          mechFilter === tag.id
+                            ? 'border-amber-400/75 bg-amber-500/25 text-amber-100'
+                            : 'border-white/10 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <MechanismSymbol kind={sym} size={11} className="opacity-80" />
+                        {tag.name}
+                      </button>
+                    );
+                  })}
                 </div>
                 {mechFilter !== 'all' ? (
                   <button

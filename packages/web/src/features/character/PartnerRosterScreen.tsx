@@ -16,6 +16,8 @@ import {
   type Role,
 } from '@moyu/game-core';
 import { useMemo } from 'react';
+import { RoleSymbol } from '@/components/game/DaoSymbols';
+import { InkPortrait } from '@/components/game/InkArt';
 import { rarityNameTone } from '@/lib/tones';
 import { PartyReadinessStrip } from './PartyReadinessStrip';
 
@@ -211,13 +213,13 @@ export function PartnerRosterScreen({
                     : 'opacity-50 hover:bg-white/[0.025] hover:opacity-80'
                 }`}
               >
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-[#111b21] font-display text-base transition group-hover:border-amber-400/55 ${
-                    duo ? 'border-amber-300/55' : 'border-white/15'
-                  } ${rarityNameTone(summary.template.rarity)}`}
-                >
-                  {summary.template.name.slice(0, 1)}
-                </span>
+                <InkPortrait
+                  id={summary.template.id}
+                  fallbackGlyph={summary.template.name.slice(0, 1)}
+                  highlight={Boolean(duo)}
+                  className="h-10 w-10 group-hover:border-amber-400/55"
+                  glyphClassName={`text-base ${rarityNameTone(summary.template.rarity)}`}
+                />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
@@ -237,8 +239,9 @@ export function PartnerRosterScreen({
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                    {roleLabel(summary.template.role)} · {summary.skill.name}
+                  <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+                    <RoleSymbol role={summary.template.role} size={11} className="text-stone-400" />
+                    <span className="truncate">{roleLabel(summary.template.role)} · {summary.skill.name}</span>
                   </p>
                 </div>
 
