@@ -79,13 +79,13 @@ body::before {
 
 @media (min-width: 741px) {
   .game-stage-shell {
-    padding: 12px 14px;
+    padding: 0;
   }
 
   .game-stage-shell .game-stage-frame {
-    border: 1px solid rgba(214, 172, 102, 0.24);
-    border-radius: 10px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 }
 
@@ -95,8 +95,8 @@ body::before {
   align-items: stretch;
   gap: 0;
   padding: 0;
-  background: linear-gradient(180deg, #0d1a1e 0%, #091316 100%);
-  border-bottom: 1px solid rgba(214, 172, 102, 0.2);
+  background: linear-gradient(180deg, #0c171b 0%, #091216 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .game-stage-topbar-row {
@@ -197,8 +197,8 @@ body::before {
 }
 
 .game-stage-navigation {
-  background: linear-gradient(180deg, #0a1518 0%, #081114 100%);
-  border-right: 1px solid rgba(214, 172, 102, 0.14);
+  background: linear-gradient(180deg, #0a1417 0%, #081013 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .game-stage-navigation .console-nav button {
@@ -255,37 +255,33 @@ body::before {
 .partner-party-panel,
 .partner-roster-browser,
 .partner-receipt-panel {
-  background:
-    radial-gradient(100% 70% at 100% 0%, rgba(224, 182, 108, 0.05), transparent 56%),
-    linear-gradient(180deg, rgba(20, 30, 36, 0.92) 0%, rgba(13, 21, 26, 0.88) 100%);
-  border: 1px solid rgba(214, 178, 114, 0.15);
-  border-radius: 8px;
+  background: rgba(18, 27, 33, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
   color: var(--foreground);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 204, 0.07),
-    0 12px 28px -16px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.65);
 }
 
-/* 重点仙途坛台 & 古籍卷宗框：极简玄墨卡片（去四角花纹与红底光斑，聚焦内容与按钮） */
+/* 重点仙途坛台 & 古籍卷宗面：去重边框感，以轻柔墨阶色差 + 微光晕层次托起内容 */
 .gilded-altar,
 .folio-frame {
   position: relative;
   color: #f0eadc;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #131c22 0%, #0e151a 100%);
-  border: 1px solid rgba(214, 178, 114, 0.16);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(21, 31, 37, 0.78) 0%, rgba(14, 21, 26, 0.86) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.045);
   box-shadow:
-    inset 0 1px 0 rgba(255, 244, 218, 0.05),
-    0 12px 32px -18px rgba(0, 0, 0, 0.72);
+    inset 0 1px 0 rgba(255, 248, 232, 0.035),
+    0 14px 36px -22px rgba(0, 0, 0, 0.72);
 }
 
 .gilded-altar--crimson,
 .folio-frame--crimson {
-  background: linear-gradient(180deg, #151c22 0%, #0f151a 100%);
-  border-color: rgba(218, 178, 114, 0.28);
+  background: linear-gradient(180deg, rgba(25, 34, 40, 0.82) 0%, rgba(15, 22, 27, 0.9) 100%);
+  border-color: rgba(218, 178, 114, 0.14);
   box-shadow:
-    inset 0 2px 0 rgba(214, 168, 92, 0.45),
-    0 12px 32px -18px rgba(0, 0, 0, 0.76);
+    inset 0 1px 0 rgba(214, 168, 92, 0.28),
+    0 14px 36px -22px rgba(0, 0, 0, 0.76);
 }
 
 .stage-panel-heading {
@@ -543,7 +539,7 @@ button.vermilion-seal:disabled {
   box-shadow: none;
 }
 
-/* 可点击次级实体按钮：明显区别于静态标签（浅墨实面 + 清晰边框 + 微高光 + 手形指针） */
+/* 可点击次级实体按钮：去厚边框，用克制浅墨实面 + 微弱边缘线区分静态文字 */
 .btn-jade,
 .stage-ghost {
   display: inline-flex;
@@ -551,14 +547,12 @@ button.vermilion-seal:disabled {
   justify-content: center;
   gap: 6px;
   cursor: pointer;
-  border: 1px solid rgba(214, 184, 132, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 7px;
-  background: linear-gradient(180deg, #1c2830 0%, #141e25 100%);
+  background: rgba(27, 39, 47, 0.88);
   color: #ebe2ce;
   font-weight: 500;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 248, 230, 0.08),
-    0 2px 6px -2px rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.05);
   transition:
     transform 0.12s ease,
     border-color 0.16s ease,
@@ -568,8 +562,8 @@ button.vermilion-seal:disabled {
 
 .btn-jade:hover:not(:disabled),
 .stage-ghost:hover:not(:disabled) {
-  border-color: rgba(232, 194, 122, 0.65);
-  background: linear-gradient(180deg, #24333d 0%, #19252d 100%);
+  border-color: rgba(232, 194, 122, 0.5);
+  background: rgba(36, 51, 61, 0.96);
   color: #fff4da;
 }
 
@@ -585,20 +579,20 @@ button.vermilion-seal:disabled {
   box-shadow: none;
 }
 
-/* 轻微强调的暖金边次级按钮（不再发暗发棕，统一清晰轮廓） */
+/* 轻微强调的暖金次级按钮 */
 .btn-jade--gold {
-  border-color: rgba(226, 186, 114, 0.48);
-  background: linear-gradient(180deg, #242926 0%, #181e1f 100%);
+  border-color: rgba(226, 186, 114, 0.3);
+  background: rgba(42, 44, 38, 0.86);
   color: #f3dfb3;
 }
 
 .btn-jade--gold:hover:not(:disabled) {
-  border-color: rgba(242, 206, 136, 0.82);
-  background: linear-gradient(180deg, #2f332c 0%, #1f2523 100%);
+  border-color: rgba(242, 206, 136, 0.65);
+  background: rgba(54, 54, 43, 0.95);
   color: #fff2d0;
 }
 
-/* 可切换选项/开关签牌（全站统一暖金选中态，彻底取消大红选中撞色） */
+/* 可切换选项/开关签牌（静默态去重框，激活/悬停亮暖金） */
 .btn-tablet {
   display: inline-flex;
   align-items: center;
@@ -606,8 +600,8 @@ button.vermilion-seal:disabled {
   gap: 5px;
   cursor: pointer;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(24, 34, 41, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(24, 34, 41, 0.65);
   color: #b7c4be;
   font-weight: 500;
   transition:
@@ -618,8 +612,8 @@ button.vermilion-seal:disabled {
 }
 
 .btn-tablet:hover:not(:disabled):not([aria-pressed="true"]):not(.is-active) {
-  border-color: rgba(226, 188, 118, 0.45);
-  background: rgba(34, 47, 56, 0.88);
+  border-color: rgba(226, 188, 118, 0.36);
+  background: rgba(34, 47, 56, 0.85);
   color: #f2e7cc;
 }
 
@@ -627,11 +621,11 @@ button.vermilion-seal:disabled {
 .btn-tablet.is-active,
 .btn-tablet--crimson[aria-pressed="true"],
 .btn-tablet--crimson.is-active {
-  border-color: rgba(232, 192, 116, 0.8);
-  background: rgba(218, 174, 92, 0.16);
+  border-color: rgba(232, 192, 116, 0.55);
+  background: rgba(218, 174, 92, 0.15);
   color: #fae8be;
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 236, 188, 0.22);
+  box-shadow: none;
 }
 
 .btn-tablet:active:not(:disabled) {
@@ -650,16 +644,16 @@ button.vermilion-seal:disabled {
   gap: 5px;
   cursor: pointer;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(20, 29, 35, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(22, 32, 38, 0.68);
   color: #c8d3ce;
   font-weight: 500;
   transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 
 .btn-subtle:hover:not(:disabled) {
-  border-color: rgba(226, 188, 118, 0.5);
-  background: rgba(30, 42, 50, 0.9);
+  border-color: rgba(226, 188, 118, 0.4);
+  background: rgba(32, 45, 54, 0.9);
   color: #f8e8c2;
 }
 
@@ -668,14 +662,14 @@ button.vermilion-seal:disabled {
   cursor: not-allowed;
 }
 
-/* 凹槽分段选择器（单选切换：全站统一暖金滑块，绝不再混绿/红） */
+/* 凹槽分段选择器 */
 .jade-segment {
   display: inline-flex;
   align-items: center;
   padding: 3px;
   border-radius: 7px;
-  background: #090e12;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(9, 14, 18, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .jade-segment button {
@@ -693,23 +687,23 @@ button.vermilion-seal:disabled {
 
 .jade-segment button[aria-pressed="true"],
 .jade-segment button[aria-pressed="true"].is-emerald {
-  background: rgba(218, 174, 92, 0.22);
+  background: rgba(218, 174, 92, 0.2);
   color: #fce9be;
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgba(232, 192, 116, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(232, 192, 116, 0.32);
 }
 
-/* 静态信息标（绝对不可点击：零阴影、无实心红底，一眼与按钮区分！） */
+/* 静态信息标（无重框，极柔暖金微底，一眼与按钮区分） */
 .seal-tag {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   border-radius: 4px;
-  border: 1px solid rgba(214, 178, 114, 0.22);
-  background: transparent;
+  border: 0;
+  background: rgba(214, 178, 114, 0.09);
   color: #d7be8a;
   font-weight: 500;
-  padding: 1px 6px;
+  padding: 2px 7px;
   font-size: 11px;
   line-height: 1.4;
   box-shadow: none;
@@ -734,17 +728,17 @@ button.vermilion-seal:disabled {
   color: #e2c588;
 }
 
-/* 可点击行/卡清晰交互提示 */
+/* 可点击卡：静默态几乎无框，靠墨面微亮与右箭头暗示可点，悬停浮现柔金边缘 */
 .clickable-card {
   cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(22, 32, 39, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  background: rgba(24, 35, 42, 0.62);
   transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
 }
 
 .clickable-card:hover:not(:disabled) {
-  border-color: rgba(226, 188, 118, 0.52);
-  background: rgba(30, 43, 52, 0.88);
+  border-color: rgba(226, 188, 118, 0.38);
+  background: rgba(32, 46, 55, 0.85);
 }
 
 .stage-positive {
@@ -1163,58 +1157,91 @@ textarea {
   }
 }
 
-/* 秘境九宫实况战盘：与主战场一致的玄墨暗金战盘，彻底消除弹窗白底方格 */
-.expedition-battle-stage .battle-arena {
-  background: radial-gradient(ellipse 85% 75% at 50% 45%, rgba(28, 48, 52, 0.35), rgba(8, 13, 17, 0.85));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 12px;
+/* 秘境九宫实况战盘 & 全屏战盘：无外框沉浸墨盘（彻底消除层层嵌套方框与刺眼金边） */
+.expedition-battle-stage .battle-arena,
+.battle-tactical-screen .battle-arena {
+  background: transparent;
+  border: 0 !important;
+  border-radius: 0;
+  padding: 6px 2px;
 }
 
-.expedition-battle-stage .battle-side > p:first-child {
+.expedition-battle-stage .battle-side > p:first-child,
+.battle-tactical-screen .battle-side > p:first-child {
   color: #e6c68a;
-  border-bottom-color: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
-.expedition-battle-stage .battle-side--ally > p:first-child {
+.expedition-battle-stage .battle-side--ally > p:first-child,
+.battle-tactical-screen .battle-side--ally > p:first-child {
   color: #d6dfd9;
 }
 
-.expedition-battle-stage .battle-arena-divider {
-  color: rgba(214, 178, 114, 0.55);
+.expedition-battle-stage .battle-arena-divider,
+.battle-tactical-screen .battle-arena-divider {
+  color: rgba(214, 178, 114, 0.45);
+  border-top-color: rgba(255, 255, 255, 0.05);
 }
 
-.expedition-battle-stage .battle-unit-frame {
-  background: #142128;
-  border-color: rgba(214, 178, 114, 0.25);
+.expedition-battle-stage .battle-unit-frame,
+.battle-tactical-screen .battle-unit-frame {
+  background: rgba(22, 35, 42, 0.88);
+  border-color: rgba(255, 255, 255, 0.08);
   color: #efe8d6;
   padding: 3px;
 }
 
-.expedition-battle-stage .battle-unit-frame--enemy {
-  background: #221819;
-  border-color: rgba(206, 112, 96, 0.35);
+.expedition-battle-stage .battle-unit-frame--enemy,
+.battle-tactical-screen .battle-unit-frame--enemy {
+  background: rgba(36, 24, 26, 0.88);
+  border-color: rgba(206, 112, 96, 0.18);
 }
 
-.expedition-battle-stage .battle-unit-frame--boss {
-  box-shadow: inset 0 0 0 1px rgba(232, 186, 108, 0.65);
+.expedition-battle-stage .battle-unit-frame--boss,
+.battle-tactical-screen .battle-unit-frame--boss {
+  box-shadow: inset 0 0 0 1px rgba(232, 186, 108, 0.38);
 }
 
-.expedition-battle-stage .battle-empty-slot {
-  background: rgba(16, 26, 32, 0.45);
+.expedition-battle-stage .battle-empty-slot,
+.battle-tactical-screen .battle-empty-slot {
+  background: rgba(255, 255, 255, 0.015);
+  border-color: rgba(255, 255, 255, 0.035);
+  color: rgba(154, 170, 164, 0.35);
+}
+
+.expedition-battle-stage .battle-unit-health,
+.battle-tactical-screen .battle-unit-health {
+  background: #281918;
   border-color: rgba(255, 255, 255, 0.08);
-  color: rgba(154, 170, 164, 0.45);
-}
-
-.expedition-battle-stage .battle-unit-health {
-  background: #2c1a19;
-  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .expedition-battle-stage .battle-unit-statuses > span {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.1);
   color: #e6dfd0;
+}
+
+/* 主战场去外框统一墨调（覆盖旧 moon-pass 褐色硬边框） */
+.battle-tactical-screen {
+  background: #0b1115 !important;
+  border: 0 !important;
+}
+
+.battle-tactical-screen .battle-tactical-header,
+.battle-tactical-screen .battle-toolbar {
+  background: rgba(9, 15, 19, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.battle-tactical-screen .battle-latest-action {
+  border: 0 !important;
+  border-left: 2px solid rgba(226, 185, 108, 0.5) !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  border-radius: 6px;
+}
+
+.battle-tactical-screen .battle-recent-log {
+  border-top-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 /* ═══ 网游级新手指引呼吸光环与指向气泡 ═══ */

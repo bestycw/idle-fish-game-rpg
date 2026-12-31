@@ -144,7 +144,7 @@ export function ExpeditionMiniBattleModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-2.5 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/84 p-2 backdrop-blur-md sm:p-4"
       role="presentation"
       onClick={done ? onClose : undefined}
     >
@@ -153,9 +153,9 @@ export function ExpeditionMiniBattleModal({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="expedition-battle-stage folio-frame reveal-up flex max-h-[92vh] w-full max-w-3xl flex-col gap-3 overflow-y-auto p-3.5 sm:p-5"
+        className="expedition-battle-stage reveal-up flex max-h-[92vh] w-full max-w-3xl flex-col gap-3 overflow-y-auto rounded-xl bg-[#0b1217]/96 p-3.5 shadow-[0_32px_96px_rgba(0,0,0,0.88)] sm:p-5"
       >
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <strong className="font-display text-base text-stone-100">{title}</strong>
@@ -201,9 +201,9 @@ export function ExpeditionMiniBattleModal({
         {/* 玄墨暗金 3×3 九宫格实景交锋（带真实受击闪光与伤害飘字） */}
         <BattleGrid battle={snapshot} compact layout="focus" fx={fx} floats={floats} />
 
-        {/* 交锋进行中：单行实时招式播报 */}
+        {/* 交锋进行中：无框单行实时招式播报 */}
         {!done ? (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-black/30 px-3.5 py-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-3.5 py-2.5 text-xs">
             <div className="min-w-0 space-y-0.5">
               {chainName ? (
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
@@ -224,8 +224,8 @@ export function ExpeditionMiniBattleModal({
             </span>
           </div>
         ) : (
-          /* 战局落幕：直观游戏战果 + 战利品 + 一键继续前行（Space/Enter 直通） */
-          <footer className="reveal-up flex flex-col gap-3 rounded-xl border border-amber-400/25 bg-[#121c22] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          /* 战局落幕：去边框极简战果区 + 唯一朱砂继续按钮（Space/Enter 直通） */
+          <footer className="reveal-up flex flex-col gap-3 border-t border-white/[0.07] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className={`font-display text-lg font-bold ${won ? 'text-amber-200' : 'text-stone-300'}`}>

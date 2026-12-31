@@ -338,6 +338,13 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     assert.equal(prog2a.features.idleDojo, true);
     assert.equal(prog2a.features.caveMarket, false);
 
+    // 即便首趟秘境选择撤离并收卷清空 expeditionRun，凭结算所获悟道印仍稳健迈入 Act 2（绝不在探索中提前弹窗，收卷后不丢进度）
+    const retreatedClearedRun: PlayerState = {
+      ...p,
+      expeditionMeta: { seals: 2, highestClearedTierByRealm: {}, talents: {} },
+    };
+    assert.equal(getGameProgression(retreatedClearedRun).act, 2);
+
     // 铸就本命法宝后，顺势展开坊市/工坊/灵枢/寻访
     const afterArtifact = awakenNatalArtifact(finished, 'hero', '青锋').state;
     assert.equal(getGameProgression(afterArtifact).features.caveMarket, true);

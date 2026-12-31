@@ -159,7 +159,8 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   const hasFinishedFirstRun =
     wins >= 1 ||
     state.expeditionRun?.phase === 'finished' ||
-    clearedRealms.length > 0;
+    clearedRealms.length > 0 ||
+    (state.expeditionMeta?.seals ?? 0) > 0;
   const hasArtifact = Boolean(state.natalArtifact);
   const hasDojoTouched = Boolean(state.gathering) || Boolean(state.idleDojo?.quickDay);
 
@@ -516,7 +517,8 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
       return (
         (state.wins ?? 0) >= 1 ||
         state.expeditionRun?.phase === 'finished' ||
-        Object.keys(state.expeditionMeta?.highestClearedTierByRealm ?? {}).length > 0
+        Object.keys(state.expeditionMeta?.highestClearedTierByRealm ?? {}).length > 0 ||
+        (state.expeditionMeta?.seals ?? 0) > 0
       );
     },
   },

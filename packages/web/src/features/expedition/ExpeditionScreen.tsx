@@ -88,17 +88,17 @@ const TIER_CARD_STYLE: Record<
     chip: 'meta-pill',
   },
   spirit: {
-    card: 'clickable-card border-white/15',
+    card: 'clickable-card',
     badge: 'meta-pill',
     chip: 'meta-pill',
   },
   immortal: {
-    card: 'clickable-card border-amber-400/40',
+    card: 'clickable-card border-amber-400/20',
     badge: 'meta-pill meta-pill--gold',
     chip: 'meta-pill meta-pill--gold',
   },
   primordial: {
-    card: 'clickable-card border-amber-300/65 bg-[#182127]',
+    card: 'clickable-card border-amber-300/30 bg-[#182127]',
     badge: 'seal-tag',
     chip: 'meta-pill meta-pill--gold',
   },
@@ -1228,7 +1228,7 @@ export function ExpeditionScreen({
       {run.phase === 'retreat_choice' && (
         <div className="xuan-scroll-panel rounded-xl border-cyan-400/45 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="font-display text-base font-bold text-cyan-200">古传送阵 · 进退抉择</strong>
+            <strong className="font-display text-base font-bold text-amber-100">古传送阵 · 进退抉择</strong>
             <span className="font-mono text-xs text-stone-300">
               倍率 ×{run.riskMultiplier.toFixed(2)} · 灵石 {run.bag.gold} · 装 {run.bag.equipment.length}
             </span>
@@ -1237,18 +1237,18 @@ export function ExpeditionScreen({
             <button
               type="button"
               onClick={() => applyResult(decideExpeditionRetreat(player, 'retreat'))}
-              className="omen-card rounded-lg border border-emerald-400/50 bg-emerald-500/15 p-3.5 text-left"
+              className="clickable-card omen-card rounded-lg p-3.5 text-left"
             >
-              <strong className="text-xs text-emerald-200">见好就收 · 平安撤离</strong>
-              <p className="mt-1 text-[11px] text-stone-300">100% 带走全部暂存收益</p>
+              <strong className="text-xs text-stone-100">见好就收 · 平安撤离</strong>
+              <p className="mt-1 text-[11px] text-stone-400">100% 带走全部暂存收益</p>
             </button>
             <button
               type="button"
               onClick={() => applyResult(decideExpeditionRetreat(player, 'push_deeper'))}
-              className="omen-card rounded-lg border border-amber-400/50 bg-amber-500/15 p-3.5 text-left"
+              className="clickable-card omen-card rounded-lg p-3.5 text-left"
             >
               <strong className="text-xs text-amber-200">加码深入（倍率 +40%）</strong>
-              <p className="mt-1 text-[11px] text-stone-300">冲终层魔主 · 战败仅留 40% 基础材</p>
+              <p className="mt-1 text-[11px] text-stone-400">冲终层魔主 · 战败仅留 40% 基础材</p>
             </button>
           </div>
         </div>
@@ -1315,7 +1315,7 @@ export function ExpeditionScreen({
                   key={bid}
                   type="button"
                   onClick={() => applyResult(pickExpeditionBlessing(player, bid))}
-                  className={`omen-card flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${tierStyle.card}`}
+                  className={`omen-card flex flex-col justify-between rounded-xl p-3.5 text-left transition ${tierStyle.card}`}
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">

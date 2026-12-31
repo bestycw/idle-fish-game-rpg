@@ -4,6 +4,7 @@ import {
   chooseOpeningTechnique,
   claimNoviceGuideStep,
   clearBattleSession,
+  clearFinishedExpedition,
   clearParallelMainlineDefeatRipple,
   clearSecretToast,
   deployedPartyPower,
@@ -239,10 +240,10 @@ export default function App() {
     setPlayer((p) => clearSecretToast(p));
   }, [player.daoOpen?.recentSecretToast]);
 
-  // 达成仙途里程碑时自动静默入袋并飘喜报（彻底告别切页点“领奖”的打卡打工感！）
+  // 达成仙途里程碑时自动静默入袋并飘喜报（严禁在秘境探索、战局动画或结算卷尚未收卷时打断！）
   useEffect(() => {
     if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
-    if (player.expeditionRun && player.expeditionRun.phase !== 'finished') return;
+    if (player.expeditionRun) return;
     const guideView = getNoviceGuideView(player);
     const readyStep = guideView.steps.find((s) => s.ready);
     if (!readyStep) return;
@@ -254,10 +255,10 @@ export default function App() {
     }
   }, [player, screen]);
 
-  // 跨幕自动触发「新幕揭幕」玉简仪式（严禁在秘境行进中、序章或战斗态弹出打断玩家！）
+  // 跨幕自动触发「新幕揭幕」玉简仪式（严禁在秘境行进中、秘境终战动画或结算卷未收卷时弹出打断玩家！）
   useEffect(() => {
     if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
-    if (player.expeditionRun && player.expeditionRun.phase !== 'finished') return;
+    if (player.expeditionRun) return;
     if (progression.act > seenActRef.current) {
       const nextAct = progression.act;
       seenActRef.current = nextAct;
@@ -475,6 +476,9 @@ export default function App() {
     battleCtrl.stopPlayback();
     playSfx('click');
     webPlatformAdapter.trackEvent('nav_tab', { tab });
+    if (tab !== 'trials' && playerRef.current.expeditionRun?.phase === 'finished') {
+      setPlayer((p) => clearFinishedExpedition(p));
+    }
     if (tab === 'home') setScreen('home');
     else if (tab === 'trials') setScreen('trials');
     else if (tab === 'codex') setScreen('codex');
