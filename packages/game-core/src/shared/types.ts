@@ -480,6 +480,8 @@ export interface BattleState {
   playerOverclockSlot0?: boolean;
   /** 本场生效的隐藏拓扑牌型标识（太极闭环 / 双环过载 / 三脉贯通 / 一剑破万法 / 天衣无缝） */
   topologyHands?: string[];
+  /** 每日天劫 / 活体心魔劫首回合防 1T 秒杀护盾（杜绝超模因果连携 1 回合 FTK 绕过Boss机制） */
+  antiFtkTurn1?: boolean;
   /** 开战瞬间的敌我生命/护盾/灵气快照（供战盘逐帧重演精准还原开局盾与残血，绝不丢盾丢状态） */
   initialUnitsSnapshot?: {
     player: { uid: string; hp: number; maxHp: number; shield: number; qi: number }[];
@@ -538,6 +540,8 @@ export interface PlayerState {
   caveMarket?: import('../economy/caveMarket.js').CaveMarketState;
   /** 仙途三步冷启动礼引已领取记录。 */
   onboardingClaims?: string[];
+  /** 累计手动服用培元丹次数（用于精准判定新手第 2 步「厉兵秣马」服丹升级完成）。 */
+  expPillsUsed?: number;
   /** V22.1 G5：已领取的首次大境破境里程碑（1=筑基 … 16=大罗）。 */
   claimedRealmMilestones?: number[];
   /** V22.1 G5：已领取的整百级里程碑（100, 200, 300 …）。 */

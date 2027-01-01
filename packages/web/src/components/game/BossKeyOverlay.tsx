@@ -89,7 +89,8 @@ export function BossKeyOverlay({
                       <button
                         type="button"
                         onClick={() => triggerRow('cultivate')}
-                        className="min-h-[30px] cursor-text px-1 font-mono !text-slate-800 transition hover:!text-slate-500"
+                        title="SLA probe: click to ping"
+                        className="min-h-[30px] cursor-pointer px-1 font-mono !text-slate-800 underline decoration-dotted decoration-slate-300 underline-offset-4 transition hover:!text-slate-950"
                       >
                         800ms
                       </button>
@@ -103,7 +104,8 @@ export function BossKeyOverlay({
                       <button
                         type="button"
                         onClick={() => triggerRow('pacify')}
-                        className="min-h-[30px] cursor-text px-1 font-mono !text-slate-800 transition hover:!text-slate-500"
+                        title="SLA probe: click to ping"
+                        className="min-h-[30px] cursor-pointer px-1 font-mono !text-slate-800 underline decoration-dotted decoration-slate-300 underline-offset-4 transition hover:!text-slate-950"
                       >
                         500ms
                       </button>
@@ -117,7 +119,8 @@ export function BossKeyOverlay({
                       <button
                         type="button"
                         onClick={() => triggerRow('seal')}
-                        className="min-h-[30px] cursor-text px-1 font-mono !text-slate-800 transition hover:!text-slate-500"
+                        title="SLA probe: click to ping"
+                        className="min-h-[30px] cursor-pointer px-1 font-mono !text-slate-800 underline decoration-dotted decoration-slate-300 underline-offset-4 transition hover:!text-slate-950"
                       >
                         300ms
                       </button>

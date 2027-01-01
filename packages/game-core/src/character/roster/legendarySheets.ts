@@ -163,10 +163,10 @@ export const KNIFE2_BATCH1: readonly LegendarySheet[] = [
   },
   {
     templateId: 'pangtong',
-    motif: '落凤坡连环营',
+    motif: '凤雏连环营',
     verb: '破',
     skill: {
-      name: '落凤坡',
+      name: '连环奇谋',
       blurb: '点破一名敌人并扰乱心神；合围时伤害再加一截。已乱时连环营燃起灼魂。',
       targetPattern: 'single',
       tags: ['damage'],
@@ -286,7 +286,7 @@ export const KNIFE2_BATCH1: readonly LegendarySheet[] = [
     motif: '金蝉西行',
     verb: '济',
     skill: {
-      name: '紧箍咒',
+      name: '禅心渡厄',
       blurb: '为最残的人抬血并封魔口；目标已封招时疗得更稳。25% 再灌一口紧箍元气。',
       targetPattern: 'single',
       tags: ['heal'],

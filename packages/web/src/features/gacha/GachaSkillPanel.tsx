@@ -55,7 +55,7 @@ export function GachaSkillPanel({
           <LinkedCopy text={skill.rulesLine} />
         </p>
         <p className={reveal ? 'gacha-skill-preview' : 'font-mono text-[10px] text-primary/85'}>
-          {skill.previewLabel}约 {skill.previewAmount}
+          {skill.previewLabel} {skill.previewAmount}
           <span className={reveal ? 'gacha-skill-coeff' : 'text-muted-foreground'}>（{skill.coeffLine}）</span>
         </p>
       </div>

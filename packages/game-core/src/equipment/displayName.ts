@@ -3,6 +3,51 @@ import { RARITY_LABELS_EQUIP } from './catalog/rarity.js';
 import { skinRarityEquip } from './composeName.js';
 import { tEquipSlot } from './equipLocale.js';
 
+const COMMON_NOUN_BY_SLOT: Record<EquipSlot, string> = {
+  weapon: '凡铁兵刃',
+  offhand: '木心护盾',
+  chest: '素布道衣',
+  feet: '粗麻草履',
+  trinket1: '素青玉佩',
+  trinket2: '粗绳灵符',
+  head: '布巾道冠',
+  hands: '粗布护腕',
+  legs: '素麻绑腿',
+  neck: '青绳串珠',
+  ring1: '凡铜指环',
+  ring2: '素铁戒环',
+};
+
+const UNCOMMON_NOUN_BY_SLOT: Record<EquipSlot, string> = {
+  weapon: '青锋灵刃',
+  offhand: '青铜圆盾',
+  chest: '青纹道袍',
+  feet: '行云草履',
+  trinket1: '碧灵玉佩',
+  trinket2: '青木灵坠',
+  head: '青莲道冠',
+  hands: '灵丝护腕',
+  legs: '轻风绑腿',
+  neck: '碧玉璎珞',
+  ring1: '灵纹青戒',
+  ring2: '翠微灵戒',
+};
+
+const RARE_NOUN_BY_SLOT: Record<EquipSlot, string> = {
+  weapon: '寒星玄刃',
+  offhand: '玄铁重盾',
+  chest: '玄纹法袍',
+  feet: '凌波法履',
+  trinket1: '玄光灵佩',
+  trinket2: '星纹玉坠',
+  head: '星冠法帽',
+  hands: '玄金护腕',
+  legs: '御灵法裳',
+  neck: '星辉璎珞',
+  ring1: '玄玉灵戒',
+  ring2: '霜华灵戒',
+};
+
 const EPIC_NOUN_BY_SLOT: Record<EquipSlot, string> = {
   weapon: '玄霜法器',
   offhand: '镇岳灵盾',
@@ -33,9 +78,17 @@ const LEGENDARY_NOUN_BY_SLOT: Record<EquipSlot, string> = {
   ring2: '无极宝戒',
 };
 
+const NOUN_BY_RARITY = {
+  common: COMMON_NOUN_BY_SLOT,
+  uncommon: UNCOMMON_NOUN_BY_SLOT,
+  rare: RARE_NOUN_BY_SLOT,
+  epic: EPIC_NOUN_BY_SLOT,
+  legendary: LEGENDARY_NOUN_BY_SLOT,
+} as const;
+
 /**
- * 装备显示名：生成器写入存档的名字按世界皮命名，这里统一成通用五档品级词。
- * 只改显示，不改存档；特色件、入门装和自定义名字原样返回；无套装的史诗/传说使用国风器名（避免与品阶角标重复）。
+ * 装备显示名：全五档品阶统一映射为国风修仙器名（含套装前缀如「铁壁·玄纹法袍」），
+ * 彻底杜绝「精良袍」「铁壁·史诗佩」等系统标签裸奔。特色命名装与起步装原样保留。
  */
 export function equipmentDisplayName(
   item: Pick<Equipment, 'name' | 'rarity' | 'slot' | 'setId' | 'effectAffixId' | 'enhanceLevel'>,
@@ -45,13 +98,9 @@ export function equipmentDisplayName(
     const legacy = `${skinRarityEquip(item.rarity, preset)}${slot}`;
     if (!item.name.endsWith(legacy)) continue;
     const prefix = item.name.slice(0, -legacy.length);
-    if (!prefix && !item.setId && preset === 'xianxia') {
-      if (item.rarity === 'epic') {
-        return EPIC_NOUN_BY_SLOT[item.slot];
-      }
-      if (item.rarity === 'legendary') {
-        return LEGENDARY_NOUN_BY_SLOT[item.slot];
-      }
+    if (preset === 'xianxia') {
+      const noun = NOUN_BY_RARITY[item.rarity]?.[item.slot];
+      if (noun) return `${prefix}${noun}`;
     }
     return `${prefix}${RARITY_LABELS_EQUIP[item.rarity]}${slot}`;
   }

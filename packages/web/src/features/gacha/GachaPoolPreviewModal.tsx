@@ -77,7 +77,7 @@ export function GachaPoolPreviewModal({ player, banner = 'core', open, onClose }
           <p className="mt-0.5 text-[11px] text-muted-foreground">
             {banner === 'aspect'
               ? '点选查看法相词条与定位 · 已唤醒会标注'
-              : '仅收录当前实装可抽 35 位历代名宿 · 点选查看招牌技'}
+              : '本卷共录 35 位历代名宿 · 点选查看招牌绝学'}
           </p>
         </header>
 

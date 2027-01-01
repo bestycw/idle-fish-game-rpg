@@ -49,7 +49,7 @@ export function BattleEncounterBar({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display flex min-w-0 items-center gap-1.5 truncate text-base leading-tight">
+        <h2 className="font-display flex min-w-0 items-center gap-1.5 truncate text-sm leading-tight sm:text-base">
           {encounterTier === 'boss' ? (
             <span className="shrink-0 rounded border border-amber-400/50 bg-amber-500/20 px-1 py-0.5 font-mono text-[9px] font-semibold tracking-wide text-amber-200">
               首领

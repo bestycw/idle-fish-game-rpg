@@ -3,7 +3,7 @@ import {
   pickCh1TeachRareId,
   shouldForceCh1TeachRare,
 } from '../chapter/ch1TeachGate.js';
-import { ensureRoster, getProgress, isOwned, maxStarForTemplate, syncRosterResonance } from '../character/growth.js';
+import { ensureRoster, getProgress, grantCurrency, isOwned, maxStarForTemplate, syncRosterResonance } from '../character/growth.js';
 import { MAX_STAR_DUPLICATE_DUST } from './duplicateConversion.js';
 import { getTemplate, UNIT_TEMPLATES } from '../character/templates.js';
 import { createRng } from '../shared/rng.js';
@@ -143,12 +143,15 @@ function applyOnePull(state: PlayerState, templateId: string): { state: PlayerSt
   }
   const stardustGained = progress.star >= maxStarForTemplate(templateId) ? MAX_STAR_DUPLICATE_DUST[t.rarity] : 0;
   progress.cardShards = (progress.cardShards ?? 0) + (stardustGained ? 0 : 1);
+  let next: PlayerState = {
+    ...state,
+    roster: { ...state.roster, [templateId]: progress },
+  };
+  if (stardustGained > 0) {
+    next = grantCurrency(next, 'fateToken', stardustGained);
+  }
   return {
-    state: {
-      ...state,
-      roster: { ...state.roster, [templateId]: progress },
-      currencies: { ...state.currencies, fateToken: (state.currencies.fateToken ?? 0) + stardustGained },
-    },
+    state: next,
     item: { templateId, name: t.name, rarity: t.rarity, kind: 'duplicate', shardsGained: stardustGained ? 0 : 1, stardustGained },
   };
 }
@@ -215,7 +218,7 @@ export function pullGacha(state: PlayerState, times = 1): GachaPullResult {
   const summary = items
     .map((it) => {
       const tag = RARITY_LABELS[it.rarity];
-      return it.kind === 'new' ? `新·${tag}${it.name}` : `重复·${tag}${it.name}+${it.stardustGained ? `${it.stardustGained}命缘币` : '碎片'}`;
+      return it.kind === 'new' ? `新·${tag}${it.name}` : `重复·${tag}${it.name}+${it.stardustGained ? `${it.stardustGained}寻访缘分` : '碎片'}`;
     })
     .join('、');
   const deployHint = teachAutoDeployed

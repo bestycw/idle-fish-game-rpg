@@ -264,7 +264,7 @@ export function KarmaTribulationDrawer({
               <span className="meta-pill meta-pill--gold">奇珍 ×1</span>
               <span className="meta-pill">道心 +1重</span>
               <span className="meta-pill font-mono">悟道印 +{HEART_DEMON_REWARDS.daoSeals}</span>
-              <span className="meta-pill font-mono">命缘币 +{HEART_DEMON_REWARDS.fateToken}</span>
+              <span className="meta-pill font-mono">寻访缘分 +{HEART_DEMON_REWARDS.fateToken}</span>
               <span className="meta-pill font-mono">灵石 +{HEART_DEMON_REWARDS.gold}</span>
               <InfoTip
                 label="道心通明"

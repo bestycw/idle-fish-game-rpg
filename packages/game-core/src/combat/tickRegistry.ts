@@ -87,11 +87,23 @@ registerStatusTick('corruption_tick', ({ state, unit, status, emit }) => {
   }
 });
 
-/** 流血：maxHp × value(默认 0.03) × 层数 */
+/** 流血/剧毒：maxHp × value(默认 0.03) × 层数；对首领/精英施加软上限与施术者攻击锚定，防止无脑白板流血融化百万血终局首领 */
 registerStatusTick('bleed_hp_pct', ({ state, unit, status, emit }) => {
   const layers = status.layers ?? 1;
   const pct = status.value ?? 0.03;
-  const dot = Math.max(1, Math.floor(unit.maxHp * pct * layers));
+  const rawDot = Math.floor(unit.maxHp * pct * layers);
+  let dot = Math.max(1, rawDot);
+  if (unit.rank === 'boss' || unit.rank === 'elite') {
+    const sourceUnit =
+      status.sourceUid
+        ? [...state.player.units, ...state.enemy.units].find((u) => u.uid === status.sourceUid)
+        : undefined;
+    const hpCap = Math.floor(unit.maxHp * (unit.rank === 'boss' ? 0.025 : 0.05));
+    const atkCap = sourceUnit
+      ? Math.floor(sourceUnit.atk * (unit.rank === 'boss' ? 0.55 : 0.85) * layers)
+      : hpCap;
+    dot = Math.max(1, Math.min(rawDot, hpCap, atkCap));
+  }
   const lost = Math.min(dot, unit.hp);
   unit.hp = Math.max(0, unit.hp - dot);
   clearWakeOnDamage(state, unit, emit);

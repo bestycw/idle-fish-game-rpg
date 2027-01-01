@@ -6,7 +6,7 @@ import {
   fxFromNewEvents,
 } from './battleGridFx';
 
-const FX_HOLD_MS = 520;
+const FX_HOLD_MS = 380;
 
 export function useBattleGridFx(battle: BattleState, enabled: boolean) {
   const [fx, setFx] = useState<Record<string, BattleCellFx>>({});
@@ -17,6 +17,12 @@ export function useBattleGridFx(battle: BattleState, enabled: boolean) {
   useEffect(() => {
     if (!enabled) {
       eventLenRef.current = battle.events.length;
+      if (timerRef.current != null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      setFx({});
+      setFloats([]);
       return;
     }
 
@@ -30,7 +36,7 @@ export function useBattleGridFx(battle: BattleState, enabled: boolean) {
     eventLenRef.current = battle.events.length;
 
     const next = fxFromNewEvents(slice, battle);
-    if (Object.keys(next.fx).length === 0 && next.floats.length === 0) return;
+    if (!next.hasStateEvent && Object.keys(next.fx).length === 0 && next.floats.length === 0) return;
 
     setFx(next.fx);
     setFloats(next.floats);

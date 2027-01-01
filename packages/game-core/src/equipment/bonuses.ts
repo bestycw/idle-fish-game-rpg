@@ -55,9 +55,16 @@ function applyAffixStat(bonus: EquipmentBonuses, stat: StatKey, value: number): 
 
 function applyItemToBonus(bonus: EquipmentBonuses, item: Equipment): void {
   const enhMult = 1 + item.enhanceLevel * 0.12;
+  const isScaledMain = (k: string) => k === 'atk' || k === 'def' || k === 'res' || k === 'maxHp';
   for (const [k, v] of Object.entries(item.baseStats)) {
     const key = k as keyof EquipmentBonuses;
-    if (key in bonus) bonus[key] += Math.round(v * enhMult);
+    if (key in bonus) {
+      const rounded = Math.round(v * enhMult);
+      bonus[key] +=
+        item.enhanceLevel > 0 && isScaledMain(k) && v > 0 && rounded <= v
+          ? Math.round(v * enhMult * 10) / 10
+          : rounded;
+    }
   }
   for (const a of item.affixes) applyAffixStat(bonus, a.stat, a.value);
   for (const a of item.rareAffixes ?? []) applyAffixStat(bonus, a.stat, a.value);

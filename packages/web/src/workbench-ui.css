@@ -66,7 +66,8 @@
 .weapon-spirit-tags span { font-size:10px; border:1px solid #496358; padding:1px 5px; color:#bfd9c4; background:#1e3634; }
 .weapon-spirit-form > *, .weapon-spirit-active > * { min-width:0; }
 .weapon-spirit-form button:disabled { background:#253b36; color:#9eafa0; border-color:#5b6d58; }
-.alchemy-workspace { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; align-items:start; }
+.alchemy-workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start; }
+.alchemy-workspace:has(> :nth-child(2)) { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
 .alchemy-growth { min-width:0; }
 .stage-workshop .alchemy-bench .stage-workbench-title { margin-bottom:8px; padding:8px; background:#1c3634; border-left:2px solid #8ca983; }
 .alchemy-bench .stage-workbench-title h3 { margin:2px 0; }

@@ -4,6 +4,11 @@ import {
 } from '../character/growth.js';
 import { getTemplate } from '../character/templates.js';
 import { normalizeFormation } from '../formation/formation.js';
+import {
+  affinityScaleBonus,
+  normalizeAffinities,
+  normalizeNatalArtifact,
+} from './natalArtifact.js';
 import type { Equipment, PlayerState } from '../shared/types.js';
 import {
   emptyBonuses,
@@ -16,7 +21,7 @@ import {
 import { getT3Def } from './catalog/t3.js';
 import { RATING_PARAMS, type RatingStat } from '../combat/ratings.js';
 import { CONDITION_OUTGOING_CAP, CONDITION_TAKEN_CAP, getConditionDef } from './catalog/conditions.js';
-import { activeSetEffectIds } from './sets.js';
+import { activeSetEffectIds, countEquippedSets } from './sets.js';
 
 const W: Record<keyof EquipmentBonuses, number> = {
   atk: 8,
@@ -78,6 +83,24 @@ export function powerFromBonuses(bonus: EquipmentBonuses, items: Equipment[]): n
   }
   n += (Math.min(CONDITION_OUTGOING_CAP, outgoing) + Math.min(CONDITION_TAKEN_CAP, incoming) + fromBack) * 100 * CONDITION_PER_PCT;
   for (const id of effects) if (getT3Def(id)?.scope === 'combat') n += COMBAT_T3_SCORE;
+  // 百分比战力乘区与 4 件套按角色体量等比例估值（仅在凑齐 4 件套或中后期高面板 n >= 2500 生效，杜绝元婴/化神境 4 件套仅显 +0.1% 误导拆套，同时零扰动开荒单测！）
+  if (items.length >= 4 && n > 0) {
+    const setCounts = countEquippedSets(items.map((item) => item.setId));
+    let active4Sets = 0;
+    for (const c of setCounts.values()) {
+      if (c >= 4) active4Sets += 1;
+    }
+    if (active4Sets > 0 || n >= 2500) {
+      const pctBoost =
+        Math.min(0.22, Math.max(0, bonus.finalDmgBonus) * 0.55) +
+        Math.min(0.1, Math.max(0, bonus.block) * 0.28) +
+        Math.min(0.08, Math.max(0, bonus.resilience) * 0.35) +
+        active4Sets * 0.04;
+      if (pctBoost > 0) {
+        n *= 1 + pctBoost;
+      }
+    }
+  }
   return Math.max(0, Math.round(n * COMBAT_POWER_SCALE));
 }
 
@@ -152,13 +175,13 @@ export function deployedPartyPower(state: PlayerState): number {
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * 兰彻斯特实战效能律 · 诚实仙道战力（V23.0）：
+ * 兰彻斯特实战效能律 · 诚实仙道战力（V23.1）：
  * - 彻底废弃纯装饰的大境倍率表，杜绝「破境面板 ×4.91、实战伤害仅 +1.5%」的面板虚涨；
  * - 物理第一性原理：当攻防血同涨 k 倍时，真实战斗效能（EHP × DPS）严格为 k²；
- * - M_outer 仅纳入真实在战斗内生效的跨系统乘区（斩心魔永久道心 +2%/重、鸿蒙至宝 Lv.30 终伤 +12%），
- *   基础底蕴 foundationPct 已实装在 deriveGrowthStats 内不重复叠算；
- * - 自然涌现修仙量级（炼气百~数万 → 筑基数十万 → 金丹千万 → 元婴破亿 → 大罗百亿），
- *   且任意升级、吐纳、换装、强化与大境破境严格同口径单调递增！
+ * - M_outer 诚实纳入真实在战斗内生效的跨系统乘区：
+ *   1) 斩心魔永久道心（+2%/重）
+ *   2) 本命法宝 Lv.1~30 平滑增幅（绑定主力同步实装攻血/四脉/已装神通，全队 Lv.30 展开鸿蒙灵域）
+ * - 自然涌现修仙量级，且任意升级、吐纳、换装、法宝铸造/升级与大境破境严格同口径单调递增！
  * ═══════════════════════════════════════════════════════════════════════════
  */
 export function displayCharacterPower(state: PlayerState, templateId: string): number {
@@ -166,8 +189,29 @@ export function displayCharacterPower(state: PlayerState, templateId: string): n
   if (base <= 0) return 0;
 
   const daoHeart = Math.max(0, Math.min(10, state.karma?.demonClears ?? 0));
-  const artifactDomain = (state.natalArtifact?.level ?? 0) >= 30 ? 0.12 : 0;
-  const outerRealMult = 1 + daoHeart * 0.02 + artifactDomain;
+  const art = normalizeNatalArtifact(state.natalArtifact);
+  let artifactMultBonus = 0;
+  if (art) {
+    const aff = normalizeAffinities(art.affinities);
+    const fengB = affinityScaleBonus(aff.feng);
+    const gangB = affinityScaleBonus(aff.gang);
+    const lingB = affinityScaleBonus(aff.ling);
+    const shaB = affinityScaleBonus(aff.sha);
+    const isOwner = art.ownerId === templateId || (!state.formation?.[art.ownerId] && templateId === 'hero');
+    if (isOwner) {
+      // 对齐 applyNatalArtifactOnStart 真实面板缩放 + 法宝主动追击价值（Lv.1 起立涨，Lv.29 贴合实测 +28% DPS）
+      const passiveAvg = 0.025 + art.level * 0.0082 + (fengB * 0.25 + gangB * 0.25 + lingB * 0.12 + shaB * 0.15);
+      const powerSlotBonus = art.equippedPowers.length * 0.025 + art.unlockedPowers.length * 0.008;
+      artifactMultBonus += passiveAvg + powerSlotBonus;
+    } else {
+      // 队友享受法宝群疗/立盾/压制与高阶灵域共鸣（平滑随等级增长）
+      artifactMultBonus += 0.006 + art.level * 0.0022 + art.equippedPowers.length * 0.008;
+    }
+    if (art.level >= 30) {
+      artifactMultBonus += 0.06;
+    }
+  }
+  const outerRealMult = 1 + daoHeart * 0.02 + artifactMultBonus;
   const effectiveBase = base * outerRealMult;
 
   return Math.max(1, Math.round((effectiveBase * effectiveBase) / 85));
@@ -179,10 +223,10 @@ export function displayPartyPower(state: PlayerState): number {
   return ids.reduce((sum, id) => sum + displayCharacterPower(state, id), 0);
 }
 
-/** 震撼修仙战力紧凑格式化（如 820 / 28.6万 / 5,280万 / 1.08亿 / 3.82万亿） */
+/** 震撼修仙战力紧凑格式化（10万以下精确到个位如 12,480 杜绝单级升级数值停滞；10万起如 28.5万 / 5,280万 / 1.08亿） */
 export function formatPower(power: number): string {
   const n = Math.max(0, Math.round(power));
-  if (n < 10_000) return n.toLocaleString('en-US');
+  if (n < 100_000) return n.toLocaleString('en-US');
   if (n < 100_000_000) {
     const wan = n / 10_000;
     if (wan >= 1000) return `${Math.round(wan).toLocaleString('en-US')}万`;

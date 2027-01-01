@@ -31,7 +31,7 @@ export function ActUnlockCeremonyModal({
         aria-label={`${spec.badge} · ${spec.title} 开启`}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="reveal-up w-full max-w-md rounded-2xl bg-[#0e151a]/96 p-6 text-center shadow-[0_32px_96px_rgba(0,0,0,0.86)] ring-1 ring-white/[0.06] outline-none space-y-5"
+        className="reveal-up w-full max-w-md sm:max-w-xl rounded-2xl bg-[#0e151a]/96 p-6 text-center shadow-[0_32px_96px_rgba(0,0,0,0.86)] ring-1 ring-white/[0.06] outline-none space-y-5"
       >
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2">
@@ -50,7 +50,11 @@ export function ActUnlockCeremonyModal({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-y border-white/[0.06] py-4 text-left">
+        <div
+          className={`grid gap-2 border-y border-white/[0.06] py-4 text-left ${
+            spec.unlocks.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
+          }`}
+        >
           {spec.unlocks.map((item) => (
             <div
               key={item.name}

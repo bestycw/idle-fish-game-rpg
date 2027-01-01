@@ -110,11 +110,11 @@ const LIVE_OTHER: ItemDef[] = [
 /** 秘境策略消耗品（已开放：作为经济软泄洪口，直接转化灵石与灵草为秘境续航/奇遇筹码） */
 const LIVE_EXPEDITION_CONSUMABLES: ItemDef[] = [
   def('cons_battle_rations', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['秘境行脚商', '古碑奇遇', '洞府炼丹'], uses: ['秘境全队回血35%'] }),
+    { sources: ['秘境行脚商', '古碑奇遇', '坊市货栈'], uses: ['秘境全队回血35%'] }),
   def('cons_encounter_charm', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['秘境行脚商', '洞府炼丹'], uses: ['秘境奇物掉率+25%'] }),
+    { sources: ['秘境行脚商', '坊市货栈'], uses: ['秘境奇物掉率+25%'] }),
   def('cons_wudao_tea', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['秘境奇遇', '洞府炼丹'], uses: ['重置秘境岔路与+2悟道印'] }),
+    { sources: ['秘境奇遇', '坊市货栈'], uses: ['重置秘境岔路与+2悟道印'] }),
 ];
 
 /** 未开放玩法：id 占位，enabled false */

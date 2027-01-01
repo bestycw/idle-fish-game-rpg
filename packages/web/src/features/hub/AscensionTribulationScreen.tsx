@@ -2,6 +2,7 @@ import {
   EXPEDITION_BLESSING_MAP,
   THUNDER_MARK_SPECS,
   WORLD_REGIONS,
+  ascensionOrderRealmGate,
   chapterFirstClearReward,
   daoFoundationSummary,
   formatFirstClearRewardLine,
@@ -30,6 +31,7 @@ import {
 import { useMemo, useState } from 'react';
 import { playSfx } from '@/lib/sfx';
 import { InfoTip } from '@/components/game/InfoTip';
+import { ExpeditionMiniBattleModal } from '@/features/expedition/ExpeditionMiniBattleModal';
 
 interface TribulationMeta {
   order: number;
@@ -41,61 +43,61 @@ interface TribulationMeta {
 const TRIBULATION_LADDER: readonly TribulationMeta[] = [
   {
     order: 1,
-    realmTitle: '一重 · 问心劫（炼气）',
+    realmTitle: '一重 · 问心劫（炼气初境）',
     tierLabel: '一重',
     mortalEcho: '不再被无效会议牵着鼻子走，下班前第一次准点合上电脑。',
   },
   {
     order: 2,
-    realmTitle: '二重 · 破障劫（筑基）',
+    realmTitle: '二重 · 破障劫（炼气中境）',
     tierLabel: '二重',
     mortalEcho: '面对甩锅需求一眼看穿症结，三句话定住全场节奏。',
   },
   {
     order: 3,
-    realmTitle: '三重 · 试锋劫（开光）',
+    realmTitle: '三重 · 试锋劫（筑基境）',
     tierLabel: '三重',
     mortalEcho: '核心方案一次过审，开始真正掌握自己的时间主权。',
   },
   {
     order: 4,
-    realmTitle: '四重 · 凝魂劫（辟谷）',
+    realmTitle: '四重 · 凝魂劫（开光境）',
     tierLabel: '四重',
     mortalEcho: '副业与灵石双丰收，账户数字第一次带来踏实松弛感。',
   },
   {
     order: 5,
-    realmTitle: '五重 · 渡尘劫（金丹）',
+    realmTitle: '五重 · 渡尘劫（辟谷境）',
     tierLabel: '五重',
     mortalEcho: '告别精神内耗，面对不合理加班拥有随时说“不”的底气。',
   },
   {
     order: 6,
-    realmTitle: '六重 · 明镜劫（元婴）',
+    realmTitle: '六重 · 明镜劫（金丹境）',
     tierLabel: '六重',
     mortalEcho: '看透职场博弈表象，把精力只留给真正值得的人与事。',
   },
   {
     order: 7,
-    realmTitle: '七重 · 踏罡劫（化神）',
+    realmTitle: '七重 · 踏罡劫（元婴初境）',
     tierLabel: '七重',
     mortalEcho: '工位不再是谋生牢笼，而是随手调度的日常试炼场。',
   },
   {
     order: 8,
-    realmTitle: '八重 · 归元劫（炼虚）',
+    realmTitle: '八重 · 归元劫（元婴后期）',
     tierLabel: '八重',
     mortalEcho: '作息与心境高度自洽，精力充沛到同事怀疑你偷偷换了人生。',
   },
   {
     order: 9,
-    realmTitle: '九重 · 问道劫（合体）',
+    realmTitle: '九重 · 问道劫（元婴圆满）',
     tierLabel: '九重',
     mortalEcho: '彻底掌控生活节奏，在喧嚣城市里辟出一方安静道场。',
   },
   {
     order: 10,
-    realmTitle: '十重 · 劫域门（大乘）',
+    realmTitle: '十重 · 劫域门（化神境）',
     tierLabel: '十重',
     mortalEcho: '工位没变，你已彻底活在另一层维度。',
   },
@@ -124,6 +126,11 @@ export function AscensionTribulationScreen({
   const [thunderMarks, setThunderMarks] = useState<0 | 1 | 2 | 3>(0);
   const activeMarks: 0 | 1 | 2 | 3 = canThunderMarks ? thunderMarks : 0;
   const [dailyLast, setDailyLast] = useState<BattleTelemetry | null>(null);
+  const [dailyReplay, setDailyReplay] = useState<{
+    battle: ReturnType<typeof runDailyTrial>['battle'];
+    title: string;
+    summary: string;
+  } | null>(null);
   const dojoTier = getDojoRealmTier(player);
   const dailySpec = useMemo(() => getDailyTrialSpec(), []);
   const tribMechanic = useMemo(() => getTribulationMechanic(selectedOrder), [selectedOrder]);
@@ -140,6 +147,8 @@ export function AscensionTribulationScreen({
   const currentRegion =
     WORLD_REGIONS.find((r) => r.order === selectedOrder) ?? WORLD_REGIONS[0];
   const isOpen = worldRegionOpen(player, selectedOrder);
+  const realmGate = ascensionOrderRealmGate(player, selectedOrder);
+  const canAttemptOrder = isOpen && realmGate.unlocked;
   const isCleared = clearedSet.has(selectedOrder);
 
   const bossChoice = useMemo(() => {
@@ -175,6 +184,10 @@ export function AscensionTribulationScreen({
       pushNotice('请先渡过前一重天劫，方可迎战此关守劫大妖。');
       return;
     }
+    if (!realmGate.unlocked) {
+      pushNotice(`此重天劫需先修至【${realmGate.requiredLabel}】，方可破障引劫！`);
+      return;
+    }
     const next = selectWorldRegion(player, selectedOrder, 0);
     if (next) setPlayer(next);
     playSfx('click');
@@ -185,6 +198,11 @@ export function AscensionTribulationScreen({
     const res = runDailyTrial(player, dailySpec.day);
     if (res.state !== player) setPlayer(res.state);
     setDailyLast(res.telemetry);
+    setDailyReplay({
+      battle: res.battle,
+      title: `每日天劫 · ${dailySpec.title}`,
+      summary: res.message,
+    });
     playSfx(res.telemetry.won ? 'win' : 'click');
     pushNotice(res.message);
   };
@@ -363,7 +381,7 @@ export function AscensionTribulationScreen({
                         ? formatFirstClearRewardLine(firstClearPack)
                         : isCleared
                           ? '已领首通大包，可随时 0 体力重战验招。'
-                          : '通关后永久抬升装等、摸鱼道场产率与秘境深度。'}
+                          : '通关后永久抬升装备品阶、摸鱼道场产率与秘境深度。'}
                     </p>
                   </div>
                 }
@@ -464,19 +482,21 @@ export function AscensionTribulationScreen({
             <button
               type="button"
               data-guide-id="guide-ascension-go"
-              disabled={!isOpen || !bossChoice}
+              disabled={!canAttemptOrder || !bossChoice}
               onClick={handleChallengeBoss}
-              className="btn-seal flex-1 cursor-pointer whitespace-nowrap px-3.5 py-2 text-xs sm:flex-initial sm:min-w-[260px] sm:px-6 sm:py-3 sm:text-sm"
+              className="btn-seal flex-1 cursor-pointer whitespace-nowrap px-3.5 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-45 sm:flex-initial sm:min-w-[260px] sm:px-6 sm:py-3 sm:text-sm"
             >
               {!isOpen
                 ? '需先渡过前一重天劫'
-                : isCleared
-                  ? activeMarks > 0
-                    ? `0 体力重渡补证 · ${selectedThunder.label} →`
-                    : '0 体力重战验构筑 →'
-                  : activeMarks > 0
-                    ? `引 ${activeMarks} 纹天雷 · 冲${selectedThunder.gradeTitle} →`
-                    : `免费迎战 · 渡${currentMeta.tierLabel}天劫 →`}
+                : !realmGate.unlocked
+                  ? `需达 ${realmGate.requiredLabel} 开启`
+                  : isCleared
+                    ? activeMarks > 0
+                      ? `0 体力重渡补证 · ${selectedThunder.label} →`
+                      : '0 体力重战验构筑 →'
+                    : activeMarks > 0
+                      ? `引 ${activeMarks} 纹天雷 · 冲${selectedThunder.gradeTitle} →`
+                      : `免费迎战 · 渡${currentMeta.tierLabel}天劫 →`}
             </button>
           </div>
         </article>
@@ -557,6 +577,16 @@ export function AscensionTribulationScreen({
           ) : null}
         </div>
       </div>
+      {dailyReplay ? (
+        <ExpeditionMiniBattleModal
+          battle={dailyReplay.battle}
+          title={dailyReplay.title}
+          lootSummary={dailyReplay.summary}
+          continueLabel="收下今日战绩 →"
+          heroName={player.narrative?.heroName}
+          onClose={() => setDailyReplay(null)}
+        />
+      ) : null}
     </section>
   );
 }

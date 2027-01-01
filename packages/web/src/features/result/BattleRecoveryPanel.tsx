@@ -5,7 +5,7 @@ export function BattleRecoveryPanel({ recovery, onAction }: {
   onAction: (action: RecoveryAction) => void;
 }) {
   return <section className="battle-recovery-panel" aria-label="战败后的成长选择">
-    <header><strong>重整再战</strong><span>操作入口不消耗资源</span></header>
+    <header><strong>重整再战</strong><span>重整后再战不耗体力</span></header>
     <p className="battle-recovery-fact">{recovery.fact}</p>
     {recovery.dangerNote ? <p className="battle-recovery-danger-note">{recovery.dangerNote}</p> : null}
     <div className="battle-recovery-actions">

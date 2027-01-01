@@ -237,6 +237,9 @@ describe('Phase 1d & Phase 2: 6 Core Slots, Cave Market, Progressive Disclosure,
       `expected healthy 30-day gold sink ratio in [0.45, 0.98], got ${sinkRatio.toFixed(3)} (spent=${totalGoldSpent}, earned=${totalGoldEarned})`,
     );
     assert.ok(maxBagSize < 50, `expected max idle bag size < 50, got ${maxBagSize}`);
-    assert.ok(getItemCount(p, 'fate_token') >= 1000, '30 days of active play should yield meaningful fate_token progression');
+    assert.ok(
+      getItemCount(p, 'ticket') * 100 + getItemCount(p, 'fate_token') >= 1000,
+      '30 days of active play should yield meaningful recruit ticket/fate progression',
+    );
   });
 });

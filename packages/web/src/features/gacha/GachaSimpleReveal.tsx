@@ -55,11 +55,15 @@ function pickSpotlightItem(items: GachaPullItem[]): GachaPullItem | undefined {
 
 function flipDelayMs(item: GachaPullItem, index: number, total: number): number {
   if (total === 1) {
-    return item.rarity === 'legendary' ? 420 : 220;
+    if (item.rarity === 'legendary') return 950;
+    if (item.rarity === 'epic') return 480;
+    return 300;
   }
-  const base = item.rarity === 'legendary' ? 280 : 160;
+  const base = item.rarity === 'legendary' ? 420 : item.rarity === 'epic' ? 240 : 170;
   return base + index * 95;
 }
+
+const FLIP_SETTLE_MS = 460;
 
 function backdropClass(rarity: Rarity): string {
   if (rarity === 'legendary') return 'gacha-simple-bg gacha-simple-bg--legendary';
@@ -106,11 +110,11 @@ export function GachaSimpleReveal({
   onDone,
 }: GachaSimpleRevealProps) {
   const [flippedCount, setFlippedCount] = useState(0);
+  const [revealReady, setRevealReady] = useState(false);
   const [chargingIndex, setChargingIndex] = useState<number | null>(null);
   const isSingle = items.length === 1;
   const isTen = items.length === 10;
   const peak = useMemo(() => peakRarity(items), [items]);
-  const allFlipped = flippedCount >= items.length;
   const spotlight = useMemo(() => pickSpotlightItem(items), [items]);
   const spotlightTemplate = spotlight ? getTemplate(spotlight.templateId) : undefined;
   const spotlightSkill = spotlight ? skillDisplayFor(spotlight.templateId, player) : null;
@@ -124,24 +128,32 @@ export function GachaSimpleReveal({
   }, [items, player.formation]);
 
   useDialogKeyboard(true, () => {
-    if (allFlipped) onDone();
-    else setFlippedCount(items.length);
+    if (revealReady) onDone();
+    else {
+      setChargingIndex(null);
+      setFlippedCount(items.length);
+      setRevealReady(true);
+    }
   });
 
   const skipToEnd = useCallback(() => {
     setChargingIndex(null);
     setFlippedCount(items.length);
+    setRevealReady(true);
   }, [items.length]);
 
   useEffect(() => {
     setFlippedCount(0);
+    setRevealReady(false);
     setChargingIndex(null);
     const timers: number[] = [];
+    let maxDelay = 0;
     items.forEach((item, index) => {
       const delay = flipDelayMs(item, index, items.length);
+      if (delay > maxDelay) maxDelay = delay;
       if (item.rarity === 'legendary') {
         timers.push(
-          window.setTimeout(() => setChargingIndex(index), Math.max(0, delay - 200)),
+          window.setTimeout(() => setChargingIndex(index), Math.max(0, isSingle ? 120 : delay - 240)),
         );
       }
       timers.push(
@@ -151,28 +163,34 @@ export function GachaSimpleReveal({
         }, delay),
       );
     });
+    // 严格等待 3D 翻牌落定（+460ms）后才展现品阶标题、人物简介与上阵按钮，杜绝卡背未翻开前提前剧透！
+    timers.push(window.setTimeout(() => setRevealReady(true), maxDelay + FLIP_SETTLE_MS));
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [items]);
+  }, [items, isSingle]);
 
   const headerTitle =
-    allFlipped && peak === 'legendary'
+    revealReady && peak === 'legendary'
       ? '✦ 金光破霄 · 传说名宿降世 ✦'
-      : allFlipped && peak === 'epic'
+      : revealReady && peak === 'epic'
         ? '◈ 紫气东来 · 史诗道友现身 ◈'
-        : '寻访揭晓';
-  const subHint = !allFlipped ? '开卷中… 点击空白可跳过' : `共寻得 ${items.length} 位道友`;
+        : revealReady
+          ? '寻访揭晓'
+          : chargingIndex != null
+            ? '✦ 金芒蓄势 · 传说名宿将至 ✦'
+            : '灵卷启封中…';
+  const subHint = !revealReady ? '开卷中… 点击空白可立即揭晓' : `共寻得 ${items.length} 位道友`;
 
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[60] flex flex-col backdrop-blur-md',
-        allFlipped ? backdropClass(peak) : 'gacha-simple-bg',
+        'fixed inset-0 z-[60] flex flex-col backdrop-blur-md transition-colors duration-500',
+        revealReady ? backdropClass(peak) : chargingIndex != null ? 'gacha-simple-bg gacha-simple-bg--legendary' : 'gacha-simple-bg',
       )}
       role="dialog"
       aria-modal="true"
       aria-label="寻访结果"
       onClick={() => {
-        if (!allFlipped) skipToEnd();
+        if (!revealReady) skipToEnd();
       }}
     >
       <header
@@ -181,10 +199,10 @@ export function GachaSimpleReveal({
       >
         <h2
           className={cn(
-            'font-display text-lg tracking-wider',
-            allFlipped && peak === 'legendary'
-              ? 'text-amber-200 drop-shadow-[0_0_16px_rgba(245,158,11,0.75)]'
-              : allFlipped && peak === 'epic'
+            'font-display text-lg tracking-wider transition-all duration-300',
+            (revealReady && peak === 'legendary') || chargingIndex != null
+              ? 'text-amber-200 drop-shadow-[0_0_20px_rgba(245,158,11,0.85)]'
+              : revealReady && peak === 'epic'
                 ? 'text-fuchsia-200 drop-shadow-[0_0_12px_rgba(217,70,239,0.55)]'
                 : 'text-foreground',
           )}
@@ -195,9 +213,34 @@ export function GachaSimpleReveal({
       </header>
 
       <div
-        className="gacha-simple-stage flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-3 py-3"
+        className="gacha-simple-stage relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-3 py-3"
         onClick={(e) => e.stopPropagation()}
       >
+        {(revealReady && (peak === 'legendary' || peak === 'epic')) || chargingIndex != null ? (
+          <>
+            <div
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-all duration-500',
+                peak === 'legendary' || chargingIndex != null
+                  ? 'h-[28rem] w-[28rem] bg-gradient-radial from-amber-300/40 via-amber-500/20 to-transparent shadow-[0_0_160px_rgba(245,158,11,0.55)]'
+                  : 'h-80 w-80 bg-fuchsia-500/24 shadow-[0_0_96px_rgba(192,132,252,0.38)]',
+              )}
+            />
+            {peak === 'legendary' || chargingIndex != null ? (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 animate-[spin_18s_linear_infinite] rounded-full opacity-45"
+                style={{
+                  background:
+                    'repeating-conic-gradient(from 0deg, rgba(251,191,36,0.28) 0deg 10deg, transparent 10deg 30deg)',
+                  maskImage: 'radial-gradient(circle, black 12%, transparent 68%)',
+                  WebkitMaskImage: 'radial-gradient(circle, black 12%, transparent 68%)',
+                }}
+              />
+            ) : null}
+          </>
+        ) : null}
         {isSingle ? (
           <div className="gacha-simple-single">
             <GachaFlipCard
@@ -217,12 +260,12 @@ export function GachaSimpleReveal({
           />
         )}
 
-        {allFlipped && spotlight ? (
+        {revealReady && spotlight ? (
           <div
             className={cn(
               'reveal-up w-full max-w-md rounded-xl border px-3.5 py-2.5 text-left backdrop-blur-sm',
               spotlight.rarity === 'legendary'
-                ? 'border-amber-400/55 bg-amber-950/35'
+                ? 'border-amber-400/65 bg-amber-950/45 shadow-[0_0_28px_rgba(245,158,11,0.25)]'
                 : spotlight.rarity === 'epic'
                   ? 'border-fuchsia-400/45 bg-fuchsia-950/30'
                   : 'border-white/12 bg-[#0d1920]/85',
@@ -255,7 +298,7 @@ export function GachaSimpleReveal({
         ) : null}
       </div>
 
-      {allFlipped && deployHint ? (
+      {revealReady && deployHint ? (
         <p className="shrink-0 px-4 pb-1 text-center text-[11px] text-emerald-300">{deployHint}</p>
       ) : null}
 
@@ -263,7 +306,7 @@ export function GachaSimpleReveal({
         className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 border-t border-border/40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}
       >
-        {allFlipped && deployCandidate && onDeployAndDone ? (
+        {revealReady && deployCandidate && onDeployAndDone ? (
           <button
             type="button"
             onClick={() => onDeployAndDone(deployCandidate.templateId, deployCandidate.name)}
@@ -274,15 +317,15 @@ export function GachaSimpleReveal({
         ) : null}
         <button
           type="button"
-          onClick={() => (allFlipped ? onDone() : skipToEnd())}
+          onClick={() => (revealReady ? onDone() : skipToEnd())}
           className={cn(
             'w-full max-w-xs rounded-lg py-2.5 text-sm font-medium transition sm:w-auto sm:px-8',
-            allFlipped && deployCandidate && onDeployAndDone
+            revealReady && deployCandidate && onDeployAndDone
               ? 'btn-jade'
               : 'bg-primary text-primary-foreground hover:brightness-110',
           )}
         >
-          {allFlipped ? '收下' : '跳过开卷'}
+          {revealReady ? '收下' : '跳过开卷'}
         </button>
       </footer>
     </div>,

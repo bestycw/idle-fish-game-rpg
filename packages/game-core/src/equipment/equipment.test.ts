@@ -248,18 +248,20 @@ describe('wear / reroll / seal / disassemble', () => {
     assert.equal(sealPrintBlockedReason(sealed.state, armor), '槽位池不匹配');
   });
 
-  it('blue disassemble guarantees reroll dust; gold drops a morph stone', () => {
+  it('blue/gold disassemble yield clean core mats without legacy reroll dust, gems or morph stones', () => {
     let p = createInitialPlayer(5);
     const blue = stubItem({ id: 'blue', slot: 'weapon', setId: undefined, rarity: 'rare' });
     const gold = stubItem({ id: 'gold', slot: 'weapon', setId: undefined, rarity: 'legendary' });
     p = { ...p, inventory: [blue, gold] };
     const d1 = tryDisassemble(p, 'blue');
     assert.equal(d1.ok, true);
-    assert.equal(d1.reward?.dust, 1);
+    assert.equal(d1.reward?.dust, undefined);
+    assert.ok((d1.reward?.stones ?? 0) >= 2);
     const d2 = tryDisassemble(d1.state, 'gold');
     assert.equal(d2.ok, true);
-    assert.ok(d2.reward?.morphStone);
-    assert.ok((d2.state.morphStones?.length ?? 0) >= 1);
+    assert.equal(d2.reward?.morphStone, undefined);
+    assert.equal(d2.reward?.gem, undefined);
+    assert.ok((d2.reward?.stones ?? 0) >= 5 && (d2.reward?.fragments ?? 0) >= 6);
   });
 
   it('fx_disassemble on the acting character grants an extra stone', () => {

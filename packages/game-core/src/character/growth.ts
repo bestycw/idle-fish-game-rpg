@@ -139,7 +139,8 @@ export const CULTIVATION_FIRST_TIER_NODE_MAIN_PCT = 0.06;
 export function cultivationNodeMainPct(tier: number): number {
   if (tier === 0) return CULTIVATION_FIRST_TIER_NODE_MAIN_PCT;
   if (tier <= 6) return CULTIVATION_NODE_MAIN_PCT;
-  return 0.008;
+  if (tier === 7) return 0.006;
+  return 0.004;
 }
 
 /** 每破一境的底子（攻防血灵） */
@@ -231,12 +232,14 @@ export function completedCultivationNodes(progress: CharacterProgress): number {
 }
 
 export function cultivationMainPct(progress: CharacterProgress): number {
-  const total = completedCultivationNodes(progress);
-  const firstTierNodes = Math.min(CULTIVATION_NODES_PER_TIER, total);
-  return (
-    firstTierNodes * CULTIVATION_FIRST_TIER_NODE_MAIN_PCT +
-    Math.max(0, total - firstTierNodes) * CULTIVATION_NODE_MAIN_PCT
-  );
+  const tier = Math.max(0, progress.breakthroughTier);
+  const curNodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
+  let pct = 0;
+  for (let t = 0; t < tier; t += 1) {
+    pct += CULTIVATION_NODES_PER_TIER * cultivationNodeMainPct(t);
+  }
+  pct += curNodes * cultivationNodeMainPct(tier);
+  return pct;
 }
 
 /** 压境破境凝结的永久道基底蕴（独立乘区，硬封顶 MAX_TOTAL_FOUNDATION_PCT） */
@@ -604,8 +607,21 @@ export function deriveGrowthStats(
       const evalLv = t === tier ? lv : capLv;
       const withinFrac = Math.max(0, Math.min(1, (evalLv - enterLv) / span));
       const tEff = effectiveLevelForStats(evalLv, t);
-      const jump = t === 1 ? 1.32 : t <= 6 ? 1.28 : t === 7 ? 1.2 : 1.068;
-      const inTierGain = t === 1 ? 0.22 : t <= 6 ? 0.18 : t === 7 ? 0.08 : 0.03;
+      const jump =
+        t === 1
+          ? 1.32
+          : t <= 6
+            ? 1.28
+            : t === 7
+              ? 1.13
+              : t === 8
+                ? 1.07
+                : t === 9
+                  ? 1.06
+                  : t <= 12
+                    ? 1.03
+                    : 1.018;
+      const inTierGain = t === 1 ? 0.22 : t <= 6 ? 0.18 : t === 7 ? 0.15 : t <= 9 ? 0.132 : 0.115;
       const baseAtEnter = prevFullAtNextCap * jump;
       const inTierRatio = (1 + inTierGain * withinFrac) * tEff.overMainMult;
       const baseT = baseAtEnter * inTierRatio;
@@ -646,14 +662,33 @@ export function deriveGrowthStats(
   const r = (stat: StarRatingStat) => acc.ratings[stat] ?? 0;
   // 保留 0.1 内部精度（×10 展示口径下精确到个位），彻底杜绝早中期升级出现「攻击 +0」断层，同时与原整点平衡误差 ≤0.5
   const roundTenth = (v: number) => Math.max(1, Math.round(v * 10) / 10);
-  // Lv.1~16 严格冻结旧脊柱；Lv.17+ 对低防/低灵防名宿增加极轻每级保底 +0.12（展示 +1），彻底消灭赵云/黄忠等防御 +0 死水
-  const defResFloor = lv > 16 ? (lv - 16) * 0.12 : 0;
-  const atkOverFloor = lv > 100 ? (lv - 100) * 0.12 : 0;
+  // 全 36 位名宿全等级（Lv.1..1120）连续防死水曲线：Lv.1..6 冻结开荒标定，Lv.7+ 统一平滑爬坡（0 步 +1 防/灵防死水，0 Lv.16→17 跳变）
+  const defSlopeEarly = template.baseDef <= 5 ? 0.15 : 0;
+  const resSlopeEarly = template.baseRes <= 5 ? 0.15 : 0;
+  const lowDefFloor =
+    lv > 6
+      ? 5 * defSlopeEarly + (lv - 6) * 0.22
+      : lv > 1
+        ? (lv - 1) * defSlopeEarly
+        : 0;
+  const lowResFloor =
+    lv > 6
+      ? 5 * resSlopeEarly + (lv - 6) * 0.22
+      : lv > 1
+        ? (lv - 1) * resSlopeEarly
+        : 0;
+  const atkEarlyAt100 = template.baseAtk <= 15 ? (100 - 16) * 0.14 : 0;
+  const atkOverFloor =
+    lv > 100
+      ? atkEarlyAt100 + (lv - 100) * 0.16 + (template.baseAtk <= 15 ? (lv - 100) * 0.08 : 0)
+      : lv > 16 && template.baseAtk <= 15
+        ? (lv - 16) * 0.14
+        : 0;
 
   return {
     atk: roundTenth(template.baseAtk * scale * (1 + acc.atkPct) + atkOverFloor),
-    def: roundTenth(template.baseDef * scale * (1 + acc.defPct) + defResFloor),
-    res: roundTenth(template.baseRes * scale * (1 + acc.resPct) + defResFloor),
+    def: roundTenth(template.baseDef * scale * (1 + acc.defPct) + lowDefFloor),
+    res: roundTenth(template.baseRes * scale * (1 + acc.resPct) + lowResFloor),
     maxHp: roundTenth(template.baseMaxHp * scale * (1 + acc.hpPct)),
     spd: Math.max(
       1,
@@ -795,6 +830,43 @@ export function tryCultivateNode(state: PlayerState, templateId: string): Growth
   const gainText = formatMainPct(cultivationNodeMainPct(tier));
   const fullBit = nextNodes >= CULTIVATION_NODES_PER_TIER ? ` · ✦ ${realm}十脉圆满！` : '';
   const baseMsg = `周天吐纳：点亮${realm}${nextNodes}重（${gainText}，-${cost}修为）${fullBit}`;
+  return {
+    ok: true,
+    state: ms.state,
+    message: ms.note ? `${baseMsg} · ${ms.note}` : baseMsg,
+  };
+}
+
+/** 化修为淬体：当下一重经脉尚未达到启脉等级且手头修为盈余时，可消耗修为凝气升 1 级，彻底疏通修为积压堵点！ */
+export function xiuweiInfuseCost(tier: number, nextNodeIndex: number): number {
+  const baseNodeCost = cultivationNodeCost(Math.max(0, tier), Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER - 1, nextNodeIndex)));
+  return Math.max(45, Math.round(baseNodeCost * 2.2));
+}
+
+export function tryInfuseXiuweiToLevel(state: PlayerState, templateId = 'hero'): GrowthActionResult {
+  const s = ensureRoster(state);
+  const targetId = isOwned(s, templateId) ? templateId : 'hero';
+  const progress = getProgress(s, targetId);
+  const tier = Math.max(0, progress.breakthroughTier);
+  const nodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
+  const reqLv = nodes < CULTIVATION_NODES_PER_TIER ? cultivationNodeMinLevel(tier, nodes) : minBreakthroughLevel(tier);
+  if (progress.level >= reqLv) {
+    return { ok: false, message: '已达下一重经脉启脉等级，请直接周天吐纳或破境！' };
+  }
+  const cost = xiuweiInfuseCost(tier, nodes);
+  const xiuwei = s.currencies?.xiuwei ?? 0;
+  if (xiuwei < cost) {
+    return { ok: false, message: `修为不足（${xiuwei}/${cost}）。` };
+  }
+  const needExp = Math.max(1, expToNextLevel(progress.level, tier) - (progress.exp ?? 0));
+  const spentState: PlayerState = {
+    ...s,
+    currencies: { ...s.currencies, xiuwei: xiuwei - cost },
+  };
+  const leveled = grantCharacterExpAndLevel(spentState, targetId, needExp);
+  const ms = grantCrossedMilestones(s, leveled.state);
+  const newLv = getProgress(ms.state, targetId).level;
+  const baseMsg = `化修为淬体：消耗 ${cost} 修为，全队道脉共鸣升至 Lv.${newLv}！`;
   return {
     ok: true,
     state: ms.state,
@@ -1105,13 +1177,30 @@ export function respecStarBranch(
   };
 }
 
-/** 调试/薄壳：发放货币 */
+/** 寻访缘分满 100 自动凝成 1 张寻访帖（全游唯一抽卡通货） */
+export const FATE_PROGRESS_PER_TICKET = 100;
+
+/** 调试/薄壳：发放货币（向 fateToken 注入寻访缘分时满 100 自动凝成寻访帖） */
 export function grantCurrency(
   state: PlayerState,
   currencyId: string,
   amount: number,
 ): PlayerState {
   const s = ensureRoster(state);
+  if (currencyId === 'fateToken' && amount > 0) {
+    const curFate = Math.max(0, Math.floor(s.currencies.fateToken ?? 0));
+    const total = curFate + Math.floor(amount);
+    const ticketsGained = Math.floor(total / FATE_PROGRESS_PER_TICKET);
+    const remainder = total % FATE_PROGRESS_PER_TICKET;
+    return {
+      ...s,
+      currencies: {
+        ...s.currencies,
+        fateToken: remainder,
+        ...(ticketsGained > 0 ? { ticket: (s.currencies.ticket ?? 0) + ticketsGained } : {}),
+      },
+    };
+  }
   const cur = s.currencies[currencyId] ?? 0;
   return {
     ...s,

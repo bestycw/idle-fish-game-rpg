@@ -272,11 +272,11 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     p = { ...p, chapterCleared: 2 };
     assert.equal(getGameProgression(p).availableBranchPoints, 1);
 
-    // 2. 主修【本命器道】提前 1 槽解锁（Lv.1 即有 1 槽，Lv.10 即有 2 槽），且 normalizeNatalArtifact / 存盘读档绝不截断第 2 槽
+    // 2. 全职业 Lv.1 本命法宝立开 1 槽（确保第 9 步祭炼首颗血煞魔珠立即可装生效），主修【本命器道】再提前 +1 槽直开双神通！
     let pArt = { ...createInitialPlayer(912), wins: 2, chapterCleared: 1 };
     pArt = chooseDaoBranch(pArt, 'artifact').state;
     pArt = awakenNatalArtifact(pArt, 'hero', '青莲鼎').state;
-    assert.equal(artifactPowerSlotCount(1, pArt), 1);
+    assert.equal(artifactPowerSlotCount(1, pArt), 2);
     assert.equal(artifactPowerSlotCount(10, pArt), 2);
     pArt = { ...pArt, natalArtifact: { ...pArt.natalArtifact!, level: 10 } };
     pArt = grantHeavenlyTreasure(pArt, 'treasure_taiyi_gold', 1);

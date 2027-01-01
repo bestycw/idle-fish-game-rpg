@@ -155,7 +155,7 @@ function simulatePillPlan(
       pickedAny = true;
     }
     if (!pickedAny) break;
-    while (exp >= expToNextLevel(lv, tier) && levelsAchieved < cap) {
+    while (exp >= expToNextLevel(lv, tier)) {
       exp -= expToNextLevel(lv, tier);
       lv += 1;
       levelsAchieved += 1;
@@ -218,8 +218,14 @@ export function levelUpWithExpPills(
 
   const heroBefore = getProgress(s, anchorId);
   const unlockedBefore = maxUnlockedCultivationNodes(heroBefore.level, heroBefore.breakthroughTier);
+  const usedTotalCount = usedEntries.reduce((sum, [, c]) => sum + c, 0);
   const leveled = grantCharacterExpAndLevel(next, anchorId, plan.totalExpGained);
-  const syncedState = checkOverLevelSecrets(syncRosterResonance(leveled.state));
+  const syncedState = checkOverLevelSecrets(
+    syncRosterResonance({
+      ...leveled.state,
+      expPillsUsed: (leveled.state.expPillsUsed ?? 0) + usedTotalCount,
+    }),
+  );
   const ms = grantCrossedMilestones(s, syncedState);
   const finalState = ms.state;
   const after = getProgress(finalState, templateId);
@@ -255,7 +261,7 @@ export function previewPillLevelUp(
   state: PlayerState,
   templateId: string,
   levels: number,
-): { ready: boolean; costLine: string; effectLine: string; needExp: number; haveExpFromPills: number } {
+): { ready: boolean; actualLevels: number; costLine: string; effectLine: string; needExp: number; haveExpFromPills: number } {
   const anchor = getProgress(state, 'hero');
   const progress = getProgress(state, templateId);
   const lvBase = Math.max(anchor.level, progress.level);
@@ -264,10 +270,12 @@ export function previewPillLevelUp(
   const pool = totalExpFromPills(state);
   const plan = simulatePillPlan(state, target);
   const ready = needExp > 0 && plan.levelsAchieved >= target;
+  const actualLevels = ready ? plan.levelsAchieved : target;
   return {
     ready,
+    actualLevels,
     costLine: `需经验 ${needExp} · 丹药约 ${pool}`,
-    effectLine: `Lv.${lvBase} → Lv.${lvBase + target}`,
+    effectLine: `Lv.${lvBase} → Lv.${lvBase + actualLevels}`,
     needExp,
     haveExpFromPills: pool,
   };

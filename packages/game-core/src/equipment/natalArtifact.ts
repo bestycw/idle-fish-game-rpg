@@ -330,8 +330,8 @@ export interface NatalArtifactTierDef {
 }
 
 export const NATAL_ARTIFACT_TIERS: readonly NatalArtifactTierDef[] = [
-  { id: 'mortal', label: '凡器', minLevel: 1, powerSlots: 0, blurb: '随绑定主力出战，可自由切换剑/鼎/镜/印四态' },
-  { id: 'spirit', label: '灵宝', minLevel: 10, powerSlots: 1, blurb: '解锁第 1 道奇珍神通槽，出手信号直连《道藏》法阵' },
+  { id: 'mortal', label: '凡器', minLevel: 1, powerSlots: 1, blurb: '随绑定主力出战，立开第 1 道奇珍神通槽并可自由切换剑/鼎/镜/印四态' },
+  { id: 'spirit', label: '灵宝', minLevel: 10, powerSlots: 1, blurb: '器灵觉醒深化，法宝出手信号全面直连《道藏》法阵' },
   { id: 'immortal', label: '仙器', minLevel: 20, powerSlots: 2, blurb: '解锁双神通槽混搭，每战首次替绑定主力挡致命伤' },
   { id: 'primordial', label: '鸿蒙至宝', minLevel: 30, powerSlots: 2, blurb: '开战展开鸿蒙灵域，全队终伤 +12% 且法宝器灵满额增幅' },
 ] as const;
@@ -905,7 +905,7 @@ export type TreasureUseMode = 'infuse_artifact' | 'consume_dao' | 'auction_marke
  * 天材地宝「一物三用」核心抉择：
  * 1) infuse_artifact: 祭炼本命法宝（大额灵蕴 + 精准灌注对应脉络 + 永久解锁神通进神通库）
  * 2) consume_dao    : 吞服证道（修为 +160 · 悟道印 +12）
- * 3) auction_market : 坊市寄拍（灵石 +260 · 命缘币 +45）
+ * 3) auction_market : 坊市寄拍（灵石 +160 · 寻访缘分 +22）
  */
 export function useHeavenlyTreasure(
   player: PlayerState,
@@ -997,7 +997,7 @@ export function useHeavenlyTreasure(
   return {
     ok: true,
     state: tx.state,
-    message: `✦ 【${def.name}】在云游坊市高价拍出：灵石 +${goldGain} · 命缘币 +${fateGain}！`,
+    message: `✦ 【${def.name}】在云游坊市高价拍出：灵石 +${goldGain} · 寻访缘分 +${fateGain}！`,
   };
 }
 

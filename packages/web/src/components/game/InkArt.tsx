@@ -92,7 +92,24 @@ function inkAssetUrl(slug: string): string {
   return `${import.meta.env.BASE_URL}art/ink/${slug}.webp`;
 }
 
-/** 角色 / 名宿法相水墨肖像框（无图或加载失败时平滑回退到古典单字篆印） */
+const preloadedPortraitUrls = new Set<string>();
+
+/** 预热战斗/阵容水墨立绘到浏览器缓存，彻底杜绝首战开场首帧纯黑空框闪烁 */
+export function preloadInkPortraits(ids: readonly string[]): void {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') return;
+  for (const id of ids) {
+    const slug = PORTRAIT_INK_SLUGS[id];
+    if (!slug) continue;
+    const url = inkAssetUrl(slug);
+    if (preloadedPortraitUrls.has(url)) continue;
+    preloadedPortraitUrls.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+  }
+}
+
+/** 角色 / 名宿法相水墨肖像框（加载完成前常驻古典单字篆印衬底，彻底消除黑框闪烁） */
 export function InkPortrait({
   id,
   fallbackGlyph,
@@ -111,6 +128,7 @@ export function InkPortrait({
   transparentFallback?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const slug = id ? PORTRAIT_INK_SLUGS[id] : undefined;
 
   if (!slug || failed) {
@@ -213,14 +231,29 @@ export function InkPortrait({
         className,
       )}
     >
+      {!loaded ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'absolute inset-0 flex items-center justify-center bg-[#121e25] font-display text-amber-200/80',
+            glyphClassName,
+          )}
+        >
+          {fallbackGlyph}
+        </span>
+      ) : null}
       <img
         src={inkAssetUrl(slug)}
         alt={alt}
-        loading="lazy"
+        loading="eager"
         decoding="async"
         draggable={false}
+        onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className="h-full w-full object-cover object-top"
+        className={cn(
+          'relative z-10 h-full w-full object-cover object-top transition-opacity duration-150',
+          loaded ? 'opacity-100' : 'opacity-0',
+        )}
       />
     </span>
   );

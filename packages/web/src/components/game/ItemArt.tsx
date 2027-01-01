@@ -10,7 +10,17 @@ export function ItemArt({ icon, className, fallback }: { icon: string; className
     alt="" aria-hidden="true" draggable={false} decoding="async" className={className} onError={() => setFailed(true)} />;
 }
 
-export function ResourceArt({ itemId, preset, fallback = null }: { itemId: string; preset: WorldPreset; fallback?: ReactNode }) {
+export function ResourceArt({
+  itemId,
+  preset,
+  fallback = null,
+  className = 'resource-art',
+}: {
+  itemId: string;
+  preset: WorldPreset;
+  fallback?: ReactNode;
+  className?: string;
+}) {
   const icon = resourceIcon(itemId, preset);
-  return icon ? <ItemArt key={icon} icon={icon} className="resource-art" fallback={fallback} /> : fallback;
+  return icon ? <ItemArt key={icon} icon={icon} className={className} fallback={fallback} /> : fallback;
 }

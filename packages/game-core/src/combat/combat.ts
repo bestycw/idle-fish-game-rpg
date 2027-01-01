@@ -464,7 +464,19 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
       }
       const shieldBefore = victim.shield;
       const wasAlive = isLiving(victim);
-      const result = absorbDamage(victim, rawAmount, meta.bypassShield);
+      let effectiveRaw = rawAmount;
+      // 每日天劫 / 活体心魔劫第 1 回合防 1T FTK：限制单次规则直伤上限并保留敌方 22% 气血下限，第 2 回合起全额解禁
+      if (state.antiFtkTurn1 && state.turn <= 1 && state.enemy.units.includes(victim)) {
+        const capHit = Math.max(1, Math.floor(victim.maxHp * 0.36));
+        const floorHp = Math.max(1, Math.floor(victim.maxHp * 0.22));
+        const maxHpLoss = Math.max(0, victim.hp - floorHp);
+        const maxAllowed = meta.bypassShield ? maxHpLoss : victim.shield + maxHpLoss;
+        effectiveRaw = Math.max(0, Math.min(effectiveRaw, capHit, maxAllowed));
+      }
+      if (effectiveRaw <= 0) {
+        return { dealt: 0, absorbed: 0, brokeShield: false, killed: false };
+      }
+      const result = absorbDamage(victim, effectiveRaw, meta.bypassShield);
       const brokeShield = shieldBefore > 0 && victim.shield <= 0;
       const artReport = meta.report(displayStat(result.amount), displayStat(result.absorbed));
       emit(state, 'follow_up', {
@@ -473,7 +485,9 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
         target: victim.name,
         targetUid: victim.uid,
         amount: result.amount,
-        ...(meta.bypassShield ? {} : { absorbed: result.absorbed }),
+        ...(meta.bypassShield ? { bypassShield: true } : { absorbed: result.absorbed }),
+        hpAfter: victim.hp,
+        shieldAfter: victim.shield,
         standaloneDamage: true,
         source: meta.source,
         resonanceId: meta.resonanceId,
@@ -524,6 +538,7 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
         target: target.name,
         targetUid: target.uid,
         amount: rawAmount,
+        shieldAfter: target.shield,
         source: meta.source,
         resonanceId: meta.resonanceId,
         resonanceName: meta.resonanceName,
@@ -871,9 +886,21 @@ function applyDamageToTarget(
   }
   const knockdown = target.hp - hpLoss <= 0;
   incoming = shieldAbsorb + hpLoss;
+  const expectedShieldAfter = Math.max(0, target.shield - Math.min(target.shield, incoming));
+  const expectedHpAfter = Math.max(0, target.hp - hpLoss);
 
   if (blocked) {
-    emit(state, 'block', { actor: actor.name, actorUid: actor.uid, target: target.name, targetUid: target.uid, amount: incoming });
+    emit(state, 'block', {
+      actor: actor.name,
+      actorUid: actor.uid,
+      target: target.name,
+      targetUid: target.uid,
+      amount: incoming,
+      absorbed: shieldAbsorb,
+      hpLoss,
+      hpAfter: expectedHpAfter,
+      shieldAfter: expectedShieldAfter,
+    });
     if (rng) onBlock(state, target, rng);
   } else if (crit) {
     emit(state, 'crit', {
@@ -882,6 +909,10 @@ function applyDamageToTarget(
       target: target.name,
       targetUid: target.uid,
       amount: incoming,
+      absorbed: shieldAbsorb,
+      hpLoss,
+      hpAfter: expectedHpAfter,
+      shieldAfter: expectedShieldAfter,
       knockdown,
     });
     if (rng) onCritHit(state, actor, target, rng);
@@ -892,6 +923,10 @@ function applyDamageToTarget(
       target: target.name,
       targetUid: target.uid,
       amount: incoming,
+      absorbed: shieldAbsorb,
+      hpLoss,
+      hpAfter: expectedHpAfter,
+      shieldAfter: expectedShieldAfter,
       knockdown,
     });
   }
@@ -971,9 +1006,17 @@ function applyDamageToTarget(
     resolveLethal(state, target, rng, actor, !equipmentHit);
   }
   const brokeShield = shieldBefore > 0 && target.shield <= 0;
+  const absorbedByShield = shieldBefore > 0 && target.shield < shieldBefore;
   if (brokeShield && isLiving(target) && rng) {
     onShieldBroken(state, target, actor, rng);
     triggerBusForSide(state, 'on_ally_shield_break', target, { target: actor, chainFrom: '护盾碎裂' }, rng);
+  } else if (absorbedByShield && isLiving(target) && rng) {
+    // 己方厚盾受击承震（每名友军每回合限 1 次）：让正统「护盾反震」在常规 PVE 厚盾未被击穿时也能触发因果反打！
+    const absorbKey = `sh_abs_t${state.turn}`;
+    if (!target.t3State?.[absorbKey]) {
+      (target.t3State ??= {})[absorbKey] = 1;
+      triggerBusForSide(state, 'on_ally_shield_break', target, { target: actor, chainFrom: '护盾承震' }, rng);
+    }
   }
   if (isLiving(target)) trySecondWind(state, target, emit);
 
@@ -1001,14 +1044,14 @@ function applyDamageToTarget(
       const counterDmg = Math.max(1, Math.floor(target.atk * 0.5));
       actor.hp = Math.max(0, Math.round((actor.hp - counterDmg) * 10) / 10);
       state.log.push(`${target.name}【反击】反手攻击 ${actor.name}，伤害 ${formatStat(counterDmg)}。`);
-      emit(state, 'hit', { actor: target.name, target: actor.name, amount: counterDmg, knockdown: actor.hp <= 0 });
+      emit(state, 'hit', { actor: target.name, actorUid: target.uid, target: actor.name, targetUid: actor.uid, amount: counterDmg, bypassShield: true, hpAfter: actor.hp, shieldAfter: actor.shield, knockdown: actor.hp <= 0 });
       if (actor.hp <= 0 && !actor.dead) {
         resolveLethal(state, actor, rng, target);
       }
       if (target.counterFollow && isLiving(actor)) {
         const extra = Math.max(1, Math.floor(target.atk * 0.35));
         actor.hp = Math.max(0, Math.round((actor.hp - extra) * 10) / 10);
-      emit(state, 'follow_up', { actor: target.name, target: actor.name, amount: extra, standaloneDamage: true });
+      emit(state, 'follow_up', { actor: target.name, actorUid: target.uid, target: actor.name, targetUid: actor.uid, amount: extra, bypassShield: true, hpAfter: actor.hp, shieldAfter: actor.shield, standaloneDamage: true });
         if (actor.hp <= 0 && !actor.dead) {
           resolveLethal(state, actor, rng, target);
         }
@@ -1225,7 +1268,7 @@ function applyOneStatus(
       ),
     );
     target.shield += shieldAmt;
-    emit(state, 'shield_gain', { ...eventUnits(actor, target), amount: shieldAmt });
+    emit(state, 'shield_gain', { ...eventUnits(actor, target), amount: shieldAmt, shieldAfter: target.shield });
     return;
   }
 

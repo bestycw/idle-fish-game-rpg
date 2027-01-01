@@ -71,7 +71,7 @@ export const CORRUPTED_DEMON_PARTS: readonly CorruptedDemonPartDef[] = [
     refId: 'corrupted_shatter',
     name: '律 · 劫火同焚',
     tag: '心魔剥离·自碎盾永动',
-    blurb: '伤害倍率飙升至 ×180% 穿盾真伤，代价是震碎己方 1 层护盾（主动白嫖「己盾碎」闭环！）',
+    blurb: '伤害倍率升至 ×132% 穿盾真伤，代价是每回合至多震碎己方 1 层护盾（主动触发「己盾碎」闭环）',
   },
   {
     id: 'mod_reverse_cause',
@@ -278,7 +278,7 @@ export const CAUSAL_EFFECTS: readonly CausalEffectDef[] = [
   {
     id: 'shield_to_blast',
     name: '盾爆天劫',
-    blurb: '禁忌零件：消耗自身 30% 护盾化作 180% 盾值穿盾真伤（无盾则斩 35% 攻）',
+    blurb: '禁忌零件：消耗自身 22% 护盾化作穿盾真伤（按己盾与全队盾池结算，无盾仅斩少量真伤）',
     emits: ['on_shield_break', 'on_unit_kill'],
     offensive: true,
     unlockHint: '破劫 1 重或获胜 5 场解锁',
@@ -390,8 +390,8 @@ export const CORRUPTED_MODIFIER_DEFS: readonly CausalModifierDef[] = [
   {
     id: 'corrupted_shatter',
     name: '劫火同焚',
-    blurb: '心魔魔化律：伤害倍率飙至 ×180% 穿盾真伤，同时震碎己方护盾引爆「己盾碎」连锁！',
-    scale: 1.8,
+    blurb: '心魔魔化律：伤害倍率升至 ×132% 穿盾真伤，每回合首次触发时震碎己方 35% 护盾引爆「己盾承震/碎裂」连锁！',
+    scale: 1.32,
     pierce: true,
     scope: 'single',
     unlockHint: '斩破活体心魔后剥离解锁',
@@ -794,7 +794,6 @@ const ALL_CAUSE_TRIGGERS: readonly RuleTrigger[] = [
 const SELF_TRIGGER_SET = new Set<RuleTrigger>([
   'on_crit',
   'on_overheal',
-  'on_ally_shield_break',
   'on_pursuit',
 ]);
 
@@ -896,12 +895,21 @@ function executeCustomLaw(
     };
 
     if (law.effect === 'strike_spirit') {
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.55 * effectiveScale), ctx.chainDepth, scaleOpts);
+      // 破盾、己盾碎与溢疗流派在高压厚盾关（如 10 重 3 纹）与盾爆天劫处于同一强度梯队（倍率差收敛在 ≤1.35×）
+      const causeBoost =
+        law.cause === 'on_overheal'
+          ? 2.25
+          : law.cause === 'on_ally_shield_break'
+            ? 1.9
+            : law.cause === 'on_shield_break'
+              ? 1.75
+              : 1.25;
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.68 * causeBoost * effectiveScale), ctx.chainDepth, scaleOpts);
       let any = false;
       for (const foe of pickOffensiveTargets()) {
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
-          bypassShield: forcePierce,
+          bypassShield: forcePierce || law.cause === 'on_shield_break' || law.cause === 'on_overheal',
           resonanceId: `custom_law_${slotIndex}`,
           resonanceName: label,
           chainGroupId: ctx.chainGroupId,
@@ -1009,9 +1017,15 @@ function executeCustomLaw(
     }
 
     if (law.effect === 'shield_to_blast') {
-      const spend = Math.floor(owner.shield * 0.3);
+      const spend = Math.floor(owner.shield * 0.22);
       owner.shield = Math.max(0, owner.shield - spend);
-      const raw = spend > 0 ? Math.floor(spend * 1.8 * effectiveScale) : Math.floor(owner.atk * 0.35 * effectiveScale);
+      const teamShieldPool = Math.round(allies.reduce((sum, a) => sum + a.shield, 0) * 0.22);
+      // 严格锚定真实盾量/全队盾池并与灵刃补斩对齐强度带（单发倍率差收敛至 ≤1.35×）
+      const effectiveShieldBase = Math.min(
+        Math.floor(owner.maxHp * 0.24),
+        Math.max(spend * 1.65, teamShieldPool),
+      );
+      const raw = Math.floor(effectiveShieldBase * 0.36 * effectiveScale + owner.atk * 0.3 * effectiveScale);
       const dmg = scaleChainValue(Math.max(1, raw), ctx.chainDepth, scaleOpts);
       let any = false;
       for (const foe of pickOffensiveTargets()) {
@@ -1084,7 +1098,12 @@ function executeCustomLaw(
     }
 
     if (law.effect === 'trigger_break') {
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.28 * effectiveScale), ctx.chainDepth, scaleOpts);
+      // 伪破壁同时大幅削减目标当前护盾（18% 当前盾 + 0.44 攻穿盾真伤），令破盾雷链在高压厚盾关不刮痧！
+      if (primaryTarget.shield > 0) {
+        const shred = Math.max(1, Math.floor(primaryTarget.shield * 0.18 + owner.atk * 0.65 * effectiveScale));
+        primaryTarget.shield = Math.max(0, primaryTarget.shield - shred);
+      }
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.44 * effectiveScale), ctx.chainDepth, scaleOpts);
       ctx.actions.dealRuleDamage(owner, primaryTarget, dmg, {
         source: 'dao_resonance',
         bypassShield: true,
@@ -1092,7 +1111,7 @@ function executeCustomLaw(
         resonanceName: label,
         chainGroupId: ctx.chainGroupId,
         chainDepth: ctx.chainDepth,
-        report: (dealt) => `【${label}】伪破壁斩击${primaryTarget.name} ${dealt}并触发破盾连锁`,
+        report: (dealt) => `【${label}】伪破壁震盾斩击${primaryTarget.name} ${dealt}并触发破盾连锁`,
       });
       ctx.dispatchNested('on_shield_break', { actor: owner, target: primaryTarget, chainFrom: label });
       return true;
@@ -1121,9 +1140,37 @@ function executeCustomLaw(
     const cost = Math.max(1, Math.floor(owner.hp * mod.selfHpCostPct));
     owner.hp = Math.max(1, owner.hp - cost);
   }
-  if (mod.id === 'corrupted_shatter' && owner.shield > 0) {
-    owner.shield = 0;
-    ctx.dispatchNested('on_ally_shield_break', { actor: owner, chainFrom: `${label}·劫火碎盾` });
+  if (mod.id === 'corrupted_shatter') {
+    // 劫火同焚每回合限自碎 1 次（防多槽 1 回合连环自爆 FTK 秒杀每日天劫与十重劫主！）
+    const shatterKey = `corr_shatter_t${ctx.state.turn}`;
+    const leader = allies[0]!;
+    if (!leader.t3State?.[shatterKey]) {
+      const shatterTarget =
+        owner.shield > 0
+          ? owner
+          : allies
+              .filter((a) => a.shield > 0)
+              .sort((a, b) => b.shield - a.shield)[0];
+      if (shatterTarget && shatterTarget.shield > 0) {
+        (leader.t3State ??= {})[shatterKey] = 1;
+        const shattered = Math.max(1, Math.floor(shatterTarget.shield * 0.35));
+        shatterTarget.shield = Math.max(0, shatterTarget.shield - shattered);
+        const blastTarget = ctx.foes.filter((f) => isLiving(f)).sort((a, b) => a.hp - b.hp)[0];
+        if (blastTarget) {
+          const shatterDmg = Math.max(1, Math.floor(owner.atk * 0.28 * effectiveScale));
+          ctx.actions.dealRuleDamage(owner, blastTarget, shatterDmg, {
+            source: 'dao_resonance',
+            bypassShield: true,
+            resonanceId: `custom_law_${slotIndex}_shatter`,
+            resonanceName: `${label}·劫火碎盾`,
+            chainGroupId: ctx.chainGroupId,
+            chainDepth: ctx.chainDepth,
+            report: (dealt) => `【${label}·劫火碎盾】自碎护盾灼烧${blastTarget.name} ${dealt}`,
+          });
+        }
+        ctx.dispatchNested('on_ally_shield_break', { actor: shatterTarget, chainFrom: `${label}·劫火碎盾` });
+      }
+    }
   }
   // 心魔剥离律：倒果为因（额外伪造广播 1 次「挂异常」事件强行接续闭环！）
   if (mod.id === 'reverse_cause') {

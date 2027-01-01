@@ -130,7 +130,7 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
     pressureStep: 0.23,
     baseGoldPerDepth: 30,
     baseFragmentsPerDepth: 4,
-    themeBlurb: '终极 8 层万法深渊：炼魔台最多可注入 4 条魔道法则，通关必掉大量命缘币与名宿残魂！',
+    themeBlurb: '终极 8 层万法深渊：炼魔台最多可注入 4 条魔道法则，通关必掉大量寻访缘分与名宿残魂！',
   },
 ];
 
@@ -601,6 +601,9 @@ export interface ExpeditionMetaState {
   maidenUsed?: boolean;
   /** 未迈出第一步取消返回时锁定的开局随机种子（防止 0 消耗反复进退白嫖刷新开局赐福与第 1 层岔路） */
   lockedEntrySeed?: number;
+  /** 0 体力自由探索每日奖励计数（超额后仍可 0 体力无限试阵，但不产经济资源防击穿体力） */
+  freeExploreRewardDay?: string;
+  freeExploreRewardCount?: number;
 }
 
 export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
@@ -638,6 +641,11 @@ export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
       }
     }
   }
+  const freeExploreRewardDay = typeof o.freeExploreRewardDay === 'string' ? o.freeExploreRewardDay : undefined;
+  const freeExploreRewardCount =
+    typeof o.freeExploreRewardCount === 'number' && Number.isInteger(o.freeExploreRewardCount) && o.freeExploreRewardCount >= 0
+      ? Math.min(20, o.freeExploreRewardCount)
+      : 0;
   return {
     seals,
     highestClearedTierByRealm,
@@ -645,6 +653,7 @@ export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
     ...(Object.keys(signaturePityByRealm).length ? { signaturePityByRealm } : {}),
     ...(o.maidenUsed ? { maidenUsed: true } : {}),
     ...(lockedEntrySeed != null ? { lockedEntrySeed } : {}),
+    ...(freeExploreRewardDay ? { freeExploreRewardDay, freeExploreRewardCount } : {}),
   };
 }
 

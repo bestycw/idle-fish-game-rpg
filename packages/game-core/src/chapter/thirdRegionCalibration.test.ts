@@ -25,7 +25,7 @@ test('third normal boss is locally calibrated, ordinary encounters and other reg
 test('third boss calibration is the same on revisit and does not inspect player strength or defeats', () => {
   const player = { ...createInitialPlayer(7), chapterCleared: 2 };
   const boss = listRegionChallenges(player, 3).find(row => row.finale)!;
-  const selected = selectRegionChallenge(player, boss.id)!;
+  const selected = selectRegionChallenge(player, boss.id, 0, { bypassRealmGate: true })!;
   const changed = { ...selected, chapterCleared: 10, gold: 99999, roster: {
     ...selected.roster, hero: { ...selected.roster.hero!, level: 20 },
   } };
@@ -35,7 +35,7 @@ test('third boss calibration is the same on revisit and does not inspect player 
 test('older running third-boss battles restore their exact snapshot instead of applying new pressure on reload', () => {
   const player = { ...createInitialPlayer(7), chapterCleared: 2 };
   const boss = listRegionChallenges(player, 3).find(row => row.finale)!;
-  const selected = selectRegionChallenge(player, boss.id)!;
+  const selected = selectRegionChallenge(player, boss.id, 0, { bypassRealmGate: true })!;
   const old = createBattle(buildPlayerParty(selected), selected.seed + 1000, encounterIndexFromId(boss.encounterId),
     { pressure: chapterBattlePressure(selected), rollEncounterModifiers: true });
   const opened = startBattleSession(selected, old, { id: 'third-old-running', source: 'chapter',

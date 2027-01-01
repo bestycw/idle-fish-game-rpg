@@ -10,7 +10,6 @@ import './adventure-world.css';
 import './battle-recovery.css';
 import './equipment-rarity.css';
 import './equipment-fit.css';
-import './quick-hunt.css';
 import './workshop.css';
 import './moon-pass.css';
 import './night-pass.css';

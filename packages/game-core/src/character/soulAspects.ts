@@ -91,9 +91,9 @@ export interface UnitSoulAspectRuntime {
   tags: string[];
 }
 
-export const ASPECT_UPGRADE_COST: Record<1 | 2, { shards: number; fateToken: number }> = {
-  1: { shards: 2, fateToken: 60 },
-  2: { shards: 4, fateToken: 120 },
+export const ASPECT_UPGRADE_COST: Record<1 | 2, { shards: number; gold: number; fateToken: number }> = {
+  1: { shards: 2, gold: 400, fateToken: 400 },
+  2: { shards: 4, gold: 900, fateToken: 900 },
 };
 
 export const ASPECT_MAX_DUPLICATE_FATE_TOKEN: Record<Rarity, number> = {
@@ -695,13 +695,16 @@ export function unlockSoulAspect(
   }
   if (existing.rank >= 3) {
     const refund = ASPECT_MAX_DUPLICATE_FATE_TOKEN[def.rarity];
+    const beforeTickets = getItemCount(state, 'ticket');
     const tx = transactItems(state, { gain: [{ itemId: 'fate_token', count: refund }] });
+    const nextState = tx.ok ? { ...tx.state, soulAspects: cur } : { ...state, soulAspects: cur };
+    const condensed = getItemCount(nextState, 'ticket') - beforeTickets;
     return {
       ok: true,
-      state: tx.ok ? { ...tx.state, soulAspects: cur } : { ...state, soulAspects: cur },
+      state: nextState,
       kind: 'max_refund',
       fateTokenGained: refund,
-      message: `【${def.shortTitle}】已证道满阶，化作 ${refund} 命缘币。`,
+      message: `【${def.shortTitle}】已证道满阶，化作寻访缘分 +${refund}${condensed > 0 ? `（满100凝成 寻访帖 +${condensed}！）` : ''}。`,
     };
   }
   const next: PlayerState = {
@@ -769,7 +772,7 @@ export function unmountSoulAspect(
 export function upgradeSoulAspect(
   state: PlayerState,
   aspectId: string,
-  payment: 'shards' | 'fate_token' = 'shards',
+  payment: 'shards' | 'gold' | 'fate_token' = 'shards',
 ): { ok: boolean; state: PlayerState; message: string } {
   const def = ASPECT_BY_ID.get(aspectId);
   if (!def) return { ok: false, state, message: '未知法相' };
@@ -789,20 +792,20 @@ export function upgradeSoulAspect(
       return {
         ok: false,
         state,
-        message: `残魂不足（${owned.shards}/${cost.shards}），可改用 ${cost.fateToken} 命缘币升阶。`,
+        message: `残魂不足（${owned.shards}/${cost.shards}），可改用 ${cost.gold} 灵石升阶。`,
       };
     }
     nextShards -= cost.shards;
   } else {
-    const have = getItemCount(state, 'fate_token');
-    if (have < cost.fateToken) {
+    const have = getItemCount(state, 'gold');
+    if (have < cost.gold) {
       return {
         ok: false,
         state,
-        message: `命缘币不足（${have}/${cost.fateToken}）。`,
+        message: `灵石不足（${have}/${cost.gold}）。`,
       };
     }
-    const tx = transactItems(state, { cost: [{ itemId: 'fate_token', count: cost.fateToken }] });
+    const tx = transactItems(state, { cost: [{ itemId: 'gold', count: cost.gold }] });
     if (!tx.ok) return { ok: false, state, message: tx.message };
     nextState = tx.state;
   }
@@ -892,7 +895,7 @@ export function reclaimExpandBodiesToAspects(state: PlayerState): {
     convertedCount,
     refundedXiuwei,
     refundedFateToken,
-    message: `已归元 ${convertedCount} 位名宿残魂，返还 ${refundedXiuwei} 修为与 ${refundedFateToken} 命缘币，残魂已入法相库。`,
+    message: `已归元 ${convertedCount} 位名宿残魂，返还 ${refundedXiuwei} 修为与 ${refundedFateToken} 寻访缘分（每满100自动凝帖），残魂已入法相库。`,
   };
 }
 

@@ -1,4 +1,4 @@
-import { ensureRoster, getProgress, isOwned, maxStarForTemplate, type GrowthActionResult } from '../character/growth.js';
+import { ensureRoster, getProgress, grantCurrency, isOwned, maxStarForTemplate, type GrowthActionResult } from '../character/growth.js';
 import { getTemplate } from '../character/templates.js';
 import type { PlayerState, Rarity } from '../shared/types.js';
 
@@ -18,13 +18,16 @@ export function convertMaxStarShards(state: PlayerState, templateId: string): Gr
   const s = ensureRoster(state);
   const preview = previewMaxStarConversion(s, templateId);
   if (!preview.ready) return { ok: false, message: '仅满星道友的剩余同名碎片可转换' };
+  const updated: PlayerState = {
+    ...s,
+    roster: { ...s.roster, [templateId]: { ...getProgress(s, templateId), cardShards: 0 } },
+  };
+  const next = grantCurrency(updated, 'fateToken', preview.amount);
+  const ticketsGained = (next.currencies.ticket ?? 0) - (updated.currencies.ticket ?? 0);
+  const ticketBit = ticketsGained > 0 ? `（满100凝成 寻访帖 +${ticketsGained}！）` : '';
   return {
     ok: true,
-    state: {
-      ...s,
-      roster: { ...s.roster, [templateId]: { ...getProgress(s, templateId), cardShards: 0 } },
-      currencies: { ...s.currencies, fateToken: (s.currencies.fateToken ?? 0) + preview.amount },
-    },
-    message: `${preview.shards}枚剩余碎片转为${preview.amount}命缘币。`,
+    state: next,
+    message: `${preview.shards}枚剩余碎片化为寻访缘分 +${preview.amount}${ticketBit}。`,
   };
 }

@@ -69,7 +69,7 @@ export const DAO_BRANCHES: readonly DaoBranchDef[] = [
     tag: '万物赋予 · 秘境登仙',
     poeticLine: '万物皆可铭刻道韵，本命四态圆满、通天登仙验阵无阻。',
     unlocksSummary: '开启万物赋予台与 20 项三才共鸣、本命神通槽进阶与山海秘境纵深',
-    primaryBonus: '主修特权：本命法宝提前解锁第 1 神通槽，吞装塑灵收益 +25%',
+    primaryBonus: '主修特权：本命法宝神通槽 +1（1→2 槽），吞装塑灵收益 +25%',
     ctaTarget: 'workshop:artifact',
   },
 ] as const;
@@ -118,7 +118,7 @@ export const THUNDER_MARK_SPECS: readonly ThunderMarkSpec[] = [
     gradeTitle: '地品·上乘',
     pressureMult: 1.32,
     ruleAffixCount: 2,
-    rewardSummary: '地品道基 + 额外命缘币与悟道印嘉奖',
+    rewardSummary: '地品道基 + 额外寻访缘分与悟道印嘉奖',
   },
   {
     marks: 3,
@@ -241,7 +241,7 @@ export const SECRET_DISCOVERIES: readonly SecretDiscoveryDef[] = [
     title: '绝境血契 · 死里逃生',
     rumor: '全队垂死一线仍逆转战局之人，方有资格执掌禁忌血律……',
     discoveryText: '全队残血低于二成仍反败为胜，破格解封禁忌律【以血换威】！',
-    rewardNote: '《道藏》提前解封【以血换威】改写律，命缘币 +60',
+    rewardNote: '《道藏》提前解封【以血换威】改写律，寻访缘分 +60',
   },
   {
     id: 'secret_greed_rift',
@@ -668,7 +668,7 @@ export function settleTribulationGrade(
     next = { ...next, daoOpen: { ...open, pendingLawReward: true } };
   }
 
-  // 引 1~3 纹雷劫证地/天品道基时额外赐予修为/命缘币/悟道印（0纹凡品保持原版基准平衡）
+  // 引 1~3 纹雷劫证地/天品道基时额外赐予修为/寻访缘分/悟道印（0纹凡品保持原版基准平衡）
   const gradeXiuwei = spec.grade === 'heaven' ? 160 : spec.grade === 'earth' ? 80 : 0;
   const fateBonus = spec.grade === 'heaven' ? 80 : spec.grade === 'earth' ? 40 : 0;
   const sealBonus = spec.grade === 'heaven' ? 12 : spec.grade === 'earth' ? 6 : 0;
@@ -691,7 +691,7 @@ export function settleTribulationGrade(
         : '';
   const bonusParts = [
     ...(gradeXiuwei > 0 ? [`修为 +${gradeXiuwei}`] : []),
-    ...(fateBonus > 0 ? [`命缘币 +${fateBonus}`] : []),
+    ...(fateBonus > 0 ? [`寻访缘分 +${fateBonus}`] : []),
     ...(sealBonus > 0 ? [`悟道印 +${sealBonus}`] : []),
   ];
   const bonusStr = bonusParts.length > 0 ? `（${bonusParts.join(' · ')}）` : '';

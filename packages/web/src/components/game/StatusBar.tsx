@@ -39,9 +39,10 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
   const preset = resolveWorldPreset(player);
   const progression = getGameProgression(player);
   const xiuwei = player.currencies.xiuwei ?? 0;
-  const fateTokens = getItemCount(player, 'fate_token');
+  const tickets = getItemCount(player, 'ticket');
+  const fateProgress = Math.max(0, Math.floor(player.currencies?.fateToken ?? 0)) % 100;
   const daoSeals = getDaoSealBalance(player);
-  const showFate = fateTokens > 0 || progression.features.gacha;
+  const showTickets = tickets > 0 || fateProgress > 0 || progression.features.gacha;
   const showSeals =
     progression.features.expeditionTalents ||
     progression.features.expeditionPrayer ||
@@ -80,14 +81,14 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
         </span>
       </div>
 
-      {showFate ? (
+      {showTickets ? (
         <>
           <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
-          <div className="flex shrink-0 items-center gap-0.5" title={`命缘币 ${fateTokens}`}>
-            <ResourceSymbol kind="fate" size={11} className="text-stone-400" />
-            <span className="text-stone-400">命缘</span>
+          <div className="flex shrink-0 items-center gap-0.5" title={`寻访帖 ${tickets}（寻访缘分 ${fateProgress}/100，满100自动凝1帖）`}>
+            <ResourceArt itemId="ticket" preset={preset} className="h-3 w-3 shrink-0" />
+            <span className="text-stone-400">寻访帖</span>
             <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
-              {fmtCompact(fateTokens)}
+              {tickets}
             </span>
           </div>
         </>
@@ -141,9 +142,10 @@ export function StatusBar({
   const deployedPower = displayPartyPower(player);
   const powerText = formatPower(deployedPower);
   const xiuwei = player.currencies.xiuwei ?? 0;
-  const fateTokens = getItemCount(player, 'fate_token');
+  const tickets = getItemCount(player, 'ticket');
+  const fateProgress = Math.max(0, Math.floor(player.currencies?.fateToken ?? 0)) % 100;
   const daoSeals = getDaoSealBalance(player);
-  const showFate = fateTokens > 0 || progression.features.gacha;
+  const showTickets = tickets > 0 || fateProgress > 0 || progression.features.gacha;
   const showSeals =
     progression.features.expeditionTalents ||
     progression.features.expeditionPrayer ||
@@ -233,14 +235,17 @@ export function StatusBar({
           </span>
         </div>
 
-        {showFate ? (
-          <div className="hidden shrink-0 items-center gap-1 md:flex" title={`命缘币 ${fateTokens}`}>
+        {showTickets ? (
+          <div
+            className="hidden shrink-0 items-center gap-1 md:flex"
+            title={`寻访帖 ${tickets}（寻访缘分 ${fateProgress}/100，满100自动凝1帖）`}
+          >
             <span className="mr-1 h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
-            <ResourceSymbol kind="fate" size={13} className="text-stone-400" />
+            <ResourceArt itemId="ticket" preset={preset} className="h-3.5 w-3.5 shrink-0" />
             <span className="text-[11px] text-muted-foreground">
-              命缘<span className="hidden lg:inline">币</span>
+              寻访<span className="hidden lg:inline">帖</span>
             </span>
-            <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{fateTokens}</span>
+            <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{tickets}</span>
           </div>
         ) : null}
 

@@ -5,7 +5,7 @@ import {
   isContentUnlocked, levelUpWithExpPills, listRegionChallenges, normalizeFormation, pickUnlockedEncounterIndex,
   previewPillLevelUp, pullGacha, regionalGearRoute, recruitCatchUpAction, runAutoBattle, selectRegionChallenge, settleBattleSession,
   startBattleSession, syncStamina, trainRecruit, tryClaimDaily, tryCultivateNode, worldFrontier, worldView,
-  regionChallengeDetails, THIRD_REGION_BOSS_PRESSURE_MULT,
+  regionChallengeDetails, THIRD_REGION_BOSS_PRESSURE_MULT, applyTribulationMechanicOnBattle,
   MAX_PARTY_SIZE, type GridSlot, type PlayerState,
 } from '../index.js';
 import { prepareFirstBoss } from './firstBossJourney.js';
@@ -28,7 +28,7 @@ export function regionalGrowthJourney(seed: number, legacyThirdPressure = false)
   let serial = 0;
   function fight(order: number | null, dungeonId = 'gear_break_wall', challengeId?: string) {
     const choice = order == null ? null : challengeId ?? listRegionChallenges(player, order).find(row => row.finale)?.id;
-    const selected = order == null ? player : choice ? selectRegionChallenge(player, choice) : null;
+    const selected = order == null ? player : choice ? selectRegionChallenge(player, choice, 0, { bypassRealmGate: true }) : null;
     if (!selected) { record('选择地区', '未开放'); return false; }
     let battle = order != null ? buildRegionBattle(selected)! : dungeonId === 'tower' ? buildTowerBattle(selected)
       : buildBagTrialOpening(selected, dungeonId,
@@ -39,6 +39,7 @@ export function regionalGrowthJourney(seed: number, legacyThirdPressure = false)
       battle = createBattle(buildPlayerParty(selected), selected.seed + selected.wins + 1000, encounterIndexFromId(boss.encounterId),
         { pressure: regionChallengeDetails(selected, boss).pressure / THIRD_REGION_BOSS_PRESSURE_MULT,
           encounterModifierIds: battle.encounterModifierIds, enemyDisplayNames: battle.enemy.units.map(unit => unit.name) });
+      applyTribulationMechanicOnBattle(battle, 3);
     }
     const id = `growth-${seed}-${serial++}`;
     const opened = startBattleSession(selected, battle, { id, source: order == null ? 'dungeon' : 'chapter', dungeonId, returnTo: 'hub' });

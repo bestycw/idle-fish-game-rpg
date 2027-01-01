@@ -240,8 +240,8 @@ export function PartnerRosterScreen({
           </div>
         )}
 
-        {/* 线装人物花名册：若已获道友全员都在上方「出战主力」中且未展开全部名录，不再重复克隆同样 2 张卡 */}
-        {owned.length <= deployedCount && !hasCustomFilter ? null : (
+        {/* 线装人物花名册：当仅 2~4 名开局道友全员上阵时避免与上方重复克隆；满 5 人开启完整筛选栏后始终完整呈现，杜绝「已有 (5)」下方大片纯黑空白！ */}
+        {owned.length <= 4 && owned.length <= deployedCount && !hasCustomFilter ? null : (
         <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
           {visible.map((summary, idx) => {
             const mounted = getMountedSoulAspect(player, summary.template.id);

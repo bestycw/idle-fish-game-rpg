@@ -23,8 +23,8 @@ function formatAccruedDuration(totalMinutes: number): string {
   const h = Math.floor(m / 60);
   const rem = m % 60;
   if (h <= 0) return `${rem} 分钟`;
-  if (rem === 0) return `${h} 时辰`;
-  return `${h} 时辰 ${rem} 分`;
+  if (rem === 0) return `${h} 小时`;
+  return `${h} 小时 ${rem} 分`;
 }
 
 function formatCountdown(ms: number): string {
@@ -54,15 +54,18 @@ export function IdleDojoPanel({
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [alchemyOpen, setAlchemyOpen] = useState(initialAlchemyOpen);
-  const [gambleBanner, setGambleBanner] = useState<{ kind: 'bust' | 'jackpot' | 'cashout'; text: string } | null>(null);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const [confirmFullDaily, setConfirmFullDaily] = useState(false);
+  const [gambleBanner, setGambleBanner] = useState<{ kind: 'bust' | 'jackpot' | 'cashout' | 'started'; text: string } | null>(null);
 
   const progression = getGameProgression(player);
   const view = getIdleDojoView(player, now);
+  const needLiveCountdown = view.active && !view.canCollect;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), needLiveCountdown ? 1_000 : 30_000);
+    return () => window.clearInterval(timer);
+  }, [needLiveCountdown]);
+
   const stamina = getStaminaView(player);
   const staminaFull = stamina.current >= stamina.max;
   const ascMult = ascensionLootMultiplier(player);
@@ -77,21 +80,31 @@ export function IdleDojoPanel({
   );
 
   const onClaimDaily = () => {
+    if (staminaFull && !confirmFullDaily) {
+      setConfirmFullDaily(true);
+      pushNotice('当前体力已满（100/100），此时领取将仅获寻访帖 ×1 与缘分 +30（不叠加 +20 体）；再点一次确认领取。');
+      return;
+    }
+    setConfirmFullDaily(false);
     const res = tryClaimDaily(player);
     if (res.ok) {
       setPlayer(res.state);
       playSfx('coin');
     }
-    pushNotice(staminaFull ? `${res.message}（当前体力已满，可先探一趟秘境再补给更划算）` : res.message);
+    pushNotice(res.message);
   };
 
   const onCollect = () => {
+    const wasActive = view.active;
     const res = collectIdleDojo(player, Date.now());
     if (res.ok) {
       setPlayer(res.state);
       playSfx('coin');
       onClearNotice?.();
-      setGambleBanner({ kind: 'cashout', text: res.message.replace(/^[✦✓\s]*/, '') });
+      setGambleBanner({
+        kind: wasActive ? 'cashout' : 'started',
+        text: res.message.replace(/^[✦✓\s]*/, ''),
+      });
       return;
     }
     playSfx('click');
@@ -99,6 +112,7 @@ export function IdleDojoPanel({
   };
 
   const canGamble = progression.features.moyuGamble;
+  const showKarmaHints = progression.features.karmaTribulation;
   const gambleStreak = canGamble ? (player.idleDojo?.gambleStreak ?? 0) : 0;
 
   const onPushMoyu = () => {
@@ -138,7 +152,7 @@ export function IdleDojoPanel({
   };
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 pb-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] lg:pb-4">
       {/* 1. 双界摸鱼台主卷宗（桌面端左主栏 + 右侧直显丹炉炼制快捷卡，彻底填满宽屏零空洞） */}
       <article className="folio-frame reveal-up space-y-4 px-4 py-4 sm:px-6 sm:py-5">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -183,7 +197,9 @@ export function IdleDojoPanel({
                 onClick={onPushMoyu}
                 className="btn-seal col-span-2 whitespace-nowrap px-3.5 py-2 text-xs sm:col-auto"
               >
-                带薪摸鱼 · 2时辰 ({view.quickLeft}/{view.quickLimit})
+                {canGamble
+                  ? `带薪摸鱼 · 可连押加码 (${view.quickLeft}/${view.quickLimit})`
+                  : `带薪摸鱼 · 2小时 (${view.quickLeft}/${view.quickLimit})`}
               </button>
             ) : (
               <>
@@ -192,7 +208,11 @@ export function IdleDojoPanel({
                   onClick={onCashOutMoyu}
                   className="btn-jade btn-jade--gold px-3 py-2 text-center text-xs leading-tight"
                 >
-                  {gambleStreak === 2 ? '稳收 ×1.8 (+2印)' : '稳收 ×1.0 (-10劫)'}
+                  {gambleStreak === 2
+                    ? '稳收 ×1.8 (+2印)'
+                    : showKarmaHints
+                      ? '稳收 ×1.0 (-10劫)'
+                      : '稳收 ×1.0'}
                 </button>
                 <button
                   type="button"
@@ -202,7 +222,9 @@ export function IdleDojoPanel({
                   {gambleStreak === 1 ? (
                     <>
                       <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">再摸一轮 ×1.8</span>
-                      <span className="whitespace-nowrap font-mono text-[10px] opacity-85">(+20劫)</span>
+                      <span className="whitespace-nowrap font-mono text-[10px] opacity-85">
+                        {showKarmaHints ? '(+20劫)' : '(翻倍加码)'}
+                      </span>
                     </>
                   ) : (
                     <>
@@ -229,10 +251,14 @@ export function IdleDojoPanel({
               <button
                 type="button"
                 onClick={onClaimDaily}
-                title={staminaFull ? '当前体力已满（100/100），建议先探秘境再领体力' : '领取每日免费体力与补给'}
-                className="btn-jade whitespace-nowrap px-3 py-2 text-xs"
+                title={staminaFull ? '当前体力已满，仍可立即领取每日免费寻访帖 ×1 与寻访缘分 +30（耗体后再领还可额外获 +20 体）' : '领取每日免费体力 +20、寻访帖 ×1 与寻访缘分 +30'}
+                className="btn-jade btn-jade--gold whitespace-nowrap px-3 py-2 text-xs"
               >
-                {staminaFull ? '每日补给 (体力已满)' : '每日补给'}
+                {confirmFullDaily && staminaFull
+                  ? '确认满体领帖×1'
+                  : staminaFull
+                    ? '摸鱼补给 · 帖×1 (满体)'
+                    : '摸鱼补给'}
               </button>
             ) : null}
           </div>
@@ -256,7 +282,9 @@ export function IdleDojoPanel({
                   ? '🚨 突发需求评审会！'
                   : gambleBanner.kind === 'jackpot'
                     ? '✦ 带薪渡劫大成！'
-                    : '✓ 见好就收'}
+                    : gambleBanner.kind === 'started'
+                      ? '✦ 灵脉已启'
+                      : '✓ 见好就收'}
               </strong>
               <span>{gambleBanner.text}</span>
             </div>
@@ -271,16 +299,17 @@ export function IdleDojoPanel({
           </div>
         ) : null}
 
-        {/* 每时辰产率 + 当前蓄灵（统一宣纸白数字 + 灰标签，彻底去除五色彩虹字） */}
+        {/* 每小时产率 + 当前蓄灵（全 7 项带小数结转严格守恒，统一小时制口径） */}
         <section className="grid gap-3 border-y border-white/[0.08] py-3 text-xs sm:grid-cols-2">
           <div className="space-y-1">
-            <div className="text-[11px] text-muted-foreground">每时辰吐纳</div>
+            <div className="text-[11px] text-muted-foreground">每小时吐纳（零碎时间收取零损耗）</div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-stone-400">
-              <span>修为 <b className="text-stone-100">+{view.hourlyYield.xiuwei}</b></span>
-              <span>灵石 <b className="text-stone-100">+{view.hourlyYield.gold}</b></span>
-              <span>淬灵石 <b className="text-stone-100">+{view.hourlyYield.enhanceStones}</b></span>
-              <span>碎片 <b className="text-stone-100">+{view.hourlyYield.fragments}</b></span>
-              <span className="text-amber-200/90">满仓({view.capHours}h) +{sealsAtCap} 印 · 8时辰 +1 丹</span>
+              <span>修为 <b className="text-stone-100">+{view.hourlyRates.xiuwei}</b></span>
+              <span>灵石 <b className="text-stone-100">+{view.hourlyRates.gold}</b></span>
+              <span>淬灵石 <b className="text-stone-100">+{view.hourlyRates.enhanceStones}</b></span>
+              <span>器胚碎片 <b className="text-stone-100">+{view.hourlyRates.fragments}</b></span>
+              <span>灵草 <b className="text-stone-100">+{view.hourlyRates.herbs}</b></span>
+              <span className="text-amber-200/90">满仓({view.capHours}小时) +{sealsAtCap} 印 · 6小时 +1 丹</span>
             </div>
           </div>
 
@@ -289,35 +318,40 @@ export function IdleDojoPanel({
               <span>已蓄灵气</span>
               <span className="font-mono text-stone-200">
                 {view.readyMinutes > 0
-                  ? `${formatAccruedDuration(view.readyMinutes)} / ${view.capHours} 时辰`
-                  : `0 / ${view.capHours} 时辰`}
+                  ? `${formatAccruedDuration(view.readyMinutes)} / ${view.capHours} 小时`
+                  : `0 / ${view.capHours} 小时`}
                 {progression.features.idleDojoCap24h ? ' · 辟谷扩容' : ''}
               </span>
             </div>
             {view.canCollect ? (
               <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-stone-200">
-                <span>修为 +{view.pendingYield.xiuwei}</span>
+                <span>
+                  {view.pendingYield.xiuwei > 0
+                    ? `修为 +${view.pendingYield.xiuwei}`
+                    : '修为 蓄势中（零损耗结转）'}
+                </span>
                 {view.pendingYield.expPills > 0 ? <span>丹 ×{view.pendingYield.expPills}</span> : null}
                 <span>灵石 +{view.pendingYield.gold}</span>
                 {view.pendingYield.enhanceStones > 0 ? <span>淬 +{view.pendingYield.enhanceStones}</span> : null}
-                {view.pendingYield.fragments > 0 ? <span>碎 +{view.pendingYield.fragments}</span> : null}
+                {view.pendingYield.fragments > 0 ? <span>器胚 +{view.pendingYield.fragments}</span> : null}
+                {view.pendingYield.herbs > 0 ? <span>草 +{view.pendingYield.herbs}</span> : null}
                 {view.pendingYield.daoSeals > 0 ? <span className="text-amber-200">印 +{view.pendingYield.daoSeals}</span> : null}
               </div>
             ) : (
               <p className="font-mono text-[11px] text-stone-400">
                 {view.active
-                  ? `灵脉静默聚气中：满 1 分钟即可随手收取，离席关页照常按真实时间累积（满 ${view.capHours} 时辰封顶）`
-                  : `点击「开启吐纳」后，离席关页也会按真实时间自动聚气（上限 ${view.capHours} 时辰）`}
+                  ? `灵脉静默聚气中：满 1 分钟即可随手收取，离席关页照常按真实时间累积（满 ${view.capHours} 小时封顶）`
+                  : `点击「开启吐纳」后，离席关页也会按真实时间自动聚气（上限 ${view.capHours} 小时）`}
               </p>
             )}
           </div>
         </section>
 
-        {/* 摸鱼奇闻录（网文风味保留，简洁 2 条） */}
+        {/* 摸鱼奇闻录（仅保留有梗的职场修仙段子，剔除与上方绿条逐字复读的 7 项奖励括号） */}
         {view.recentAnecdotes.length > 0 ? (
           <div className="space-y-1 border-l-2 border-amber-400/35 pl-3 text-[11px] text-stone-300/90">
             {[...view.recentAnecdotes].reverse().slice(0, 2).map((line, i) => (
-              <p key={i}>{line}</p>
+              <p key={i}>{line.replace(/\s*[（(]修为\s*\+[^）)]*[）)]\s*$/, '')}</p>
             ))}
           </div>
         ) : null}

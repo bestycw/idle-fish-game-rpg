@@ -140,6 +140,28 @@ export function SettingsModal({
             </button>
           </div>
 
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <strong>摸鱼老板键</strong>
+                <kbd className="hidden rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-amber-200 md:inline">Alt+B</kbd>
+              </div>
+              <p className="mt-0.5 text-[10px] text-stone-400">
+                桌面按 Alt+B、手机点顶栏「伪装」一键切换工作页；页内暗藏每日 3 次静默吐纳。
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onToggleBossKey();
+              }}
+              className="btn-jade btn-jade--gold min-h-[36px] shrink-0 px-3 py-1 text-xs"
+            >
+              立即伪装
+            </button>
+          </div>
+
           <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
             <strong>默认战斗倍速</strong>
             <div className="flex gap-1.5">
@@ -158,25 +180,8 @@ export function SettingsModal({
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
-            <div className="flex items-center gap-2">
-              <strong>摸鱼老板键</strong>
-              <kbd className="hidden rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-amber-200 md:inline">Alt+B</kbd>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onToggleBossKey();
-              }}
-              className="btn-jade btn-jade--gold min-h-[36px] px-3 py-1 text-xs"
-            >
-              立即伪装
-            </button>
-          </div>
-
           <div className="space-y-2 border-b border-white/[0.06] pb-2.5">
-            <strong>存档与构筑</strong>
+            <strong>天机玉简（存档备份）</strong>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -190,21 +195,21 @@ export function SettingsModal({
                 onClick={() => setShowImport((v) => !v)}
                 className="min-h-[36px] rounded border border-border px-2.5 py-1 hover:bg-muted"
               >
-                导入天机玉简（存档码）
+                导入存档玉简
               </button>
               <button
                 type="button"
                 onClick={handleCopyBuild}
                 className="min-h-[36px] rounded border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1 text-emerald-200 hover:bg-emerald-500/25"
               >
-                复制构筑码
+                复制流派法阵码
               </button>
               <button
                 type="button"
                 onClick={handleRestoreIdb}
                 className="min-h-[36px] rounded border border-border px-2.5 py-1 text-muted-foreground hover:text-foreground"
               >
-                恢复镜像备份
+                从本地备份恢复
               </button>
             </div>
             {showImport ? (
@@ -213,7 +218,7 @@ export function SettingsModal({
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
                   rows={3}
-                  placeholder="粘贴之前导出的存档 JSON..."
+                  placeholder="粘贴之前导出的存档文本..."
                   className="w-full rounded border border-border bg-background p-2 font-mono text-[11px]"
                 />
                 <button

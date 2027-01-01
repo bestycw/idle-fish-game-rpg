@@ -100,7 +100,7 @@ function HpBar({
           id={portraitId}
           fallbackGlyph={displayName.slice(0, 1)}
           alt={displayName}
-          highlight={unit.isHero}
+          highlight={false}
           className={cn(
             'shrink-0 rounded-[5px] border border-emerald-400/40',
             compact ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-8 w-8',
@@ -154,8 +154,8 @@ function HpBar({
             className={cn('absolute inset-y-0 left-0 transition-[width] duration-200', fillTone)}
             style={{ width: `${pct}%` }}
           />
-          <div className="absolute inset-0 flex items-center justify-center px-1">
-            <span className="font-mono text-[9px] font-semibold leading-none tabular-nums text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)] sm:text-[10px]">
+          <div className="absolute inset-0 flex items-center justify-center overflow-hidden px-0.5">
+            <span className="truncate font-mono text-[8.5px] font-semibold leading-none tabular-nums text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)] sm:text-[10px]">
               {formatStat(Math.max(0, unit.hp), { compact: true })}/{formatStat(Math.max(0, unit.maxHp), { compact: true })}
             </span>
           </div>
@@ -244,7 +244,6 @@ function GridCell({
         unitCellFrame(unit, side),
         unit.shadeOf && 'battle-shade',
         down && 'battle-unit-down',
-        unit.isHero && side === 'ally' && 'ring-1 ring-primary/45',
         cellFx && FX_CLASS[cellFx.kind],
       )}
       title={`格 ${slot} · ${rowLabel(rowOf(unit.slot))}`}
@@ -252,18 +251,18 @@ function GridCell({
       {cellFloats?.map((f) => (
         <span
           key={f.id}
-          className="pointer-events-none absolute inset-x-0 top-0.5 z-40 flex justify-center"
+          className="pointer-events-none absolute right-1 top-0.5 z-40 flex justify-end"
         >
           <span
             className={cn(
-              'battle-cell-float whitespace-nowrap rounded bg-[#070e12]/92 px-1.5 py-px font-mono font-extrabold tabular-nums ring-1 ring-white/12 shadow-[0_2px_10px_rgba(0,0,0,0.85)]',
+              'battle-cell-float whitespace-nowrap rounded-md bg-[#070e12]/94 px-1.5 py-0.5 font-mono font-black tracking-tight tabular-nums ring-1 ring-white/20 shadow-[0_4px_14px_rgba(0,0,0,0.92)]',
               f.kind === 'crit'
-                ? 'text-[14px] text-amber-200 ring-amber-400/55 drop-shadow-[0_0_10px_rgba(245,158,11,0.9)] sm:text-[15px]'
-                : 'text-[12px] sm:text-[13px]',
-              f.kind === 'heal' && 'text-emerald-300 ring-emerald-400/40',
-              f.kind === 'damage' && 'text-amber-50',
+                ? 'scale-105 text-[13px] text-amber-200 ring-amber-400/80 drop-shadow-[0_0_12px_rgba(245,158,11,0.95)] sm:text-[15px]'
+                : 'text-[11px] sm:text-[13px]',
+              f.kind === 'heal' && 'text-emerald-300 ring-emerald-400/55',
+              f.kind === 'damage' && 'text-amber-50 ring-rose-400/45',
               f.kind === 'miss' && 'text-stone-300',
-              f.kind === 'block' && 'text-sky-300 ring-sky-400/40',
+              f.kind === 'block' && 'text-sky-300 ring-sky-400/55',
             )}
           >
             {f.kind === 'crit' ? `⚡${f.text}` : f.text}

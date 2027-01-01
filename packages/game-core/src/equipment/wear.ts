@@ -46,5 +46,5 @@ export function canWearEquipment(item: Equipment, breakthroughTier: number, leve
 export function wearBlockedReason(item: Equipment, breakthroughTier: number, level?: number): string | undefined {
   if (canWearEquipment(item, breakthroughTier, level)) return undefined;
   const need = wearTierForItemLevel(item.itemLevel ?? 1);
-  return `需${wearTierLabel(need)}方可穿戴（装等 ${item.itemLevel}）`;
+  return `需${wearTierLabel(need)}方可穿戴（品阶 ${item.itemLevel}）`;
 }

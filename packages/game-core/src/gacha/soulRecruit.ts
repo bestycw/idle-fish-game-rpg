@@ -1,4 +1,11 @@
-import { ensureRoster, getProgress, isOwned, maxStarForTemplate, syncRosterResonance } from '../character/growth.js';
+import {
+  FATE_PROGRESS_PER_TICKET,
+  ensureRoster,
+  getProgress,
+  isOwned,
+  maxStarForTemplate,
+  syncRosterResonance,
+} from '../character/growth.js';
 import { getTemplate } from '../character/templates.js';
 import {
   CORE_BODY_IDS,
@@ -13,20 +20,40 @@ import { createRng } from '../shared/rng.js';
 import { RARITY_LABELS, type PlayerState, type Rarity, type Rng } from '../shared/types.js';
 import type { GachaPullItem } from './gacha.js';
 
-/** 统一命缘币换算率 */
-export const TICKET_TO_FATE_TOKEN = 100;
+/** 寻访缘分满 100 自动凝成 1 张寻访帖 */
+export const TICKET_TO_FATE_TOKEN = FATE_PROGRESS_PER_TICKET;
 export const STARDUST_TO_FATE_TOKEN = 1;
 
-/** 核心本体寻访：38 位非主角核心本体，0 凑数白卡，2.5% 绝品，30 抽必出绝品 */
-export const CORE_PULL_FATE_COST = 100;
+/** 核心本体寻访：36 位核心本体，0 凑数白卡，3.5% 绝品，30 抽必出绝品（统一消耗寻访帖） */
+export const CORE_PULL_FATE_COST = FATE_PROGRESS_PER_TICKET;
 export const CORE_PULL_TICKET_COST = 1;
 export const CORE_LEGENDARY_PITY = 30;
 
-/** 名宿法相唤醒：69 尊法相，高发现率，重复化残魂升 1–3 阶，满阶返命缘币 */
-export const ASPECT_PULL_FATE_COST = 80;
+/** 名宿法相唤醒：69 尊法相，统一消耗 1 张寻访帖，满阶返寻访缘分 */
+export const ASPECT_PULL_FATE_COST = FATE_PROGRESS_PER_TICKET;
 export const ASPECT_PULL_TICKET_COST = 1;
 
-export type SoulRecruitCurrency = 'fate_token' | 'ticket';
+export type SoulRecruitCurrency = 'ticket' | 'fate_token';
+
+/** 当前已积攒的寻访缘分进度（0 ~ 99，满 100 自动凝成 1 张寻访帖） */
+export function getRecruitFateProgress(state: PlayerState): number {
+  const raw = Math.max(0, Math.floor(state.currencies?.fateToken ?? 0));
+  return raw % FATE_PROGRESS_PER_TICKET;
+}
+
+/** 将零碎缘分增量格式化为直白文案（如 100→寻访帖 +1，30→寻访缘分 +30） */
+export function formatFateProgressGain(amount: number, ticketsCondensed?: number): string {
+  const n = Math.max(0, Math.floor(amount));
+  if (n <= 0) return '';
+  const whole = Math.floor(n / FATE_PROGRESS_PER_TICKET);
+  const rem = n % FATE_PROGRESS_PER_TICKET;
+  if (whole > 0 && rem === 0) return `寻访帖 +${whole}`;
+  if (whole > 0 && rem > 0) return `寻访帖 +${whole} · 寻访缘分 +${rem}`;
+  if (ticketsCondensed && ticketsCondensed > 0) {
+    return `寻访缘分 +${n}（满100凝成 寻访帖 +${ticketsCondensed}！）`;
+  }
+  return `寻访缘分 +${n}`;
+}
 
 export interface AspectPullItem {
   aspectId: string;
@@ -50,7 +77,7 @@ export function coreBodyPoolIds(): string[] {
   return CORE_BODY_IDS.filter((id) => id !== 'hero' && Boolean(getTemplate(id)));
 }
 
-/** 将历史寻访帖或星尘原子兑换为统一命缘币 */
+/** 将历史星尘原子兑换为寻访缘分（满 100 自动凝成寻访帖） */
 export function exchangeLegacyToFateTokens(
   state: PlayerState,
   source: 'ticket' | 'stardust',
@@ -60,21 +87,24 @@ export function exchangeLegacyToFateTokens(
   if (!Number.isSafeInteger(n) || n <= 0) {
     return { ok: false, state, gained: 0, message: '兑换数量需为正整数。' };
   }
-  const rate = source === 'ticket' ? TICKET_TO_FATE_TOKEN : STARDUST_TO_FATE_TOKEN;
-  const gained = n * rate;
+  if (source === 'ticket') {
+    return { ok: false, state, gained: 0, message: '全游已统一使用寻访帖，无需拆帖。' };
+  }
+  const gained = n * STARDUST_TO_FATE_TOKEN;
+  const beforeTickets = getItemCount(state, 'ticket');
   const tx = transactItems(state, {
     cost: [{ itemId: source, count: n }],
     gain: [{ itemId: 'fate_token', count: gained }],
   });
   if (!tx.ok) {
-    const label = source === 'ticket' ? '寻访帖' : '星尘';
-    return { ok: false, state, gained: 0, message: `${label}不足，无法兑换。` };
+    return { ok: false, state, gained: 0, message: '星尘不足，无法兑换。' };
   }
+  const condensed = getItemCount(tx.state, 'ticket') - beforeTickets;
   return {
     ok: true,
     state: tx.state,
     gained,
-    message: `已兑换 ${gained} 命缘币。`,
+    message: `已化为 ${formatFateProgressGain(gained, condensed)}。`,
   };
 }
 
@@ -137,25 +167,35 @@ function applyCoreOnePull(
 }
 
 /**
- * 核心本体池寻访：只出 38 位核心深做/开局本体（绝无凑数白板角色）。
- * 可选扣 `fate_token` 或 `ticket`。
+ * 核心本体池寻访：只出 36 位核心深做/开局本体（绝无凑数白板角色）。
+ * 全游统一消耗 `ticket`（寻访帖）；兼容旧调用传 `'fate_token'` 自动折算。
  */
 export function pullCoreBodies(
   state: PlayerState,
   times = 1,
-  payWith: SoulRecruitCurrency = 'fate_token',
+  _payWith: SoulRecruitCurrency = 'ticket',
 ): CorePullResult {
   let s = ensureRoster(state);
   const n = Math.max(1, Math.min(10, Math.floor(times)));
-  const unitCost = payWith === 'fate_token' ? CORE_PULL_FATE_COST : CORE_PULL_TICKET_COST;
-  const totalCost = unitCost * n;
-  const have = getItemCount(s, payWith);
+  const totalCost = CORE_PULL_TICKET_COST * n;
+  // 若旧存档内存里还残留 >=100 缘分未凝帖，先无损自动凝成寻访帖
+  const rawFate = Math.max(0, Math.floor(s.currencies?.fateToken ?? 0));
+  if (rawFate >= FATE_PROGRESS_PER_TICKET) {
+    s = {
+      ...s,
+      currencies: {
+        ...s.currencies,
+        ticket: (s.currencies?.ticket ?? 0) + Math.floor(rawFate / FATE_PROGRESS_PER_TICKET),
+        fateToken: rawFate % FATE_PROGRESS_PER_TICKET,
+      },
+    };
+  }
+  const have = getItemCount(s, 'ticket');
   if (have < totalCost) {
-    const label = payWith === 'fate_token' ? '命缘币' : '寻访帖';
-    return { ok: false, message: `${label}不足（${have}/${totalCost}）。` };
+    return { ok: false, message: `寻访帖不足（${have}/${totalCost}）。` };
   }
 
-  const paid = transactItems(s, { cost: [{ itemId: payWith, count: totalCost }] });
+  const paid = transactItems(s, { cost: [{ itemId: 'ticket', count: totalCost }] });
   if (!paid.ok) return { ok: false, message: paid.message };
   s = { ...paid.state, seed: s.seed + 1 };
 
@@ -184,9 +224,14 @@ export function pullCoreBodies(
             ? pool.filter((id) => getTemplate(id)?.rarity === 'epic' && (batchCounts.get(id) ?? 0) < 2)
             : rawCandidates;
       const missing = candidates.filter((id) => !isOwned(s, id));
-      // 阵位未满 5 人前保底必出未拥有新名宿，杜绝前期仅 2 人时抽到初始角色重复卡导致扩编卡壳
+      // 阵位未满 5 人前 100% 保底必出未拥有新名宿：若当前抽中品阶池已全拥有（例如仅 1 人的稀有池），自动跨池取未拥有名宿！
       const ownedTotal = Object.values(s.roster ?? {}).filter((r) => r && r.owned).length;
-      pickId = rng.pick(missing.length > 0 && (ownedTotal < 5 || rng.next() < 0.72) ? missing : candidates);
+      if (ownedTotal < 5) {
+        const allMissing = missing.length > 0 ? missing : pool.filter((id) => !isOwned(s, id));
+        pickId = rng.pick(allMissing.length > 0 ? allMissing : candidates);
+      } else {
+        pickId = rng.pick(missing.length > 0 && rng.next() < 0.72 ? missing : candidates);
+      }
     }
     batchCounts.set(pickId, (batchCounts.get(pickId) ?? 0) + 1);
     const applied = applyCoreOnePull(s, pickId);
@@ -202,7 +247,7 @@ export function pullCoreBodies(
       const tag = RARITY_LABELS[it.rarity];
       return it.kind === 'new'
         ? `新·${tag}${it.name}`
-        : `重复·${tag}${it.name}${it.stardustGained ? `+${it.stardustGained}命缘币` : '+碎片'}`;
+        : `重复·${tag}${it.name}${it.stardustGained ? `+${it.stardustGained}寻访缘分` : '+碎片'}`;
     })
     .join('、');
 
@@ -210,24 +255,33 @@ export function pullCoreBodies(
 }
 
 /**
- * 名宿法相池唤醒：从 69 尊历史名宿法相与古器残魂中抽取（零养成即刻附体，与本体共鸣羁绊）。
+ * 名宿法相池唤醒：从 69 尊历史名宿法相与古器残魂中抽取（统一消耗 1 张寻访帖）。
  */
 export function pullSoulAspects(
   state: PlayerState,
   times = 1,
-  payWith: SoulRecruitCurrency = 'fate_token',
+  _payWith: SoulRecruitCurrency = 'ticket',
 ): AspectPullResult {
   let s: PlayerState = { ...state, soulAspects: normalizeSoulAspects(state) };
   const n = Math.max(1, Math.min(10, Math.floor(times)));
-  const unitCost = payWith === 'fate_token' ? ASPECT_PULL_FATE_COST : ASPECT_PULL_TICKET_COST;
-  const totalCost = unitCost * n;
-  const have = getItemCount(s, payWith);
+  const totalCost = ASPECT_PULL_TICKET_COST * n;
+  const rawFate = Math.max(0, Math.floor(s.currencies?.fateToken ?? 0));
+  if (rawFate >= FATE_PROGRESS_PER_TICKET) {
+    s = {
+      ...s,
+      currencies: {
+        ...s.currencies,
+        ticket: (s.currencies?.ticket ?? 0) + Math.floor(rawFate / FATE_PROGRESS_PER_TICKET),
+        fateToken: rawFate % FATE_PROGRESS_PER_TICKET,
+      },
+    };
+  }
+  const have = getItemCount(s, 'ticket');
   if (have < totalCost) {
-    const label = payWith === 'fate_token' ? '命缘币' : '寻访帖';
-    return { ok: false, message: `${label}不足（${have}/${totalCost}）。` };
+    return { ok: false, message: `寻访帖不足（${have}/${totalCost}）。` };
   }
 
-  const paid = transactItems(s, { cost: [{ itemId: payWith, count: totalCost }] });
+  const paid = transactItems(s, { cost: [{ itemId: 'ticket', count: totalCost }] });
   if (!paid.ok) return { ok: false, message: paid.message };
   s = { ...paid.state, seed: s.seed + 1 };
 
@@ -258,7 +312,7 @@ export function pullSoulAspects(
       it.kind === 'new'
         ? `唤醒·${it.shortTitle}`
         : it.kind === 'max_refund'
-          ? `证道返还·${it.shortTitle}+${it.fateTokenGained}命缘币`
+          ? `证道返还·${it.shortTitle}+${it.fateTokenGained}寻访缘分`
           : `残魂·${it.shortTitle}+1`,
     )
     .join('、');

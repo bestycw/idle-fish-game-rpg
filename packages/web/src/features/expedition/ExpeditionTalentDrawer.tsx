@@ -82,7 +82,7 @@ export function ExpeditionTalentDrawer({
             <InfoTip
               iconOnly
               title="悟道印与秘境灵枢"
-              body="秘境结算、古碑参悟与摸鱼奇闻统一积攒「悟道印」：可点永久灵枢天赋、揭《道藏》线索、秘境开局祈愿，或直换命缘币与器魂材。"
+              body="秘境结算、古碑参悟与摸鱼奇闻统一积攒「悟道印」：可点永久灵枢天赋、揭《道藏》线索、秘境开局祈愿，或直换寻访帖与器魂材。"
             />
           </div>
           <button
@@ -125,26 +125,24 @@ export function ExpeditionTalentDrawer({
                   key={def.id}
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1"
                 >
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                    <InfoTip
-                      label={<strong className="font-display text-sm text-amber-100">{def.name}</strong>}
-                      title={`${def.name}（Lv.${cur}/${def.maxLevel}）`}
-                      body={def.blurb(cur)}
-                      meta={maxed ? '已圆满' : `下一重消耗 ${cost} 悟道印`}
-                    />
-                    <div className="flex items-center gap-1" aria-label={`等级 ${cur}/${def.maxLevel}`}>
-                      {Array.from({ length: def.maxLevel }).map((_, i) => (
-                        <span
-                          key={i}
-                          className={`h-1.5 w-3 rounded-full ${
-                            i < cur ? 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.55)]' : 'bg-white/15'
-                          }`}
-                        />
-                      ))}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="font-display text-sm text-amber-100">{def.name}</strong>
+                      <div className="flex items-center gap-1" aria-label={`等级 ${cur}/${def.maxLevel}`}>
+                        {Array.from({ length: def.maxLevel }).map((_, i) => (
+                          <span
+                            key={i}
+                            className={`h-1.5 w-3 rounded-full ${
+                              i < cur ? 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.55)]' : 'bg-white/15'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="font-mono text-[10px] text-amber-300/80">
+                        {maxed ? '圆满' : `${cur}/${def.maxLevel}`}
+                      </span>
                     </div>
-                    <span className="font-mono text-[10px] text-amber-300/80">
-                      {maxed ? '圆满' : `${cur}/${def.maxLevel}`}
-                    </span>
+                    <p className="text-[11px] leading-snug text-stone-300/90">{def.blurb(cur)}</p>
                   </div>
 
                   <button

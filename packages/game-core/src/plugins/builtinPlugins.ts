@@ -40,9 +40,9 @@ export const DESTINY_DUOS: readonly DestinyDuoDef[] = [
 
 export const DESTINY_DUOS_PLUGIN: GamePlugin = {
   id: 'plugin_destiny_duos',
-  name: '宿命合击扩展包',
+  name: '宿命奇遇书卷',
   version: '1.0.0',
-  description: '为特定「核心本体 + 名宿法相」激活宿命彩蛋合击，并在洞府坊市新增限时宿命缘币包。',
+  description: '激活特定名宿间的宿命合击彩蛋，并在洞府坊市每日加供平价炼丹灵草匣。',
   builtin: true,
   setup(ctx) {
     // 1. 开战生命周期钩子：检测宿命配对并播报/赋能
@@ -148,22 +148,39 @@ export const DESTINY_DUOS_PLUGIN: GamePlugin = {
       },
     });
 
-    // 3. 洞府坊市扩展钩子：注入宿命灵草秘匣（每日限购 1 份，按 max(大境, 等级映射境) 阶梯定价且刷新不重置，彻底封死全境与压境套利！）
+    // 3. 洞府坊市扩展钩子：每日特供炼丹灵草秘匣（单级灵石成本严格锚定当阶直购丹匣 84折以下，全境永不倒挂）
     ctx.registerCaveMarketOfferProvider((state, _marketCtx) => {
       const heroTier = Math.max(0, state.roster?.hero?.breakthroughTier ?? 0);
       const heroLevel = Math.max(1, state.roster?.hero?.level ?? 1);
       const effectiveTier = Math.max(heroTier, tierForLevel(heroLevel));
-      const scaledCost = 380 + effectiveTier * 160;
+      // 与坊市直购丹匣（133.3 / 81.5 / 73.3 / 64.7 石/级）严格挂钩，保证 2 草炼小丹与 6 草炼中丹均恒省 13%~28% 灵石
+      const tierUnitHerbPrice =
+        effectiveTier >= 6 ? 7 : effectiveTier >= 4 ? 8 : effectiveTier >= 2 ? 9 : 14;
+      const herbCount =
+        effectiveTier >= 6
+          ? 56
+          : effectiveTier === 5
+            ? 46
+            : effectiveTier === 4
+              ? 38
+              : effectiveTier === 3
+                ? 30
+                : effectiveTier === 2
+                  ? 24
+                  : effectiveTier === 1
+                    ? 14
+                    : 8;
+      const scaledCost = Math.round(herbCount * tierUnitHerbPrice);
       return [
         {
           id: 'offer_plugin_destiny_pack_daily',
           kind: 'item',
-          title: '宿命灵草秘匣 (+8)',
-          subtitle: '由【宿命合击扩展包】注入的每日特惠炼丹灵草（每日限购 1 份 · 刷新不重置）',
+          title: `平价灵草匣 (+${herbCount})`,
+          subtitle: '洞府每日平价炼丹灵草（炼丹恒比直购丹匣省灵石 · 每日限购 1 份）',
           goldCost: scaledCost,
           maxStock: 1,
           itemId: 'mat_herb_mist',
-          itemCount: 8,
+          itemCount: herbCount,
         },
       ];
     }, 50);

@@ -43,10 +43,21 @@ export function EquipPopoverContent({
         data-rarity={equipmentRarity(rarity)}
         style={equipmentRarityStyle(rarity)}
       >
-        <div className="equip-popover-heading"><span>装备检视</span>
+        <div className="equip-popover-heading shrink-0"><span>装备检视</span>
           <Popover.Close aria-label="关闭装备详情" type="button">×</Popover.Close>
         </div>
-        <div className={equipPopoverScrollClass}>{children}{footer}</div>
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className={equipPopoverScrollClass}>{children}</div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-[#0b181f]/95 to-transparent"
+          />
+        </div>
+        {footer ? (
+          <div className="shrink-0 border-t border-white/10 bg-[#0b181f]/98 px-2.5 py-2">
+            {footer}
+          </div>
+        ) : null}
         {showArrow ? <Popover.Arrow className="fill-background" width={12} height={7} /> : null}
       </Popover.Content>
     </Popover.Portal>

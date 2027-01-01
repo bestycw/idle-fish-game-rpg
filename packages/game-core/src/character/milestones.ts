@@ -169,8 +169,11 @@ function applyMilestoneList(
     claimedLevelMilestones: [...claimedLevels].sort((a, b) => a - b),
   };
 
+  const wholeTickets = Math.floor(totalFate / 100);
+  const remFate = totalFate % 100;
   const parts = [
-    ...(totalFate > 0 ? [`命缘币 +${totalFate}`] : []),
+    ...(wholeTickets > 0 ? [`寻访帖 +${wholeTickets}`] : []),
+    ...(remFate > 0 ? [`寻访缘分 +${remFate}`] : []),
     ...(totalSeals > 0 ? [`悟道印 +${totalSeals}`] : []),
     ...(totalGold > 0 ? [`灵石 +${totalGold}`] : []),
     ...(totalStones > 0 ? [`淬灵石 +${totalStones}`] : []),

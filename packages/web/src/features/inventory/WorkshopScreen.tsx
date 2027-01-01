@@ -138,10 +138,10 @@ export function WorkshopScreen({
           </nav>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pb-1.5 text-xs">
+        <div className={`${tab === 'gear' ? 'flex' : 'hidden sm:flex'} flex-wrap items-center gap-3 pb-1.5 text-xs`}>
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <ResourceArt itemId="equipment_fragments" preset={preset} />
-            碎片 <b className="font-mono text-amber-200">{player.equipmentFragments ?? 0}</b>
+            器胚碎片 <b className="font-mono text-amber-200">{player.equipmentFragments ?? 0}</b>
           </span>
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <ResourceArt itemId="enhance_stone" preset={preset} />
@@ -187,9 +187,9 @@ export function WorkshopScreen({
                   {gl}
                 </button>
               ))}
-            {!progression.features.gearForge ? (
-              <span className="ml-1 text-[11px] text-stone-500">◦ 筑基境启定向锻造</span>
-            ) : !progression.features.gearWash ? (
+            {!progression.features.gearForge && (player.roster.hero?.level ?? 1) >= 40 ? (
+              <span className="ml-1 text-[11px] text-stone-500">◦ 筑基境 / 破劫一重启定向锻造</span>
+            ) : progression.features.gearForge && !progression.features.gearWash && (player.roster.hero?.level ?? 1) >= 150 ? (
               <span className="ml-1 text-[11px] text-stone-500">◦ 开光境启词缀洗练</span>
             ) : null}
           </div>

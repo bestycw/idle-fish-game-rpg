@@ -185,6 +185,7 @@ export default function App() {
   });
   const [screen, setScreen] = useState<Screen>(sessionBoot.screen);
   const [selectedId, setSelectedId] = useState<string | null>('hero');
+  const [characterInitialTab, setCharacterInitialTab] = useState<'stats' | 'realm' | 'skill' | 'gear'>('gear');
   const [lastGachaItems, setLastGachaItems] = useState<GachaPullItem[]>([]);
   const [partnerFilters, setPartnerFilters] = useState<PartnerRosterFilters>({
     owned: 'owned',
@@ -244,7 +245,7 @@ export default function App() {
     resetSave,
   } = persistence;
 
-  const { notice, obtainLines, dismissNotice, pushNotice, pushObtain, pushObtainSettlement } =
+  const { notice, obtainLines, dismissNotice, dismissObtain, pushNotice, pushObtain, pushObtainSettlement } =
     useToastNotifications(playerRef);
   noticeFnRef.current = pushNotice;
 
@@ -347,9 +348,17 @@ export default function App() {
     }
   }, [player, screen]);
 
-  // 跨幕自动触发「新幕揭幕」玉简仪式（严禁在秘境行进中、秘境终战动画或结算卷未收卷时弹出打断玩家！）
+  // 切换主界面/进入结算页时自动清理残留 toast；进入战前或实况交锋时同步清理浮动收获条防止压盖战盘
   useEffect(() => {
-    if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
+    dismissNotice();
+    if (screen === 'battle' || screen === 'battle_prep') {
+      dismissObtain();
+    }
+  }, [screen, dismissNotice, dismissObtain]);
+
+  // 跨幕自动触发「新幕揭幕」玉简仪式（严禁在秘境行进中、秘境终战动画、结算卷或刚直跳寻访页时弹窗打断！）
+  useEffect(() => {
+    if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result' || screen === 'gacha') return;
     if (player.expeditionRun) return;
     if (progression.act > seenActRef.current) {
       const nextAct = progression.act;
@@ -486,8 +495,11 @@ export default function App() {
   const openCharacter = (
     templateId: string,
     back: 'home' | 'characters' | 'formation' | 'trials' | 'gacha' = 'characters',
+    initialTab: 'stats' | 'realm' | 'skill' | 'gear' = 'gear',
   ) => {
+    dismissNotice();
     setSelectedId(templateId);
+    setCharacterInitialTab(initialTab);
     setCharacterBack(back);
     setScreen('character');
   };
@@ -495,6 +507,7 @@ export default function App() {
   const openFormation = (
     back: 'home' | 'characters' | 'battle_prep' | 'trials' | 'character' | 'gacha' = 'characters',
   ) => {
+    dismissNotice();
     if (back === 'character' && characterBack === 'formation') {
       setScreen('formation');
       return;
@@ -738,7 +751,7 @@ export default function App() {
       playerLevel={heroLevel}
       pressingRealm={heroPressingRealm}
       onOpenProfile={showDock ? () => openCharacter('hero', screen === 'home' ? 'home' : 'trials') : undefined}
-      onBag={showDock ? () => setScreen('bag') : undefined}
+      onBag={showDock ? () => { dismissNotice(); setScreen('bag'); } : undefined}
       pageName={
         screen === 'prologue'
           ? undefined
@@ -822,7 +835,7 @@ export default function App() {
           player={player}
           setPlayer={setPlayer}
           onNavigate={handleGuideNavigate}
-          onOpenCharacter={(id) => openCharacter(id, 'home')}
+          onOpenCharacter={(id, initialTab) => openCharacter(id, 'home', initialTab)}
           onOpenFormation={() => openFormation('home')}
           pushNotice={pushNotice}
         />
@@ -1051,9 +1064,13 @@ export default function App() {
           <CharacterStage
             player={player}
             templateId={selectedId}
+            initialTab={characterInitialTab}
             setPlayer={setPlayer}
             onBack={() => setScreen(characterBack)}
-            onSelect={setSelectedId}
+            onSelect={(id) => {
+              setCharacterInitialTab('gear');
+              setSelectedId(id);
+            }}
             onNotice={pushNotice}
             onGoGacha={progression.features.gacha ? () => setScreen('gacha') : undefined}
             onFormation={() => openFormation('character')}
@@ -1089,7 +1106,10 @@ export default function App() {
           onClose={() => setCeremonyAct(null)}
         />
       ) : null}
-      {obtainLines?.length && !(screen === 'result' && battleCtrl.battleSourceRef.current === 'chapter' && Boolean(player.battleSession?.regionChallenge?.finale)) ? (
+      {obtainLines?.length &&
+      screen !== 'battle' &&
+      screen !== 'battle_prep' &&
+      !(screen === 'result' && battleCtrl.battleSourceRef.current === 'chapter' && Boolean(player.battleSession?.regionChallenge?.finale)) ? (
         <ObtainOverlay lines={obtainLines} />
       ) : null}
       {settingsOpen ? (

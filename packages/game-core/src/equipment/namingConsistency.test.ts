@@ -21,13 +21,13 @@ test('掉落品级占比的标签与界面品级名一致', () => {
   }
 });
 
-test('显示名把存档里的世界皮品级前缀统一为通用五档，不改特色件与入门装', () => {
+test('显示名把存档里的世界皮品级前缀统一为国风修仙器名或通用五档，不改特色件与入门装', () => {
   const item = generateEquipment(createRng(5), 'weapon', { rarity: 'rare', itemLevel: 19, setIdChance: 0 });
   assert.equal(item.name, composeEquipmentName(item, 'xianxia'));
-  assert.equal(equipmentDisplayName(item), '稀有法器');
+  assert.equal(equipmentDisplayName(item), '寒星玄刃');
   const cyber = { ...item, name: composeEquipmentName(item, 'cyberpunk') };
   assert.equal(equipmentDisplayName(cyber), '稀有主模块');
   const setItem = { ...item, setId: 'set_tiebi', name: composeEquipmentName({ ...item, setId: 'set_tiebi' }, 'xianxia') };
-  assert.equal(equipmentDisplayName(setItem), `${tSetName('set_tiebi')}·稀有法器`);
+  assert.equal(equipmentDisplayName(setItem), `${tSetName('set_tiebi')}·寒星玄刃`);
   for (const name of ['盾鸣·破盾息', '入门武器', '重关·凝滞锤']) assert.equal(equipmentDisplayName({ ...item, name }), name);
 });

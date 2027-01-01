@@ -231,8 +231,8 @@ registerBusRule({
       return false;
     }
 
-    if ((order === 6 && ctx.state.turn % 2 === 0) || (order === 10 && ctx.state.turn % 3 === 0)) {
-      const pct = order === 10 ? 0.12 : 0.2;
+    if ((order === 6 && ctx.state.turn % 3 === 0) || (order === 10 && ctx.state.turn % 3 === 0)) {
+      const pct = order === 10 ? 0.12 : 0.16;
       for (const f of foes) {
         ctx.actions.grantShield(lead, f, Math.max(10, Math.round(f.maxHp * pct)), {
           source: 'tribulation_shield_wave',
@@ -410,31 +410,37 @@ export function runDailyTrial(
     pressure: spec.pressure,
     encounterDisplayName: `每日天劫 · ${spec.title}`,
   });
-  // 每日天劫按主角离散大境查 7 档固定静态表缩放攻防血（彻底删除橡皮筋 partyTotalAtk 追踪，且必须在 applyModifier 之前缩放，让 55% 寒甲厚盾与反伤/先手劫雷全部真实匹配当前大境！）
+  // 每日天劫按主角离散大境查静态表缩放攻防血（延伸至炼虚/合体/大乘不封顶，真正检验构筑克制，告别白板 31/32 碾压！）
   const DAILY_TIER_SCALE: Record<number, { hp: number; atk: number; def: number }> = {
-    0: { hp: 1.0, atk: 1.0, def: 1.0 },     // 炼气
-    1: { hp: 3.2, atk: 2.4, def: 2.1 },     // 筑基
-    2: { hp: 7.5, atk: 4.5, def: 3.8 },     // 开光
-    3: { hp: 15.0, atk: 7.8, def: 6.4 },    // 辟谷
-    4: { hp: 32.0, atk: 14.0, def: 11.2 },  // 金丹
-    5: { hp: 64.0, atk: 24.0, def: 18.5 },  // 元婴
-    6: { hp: 120.0, atk: 38.0, def: 28.0 }, // 化神及以上
+    0: { hp: 1.65, atk: 1.55, def: 1.35 },    // 炼气
+    1: { hp: 9.2, atk: 9.5, def: 7.4 },       // 筑基
+    2: { hp: 26.0, atk: 28.0, def: 21.0 },    // 开光
+    3: { hp: 66.0, atk: 62.0, def: 46.0 },    // 辟谷
+    4: { hp: 165.0, atk: 148.0, def: 105.0 }, // 金丹
+    5: { hp: 360.0, atk: 295.0, def: 215.0 }, // 元婴
+    6: { hp: 680.0, atk: 510.0, def: 365.0 }, // 化神
   };
   const heroProg = getProgress(player, 'hero');
-  const effTier = Math.min(6, Math.max(heroProg.breakthroughTier, tierForLevel(heroProg.level)));
-  const tierScale = DAILY_TIER_SCALE[effTier]!;
-  if (effTier > 0) {
-    for (const foe of battle.enemy.units) {
-      foe.maxHp = Math.round(foe.maxHp * tierScale.hp);
-      foe.hp = foe.maxHp;
-      foe.atk = Math.max(foe.atk, Math.round(foe.atk * tierScale.atk));
-      foe.def = Math.max(foe.def, Math.round(foe.def * tierScale.def));
-      foe.res = Math.max(foe.res, Math.round(foe.res * tierScale.def));
-      if (foe.shield > 0) {
-        foe.shield = Math.round(foe.shield * tierScale.hp);
-      }
+  const rawTier = Math.max(heroProg.breakthroughTier, tierForLevel(heroProg.level));
+  const tierScale =
+    rawTier <= 6
+      ? DAILY_TIER_SCALE[rawTier]!
+      : {
+          hp: Math.round(680 * Math.pow(1.48, rawTier - 6)),
+          atk: Math.round(510 * Math.pow(1.42, rawTier - 6)),
+          def: Math.round(365 * Math.pow(1.38, rawTier - 6)),
+        };
+  for (const foe of battle.enemy.units) {
+    foe.maxHp = Math.round(foe.maxHp * tierScale.hp);
+    foe.hp = foe.maxHp;
+    foe.atk = Math.max(foe.atk, Math.round(foe.atk * tierScale.atk));
+    foe.def = Math.max(foe.def, Math.round(foe.def * tierScale.def));
+    foe.res = Math.max(foe.res, Math.round(foe.res * tierScale.def));
+    if (foe.shield > 0) {
+      foe.shield = Math.round(foe.shield * tierScale.hp);
     }
   }
+  battle.antiFtkTurn1 = true;
   prepareTwin(player, battle);
   prepareShadows(player, battle);
   spec.applyModifier(battle);

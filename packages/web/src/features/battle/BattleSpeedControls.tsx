@@ -34,10 +34,10 @@ export function BattleSpeedControls({
               disabled={disabled}
               onClick={() => onSpeed(s)}
               className={cn(
-                'min-w-[2.25rem] rounded-md px-2 py-1 font-mono text-[11px] tabular-nums transition',
+                'min-w-[2.25rem] rounded-md border px-2 py-1 font-mono text-[11px] tabular-nums transition',
                 on
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                  ? 'border-amber-400/70 bg-primary text-primary-foreground shadow-sm'
+                  : 'border-white/12 bg-white/[0.04] text-stone-200 hover:border-amber-400/40 hover:bg-white/[0.1] hover:text-amber-100',
                 disabled && 'pointer-events-none opacity-45',
               )}
             >

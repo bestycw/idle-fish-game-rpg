@@ -560,47 +560,56 @@ export function FormationEditor({
           ))}
         </div>
       ) : null}
-      {selectedTemplate ? (
-        <div
-          className={cn(
-            'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/10',
-            compact ? 'px-2 py-1.5' : 'px-3 py-2',
-          )}
-        >
-          <p className="text-xs leading-snug text-foreground/90">
-            已选{' '}
-            <span className="font-semibold text-primary">{unitDisplayName(player, selectedTemplate.id)}</span>
-            {selectedOnField ? ' · 点其他格换位 / 互换' : ' · 点空格上阵'}
+      <div
+        className={cn(
+          'flex min-h-[38px] flex-wrap items-center justify-between gap-2 rounded-lg border transition-colors',
+          selectedTemplate
+            ? 'border-primary/40 bg-primary/10'
+            : 'border-white/[0.06] bg-white/[0.02]',
+          compact ? 'px-2 py-1' : 'px-3 py-1.5',
+        )}
+      >
+        {selectedTemplate ? (
+          <>
+            <p className="text-xs leading-snug text-foreground/90">
+              已选{' '}
+              <span className="font-semibold text-primary">{unitDisplayName(player, selectedTemplate.id)}</span>
+              {selectedOnField ? ' · 点其他格换位 / 互换' : ' · 点空格上阵'}
+            </p>
+            <div className="flex shrink-0 flex-wrap gap-1.5">
+              {onOpenCharacter ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenCharacter(selectedTemplate.id)}
+                  className="rounded-md border border-border bg-secondary/80 px-2 py-1 font-mono text-[10px] text-primary hover:bg-secondary"
+                >
+                  详情
+                </button>
+              ) : null}
+              {selectedOnField && !selectedTemplate.isHero ? (
+                <button
+                  type="button"
+                  onClick={benchSelected}
+                  className="rounded-md border border-destructive/40 bg-destructive/15 px-2 py-1 font-mono text-[10px] text-destructive hover:bg-destructive/25"
+                >
+                  下阵
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setSelectedId(null)}
+                className="rounded-md border border-border bg-secondary/80 px-2 py-1 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+              >
+                取消
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="text-[11px] text-muted-foreground">
+            点击任意阵格或席下伙伴，可调换站位或上下阵
           </p>
-          <div className="flex shrink-0 flex-wrap gap-1.5">
-            {onOpenCharacter ? (
-              <button
-                type="button"
-                onClick={() => onOpenCharacter(selectedTemplate.id)}
-                className="rounded-md border border-border bg-secondary/80 px-2 py-1 font-mono text-[10px] text-primary hover:bg-secondary"
-              >
-                详情
-              </button>
-            ) : null}
-            {selectedOnField && !selectedTemplate.isHero ? (
-              <button
-                type="button"
-                onClick={benchSelected}
-                className="rounded-md border border-destructive/40 bg-destructive/15 px-2 py-1 font-mono text-[10px] text-destructive hover:bg-destructive/25"
-              >
-                下阵
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setSelectedId(null)}
-              className="rounded-md border border-border bg-secondary/80 px-2 py-1 font-mono text-[10px] text-muted-foreground hover:text-foreground"
-            >
-              取消
-            </button>
-          </div>
-        </div>
-      ) : null}
+        )}
+      </div>
 
       <div
         className={cn(

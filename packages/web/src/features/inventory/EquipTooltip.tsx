@@ -116,7 +116,7 @@ export function EquipTooltip({
       <div className="equip-tooltip-tier">
         <EquipmentRarityBadge rarity={item.rarity} />
         <span>{SLOT_NAMES[item.slot] ?? item.slot}</span>
-        <span>装等 {item.itemLevel ?? 1}</span>
+        <span>品阶 {item.itemLevel ?? 1}</span>
       </div>
         </div>
         {(() => {

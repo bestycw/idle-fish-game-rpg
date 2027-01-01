@@ -249,12 +249,12 @@ export function DaoCodexScreen({
             <InfoTip
               iconOnly
               title="《道藏》自编因果法阵"
-              body="自由拼装【因 × 果 × 律】符文管道，让一个动作产出的信号自动引爆下一条管道，拼出永动连携并在下方木桩 0 体力瞬测。"
+              body="自由拼装【因 × 果 × 律】因果法阵，让一记动作引动的道韵自动触发下一重法阵，织出永动连携并在下方演武桩 0 体力瞬测。"
             />
           </div>
           <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
             <span>法阵 <b className="text-stone-100">{customLaws.length}/{slotCap}</b></span>
-            <span>连锁边 <b className="text-stone-100">{causalGraph.edges.length}</b></span>
+            <span>阵法连携 <b className="text-stone-100">{causalGraph.edges.length}</b></span>
             <span>
               共鸣{' '}
               <b className="text-stone-100">
@@ -271,7 +271,7 @@ export function DaoCodexScreen({
           {(
             [
               ['forge', '自编因果法阵'],
-              ['blocks', `积木百科 (${blocks.length})`],
+              ['blocks', `大道万象谱 (${blocks.length})`],
               ['archive', '证道与构筑码'],
             ] as const
           ).map(([key, label]) => (
@@ -404,9 +404,11 @@ export function DaoCodexScreen({
             <div className="flex flex-wrap gap-1.5 text-xs">
               {(
                 [
-                  ['catalog', '按机制查积木'],
+                  ['catalog', '按流派查真意'],
                   ['resonances', `三才隐藏共鸣 (${codex.discoveredResonances.length}/${DAO_RESONANCES.length})`],
-                  ['aspects', `名宿法相全录 (${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length})`],
+                  ...(progression.features.soulAspects
+                    ? ([['aspects', `名宿法相全录 (${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length})`]] as const)
+                    : []),
                 ] as const
               ).map(([vk, vl]) => (
                 <button
@@ -447,7 +449,7 @@ export function DaoCodexScreen({
                         : 'border-white/10 text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    全部积木
+                    全部真意
                   </button>
                   {MECHANISM_TAGS.map((tag) => {
                     const sym: MechanismSymbolKind =
@@ -500,21 +502,19 @@ export function DaoCodexScreen({
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 text-xs"
+                      className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2.5 text-xs"
                     >
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <InfoTip
-                          label={<strong className="font-display text-sm text-amber-100">{item.name}</strong>}
-                          title={`${item.name} · ${KIND_LABEL[item.kind]}`}
-                          body={item.blurb}
-                          meta={[item.sub, item.sourceNote].filter(Boolean).join(' · ') || undefined}
-                        />
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${roleMeta.cls}`}>
-                          {roleMeta.label}
-                        </span>
-                        <span className="text-[11px] text-muted-foreground">
-                          {KIND_LABEL[item.kind]} · {item.sub}
-                        </span>
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <strong className="font-display text-sm text-amber-100">{item.name}</strong>
+                          <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${roleMeta.cls}`}>
+                            {roleMeta.label}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {KIND_LABEL[item.kind]} · {item.sub}
+                          </span>
+                        </div>
+                        <p className="text-[11px] leading-snug text-stone-300/85">{item.blurb}</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                         {item.tags.map((t) => (
@@ -785,16 +785,24 @@ export function DaoCodexScreen({
 
           <section className="grid gap-4 sm:grid-cols-2">
             <div className="xuan-scroll-panel rounded-xl p-4 space-y-2.5">
-              <h3 className="font-display text-base font-bold text-amber-100">导出自创构筑码</h3>
-              <textarea
-                readOnly
-                value={shareCode}
-                rows={3}
-                className="w-full rounded-md border border-border bg-black/30 p-2 font-mono text-[11px] text-amber-100"
-              />
-              <button type="button" onClick={handleCopyBuild} className="stage-primary text-xs">
-                一键复制构筑码
-              </button>
+              <h3 className="font-display text-base font-bold text-amber-100">导出自创流派法阵码</h3>
+              <p className="text-xs leading-relaxed text-stone-300/85">
+                将当前自编因果法阵、赋予道韵与阵型打包为玉简密文，可一键分享给道友切磋验阵。
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={handleCopyBuild} className="stage-primary text-xs">
+                  ✦ 一键复制流派法阵码
+                </button>
+              </div>
+              <details className="text-[11px] text-stone-400">
+                <summary className="cursor-pointer py-1 hover:text-amber-200">展开查看玉简密文</summary>
+                <textarea
+                  readOnly
+                  value={shareCode}
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-border bg-black/30 p-2 font-mono text-[10px] text-amber-100/85"
+                />
+              </details>
             </div>
             <div className="xuan-scroll-panel rounded-xl p-4 space-y-2.5">
               <h3 className="font-display text-base font-bold text-amber-100">解析他人构筑码</h3>

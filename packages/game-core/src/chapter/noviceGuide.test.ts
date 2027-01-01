@@ -57,19 +57,21 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     p = c1.state;
     assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_3_grow');
 
-    // 第2步：厉兵秣马（领赏直接赠 100 命缘币，衔接到第 3 步广邀名宿！）
+    // 第2步：厉兵秣马（领赏直接赠 1 张寻访帖，衔接到第 3 步广邀名宿！）
     const cultRes = tryCultivateNode(p, 'hero');
     assert.equal(cultRes.ok, true);
     const pillRes = levelUpWithExpPills(p, 'hero', 1);
     assert.equal(pillRes.ok, true);
+    // 验证纯服丹升级也能完成第 2 步「厉兵秣马」（ISS-039）
+    assert.equal(claimNoviceGuideStep(pillRes.state, 'guide_3_grow').ok, true);
     p = cultRes.state;
     assert.equal(claimNoviceGuideStep(p, 'guide_3_grow').ok, true);
     p = claimNoviceGuideStep(p, 'guide_3_grow').state;
-    assert.ok(getItemCount(p, 'fate_token') >= 100, 'Step 2 should grant 100 fate_token for first gacha');
+    assert.ok(getItemCount(p, 'ticket') >= 1, 'Step 2 should grant 1 ticket for first gacha');
 
     // 第3步：广邀名宿（直达寻访招揽第 3 位新名宿，前几抽必出未拥有角色）
     assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_gacha_recruit');
-    const firstPull = pullCoreBodies(p, 1, 'fate_token');
+    const firstPull = pullCoreBodies(p, 1, 'ticket');
     assert.equal(firstPull.ok, true, firstPull.message);
     assert.equal(firstPull.items[0]?.kind, 'new', 'early pull while roster < 5 must guarantee new companion');
     p = firstPull.state;
@@ -110,7 +112,7 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     p = awakenNatalArtifact(p, 'hero', '青锋').state;
     const c4 = claimNoviceGuideStep(p, 'guide_2_artifact');
     assert.equal(c4.ok, true);
-    assert.ok(getItemCount(c4.state, 'fate_token') >= 120);
+    assert.ok(getItemCount(c4.state, 'ticket') * 100 + getItemCount(c4.state, 'fate_token') >= 120);
     p = c4.state;
 
     // 渡过第 1 重破劫 → 先领第 5 步【破劫飞升】拿血煞魔珠，再亲手拍板【破境择道】！

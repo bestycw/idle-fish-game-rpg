@@ -134,7 +134,7 @@ export function LootStage({ player, settlement, setPlayer, onTrySource, outfitAc
       <div className="stage-loot-showcase">
       <div className="stage-loot-focus equip-rarity-name" style={equipmentRarityStyle(item.rarity)} data-rarity={item.rarity} key={item.id}>
         <span><EquipmentRarityBadge rarity={item.rarity} /> · {SLOT_NAMES[item.slot]}</span>
-        <div className="stage-loot-ring" aria-hidden="true" /><EquipmentArt slot={item.slot} preset={preset} itemName={item.name} size="detail" className="equip-rarity-art" /><h3>{equipmentDisplayName(item)}</h3><p>装等 {item.itemLevel} · 强化 +{item.enhanceLevel}</p>
+        <div className="stage-loot-ring" aria-hidden="true" /><EquipmentArt slot={item.slot} preset={preset} itemName={item.name} size="detail" className="equip-rarity-art" /><h3>{equipmentDisplayName(item)}</h3><p>品阶 {item.itemLevel} · 强化 +{item.enhanceLevel}</p>
       </div>
       <div className="stage-loot-detail">
         <div className="stage-loot-compare"><label>比较角色<select aria-label="掉落比较角色" value={target} onChange={event => { setTarget(event.target.value); setFeedback(''); setTrial(undefined); setTrials([]); }}>
@@ -244,7 +244,7 @@ export function LootStage({ player, settlement, setPlayer, onTrySource, outfitAc
     })}</div>}
     {settlement.firstClearChapter && !player.battleSession?.regionChallenge?.finale ? <p className="stage-action-result">区域首通 · {settlement.firstClearChapter.name.replace(/^第[一二三四五六七八九十\d]+章\s*[·・]\s*/, '')}</p> : null}
     {exp.length > 0 && <details className="loot-experience">
-      <summary>{equalExp ? `每人经验 +${exp[0].expGained}` : '上阵经验'}
+      <summary>{equalExp ? `道脉经验 +${exp[0].expGained}` : '上阵道脉经验'}
         {levels.map(row => <b key={row.templateId}>{row.name} ↑ Lv.{row.levelAfter}</b>)}
       </summary>
       {exp.map(row => <div key={row.templateId}><span>{row.name} Lv.{row.levelAfter}</span>

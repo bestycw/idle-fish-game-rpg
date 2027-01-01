@@ -154,7 +154,7 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
     ],
   },
   skill_baigujing_huagu: {
-    name: '化骨绵掌',
+    name: '白骨三变',
     blurb: '迟滞前排；已迟缓者再沉眠，已沉眠者封住疗伤。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],

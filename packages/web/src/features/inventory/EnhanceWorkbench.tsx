@@ -58,7 +58,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
   const before = beforeItem ? itemBonuses(beforeItem) : null;
   const after = afterItem ? itemBonuses(afterItem) : null;
   const rows = (['atk', 'def', 'res', 'maxHp', 'spd'] as const).filter(key => before && after && (before[key] || after[key]));
-  const labels = { atk: '攻击', def: '防御', res: '灵防', maxHp: '生命', spd: '速度' };
+  const labels = { atk: '攻击', def: '防御', res: '灵防', maxHp: '生命', spd: '身法' };
   const upgrade = (level: number) => setPlayer(state => {
     const beforePwr = displayPartyPower(state);
     const result = tryEnhanceTo(state, selected.id, level);
@@ -103,7 +103,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
         {targets.length ? <div>{targets.map(item => <button type="button" key={item.id} aria-pressed={item.id === target?.id}
           data-equip-id={item.id}
           onClick={() => setTargetId(item.id)}>{equipmentDisplayName(item)} <b>+{item.enhanceLevel}</b></button>)}</div>
-          : <p className="stage-help">{inheritReason}</p>}</div> : null}
+          : <p className="stage-help">请先选择已强化（≥+1）的同槽位源装备。</p>}</div> : null}
       {before && after ? <section className="enhance-preview" aria-label="加工属性预览">
         <header><strong>{mode === 'inherit' ? '目标继承后' : `强化至 +${milestone} 后`}</strong><span>阶段目标 · 词缀不重掷</span></header>
         <div>{rows.map(key => {
@@ -115,13 +115,23 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
         })}</div>
       </section> : null}
       {mode === 'enhance' ? <div className="enhance-actions">
-        <button type="button" className={batch.ready ? 'stage-primary' : 'stage-ghost'} disabled={!batch.ready} onClick={() => upgrade(milestone)}>
+        <button type="button" className={batch.ready ? 'stage-primary' : 'stage-ghost opacity-55 cursor-not-allowed'} disabled={!batch.ready} onClick={() => upgrade(milestone)}>
           强化至 +{milestone} <small className="resource-with-label">{batch.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{batch.stones}{stoneName}</small></button>
-        <button type="button" className={batch.ready ? 'stage-ghost' : 'stage-primary'} disabled={!once.ready} onClick={() => upgrade(selected.enhanceLevel + 1)}>
+        <button type="button" className={once.ready ? (batch.ready ? 'stage-ghost' : 'stage-primary') : 'stage-ghost opacity-55 cursor-not-allowed'} disabled={!once.ready} onClick={() => upgrade(selected.enhanceLevel + 1)}>
           强化一次 <small className="resource-with-label">{once.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{once.stones}{stoneName}</small></button>
-        {!once.ready ? <p role="status">{once.reason}</p> : <p>100%成功 · 每级基础属性 +12%（+5 达 +60%）· 词缀保持不变</p>}
+        {!once.ready ? (
+          <p role="status">
+            {batch.ready || once.reason === batch.reason
+              ? once.reason
+              : `单次：${once.reason} · 阶段 +${milestone}：${batch.reason}`}
+          </p>
+        ) : !batch.ready ? (
+          <p role="status">强化至 +{milestone}：{batch.reason}（可先点击「强化一次」）</p>
+        ) : (
+          <p>100%成功 · 每级基础属性 +12%（+5 达 +60%）· 词缀保持不变</p>
+        )}
       </div> : <div className="enhance-actions">
-        <button type="button" className="stage-primary" disabled={Boolean(inheritReason)} onClick={() => target && setPlayer(state => {
+        <button type="button" className={inheritReason ? 'stage-ghost opacity-55 cursor-not-allowed' : 'stage-primary'} disabled={Boolean(inheritReason)} onClick={() => target && setPlayer(state => {
           const result = inheritEnhance(state, selected.id, target.id);
           pushNotice(result.message); return result.state;
         })}>继承强化 <small>{goldName}{ENHANCE_INHERIT_GOLD} · 不销毁装备</small></button>

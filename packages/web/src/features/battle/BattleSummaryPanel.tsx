@@ -48,7 +48,6 @@ export function BattleSummaryPanel({ summary }: SummaryProps) {
         <div>{summary.equipmentProcs.map(proc => <span key={`${proc.actorUid}-${proc.effectId}`}>
           {proc.actor} · {proc.name} <b>×{proc.count}</b>{payoff(proc) && ` · ${payoff(proc)}`}
         </span>)}</div>
-        <p>仅列已接入记录的实际触发，其他效果可查详细战报；说明记录不重复计伤害。</p>
       </div> : null}
       {summary.overhealFlows.length ? <div className="battle-equipment-procs" aria-label="逆流实际触发">
         <strong>逆流</strong>
@@ -70,7 +69,6 @@ export function BattleSummaryPanel({ summary }: SummaryProps) {
           ))}</tbody>
         </table>
       </div>
-      <div className="battle-summary-notes">{summary.notes.map(note => <p key={note}>{note}</p>)}</div>
     </details>
   );
 }

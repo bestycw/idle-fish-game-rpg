@@ -135,11 +135,28 @@ export function mapLevelToLegacyLevel(level: number): number {
   // - Lv.640..860 (元婴): 86.0..98.0
   // - Lv.860..1120 (化神): 98.0..108.0
   // - Lv.1120..6200 (炼虚→大罗): 108.0..116.0
-  if (lv <= 6) return lv;
-  if (lv <= 16) return 6 + (lv - 6) * 0.52;
+  if (lv <= 5) return lv;
+  // 平滑缓降斜率（Lv.5→16: 0.86 → 0.80 → … → 0.50），彻底消除 Lv.6→7 斜率腰斩导致的战力增幅骤跌 79% 锯齿！
+  const earlyKnots: readonly [number, number][] = [
+    [5, 5.0],
+    [7, 6.66],
+    [10, 8.91],
+    [13, 10.95],
+    [16, 12.84],
+  ];
+  if (lv <= 16) {
+    for (let i = 1; i < earlyKnots.length; i += 1) {
+      const [x0, y0] = earlyKnots[i - 1]!;
+      const [x1, y1] = earlyKnots[i]!;
+      if (lv <= x1) {
+        const frac = (lv - x0) / Math.max(1, x1 - x0);
+        return y0 + frac * (y1 - y0);
+      }
+    }
+  }
   const knots: readonly [number, number][] = [
-    [16, 11.2],
-    [100, 56.0],
+    [16, 12.84],
+    [100, 56.5],
     [200, 74.0],
     [320, 86.0],
     [460, 95.0],

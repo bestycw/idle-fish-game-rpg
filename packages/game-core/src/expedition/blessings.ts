@@ -673,10 +673,11 @@ export function rollTieredBlessings(
       candidates = pool.filter((b) => !picked.includes(b.id));
     }
     if (!candidates.length) break;
-    // 已有 1~2 重的秘宝略降权重（0.72x）；若本局开启「悟道祈愿」定向流派，该流派秘宝权重 ×2.2！
+    // 已有 1~2 重的秘宝降权（首探降至 0.22× 防单趟反复复读同一两张卡；常态 0.55× 保留升重机会同时鼓励新鲜感）；若开启祈愿定向流派权重 ×2.2！
+    const ownedRepeatWeight = opts.maidenSafe ? 0.22 : 0.55;
     const weighted = candidates.map((c) => ({
       item: c,
-      w: ((ownedStacks[c.id] ?? 0) > 0 ? 0.72 : 1) * (opts.focusTag && c.tag === opts.focusTag ? 2.2 : 1),
+      w: ((ownedStacks[c.id] ?? 0) > 0 ? ownedRepeatWeight : 1) * (opts.focusTag && c.tag === opts.focusTag ? 2.2 : 1),
     }));
     const wSum = weighted.reduce((a, b) => a + b.w, 0);
     let r = rng.next() * wSum;

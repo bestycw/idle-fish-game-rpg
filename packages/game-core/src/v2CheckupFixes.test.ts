@@ -62,7 +62,49 @@ import {
   runDailyTrial,
   inspectLivingDemonCounter,
   getGameProgression,
+  getNoviceGuideView,
   buildGrowthCompass,
+  cultivationMainPct,
+  tryInfuseXiuweiToLevel,
+  itemBonuses,
+  runDummySparring,
+  forgeMasterEquipment,
+  grantCurrency,
+  exchangeLegacyToFateTokens,
+  pullSoulAspects,
+  computeIdleDojoHourlyRates,
+  FREE_EXPLORE_DAILY_REWARD_LIMIT,
+  getFreeExploreRewardsRemaining,
+  decideExpeditionRetreat,
+  clearFinishedExpedition,
+  tryDisassemble,
+  EXPEDITION_ADVANCED_GEAR_POOLS,
+  listMasterForgeT3ForSlot,
+  artifactPowerSlotCount,
+  levelUpWithExpPills,
+  ascensionOrderRealmGate,
+  getItemCount,
+  HERB_ID,
+  trySpendStamina,
+  cancelUntouchedExpedition,
+  resolveExpeditionEvent,
+  listRandomT3ForSlot,
+  riverEraForTemplate,
+  equipmentDisplayName,
+  MASTER_FORGE_TIERS,
+  createBattle,
+  buildPlayerParty,
+  CORE_EQUIP_SLOTS,
+  TEA_ITEM_ID,
+  RATIONS_ITEM_ID,
+  CHARM_ITEM_ID,
+  normalizeDaoCodex,
+  startBattleSession,
+  settleBattleSession,
+  tryClaimDaily,
+  getStaminaView,
+  battleRecovery,
+  formatPower,
 } from './index.js';
 
 describe('V2 checkup P0 & P1 regression suite', () => {
@@ -162,7 +204,7 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       p = { ...p, chapterCleared: order - 1 };
       const finaleChoice = listRegionChallenges(p, order, 0).find((c) => c.finale);
       assert.ok(finaleChoice, `missing finale challenge for order ${order}`);
-      const picked = selectRegionChallenge(p, finaleChoice!.id);
+      const picked = selectRegionChallenge(p, finaleChoice!.id, 0, { bypassRealmGate: true });
       assert.ok(picked, `selectRegionChallenge order ${order}`);
       const battle = buildRegionBattle(picked!);
       assert.ok(battle, `buildRegionBattle order ${order}`);
@@ -435,7 +477,10 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     };
     const stock1 = getCaveMarketStock(mp, now).offers;
     const herbOffer = stock1.find((o) => o.id === 'offer_plugin_destiny_pack_daily')!;
-    assert.ok(herbOffer && herbOffer.goldCost >= 1000, `Lv.460 over-level herb pack must cost >=1000, got ${herbOffer?.goldCost}`);
+    const pillOffer = stock1.find((o) => o.id === 'offer_exp_pills')!;
+    // Wave 2 ISS-042: 坊市平价灵草匣严格锚定当前大境直购丹匣单级价，Lv.460（38草=19小丹或6.33中丹）定价 304 石，高于炼气 112 石且严格比直购丹匣更省灵石
+    assert.ok(herbOffer && herbOffer.goldCost >= 260 && herbOffer.goldCost <= 380, `Lv.460 over-level herb pack must be dynamically anchored (~304g), got ${herbOffer?.goldCost}`);
+    assert.ok(pillOffer && pillOffer.goldCost === 330, `Lv.460 large pill box should be 330g (73.3g/lv), got ${pillOffer?.goldCost}`);
     const boughtHerb = buyCaveMarketOffer(mp, herbOffer.id, now);
     assert.equal(boughtHerb.ok, true);
     const refreshed = refreshCaveMarket(boughtHerb.state, now);
@@ -514,7 +559,7 @@ describe('V2 checkup P0 & P1 regression suite', () => {
         signaturePityByRealm: { realm_mirror_realm: 2 },
       },
     };
-    const startedPity = startExpedition(pityPlayer, 'realm_mirror_realm', { mode: 'empowered', seed: 903 });
+    const startedPity = startExpedition(pityPlayer, 'realm_mirror_realm', { mode: 'empowered', seed: 903, bypassRealmGate: true });
     assert.equal(startedPity.ok, true);
     let ps = startedPity.state;
     if (ps.expeditionRun?.phase === 'blessing_pick') {
@@ -596,4 +641,668 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     assert.equal(compass.actions[0]!.kind, 'auto_equip');
     assert.ok(compass.actions.every((a) => a.kind !== 'gear'));
   });
+
+  it('Round 5→6 regressions: 10x computeStatDiffs, 4pc set power valuation, Lv.1..16 zero +0, monotonic high-realm ATK, xiuwei infuse, onboarding non-skip, shield-corrupted BD & overlevel market', () => {
+    // 1. computeStatDiffs uses 10x displayStat (no 10x mismatch vs drop pills)
+    const p0 = createInitialPlayer(950);
+    const epicChest = generateEquipment(createRng(950), 'chest', { itemLevel: 10, rarity: 'epic' });
+    const pWith = { ...p0, inventory: [...p0.inventory, epicChest] };
+    const plan = planPartyAutoEquip(pWith);
+    const swap = plan.safeSwaps.find((s) => s.item.id === epicChest.id);
+    assert.ok(swap, 'epic chest must be recommended');
+    const hpDiff = swap!.statDiffs.find((d) => d.label === '血');
+    assert.equal(hpDiff?.delta, displayStat(itemBonuses(epicChest).maxHp), 'statDiffs must match 10x displayStat');
+
+    // 2. Starter weapon +0→+1 gives real non-zero ATK (+5 display ATK)
+    const starter = { id: 'w_start', slot: 'weapon' as const, name: '入门武器', rarity: 'common' as const, itemLevel: 1, baseStats: { atk: 4, maxHp: 9 }, affixes: [], enhanceLevel: 0, socketCount: 0 as const };
+    assert.ok(displayStat(itemBonuses({ ...starter, enhanceLevel: 1 }).atk) > displayStat(itemBonuses(starter).atk));
+
+    // 3. Low-DEF templates Lv.1..16 zero +0 DEF/RES & high-realm single-level ATK monotonic
+    for (const id of ['zhaoyun', 'houyi', 'lvbu', 'machao', 'huangzhong']) {
+      const tpl = getTemplate(id)!;
+      for (let lv = 1; lv < 16; lv += 1) {
+        const a = deriveGrowthStats(tpl, { templateId: id, level: lv, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 });
+        const b = deriveGrowthStats(tpl, { templateId: id, level: lv + 1, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 });
+        assert.ok(displayStat(b.def) > displayStat(a.def), `${id} Lv.${lv} DEF +0`);
+        assert.ok(displayStat(b.res) > displayStat(a.res), `${id} Lv.${lv} RES +0`);
+      }
+    }
+    const heroTpl = getTemplate('hero')!;
+    const stepAt = (tier: number, lv: number) => {
+      const a = deriveGrowthStats(heroTpl, { templateId: 'hero', level: lv, exp: 0, breakthroughTier: tier, cultivationNodes: 5, star: 0, owned: true, cardShards: 0 });
+      const b = deriveGrowthStats(heroTpl, { templateId: 'hero', level: lv + 1, exp: 0, breakthroughTier: tier, cultivationNodes: 5, star: 0, owned: true, cardShards: 0 });
+      return displayStat(b.atk) - displayStat(a.atk);
+    };
+    assert.ok(stepAt(7, 1300) >= stepAt(6, 950), 'Lianxu single-level ATK must not regress below Huashen');
+    assert.ok(stepAt(8, 1600) >= stepAt(6, 950), 'Heti single-level ATK must not regress below Huashen');
+    assert.ok(cultivationMainPct({ templateId: 'hero', level: 5800, exp: 0, breakthroughTier: 16, cultivationNodes: 5, star: 0, owned: true, cardShards: 0 }) < 3.5);
+
+    // 4. 4-piece set bonus honestly valued in characterPower (>= +6% at Yuanying Lv.640)
+    const make640 = (setId?: string) => {
+      let p = createInitialPlayer(951);
+      p = { ...p, roster: { ...p.roster, hero: { ...p.roster.hero!, level: 640, breakthroughTier: 5, cultivationNodes: 5 } } };
+      const slots = ['weapon', 'offhand', 'chest', 'feet', 'trinket1', 'trinket2'] as const;
+      const inv = [...p.inventory];
+      const eqMap: Record<string, string> = {};
+      slots.forEach((slot, idx) => {
+        const eq = generateEquipment(createRng(9510 + idx), slot, { rarity: 'legendary', itemLevel: 76 });
+        eq.setId = idx < 4 ? setId : undefined;
+        eq.id = `s640_${slot}_${setId ?? 'none'}`;
+        inv.push(eq);
+        eqMap[slot] = eq.id;
+      });
+      return { ...p, inventory: inv, characterEquip: { hero: eqMap } };
+    };
+    const pPlain = make640(undefined);
+    const pPojun = make640('set_pojun');
+    assert.ok((characterPower(pPojun, 'hero') - characterPower(pPlain, 'hero')) / characterPower(pPlain, 'hero') >= 0.06, '4pc 破军 must add >= 6% characterPower at Lv.640');
+
+    // 5. Xiuwei infuse relief valve works when meridian node is level-locked
+    let pXiu = { ...createInitialPlayer(952), currencies: { xiuwei: 380, stardust: 0, ticket: 0 } };
+    pXiu = { ...pXiu, roster: { ...pXiu.roster, hero: { ...pXiu.roster.hero!, level: 11, cultivationNodes: 4 } } };
+    const infused = tryInfuseXiuweiToLevel(pXiu, 'hero');
+    assert.equal(infused.ok, true);
+    assert.equal(infused.ok && infused.state.roster.hero!.level, 12);
+
+    // 6. Onboarding steps 2 & 4 do NOT silently auto-complete on auto-EXP & auto-gathering
+    const postRun1 = {
+      ...createInitialPlayer(953),
+      wins: 1,
+      gathering: { since: Date.now(), hours: 0 },
+      roster: { ...createInitialPlayer(953).roster, hero: { ...createInitialPlayer(953).roster.hero!, level: 3, cultivationNodes: 0 } },
+    };
+    const readyIds = getNoviceGuideView(postRun1).steps.filter((s) => s.ready).map((s) => s.id);
+    assert.deepEqual(readyIds, ['guide_4_expedition']);
+
+    // 7. Over-leveled Lv.460 Cave Market sells ilvl 41..60 gear & scaled fair herb box without plugin copy leak
+    const over460 = {
+      ...createInitialPlayer(954),
+      roster: { ...createInitialPlayer(954).roster, hero: { ...createInitialPlayer(954).roster.hero!, level: 460, breakthroughTier: 0 } },
+    };
+    const stock460 = getCaveMarketStock(over460, Date.UTC(2027, 0, 1)).offers;
+    const gearOffer = stock460.find((o) => o.kind === 'equipment')!;
+    const herbOffer = stock460.find((o) => o.id === 'offer_plugin_destiny_pack_daily')!;
+    assert.ok((gearOffer.equipLevel ?? 0) >= 41 && (gearOffer.equipLevel ?? 0) <= 60, `overlevel Lv.460 market gear should be ilvl 41..60, got ${gearOffer.equipLevel}`);
+    assert.ok((herbOffer.itemCount ?? 0) >= 24 && !herbOffer.subtitle.includes('扩展包'), 'herb box must scale count & have zero plugin copy leak');
+
+    // 8. Shield + corrupted_shatter causal BD fires meaningfully (>= 20% causal share) and clears dummies
+    let pBD = make640('set_tiebi');
+    pBD = {
+      ...pBD,
+      customLaws: [
+        { id: 'c1', cause: 'on_ally_shield_break', effect: 'shield_to_blast', modifier: 'aoe', enabled: true },
+        { id: 'c2', cause: 'on_enemy_surge', effect: 'grant_shield', modifier: 'corrupted_shatter', enabled: true },
+      ],
+    };
+    const spar = runDummySparring(pBD, 'shield_wall');
+    assert.ok(spar.telemetry.ruleDamageSharePct >= 20, `shield+corrupted BD causal share should be >= 20%, got ${spar.telemetry.ruleDamageSharePct}%`);
+
+    // 9. Master Forge supports desiredSetId
+    const rich = { ...p640WithMats(pPlain), equipmentFragments: 999, gold: 99_999 };
+    const forged = forgeMasterEquipment(rich, 'weapon', 'epic', undefined, 'set_pojun');
+    assert.equal(forged.ok, true);
+    assert.equal(forged.item?.setId, 'set_pojun');
+  });
+
+  it('V3 Round 1→2 regressions: Option A unified ticket+fate rollover, ISS-025 12h dojo conservation, ISS-026 free_explore cap, ISS-027 artifact monotonic power, ISS-030 zero clutter disassemble, ISS-036/037/039', () => {
+    // 1. Option A: 100 寻访缘分 auto-condenses to +1 寻访帖; both banners spend ticket; ticket split rejected
+    let optA = createInitialPlayer(960);
+    optA = grantCurrency(optA, 'fateToken', 235);
+    assert.equal(optA.currencies.ticket, 2, '235 fate points must condense into 2 tickets');
+    assert.equal(optA.currencies.fateToken, 35, 'remainder fate progress must be 35/100');
+    const splitRes = exchangeLegacyToFateTokens(optA, 'ticket', 1);
+    assert.equal(splitRes.ok, false, 'ticket splitting must be retired');
+    const pCore = pullCoreBodies(optA, 1);
+    assert.equal(pCore.ok, true);
+    assert.equal(pCore.state.currencies.ticket, 1);
+    const pAsp = pullSoulAspects(pCore.state, 1);
+    assert.equal(pAsp.ok, true);
+    assert.equal(pAsp.state.currencies.ticket, 0);
+
+    // 2. ISS-025: Idle Dojo 12h yield is strictly identical across 1min×720, 10min×72, 20min×36, 60min×12, 720min×1
+    const baseDojo = startIdleDojo({ ...createInitialPlayer(961), wins: 2, stamina: 100 }, 1_000_000);
+    const snapshotRes = (p: ReturnType<typeof createInitialPlayer>) => ({
+      xiuwei: p.currencies.xiuwei,
+      gold: p.gold,
+      stones: p.enhanceStones ?? 0,
+      fragments: p.equipmentFragments ?? 0,
+      herbs: getItemCount(p, HERB_ID),
+      expPills: getItemCount(p, 'exp_pill_1') + getItemCount(p, 'exp_pill_2') + getItemCount(p, 'exp_pill_3') + getItemCount(p, 'exp_pill_4'),
+      daoSeals: p.expeditionMeta?.seals ?? 0,
+    });
+    const simulateDojo = (stepMin: number) => {
+      const steps = Math.round((12 * 60) / stepMin);
+      let s = structuredClone(baseDojo);
+      const startSnap = snapshotRes(s);
+      let now = 1_000_000;
+      for (let i = 0; i < steps; i += 1) {
+        now += stepMin * 60_000;
+        const c = collectIdleDojo(s, now);
+        if (c.ok) s = c.state;
+      }
+      const endSnap = snapshotRes(s);
+      return {
+        xiuwei: endSnap.xiuwei - startSnap.xiuwei,
+        gold: endSnap.gold - startSnap.gold,
+        stones: endSnap.stones - startSnap.stones,
+        fragments: endSnap.fragments - startSnap.fragments,
+        herbs: endSnap.herbs - startSnap.herbs,
+        expPills: endSnap.expPills - startSnap.expPills,
+        daoSeals: endSnap.daoSeals - startSnap.daoSeals,
+      };
+    };
+    const baseline12h = simulateDojo(720);
+    assert.ok(baseline12h.xiuwei > 0 && baseline12h.herbs > 0 && baseline12h.expPills >= 2 && baseline12h.daoSeals > 0);
+    for (const stepMin of [1, 10, 20, 30, 60]) {
+      assert.deepEqual(simulateDojo(stepMin), baseline12h, `step=${stepMin}min diverged from 12h baseline`);
+    }
+    const rates = computeIdleDojoHourlyRates(1.0);
+    assert.ok(rates.xiuwei > 0 && rates.herbs > 0);
+
+    // 3. ISS-026: free_explore caps daily rewards at 2 runs & NEVER grants fateToken/herbs/xiuwei/pills
+    let pFree = { ...createInitialPlayer(962), wins: 3, stamina: 0 };
+    assert.equal(getFreeExploreRewardsRemaining(pFree), FREE_EXPLORE_DAILY_REWARD_LIMIT);
+    let totalSeals = 0;
+    for (let runIdx = 0; runIdx < 4; runIdx += 1) {
+      const started = startExpedition(pFree, 'realm_shield_corridor', { mode: 'free_explore', seed: 9620 + runIdx });
+      assert.equal(started.ok, true);
+      let s = started.state;
+      if (s.expeditionRun?.phase === 'blessing_pick') {
+        s = pickExpeditionBlessing(s, s.expeditionRun.pendingBlessingChoices![0]!).state;
+      }
+      // Simulate mid-run progress after clearing 2 nodes, then retreat to settle
+      const beforeFree = {
+        gold: s.gold,
+        xiuwei: s.currencies.xiuwei,
+        ticket: s.currencies.ticket,
+        fateToken: s.currencies.fateToken ?? 0,
+        herbs: getItemCount(s, HERB_ID),
+        expPills: getItemCount(s, 'exp_pill_1') + getItemCount(s, 'exp_pill_2') + getItemCount(s, 'exp_pill_3') + getItemCount(s, 'exp_pill_4'),
+        seals: s.expeditionMeta?.seals ?? 0,
+        invCount: s.inventory.length,
+        treasures: Object.values(s.treasures ?? {}).reduce((a, b) => a + b, 0),
+        aspects: Object.values(s.soulAspects?.owned ?? {}).reduce((a, b) => a + (b?.shards ?? 0), 0),
+      };
+      s = {
+        ...s,
+        expeditionRun: {
+          ...s.expeditionRun!,
+          depth: 3,
+          phase: 'retreat_choice' as const,
+          bag: {
+            ...s.expeditionRun!.bag,
+            gold: 500,
+            enhanceStones: 6,
+            fragments: 8,
+            herbs: 6,
+            spiritOre: 4,
+            equipment: [
+              generateEquipment(createRng(9620 + runIdx), 'weapon', { rarity: 'rare', itemLevel: 10 }),
+              generateEquipment(createRng(9630 + runIdx), 'chest', { rarity: 'epic', itemLevel: 10 }),
+            ],
+            treasures: ['treasure_blood_orb'],
+          },
+        },
+      };
+      const settled = decideExpeditionRetreat(s, 'retreat');
+      assert.equal(settled.ok, true);
+      const after = settled.state;
+      assert.equal(after.currencies.ticket - beforeFree.ticket, 0, 'free_explore must never grant tickets');
+      assert.equal((after.currencies.fateToken ?? 0) - beforeFree.fateToken, 0, 'free_explore must never grant fateTokens');
+      assert.equal(getItemCount(after, HERB_ID) - beforeFree.herbs, 0, 'free_explore must never grant herbs');
+      assert.equal(after.currencies.xiuwei - beforeFree.xiuwei, 0, 'free_explore must never grant xiuwei');
+      const afterPills = getItemCount(after, 'exp_pill_1') + getItemCount(after, 'exp_pill_2') + getItemCount(after, 'exp_pill_3') + getItemCount(after, 'exp_pill_4');
+      assert.equal(afterPills - beforeFree.expPills, 0, 'free_explore must never grant expPills');
+      assert.equal(Object.values(after.treasures ?? {}).reduce((a, b) => a + b, 0) - beforeFree.treasures, 0, 'free_explore must never grant treasures');
+      assert.equal(Object.values(after.soulAspects?.owned ?? {}).reduce((a, b) => a + (b?.shards ?? 0), 0) - beforeFree.aspects, 0, 'free_explore must never grant aspects');
+      const sealsDelta = (after.expeditionMeta?.seals ?? 0) - beforeFree.seals;
+      const goldDelta = after.gold - beforeFree.gold;
+      const invDelta = after.inventory.length - beforeFree.invCount;
+      if (runIdx < FREE_EXPLORE_DAILY_REWARD_LIMIT) {
+        assert.ok(sealsDelta <= 3 && invDelta <= 1, `run ${runIdx + 1}: seals=${sealsDelta}, gear=${invDelta}`);
+      } else {
+        assert.equal(goldDelta, 0, 'run >= 3 free_explore must yield 0 gold');
+        assert.equal(sealsDelta, 0, 'run >= 3 free_explore must yield 0 seals');
+        assert.equal(invDelta, 0, 'run >= 3 free_explore must yield 0 gear');
+      }
+      totalSeals += sealsDelta;
+      pFree = clearFinishedExpedition(after);
+    }
+    assert.ok(totalSeals <= 6);
+    assert.equal(getFreeExploreRewardsRemaining(pFree), 0);
+
+    // 4. ISS-027: Natal Artifact unawakened -> Lv.1 -> Lv.2 -> Lv.15 -> Lv.29 -> Lv.30 strictly rises in displayPartyPower
+    const pUnawakened = createInitialPlayer(963);
+    const pArt = awakenNatalArtifact(pUnawakened, 'artifact_blade', 'hero').state;
+    let prevArtPwr = displayPartyPower(pUnawakened);
+    for (const lv of [1, 2, 15, 29, 30]) {
+      const curPwr = displayPartyPower({ ...pArt, natalArtifact: { ...pArt.natalArtifact!, level: lv } });
+      assert.ok(curPwr > prevArtPwr, `Natal Artifact Lv.${lv} power ${curPwr} did not rise above ${prevArtPwr}`);
+      prevArtPwr = curPwr;
+    }
+
+    // 5. ISS-030: Disassembling equipment produces ZERO dead rerollDust/gems/morphStones
+    const junkGear = generateEquipment(createRng(964), 'weapon', { rarity: 'legendary', itemLevel: 50 });
+    const pDis = { ...createInitialPlayer(964), inventory: [...createInitialPlayer(964).inventory, junkGear], rerollDust: 0, gems: [], morphStones: [] };
+    const disRes = tryDisassemble(pDis, junkGear.id);
+    assert.equal(disRes.ok, true);
+    assert.equal(disRes.state.rerollDust, 0);
+    assert.equal(disRes.state.gems?.length ?? 0, 0);
+    assert.equal(disRes.state.morphStones?.length ?? 0, 0);
+    assert.ok((disRes.state.enhanceStones ?? 0) > (pDis.enhanceStones ?? 0));
+
+    // 6. ISS-037: All 5 advanced T3s are farmable across live Expedition Realms & Master Forge filters strictly combat T3s
+    const allLivePoolT3s = new Set(Object.values(EXPEDITION_ADVANCED_GEAR_POOLS).flatMap((p) => [...p.ids]));
+    for (const id of ['shield_link', 'spring_relay', 'clean_flow', 'blood_tide', 'shield_intercept']) {
+      assert.ok(allLivePoolT3s.has(id), `Advanced T3 ${id} missing from live Expedition pools`);
+    }
+    const forgedTrinketT3s = listMasterForgeT3ForSlot('trinket1', 'legendary');
+    assert.ok(forgedTrinketT3s.every((t) => t.scope === 'combat'), 'Master Forge must never list out-of-combat trinket junk');
+
+    // 7. ISS-038 & ISS-039: Realm-gated ascension orders, Lv.1 artifact 1 slot, Step 2 pill & Step 4 manualStarted
+    assert.equal(ascensionOrderRealmGate(createInitialPlayer(965), 2).unlocked, false, 'Lv.1 Qi must not enter Order 2');
+    assert.equal(artifactPowerSlotCount(1, createInitialPlayer(965)), 1, 'Lv.1 Natal Artifact must have 1 power slot');
+    const pPill = transactItems(createInitialPlayer(965), { gain: [{ itemId: 'exp_pill_1', count: 10 }] }).state;
+    const leveled = levelUpWithExpPills(pPill, 'hero', 1);
+    assert.equal(leveled.ok, true);
+    assert.ok((leveled.state.expPillsUsed ?? 0) >= 1);
+    const guideAfterPill = getNoviceGuideView(leveled.state);
+    assert.equal(guideAfterPill.steps.find((s) => s.id === 'guide_3_grow')?.ready, true);
+    const dojoStarted = startIdleDojo(createInitialPlayer(965), Date.now());
+    assert.equal(getNoviceGuideView(dojoStarted).steps.find((s) => s.id === 'guide_1_dojo')?.ready, true);
+  });
+
+  it('V4 Round 1→2 regressions: P0 ISS-025 shield replay telemetry, P0 ISS-036 free_explore seal, ISS-038 stamina/focusTag, ISS-040 direct EXP, ISS-045 T3 purity, ISS-044 gates & Step 8, ISS-029 4/5 gacha & same-T3 equip, ISS-006 eras & names', () => {
+    // 1. P0 ISS-025: Combat events hitting shielded targets emit authoritative absorbed/hpAfter/shieldAfter
+    const pShield = createInitialPlayer(1001);
+    const party = buildPlayerParty(pShield).map((u) => ({ ...u, shield: Math.max(u.shield, 50) }));
+    const battle = createBattle(party, 1001, 0, { pressure: 0.9 });
+    battle.enemy.units.forEach((e) => {
+      e.shield = Math.max(e.shield, 60);
+    });
+    const ended = runAutoBattle(battle, 1001);
+    const dmgEvents = ended.events.filter(
+      (e) => (e.code === 'hit' || e.code === 'crit' || e.code === 'block') && typeof e.payload.targetUid === 'string',
+    );
+    assert.ok(dmgEvents.length > 0, 'battle must emit damage events');
+    for (const ev of dmgEvents) {
+      assert.equal(typeof ev.payload.hpAfter, 'number', `${ev.code} event missing authoritative hpAfter`);
+      assert.equal(typeof ev.payload.shieldAfter, 'number', `${ev.code} event missing authoritative shieldAfter`);
+      assert.equal(typeof ev.payload.absorbed, 'number', `${ev.code} event missing authoritative absorbed`);
+    }
+    assert.ok(
+      dmgEvents.some((ev) => Number(ev.payload.absorbed ?? 0) > 0),
+      'shielded combat must record positive shield absorption',
+    );
+
+    // 2. P0 ISS-036: 0-stamina free_explore blocks permanent mindset/consumables in events & merchant AND never grants first-clear rewards
+    let pFree = { ...createInitialPlayer(1002), wins: 3, stamina: 0, gold: 0 };
+    const startedFree = startExpedition(pFree, 'realm_shield_corridor', { mode: 'free_explore', seed: 1002 });
+    assert.equal(startedFree.ok, true);
+    let rFree = startedFree.state;
+    if (rFree.expeditionRun?.phase === 'blessing_pick') {
+      rFree = pickExpeditionBlessing(rFree, rFree.expeditionRun.pendingBlessingChoices![0]!).state;
+    }
+    const mindsetBefore = rFree.daoCodex?.mindset ?? 0;
+    const teaBefore = getItemCount(rFree, TEA_ITEM_ID);
+    const rationsBefore = getItemCount(rFree, RATIONS_ITEM_ID);
+    const charmBefore = getItemCount(rFree, CHARM_ITEM_ID);
+    // Test event meditate_mindset + scavenge_supplies in free_explore
+    const evState = {
+      ...rFree,
+      expeditionRun: {
+        ...rFree.expeditionRun!,
+        phase: 'event' as const,
+        activeNode: {
+          id: 'ev_free_test',
+          depth: 2,
+          lane: 0,
+          kind: 'stele' as const,
+          title: '悟道古碑',
+          hint: '',
+          eventOptions: [
+            { id: 'opt_mind', label: '参悟心境', blurb: '', effect: 'meditate_mindset' as const },
+            { id: 'opt_scav', label: '搜罗补给', blurb: '', effect: 'scavenge_supplies' as const },
+          ],
+        },
+      },
+    };
+    const resMind = resolveExpeditionEvent(evState, 'opt_mind');
+    assert.equal(resMind.ok, true);
+    assert.equal(resMind.state.daoCodex?.mindset ?? 0, mindsetBefore, 'free_explore must never grant permanent mindset');
+    const resScav = resolveExpeditionEvent(evState, 'opt_scav');
+    assert.equal(resScav.ok, true);
+    assert.equal(getItemCount(resScav.state, RATIONS_ITEM_ID), rationsBefore, 'free_explore must never grant permanent rations');
+    assert.equal(getItemCount(resScav.state, TEA_ITEM_ID), teaBefore, 'free_explore must never grant permanent tea');
+    assert.equal(getItemCount(resScav.state, CHARM_ITEM_ID), charmBefore, 'free_explore must never grant permanent charm');
+    // Test merchant item purchase blocked in free_explore
+    const merchFree = {
+      ...rFree,
+      expeditionRun: {
+        ...rFree.expeditionRun!,
+        phase: 'merchant' as const,
+        bag: { ...rFree.expeditionRun!.bag, gold: 200 },
+        activeNode: {
+          id: 'm_free_test',
+          depth: 2,
+          lane: 0,
+          kind: 'merchant' as const,
+          title: '秘境行脚商',
+          hint: '',
+          merchantOffers: [
+            { id: 'm_tea', kind: 'item' as const, refId: TEA_ITEM_ID, label: '悟道茶', blurb: '', costGold: 50 },
+          ],
+        },
+      },
+    };
+    const buyBlocked = buyExpeditionMerchantOffer(merchFree, 'm_tea');
+    assert.equal(buyBlocked.ok, false, 'free_explore must block purchasing permanent items with disposable bag gold');
+    assert.equal(getItemCount(buyBlocked.state, TEA_ITEM_ID), teaBefore);
+
+    // 3. ISS-038: Stamina timer preserved on sub-max spend & exact focusTag split refunded on cancel
+    const t0 = 1_700_000_000_000;
+    const subMaxState = { ...createInitialPlayer(1003), stamina: 60, staminaUpdatedAt: t0 };
+    const spent = trySpendStamina(subMaxState, 10, t0 + 180_000); // 3 min later (< 1 regen interval)
+    assert.equal(spent.ok, true);
+    assert.equal(spent.state.staminaUpdatedAt, t0, 'spending below STAMINA_MAX must NOT reset staminaUpdatedAt regen progress');
+
+    let pFocus = {
+      ...createInitialPlayer(1004),
+      wins: 3,
+      stamina: 50,
+      expeditionMeta: { ...normalizeExpeditionMeta(undefined), seals: 3 },
+      daoCodex: { ...normalizeDaoCodex(undefined), mindset: 20 },
+    };
+    const fStart = startExpedition(pFocus, 'realm_shield_corridor', { mode: 'empowered', focusTag: '破盾', seed: 1004 });
+    assert.equal(fStart.ok, true);
+    assert.equal(fStart.state.expeditionMeta?.seals, 0);
+    assert.equal(fStart.state.daoCodex?.mindset, 17); // paid 3 seals + 3 mindset = EXPEDITION_PRAYER_COST (6)
+    const fCancel = cancelUntouchedExpedition(fStart.state);
+    assert.equal(fCancel.ok, true);
+    assert.equal(fCancel.state.expeditionMeta?.seals, 3, 'cancel must refund exact seals paid (no laundering into 5 seals)');
+    assert.equal(fCancel.state.daoCodex?.mindset, 20, 'cancel must refund exact mindset paid');
+
+    // 4. ISS-040: Idle Dojo 1min × 720 vs 720min × 1 exact direct hero EXP conservation
+    const tBase = 1_700_100_000_000;
+    const dojoSeed = startIdleDojo(createInitialPlayer(1005), tBase);
+    const runDirectExp = (stepMin: number) => {
+      let s = structuredClone(dojoSeed);
+      let now = tBase;
+      const steps = Math.round(720 / stepMin);
+      for (let i = 0; i < steps; i += 1) {
+        now += stepMin * 60_000;
+        const c = collectIdleDojo(s, now);
+        if (c.ok) s = c.state;
+      }
+      return { level: s.roster.hero!.level, exp: s.roster.hero!.exp };
+    };
+    assert.deepEqual(runDirectExp(1), runDirectExp(720), '1min×720 direct hero EXP must exactly match 720min×1');
+
+    // 5. ISS-045: Random T3 pool across all 6 core slots contains 100% combat effects (zero non-combat trinket junk)
+    for (const slot of CORE_EQUIP_SLOTS) {
+      const pool = listRandomT3ForSlot(slot);
+      assert.ok(pool.length > 0, `slot ${slot} must have combat T3 pool`);
+      assert.ok(
+        pool.every((def) => def.scope === 'combat' && !def.sourceOnly),
+        `slot ${slot} leaked non-combat or sourceOnly T3`,
+      );
+    }
+
+    // 6. ISS-044: Step 8 NOT auto-skipped by passive karma heat, core gates enforced by default, Vol 6 preview lists 5 T3s, Epic Forge open at Tier 0
+    const pKarmaOnly = {
+      ...createInitialPlayer(1006),
+      wins: 3,
+      karma: { heat: 30, lucidRunsLeft: 0, demonClears: 0, totalClears: 0, demonAffixIndex: 0 },
+    };
+    const step8 = getNoviceGuideView(pKarmaOnly).steps.find((s) => s.id === 'guide_6_aspect');
+    assert.equal(step8?.ready, false, 'Step 8 must NOT be auto-skipped by passive karma heat');
+    const blockedAbyss = startExpedition(createInitialPlayer(1006), 'realm_void_abyss', { mode: 'free_explore' });
+    assert.equal(blockedAbyss.ok, false, 'Lv.1 player must be blocked from Vol 6 by default core gate');
+    const p10Gate = { ...createInitialPlayer(1006), chapterCleared: 9 };
+    const ch10Finale = listRegionChallenges(p10Gate, 10, 0).find((c) => c.finale)!;
+    const blockedOrder10 = selectRegionChallenge(p10Gate, ch10Finale.id, 0);
+    assert.equal(blockedOrder10, null, 'Lv.1 player must be blocked from Order 10 finale by default core gate');
+    assert.equal(getRealmLootPreview('realm_void_abyss').signatureItems.length, 5, 'Vol 6 must preview all 5 advanced T3 treasures');
+    assert.equal(MASTER_FORGE_TIERS.epic.minRealmTier, 0, 'Epic Master Forge must unlock at Tier 0');
+
+    // 7. ISS-029: 4/5 roster gacha strictly guarantees 5th new companion (even when single-hero rare tier 徐庶 is already owned)
+    let p4 = createInitialPlayer(1007);
+    const padIds = ['xushu', 'bianque', 'yiji', 'daqiao'];
+    for (const id of padIds) {
+      const ownedNow = Object.values(p4.roster).filter((r) => r?.owned).length;
+      if (ownedNow >= 4) break;
+      if (p4.roster[id]?.owned) continue;
+      p4 = {
+        ...p4,
+        roster: {
+          ...p4.roster,
+          [id]: { templateId: id, level: 1, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 },
+        },
+      };
+    }
+    assert.equal(Object.values(p4.roster).filter((r) => r?.owned).length, 4);
+    assert.equal(p4.roster.xushu?.owned, true);
+    p4 = grantCurrency(p4, 'ticket', 5);
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const pull5 = pullCoreBodies({ ...p4, seed }, 1, 'ticket');
+      assert.equal(pull5.ok, true);
+      assert.equal(pull5.items[0]?.kind, 'new', `4/5 pull seed=${seed} must guarantee 5th new hero instead of duplicate ${pull5.items[0]?.templateId}`);
+    }
+
+    // 8. ISS-029: planPartyAutoEquip treats strictly stronger same-T3 gear as safeSwap
+    const wornWeapon = { ...generateEquipment(createRng(1008), 'weapon', { rarity: 'rare', itemLevel: 10 }), effectAffixId: 'fx_first_shield' };
+    const betterSameT3 = { ...generateEquipment(createRng(1009), 'weapon', { rarity: 'epic', itemLevel: 20 }), effectAffixId: 'fx_first_shield' };
+    const pSwap: typeof p4 = {
+      ...createInitialPlayer(1008),
+      roster: {
+        ...createInitialPlayer(1008).roster,
+        hero: { ...createInitialPlayer(1008).roster.hero!, level: 120, breakthroughTier: 1 },
+      },
+      inventory: [wornWeapon, betterSameT3],
+      characterEquip: { hero: { weapon: wornWeapon.id } },
+    };
+    const swapPlan = planPartyAutoEquip(pSwap);
+    assert.ok(
+      swapPlan.safeSwaps.some((s) => s.item.id === betterSameT3.id),
+      'stronger gear with exact same T3 effect must be classified as safeSwap',
+    );
+
+    // 9. ISS-006: Mythic era purity, Xu Shu skill, Xianxia gear naming
+    for (const mythicId of ['wukong', 'nezha', 'yangjian', 'hexiangu']) {
+      assert.equal(riverEraForTemplate(mythicId), '神话', `${mythicId} must belong to 神话 era`);
+    }
+    const xushuTpl = getTemplate('xushu')!;
+    assert.equal(getSkill(xushuTpl.skillId).name, '新野奇策');
+    const namedRare = generateEquipment(createRng(1010), 'weapon', { rarity: 'rare', itemLevel: 15 });
+    assert.equal(equipmentDisplayName(namedRare).includes('稀有法器'), false, 'must use Xianxia weapon naming');
+
+    // 10. ISS-037 / ISS-046: Anti-FTK Turn-1 guard prevents 1T FTKs on Daily Trial
+    const pMax = {
+      ...createInitialPlayer(1011),
+      chapterCleared: 8,
+      roster: Object.fromEntries(
+        Object.entries(createInitialPlayer(1011).roster).map(([k, v]) => [k, { ...v, level: 860, breakthroughTier: 6, cultivationNodes: 10 }]),
+      ),
+    };
+    const trialRes = runDailyTrial(pMax, 'trial_burst');
+    assert.ok((trialRes.battle?.turn ?? 0) >= 2, `Daily Trial must not 1-turn FTK, ended on turn ${trialRes.battle?.turn}`);
+  });
+
+  it('V4 Round 2→3 regressions: P0 ISS-036/070 0-stamina mindset lock, ISS-072 stamina regen, ISS-039 zero +1 DEF/RES, ISS-042 monotonic market, ISS-076 gates, ISS-065 portal, ISS-061/022/034/078', () => {
+    // 1. P0 ISS-036: Act 3 over-cap free_explore battles grant ZERO daoCodex.mindset
+    let pFree = createInitialPlayer(2001);
+    pFree = {
+      ...pFree,
+      stamina: 0,
+      chapterCleared: 1,
+      daoOpen: { chosenBranches: ['causal'], earlyUnlocks: [], discoveredSecrets: [] },
+      expeditionMeta: {
+        ...normalizeExpeditionMeta(pFree.expeditionMeta),
+        maidenUsed: true,
+        freeExploreRewardDay: new Date().toISOString().slice(0, 10),
+        freeExploreRewardCount: FREE_EXPLORE_DAILY_REWARD_LIMIT,
+      },
+    };
+    const mindsetBefore = normalizeDaoCodex(pFree.daoCodex).mindset;
+    const feStart = startExpedition(pFree, 'realm_shield_corridor', { mode: 'free_explore', seed: 2001 });
+    assert.equal(feStart.ok, true);
+    let feState = feStart.state;
+    const realm1 = getExpeditionRealm('realm_shield_corridor')!;
+    const skNode = { id: 'd1_sk', depth: 1, lane: 0, kind: 'skirmish' as const, title: '古道前哨', hint: '', encounterId: realm1.skirmishEncounterIds[0]! };
+    feState = { ...feState, expeditionRun: { ...feState.expeditionRun!, phase: 'choosing', currentChoices: [skNode] } };
+    const feWin = chooseExpeditionNode(feState, 'd1_sk');
+    assert.equal(feWin.ok, true);
+    assert.equal(normalizeDaoCodex(feWin.state.daoCodex).mindset, mindsetBefore, 'free_explore battle must grant 0 mindset');
+    assert.equal(feWin.state.expeditionRun?.lastBattleSummary?.lootDelta?.equipmentNames?.length ?? 0, 0, 'over-cap free_explore replay must report 0 equipment drops');
+
+    // 2. P0 ISS-070: 0-stamina repeat of already-cleared Ascension boss yields 0 gold/exp/mindset
+    let pAsc = createInitialPlayer(2002);
+    pAsc = {
+      ...pAsc,
+      stamina: 0,
+      chapterCleared: 1,
+      daoOpen: { chosenBranches: ['causal'], earlyUnlocks: [], discoveredSecrets: [] },
+      roster: {
+        ...pAsc.roster,
+        hero: { ...pAsc.roster.hero!, level: 45, breakthroughTier: 0, cultivationNodes: 4 },
+        zhangfei: { templateId: 'zhangfei', level: 45, exp: 0, breakthroughTier: 0, cultivationNodes: 4, star: 0, owned: true, cardShards: 0 },
+        zhaoyun: { templateId: 'zhaoyun', level: 45, exp: 0, breakthroughTier: 0, cultivationNodes: 4, star: 0, owned: true, cardShards: 0 },
+        guanyu: { templateId: 'guanyu', level: 45, exp: 0, breakthroughTier: 0, cultivationNodes: 4, star: 0, owned: true, cardShards: 0 },
+        huatuo: { templateId: 'huatuo', level: 45, exp: 0, breakthroughTier: 0, cultivationNodes: 4, star: 0, owned: true, cardShards: 0 },
+      },
+      formation: { hero: 1, zhangfei: 2, guanyu: 3, zhaoyun: 4, huatuo: 5 },
+    };
+    const boss1 = listRegionChallenges(pAsc, 1, 0).find((c) => c.finale)!;
+    const selAsc = selectRegionChallenge(pAsc, boss1.id, 0)!;
+    const ascBattle = buildRegionBattle(selAsc)!;
+    const opened = startBattleSession(selAsc, ascBattle, {
+      id: 'repeat-asc-test',
+      source: 'chapter',
+      dungeonId: 'gear_break_wall',
+      returnTo: 'trials',
+    });
+    assert.equal(opened.ok, true);
+    const wonAsc = runAutoBattle(opened.state.battleSession!.battle, 2002);
+    assert.equal(wonAsc.status, 'won');
+    const goldBeforeAsc = opened.state.gold;
+    const mindsetBeforeAsc = normalizeDaoCodex(opened.state.daoCodex).mindset;
+    const expBeforeAsc = opened.state.roster.hero!.exp;
+    const settled = settleBattleSession(opened.state, wonAsc, 'repeat-asc-test');
+    assert.equal(settled.state.gold, goldBeforeAsc, '0-stamina repeat ascension must grant 0 gold');
+    assert.equal(settled.state.roster.hero!.exp, expBeforeAsc, '0-stamina repeat ascension must grant 0 exp');
+    assert.equal(normalizeDaoCodex(settled.state.daoCodex).mindset, mindsetBeforeAsc, '0-stamina repeat ascension must grant 0 mindset');
+
+    // 3. P1 ISS-072: sub-max tryClaimDaily preserves natural stamina regen progress
+    const t0 = Date.UTC(2026, 8, 1, 10, 0, 0);
+    const pStam = { ...createInitialPlayer(2003), stamina: 50, staminaUpdatedAt: t0 };
+    const claimRes = tryClaimDaily(pStam, t0 + 350_000);
+    assert.equal(claimRes.ok, true);
+    assert.equal(claimRes.state.stamina, 70);
+    assert.equal(getStaminaView(claimRes.state, t0 + 365_000).current, 71, 'daily claim must preserve 350s regen progress');
+
+    // 4. P1 ISS-039: ZERO +1 DEF/RES deadwater across all 36 core heroes Lv.1..1120
+    const tierRanges: readonly [number, number, number][] = [
+      [0, 1, 100], [1, 100, 200], [2, 200, 320], [3, 320, 460],
+      [4, 460, 640], [5, 640, 860], [6, 860, 1120],
+    ];
+    for (const id of CORE_BODY_IDS) {
+      const tpl = getTemplate(id)!;
+      for (const [tier, startLv, endLv] of tierRanges) {
+        for (let lv = startLv; lv < endLv; lv += 1) {
+          const a = deriveGrowthStats(tpl, { templateId: id, level: lv, exp: 0, breakthroughTier: tier, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+          const b = deriveGrowthStats(tpl, { templateId: id, level: lv + 1, exp: 0, breakthroughTier: tier, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+          assert.ok(displayStat(b.def) - displayStat(a.def) >= 2, `${id} T${tier} Lv.${lv}→${lv + 1} DEF delta < 2`);
+          assert.ok(displayStat(b.res) - displayStat(a.res) >= 2, `${id} T${tier} Lv.${lv}→${lv + 1} RES delta < 2`);
+        }
+      }
+    }
+
+    // 5. P1 ISS-042: Monotonic pill-box per-level pricing & strictly cheaper herb box across T0..T7
+    let prevPillPerLevel = Infinity;
+    for (const [tier, lv] of [[0, 22], [1, 110], [2, 210], [3, 330], [4, 470], [5, 650], [6, 870], [7, 1120]] as const) {
+      const mp = {
+        ...createInitialPlayer(2010 + tier),
+        roster: { ...createInitialPlayer(2010 + tier).roster, hero: { ...createInitialPlayer(2010 + tier).roster.hero!, level: lv, breakthroughTier: tier } },
+      };
+      const offers = getCaveMarketStock(mp, Date.UTC(2026, 8, 2, 12, 0, 0)).offers;
+      const pill = offers.find((o) => o.id === 'offer_exp_pills')!;
+      const herb = offers.find((o) => o.id === 'offer_plugin_destiny_pack_daily')!;
+      const pillLvEquiv = pill.itemId === 'exp_pill_1' ? 0.75 : pill.itemId === 'exp_pill_2' ? 2.7 : pill.itemId === 'exp_pill_3' ? 4.5 : 10.2;
+      const pillPerLv = pill.goldCost / pillLvEquiv;
+      const herbPerLv = (herb.goldCost / herb.itemCount!) * (6 / 0.9); // 6 herbs = 1 mid pill = 0.9 lv
+      assert.ok(pillPerLv <= prevPillPerLevel + 0.01, `T${tier} pill cost/lv inverted: ${pillPerLv} > ${prevPillPerLevel}`);
+      assert.ok(herbPerLv < pillPerLv, `T${tier} herb brew (${herbPerLv.toFixed(1)}/lv) must be strictly cheaper than pill box (${pillPerLv.toFixed(1)}/lv)`);
+      prevPillPerLevel = pillPerLv;
+    }
+
+    // 6. P1 ISS-076: YuanYing Lv.640 blocked from Orders 8/9/10; Lv.740→8, Lv.800→9, Lv.860→10
+    const mkYY = (lv: number, tier = 5) => ({
+      ...createInitialPlayer(2020),
+      chapterCleared: 7,
+      roster: { ...createInitialPlayer(2020).roster, hero: { ...createInitialPlayer(2020).roster.hero!, level: lv, breakthroughTier: tier } },
+    });
+    assert.equal(ascensionOrderRealmGate(mkYY(640), 7).unlocked, true);
+    assert.equal(ascensionOrderRealmGate(mkYY(640), 8).unlocked, false, 'YuanYing Lv.640 must NOT unlock Order 8');
+    assert.equal(ascensionOrderRealmGate(mkYY(640), 9).unlocked, false, 'YuanYing Lv.640 must NOT unlock Order 9');
+    assert.equal(ascensionOrderRealmGate(mkYY(740), 8).unlocked, true);
+    assert.equal(ascensionOrderRealmGate(mkYY(740), 9).unlocked, false);
+    assert.equal(ascensionOrderRealmGate(mkYY(800), 9).unlocked, true);
+    assert.equal(ascensionOrderRealmGate(mkYY(860), 10).unlocked, true);
+
+    // 7. P1 ISS-065: Ancient Portal push_deeper multiplies riskMultiplier by 1.4 (1.35 → 1.89)
+    const ps = startExpedition({ ...createInitialPlayer(2021), stamina: 100 }, 'realm_shield_corridor', { mode: 'empowered', seed: 2021 });
+    assert.equal(ps.ok, true);
+    const atPortal = {
+      ...ps.state,
+      expeditionRun: { ...ps.state.expeditionRun!, phase: 'retreat_choice' as const, riskMultiplier: 1.35 },
+    };
+    const pushed = decideExpeditionRetreat(atPortal, 'push_deeper');
+    assert.equal(pushed.ok, true);
+    assert.equal(pushed.state.expeditionRun!.riskMultiplier, 1.89);
+
+    // 8. P2 ISS-061 & ISS-022 & ISS-034 & ISS-078
+    const pEq = {
+      ...createInitialPlayer(2022),
+      roster: {
+        ...createInitialPlayer(2022).roster,
+        hero: { ...createInitialPlayer(2022).roster.hero!, level: 20 },
+        zhaoyun: { templateId: 'zhaoyun', level: 20, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 },
+      },
+      formation: { hero: 2 as const, zhaoyun: 5 as const },
+      inventory: [
+        generateEquipment(createRng(2022), 'weapon', { rarity: 'rare', itemLevel: 10 }),
+        generateEquipment(createRng(2023), 'weapon', { rarity: 'epic', itemLevel: 18 }),
+      ],
+    };
+    const compass = buildGrowthCompass(pEq);
+    const planEq = planPartyAutoEquip(pEq);
+    const eqAction = compass.actions.find((a) => a.kind === 'auto_equip');
+    if (eqAction) {
+      assert.ok(eqAction.detail.includes(`+${formatPower(planEq.totalSafePowerDelta)}`), 'Compass must report 1x power delta, not 10x');
+    }
+    const cascaded = applySafePartyAutoEquip(pEq);
+    assert.equal(planPartyAutoEquip(cascaded.state).safeSwaps.length, 0, 'Single click auto-equip must cascade hand-me-downs completely');
+
+    // 1/5 solo defeat with idle bench companions diagnoses under-deployment at #1
+    const pSolo = {
+      ...createInitialPlayer(2024),
+      formation: { hero: 2 as const },
+      roster: {
+        ...createInitialPlayer(2024).roster,
+        zhaoyun: { templateId: 'zhaoyun', level: 10, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 },
+        guanyu: { templateId: 'guanyu', level: 10, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 },
+      },
+    };
+    const bLost = createBattle(buildPlayerParty(pSolo), 2024, 0);
+    bLost.status = 'lost';
+    const recSolo = battleRecovery(pSolo, bLost)!;
+    assert.ok(recSolo.actions[0]!.title.includes('阵容未满员'), `1/5 defeat #1 must diagnose under-deployment, got ${recSolo.actions[0]!.title}`);
+
+    // Vols 1-5 loot preview includes their exclusive advanced T3
+    assert.ok(getRealmLootPreview('realm_shield_corridor').signatureItems.some((s) => s.name.includes('转护甲')));
+  });
 });
+
+function p640WithMats(p: ReturnType<typeof createInitialPlayer>) {
+  return { ...p, chapterCleared: 5 };
+}

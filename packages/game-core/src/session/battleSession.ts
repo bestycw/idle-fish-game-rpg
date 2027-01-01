@@ -393,7 +393,7 @@ export function settleBattleSession(player: PlayerState, battle: BattleState, id
     settlement = buildBattleSettlement({ source: 'dungeon', before: base, after: state,
       characterExpPerMember: reward.perMember, partyExpRows: reward.partyRows,
       lines: [`第${reward.clearedFloor}层已突破，下一层开放。`,
-        reward.milestone ? '守关首通命缘币已到账；复修可继续获得修为与培元丹。' : '修为可用于境界突破；已通层可随时复修补给。'] });
+        reward.milestone ? '守关首通寻访缘分已到账（每满100自动凝帖）；复修可继续获得修为与培元丹。' : '修为可用于境界突破；已通层可随时复修补给。'] });
   } else if (battle.status === 'won' && session.source === 'dungeon') {
     const reward = grantDungeonReward(base, session.dungeonId, session.scavenge,
       Boolean(session.mirror && session.battle.mirrorUid && session.staminaSpent),
@@ -429,7 +429,15 @@ export function settleBattleSession(player: PlayerState, battle: BattleState, id
       settlement = { ...settlement, huntStoryId: id };
     }
   } else if (battle.status === 'won') {
-    const regional = session.regionChallenge ? resolveRegionChallengeWin(base) : null;
+    const isRepeatZeroStaminaAscension = Boolean(
+      session.regionChallenge?.finale &&
+        (session.regionChallenge.dangerLevel ?? 0) === 0 &&
+        (session.staminaSpent ?? 0) === 0 &&
+        worldView(base).clearedRegions.includes(session.regionChallenge.regionOrder),
+    );
+    const regional = session.regionChallenge
+      ? resolveRegionChallengeWin(base, { repeatZeroYield: isRepeatZeroStaminaAscension })
+      : null;
     if (session.regionChallenge && !regional) return { state: player, applied: false, clearedChapter: false };
     const result = session.regionChallenge
       ? regional ? { ok: true as const, ...regional } : null
@@ -510,7 +518,13 @@ export function settleBattleSession(player: PlayerState, battle: BattleState, id
       ? '镜饵引出的镜铸剑灵已击破。'
       : '镜饵已消耗，镜铸剑灵随战败撤离。'] };
   }
-  if (battle.status === 'won' && !session.scavenge) {
+  const isRepeatZeroAscension = Boolean(
+    session.regionChallenge?.finale &&
+      (session.regionChallenge.dangerLevel ?? 0) === 0 &&
+      (session.staminaSpent ?? 0) === 0 &&
+      worldView(base).clearedRegions.includes(session.regionChallenge.regionOrder),
+  );
+  if (battle.status === 'won' && !session.scavenge && !isRepeatZeroAscension) {
     ({ state, settlement } = settleDaoProgress(state, battle, settlement));
   }
   if (state.daoOpen?.bossKeyBuffReady) {

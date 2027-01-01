@@ -2,6 +2,7 @@ import type { Equipment, EquipSlot, GridSlot, PlayerState } from '../shared/type
 import { createRng } from '../shared/rng.js';
 import { localDayKey } from '../dungeon/dailyClaim.js';
 import { generateEquipment } from '../equipment/generate.js';
+import { equipmentDisplayName } from '../equipment/displayName.js';
 import { CORE_EQUIP_SLOTS, CORE_SLOT_LABELS } from '../equipment/coreSlots.js';
 import { getItemCount, transactItems } from '../items/ledger.js';
 import { runCaveMarketOfferProviders } from '../plugins/lifecycleHooks.js';
@@ -37,8 +38,9 @@ import {
   type LawConverterId,
 } from '../traits/buildSandbox.js';
 import { daoFoundationSummary } from '../chapter/daoOpen.js';
-import { getProgress, isOwned } from '../character/growth.js';
-import { wearBandFromRealm } from '../equipment/wear.js';
+import { getProgress, isOwned, tierForLevel } from '../character/growth.js';
+import { wearBandFromLevel, wearBandFromRealm } from '../equipment/wear.js';
+import { itemLevelRangeForEffectiveTier } from '../equipment/catalog/rarity.js';
 import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
 import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 import { realmExpPillFor } from '../reward/expPills.js';
@@ -114,15 +116,20 @@ export function getCaveMarketStock(
   const aspectCandidates = SOUL_ASPECT_REGISTRY.filter((a) => !a.morphId);
   const pickedAspect = rng.pick(aspectCandidates);
 
-  // 轮换一件 6 核槽精炼装备（装等严格锚定主角当前可穿戴档，杜绝买回红字锁穿废装！）
+  // 轮换一件 6 核槽精炼装备（装等按主角大境/压境等级细分区间标定，筑基/开光/辟谷各售对应档位，压境高玩绝不锁装等 11！）
   const pickedSlot = rng.pick(CORE_EQUIP_SLOTS);
   const cult = getCultivationMetrics(state);
   const chapter = Math.max(0, state.chapterCleared ?? 0);
   const marketTier = Math.max(cult.maxTier, Math.floor(cult.maxLevel / 120));
-  const heroWearBand = wearBandFromRealm(getProgress(state, 'hero').breakthroughTier);
-  const minWearableIlvl = Math.max(1, heroWearBand * 20 + 1);
+  const heroProg = getProgress(state, 'hero');
+  const heroEffTier = Math.max(heroProg.breakthroughTier, tierForLevel(heroProg.level));
+  const heroWearBand = Math.max(wearBandFromRealm(heroProg.breakthroughTier), wearBandFromLevel(heroProg.level));
+  const tierRange = itemLevelRangeForEffectiveTier(heroEffTier);
   const maxWearableIlvl = Math.min(100, (heroWearBand + 1) * 20);
-  const equipLevel = Math.min(maxWearableIlvl, Math.max(minWearableIlvl, minWearableIlvl + Math.min(16, chapter * 2 + 8)));
+  const equipLevel = Math.min(
+    maxWearableIlvl,
+    Math.min(tierRange.max, Math.max(tierRange.min, tierRange.min + Math.floor((tierRange.max - tierRange.min) * 0.65))),
+  );
   const xiuweiScale = Math.min(5, 1 + marketTier * 0.45);
   const scaledXiuweiCount = Math.round(90 * xiuweiScale);
   const marketPill = realmExpPillFor(Math.max(cult.maxTier, chapter), cult.maxLevel);
@@ -155,8 +162,8 @@ export function getCaveMarketStock(
       id: 'offer_tea',
       kind: 'item',
       title: '悟道茶 ×1',
-      subtitle: '重窥秘境岔路并增加 2 点《道藏》悟道印',
-      goldCost: 160,
+      subtitle: '秘境中重窥本层岔路并获得 2 点悟道印',
+      goldCost: 75,
       maxStock: 2,
       itemId: 'cons_wudao_tea',
       itemCount: 1,
@@ -174,7 +181,7 @@ export function getCaveMarketStock(
     {
       id: 'offer_fragments',
       kind: 'item',
-      title: '装备碎片 ×8',
+      title: '器胚碎片 ×8',
       subtitle: '工坊定向锻造套装与特色器纹',
       goldCost: 260,
       maxStock: 1,
@@ -185,7 +192,7 @@ export function getCaveMarketStock(
       id: 'offer_xiuwei',
       kind: 'item',
       title: `凝神修为囊 (+${scaledXiuweiCount})`,
-      subtitle: '随大境扩容 · 单价恒定不倒挂，用于周天吐纳与破境',
+      subtitle: '随大境扩容 · 用于周天吐纳与破境',
       // 恒定合理单价 ~2.2 灵石/修为（高境享受 10% 批优，彻底修复旧版高境倒涨 3.5 倍！）
       goldCost: Math.max(180, Math.round(scaledXiuweiCount * (cult.maxTier >= 4 ? 2.0 : 2.2))),
       maxStock: cult.maxTier >= 4 ? 1 : 2,
@@ -196,15 +203,16 @@ export function getCaveMarketStock(
       id: 'offer_exp_pills',
       kind: 'item',
       title: `${marketPill.label}匣 ×3`,
-      subtitle: '按当前大境品阶供应培元丹，定价随丹阶递增防白嫖通胀',
+      subtitle: '按当前大境供应培元丹 · 品阶越高单级越划算',
+      // 单级灵石成本严格递增划算：小丹 133.3 → 中丹 81.5 → 大丹 73.3 → 特级丹 64.7 石/级
       goldCost:
         marketPill.id === 'exp_pill_4'
-          ? 3800
+          ? 660
           : marketPill.id === 'exp_pill_3'
-            ? 1400
+            ? 330
             : marketPill.id === 'exp_pill_2'
-              ? 560
-              : 220,
+              ? 220
+              : 100,
       maxStock: marketPill.id === 'exp_pill_4' ? 1 : 2,
       itemId: marketPill.id,
       itemCount: 3,
@@ -212,8 +220,8 @@ export function getCaveMarketStock(
     {
       id: 'offer_fate',
       kind: 'item',
-      title: '命缘币 ×50',
-      subtitle: '核心本体寻访、名宿法相唤醒与升阶通货',
+      title: '寻访缘分匣 (+50)',
+      subtitle: '注入 50 点寻访缘分（满 100 自动凝成 1 张寻访帖）',
       goldCost: 340,
       maxStock: 2,
       itemId: 'fate_token',
@@ -231,8 +239,8 @@ export function getCaveMarketStock(
     {
       id: `offer_gear_${pickedSlot}_${market.refreshCount}`,
       kind: 'equipment',
-      title: `坊市秘藏 · ${CORE_SLOT_LABELS[pickedSlot] ?? pickedSlot}（装等 ${equipLevel}）`,
-      subtitle: '6 核心槽位精良以上装备，必带条件词缀或器纹',
+      title: `坊市秘藏 · ${CORE_SLOT_LABELS[pickedSlot] ?? pickedSlot}（品阶 ${equipLevel}）`,
+      subtitle: '六大灵器部位精良以上装备，必带条件词缀或器纹',
       goldCost: 380 + chapter * 40,
       maxStock: 1,
       equipSlot: pickedSlot,
@@ -366,7 +374,7 @@ export function buyCaveMarketOffer(
         caveMarket: nextMarket,
       },
       item: gear,
-      message: `购得坊市秘藏【${gear.name}】（装等 ${gear.itemLevel}）。`,
+      message: `购得坊市秘藏【${equipmentDisplayName(gear)}】（品阶 ${gear.itemLevel}）。`,
     };
   }
 
@@ -464,7 +472,7 @@ export function salvageLegacyNoise(state: PlayerState): {
     goldGained,
     stonesGained,
     fateTokenGained,
-    message: `已清退冗余耗材，折算灵石 +${goldGained}、淬灵石 +${stonesGained}${fateTokenGained ? `、命缘币 +${fateTokenGained}` : ''}。`,
+    message: `已清退冗余耗材，折算灵石 +${goldGained}、淬灵石 +${stonesGained}${fateTokenGained ? `、寻访缘分 +${fateTokenGained}` : ''}。`,
   };
 }
 

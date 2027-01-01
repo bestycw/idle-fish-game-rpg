@@ -6,8 +6,9 @@ import { rarityNameTone } from '@/lib/tones';
 import { equipmentDisplayName } from '@/lib/equipmentRarity';
 import { unitDisplayName } from '@/lib/unitName';
 
-export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice, onGoGacha, onSelect, onFormation }: {
+export function CharacterStage({ player, templateId, initialTab, setPlayer, onBack, onNotice, onGoGacha, onSelect, onFormation }: {
   player: PlayerState; templateId: string;
+  initialTab?: 'stats' | 'realm' | 'skill' | 'gear';
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   onBack: () => void; onNotice: (message: string) => void; onGoGacha?: () => void; onSelect: (id: string) => void;
   onFormation?: () => void;
@@ -26,8 +27,8 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
     });
 
   return (
-    <div className="mx-auto max-w-[1160px] space-y-4">
-      {/* 顶部单行道友切换玉签条（取代旧 135px 窄左栏，彻底释放横向空间） */}
+    <div className={`mx-auto space-y-4 ${showRightSidebar ? 'max-w-[1160px]' : 'max-w-3xl'}`}>
+      {/* 顶部单行道友切换玉签条（与下方主体卡片严格同宽对齐，消除 196px 错位） */}
       <nav
         className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.08] pb-2.5"
         aria-label="选择角色"
@@ -35,7 +36,7 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
         <button
           type="button"
           onClick={onBack}
-          className="btn-subtle shrink-0 px-2.5 py-1 text-xs"
+          className="btn-subtle min-h-[34px] shrink-0 px-2.5 py-1 text-xs"
         >
           ← 名录
         </button>
@@ -51,7 +52,7 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
               key={id}
               aria-pressed={active}
               onClick={() => onSelect(id)}
-              className={`btn-tablet shrink-0 gap-1.5 px-2.5 py-1 text-xs ${
+              className={`btn-tablet min-h-[34px] shrink-0 gap-1.5 px-2.5 py-1 text-xs ${
                 active ? '!border-amber-400/75 !bg-amber-500/16 !text-amber-100' : ''
               }`}
             >
@@ -76,9 +77,10 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
         }
       >
         <CharacterSheet
-          key={templateId}
+          key={`${templateId}-${initialTab ?? 'gear'}`}
           player={player}
           templateId={templateId}
+          initialTab={initialTab}
           setPlayer={setPlayer}
           onBack={onBack}
           onNotice={onNotice}

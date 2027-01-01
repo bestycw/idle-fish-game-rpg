@@ -31,6 +31,8 @@ describe('free ticket grants', () => {
     p = { ...r1.state, chapterCleared: 1 };
     const r2 = applyChapterFirstClear(p, ch2);
     assert.equal(r2.applied?.ticket, 1);
-    assert.equal(r2.state.currencies.ticket, 2);
+    // 第 1 重 45 + 第 2 重 60 = 105 寻访缘分，满 100 自动再凝成 1 张寻访帖（累计 3 帖 + 5 缘分）
+    assert.equal(r2.state.currencies.ticket, 3);
+    assert.equal(r2.state.currencies.fateToken, 5);
   });
 });

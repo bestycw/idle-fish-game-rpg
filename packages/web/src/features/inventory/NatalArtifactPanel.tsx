@@ -353,14 +353,8 @@ export function NatalArtifactPanel({
                     Lv.{art.level}/{NATAL_ARTIFACT_MAX_LEVEL}
                   </span>
                 </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px]">
-                  <InfoTip
-                    tone="amber"
-                    label={`${activeForm.name} · ${activeForm.triggerHint}`}
-                    title={`${activeForm.name}（一宝四态）`}
-                    body={activeForm.blurb}
-                    meta={activeForm.synergyHint}
-                  />
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-amber-200/85" title={`${activeForm.blurb}（${activeForm.synergyHint}）`}>
+                  <span>{activeForm.name} · {activeForm.triggerHint}</span>
                 </div>
               </div>
             </div>
@@ -420,20 +414,16 @@ export function NatalArtifactPanel({
                   const reached = art.level >= t.minLevel;
                   const shortName = t.id === 'primordial' ? '鸿蒙' : t.label;
                   return (
-                    <InfoTip
+                    <span
                       key={t.id}
-                      tone={reached ? 'amber' : 'stone'}
-                      label={
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                          <span className={`h-1.5 w-1.5 rounded-full ${reached ? 'bg-amber-400' : 'bg-stone-600'}`} />
-                          <strong className="font-display font-semibold sm:hidden">{shortName}</strong>
-                          <strong className="hidden font-display font-semibold sm:inline">{t.label}</strong>
-                          <span className="font-mono text-[9px] opacity-80">Lv.{t.minLevel}</span>
-                        </span>
-                      }
-                      title={`${t.label}（Lv.${t.minLevel}）`}
-                      body={t.blurb}
-                    />
+                      title={`${t.label}（Lv.${t.minLevel}）：${t.blurb}`}
+                      className={`inline-flex items-center gap-1 whitespace-nowrap ${reached ? 'text-amber-200' : 'text-stone-400'}`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${reached ? 'bg-amber-400' : 'bg-stone-600'}`} />
+                      <strong className="font-display font-semibold sm:hidden">{shortName}</strong>
+                      <strong className="hidden font-display font-semibold sm:inline">{t.label}</strong>
+                      <span className="font-mono text-[9px] opacity-80">Lv.{t.minLevel}</span>
+                    </span>
                   );
                 })}
               </div>
@@ -445,15 +435,11 @@ export function NatalArtifactPanel({
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
                 <strong className="font-display text-sm text-stone-100">器灵四脉</strong>
-                <InfoTip
-                  tone="stone"
-                  label={<span className="seal-tag">{temperament.name}</span>}
-                  title={`器灵品格 · ${temperament.name}`}
-                  body={temperament.blurb}
-                  meta="吞噬不同部位装备或定向注灵石即可重塑品格"
-                />
+                <span className="seal-tag" title={`${temperament.blurb}（吞噬不同部位装备或定向注灵石即可重塑品格）`}>
+                  {temperament.name}
+                </span>
               </div>
-              <span className="text-[10px] text-stone-400">主脉暖金高亮 · 点脉名查属性</span>
+              <span className="text-[10px] text-stone-400">吞噬不同部位滋养四脉 · 主脉暖金高亮</span>
             </div>
 
             <div className="grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-4">
@@ -463,20 +449,12 @@ export function NatalArtifactPanel({
                 const bonusPct = Math.round(affinityScaleBonus(val) * 100);
                 const isDom = temperament.dominant === a.key || temperament.dominant === 'balanced';
                 return (
-                  <div key={a.key} className="space-y-1">
+                  <div key={a.key} className="space-y-1" title={`${a.name}：${a.statBlurb}（来源：${a.feedSources}）`}>
                     <div className="flex items-baseline justify-between gap-1 text-[11px]">
-                      <InfoTip
-                        tone={isDom ? 'amber' : 'stone'}
-                        label={
-                          <strong className={`inline-flex items-center gap-1 font-display ${isDom ? 'text-amber-200' : 'text-stone-300'}`}>
-                            <VeinSymbol vein={a.key} size={12} className={isDom ? 'text-amber-300' : 'text-stone-400'} />
-                            {a.name}
-                          </strong>
-                        }
-                        title={a.name}
-                        body={a.statBlurb}
-                        meta={`养脉来源：${a.feedSources}`}
-                      />
+                      <strong className={`inline-flex items-center gap-1 font-display ${isDom ? 'text-amber-200' : 'text-stone-300'}`}>
+                        <VeinSymbol vein={a.key} size={12} className={isDom ? 'text-amber-300' : 'text-stone-400'} />
+                        {a.name}
+                      </strong>
                       <span className="shrink-0 whitespace-nowrap pr-0.5 font-mono text-[10px] text-stone-300">
                         {val}
                         {bonusPct > 0 ? (
@@ -539,7 +517,7 @@ export function NatalArtifactPanel({
                     onClick={handleAbsorbOre}
                     className="btn-jade btn-jade--gold whitespace-nowrap px-3.5 py-1.5 text-xs"
                   >
-                    ✦ 折算留影矿 ×{legacyOre}
+                    ✦ 炼化留影矿 ×{legacyOre}（+灵蕴）
                   </button>
                 ) : null}
               </div>
@@ -577,20 +555,17 @@ export function NatalArtifactPanel({
                         equipped ? 'border-l-2 border-l-amber-400 bg-amber-500/[0.06] pl-3 -ml-0.5' : ''
                       }`}
                     >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <InfoTip
-                          tone={equipped ? 'amber' : 'stone'}
-                          label={
-                            <strong className="truncate font-display text-sm text-amber-100">
-                              {equipped ? '✦ ' : ''}
-                              {def.powerName}
-                            </strong>
-                          }
-                          title={`神通 · ${def.powerName}`}
-                          body={def.powerBlurb}
-                          meta={`联动信号：${def.emitsHint} · 来源：${def.name}`}
-                        />
-                        <span className="meta-pill shrink-0">{def.emitsHint}</span>
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <strong className="truncate font-display text-sm text-amber-100">
+                            {equipped ? '✦ ' : ''}
+                            {def.powerName}
+                          </strong>
+                          <span className="meta-pill shrink-0">{def.emitsHint}</span>
+                        </div>
+                        <p className="truncate text-[11px] text-stone-400" title={def.powerBlurb}>
+                          {def.powerBlurb}
+                        </p>
                       </div>
                       <button
                         type="button"
@@ -625,7 +600,7 @@ export function NatalArtifactPanel({
             <InfoTip
               iconOnly
               title="天材地宝 · 一物三用"
-              body="每枚奇珍均可自由三选一：① 祭炼法宝永久解锁神通并滋养对应灵脉；② 吞服证道换修为与悟道印；③ 坊市寄拍变现灵石与命缘币。"
+              body="每枚奇珍均可自由三选一：① 祭炼法宝永久解锁神通并滋养对应灵脉；② 吞服证道换修为与悟道印；③ 坊市寄拍变现灵石与寻访缘分。"
               meta="产出：秘境魔主 · 跨层奇遇 · 斩心魔劫 · 坊市黑货"
             />
           </div>
@@ -649,27 +624,19 @@ export function NatalArtifactPanel({
                     isLeg ? 'border-l-2 border-l-amber-400/80 bg-amber-500/[0.04] pl-3' : ''
                   }`}
                 >
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <InfoTip
-                      tone={isLeg ? 'amber' : 'stone'}
-                      label={
-                        <strong className={`font-display text-sm ${isLeg ? 'text-amber-200' : 'text-stone-100'}`}>
-                          {def.name}
-                        </strong>
-                      }
-                      title={`${def.name} · ${def.powerName}`}
-                      body={
-                        <>
-                          <p className="text-stone-400">{def.flavor}</p>
-                          <p className="text-amber-100">{def.powerBlurb}</p>
-                        </>
-                      }
-                      meta={`祭炼脉络：${biasText} · 信号：${def.emitsHint}`}
-                    />
-                    <span className="meta-pill">{def.schoolTag}系</span>
-                    <span className="font-mono text-xs font-semibold text-stone-100">×{count}</span>
-                    <span className="text-[11px] text-stone-300">{def.powerName}</span>
-                    {unlocked ? <span className="text-[10px] text-stone-400">已融</span> : null}
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className={`font-display text-sm ${isLeg ? 'text-amber-200' : 'text-stone-100'}`}>
+                        {def.name}
+                      </strong>
+                      <span className="meta-pill">{def.schoolTag}系</span>
+                      <span className="font-mono text-xs font-semibold text-stone-100">×{count}</span>
+                      <span className="text-[11px] text-amber-200/90">{def.powerName}</span>
+                      {unlocked ? <span className="text-[10px] text-stone-400">已融</span> : null}
+                    </div>
+                    <p className="text-[11px] text-stone-400" title={`祭炼脉络：${biasText} · 信号：${def.emitsHint}`}>
+                      {def.powerBlurb}
+                    </p>
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -693,7 +660,7 @@ export function NatalArtifactPanel({
                       onClick={() => handleUseTreasure(def.id, 'auction_market')}
                       className="btn-jade px-2.5 py-1.5 text-[11px]"
                     >
-                      寄拍 (石+{marketReward.gold}·币+{marketReward.fate})
+                      寄拍 (石+{marketReward.gold}·缘+{marketReward.fate})
                     </button>
                   </div>
                 </div>

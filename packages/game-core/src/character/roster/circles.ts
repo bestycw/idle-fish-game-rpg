@@ -191,15 +191,15 @@ export function unlockFor(id: string, circleId: CircleId | null, rarity: Rarity)
 }
 
 /** 长河寻访 · 时代灯条 */
-export const RIVER_ERAS = ['上古', '先秦', '秦汉', '唐宋', '明清', '近世', '今世'] as const;
+export const RIVER_ERAS = ['上古', '神话', '先秦', '秦汉', '唐宋', '明清', '近世', '今世'] as const;
 
 export type RiverEra = (typeof RIVER_ERAS)[number];
 
 export const CIRCLE_RIVER_ERA: Record<CircleId, RiverEra> = {
   shanggu: '上古',
-  fengshen: '上古',
-  baxian: '唐宋',
-  xiangyao: '上古',
+  fengshen: '神话',
+  baxian: '神话',
+  xiangyao: '神话',
   wuyue: '先秦',
   chuhan: '秦汉',
   bingjia: '先秦',
@@ -207,10 +207,10 @@ export const CIRCLE_RIVER_ERA: Record<CircleId, RiverEra> = {
   shu: '秦汉',
   qunxiong: '秦汉',
   jiangnan: '秦汉',
-  xiyou: '唐宋',
+  xiyou: '神话',
   liangshan: '唐宋',
   wagang: '唐宋',
-  baolian: '唐宋',
+  baolian: '神话',
   liaozhai: '明清',
 };
 

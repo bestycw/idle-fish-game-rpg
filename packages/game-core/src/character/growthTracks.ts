@@ -211,7 +211,7 @@ function starTrack(): GrowthTrackDef {
       const useShard = shards >= shardNeed;
       const effectLine = branchNext ? '选定分支' : '';
       return {
-        costLine: `碎片 ${shards}/${shardNeed}`,
+        costLine: `命魂 ${shards}/${shardNeed}`,
         effectLine,
         current: shards,
         need: shardNeed,

@@ -201,7 +201,7 @@ export function CausalCircuitBoard({
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-display text-base font-bold text-stone-100">因果符文电路</h3>
+            <h3 className="font-display text-base font-bold text-stone-100">因果法阵图</h3>
             <span className="font-mono text-[11px] text-stone-400">
               {customLaws.length}/{slotCap} 回路 · {graph.edges.length} 条接力
             </span>
@@ -288,7 +288,7 @@ export function CausalCircuitBoard({
                     </div>
                   ) : !law ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-mono text-stone-400">回路 0{idx + 1} · 空置管道</span>
+                      <span className="font-mono text-stone-400">阵眼 0{idx + 1} · 未启灵脉</span>
                       <button
                         type="button"
                         onClick={() =>
@@ -311,7 +311,7 @@ export function CausalCircuitBoard({
                         }
                         className="btn-jade px-3 py-1 text-xs"
                       >
-                        {unmountedDemonPart ? `+ 接入管道（预装${unmountedDemonPart.name}）` : '+ 接入新符文管道'}
+                        {unmountedDemonPart ? `+ 铭刻法阵（预装${unmountedDemonPart.name}）` : '+ 铭刻新因果阵'}
                       </button>
                     </div>
                   ) : (

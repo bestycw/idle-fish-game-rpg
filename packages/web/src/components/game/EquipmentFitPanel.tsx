@@ -1,11 +1,11 @@
 import {
-  characterPower,
   displayCharacterPower,
   displayStat,
   equipmentFitPreview,
   formatPower,
   gearLinkPreview,
   isScaledStatKey,
+  previewLoadout,
   type Equipment,
   type PlayerState,
 } from '@moyu/game-core';
@@ -27,12 +27,12 @@ export function GearLinkLine({ player, item, target, fallback }: FitProps & { fa
 
 export function EquipmentFitPanel({ player, item, target, linkShown }: FitProps & { linkShown?: boolean }) {
   const fit = useMemo(() => equipmentFitPreview(player, target, item.id), [player, target, item.id]);
-  const powerScale = useMemo(
-    () => displayCharacterPower(player, target) / Math.max(1, characterPower(player, target)),
-    [player, target],
-  );
+  const scaledDelta = useMemo(() => {
+    const before = displayCharacterPower(player, target);
+    const after = displayCharacterPower(previewLoadout(player, target, { [item.slot]: item.id }), target);
+    return after - before;
+  }, [player, target, item.id, item.slot]);
   if (!fit || fit.blocked) return null;
-  const scaledDelta = Math.round(fit.powerDelta * powerScale);
   const deltaSign = scaledDelta > 0 ? '+' : scaledDelta < 0 ? '-' : '';
   const deltaText = scaledDelta === 0 ? '±0' : `${deltaSign}${formatPower(Math.abs(scaledDelta))}`;
   const ordered = [...fit.rows].sort((a, b) => Number(b.wastedGain) - Number(a.wastedGain));

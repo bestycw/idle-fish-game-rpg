@@ -1,5 +1,6 @@
 import type { BattleState, PlayerState } from '../shared/types.js';
-import { displayStat, formatStat } from '../shared/statScale.js';
+import { displayStat } from '../shared/statScale.js';
+import { formatPower } from '../equipment/power.js';
 import { summarizeBattle } from '../combat/battleSummary.js';
 import { formationTacticalHints } from '../formation/tacticalHints.js';
 import { discipleDefeatHint } from '../traits/shadows.js';
@@ -111,14 +112,33 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
   const fateTokens = getItemCount(player, 'fate_token');
   const totalPulls = tickets + Math.floor(fateTokens / 100);
   const stamina = getStaminaView(player).current;
+  const ownedBenchIds = Object.entries(player.roster ?? {})
+    .filter(([id, row]) => row.owned && Boolean(getTemplate(id)) && formation[id] == null)
+    .map(([id]) => id);
+  const deployedCount = Object.keys(formation).filter((id) => isOwned(player, id)).length;
+  const underDeployedTop = deployedCount < 5 && ownedBenchIds.length > 0 && (deployedCount <= 1 || !catchUp);
+  if (deployedCount < 5 && ownedBenchIds.length > 0) {
+    const sampleNames = ownedBenchIds
+      .slice(0, 3)
+      .map((id) => getTemplate(id)?.name ?? id)
+      .join('、');
+    const underAct: RecoveryAction = {
+      kind: 'formation',
+      title: `阵容未满员（当前 ${deployedCount}/5 · 席下闲置 ${ownedBenchIds.length} 位道友）`,
+      button: '立即补满阵容',
+      detail: `九宫阵尚有 ${5 - deployedCount} 处空位，可立即将【${sampleNames}】编入主力大幅补足承伤与输出！`,
+    };
+    if (underDeployedTop) actions.unshift(underAct);
+    else actions.splice(1, 0, underAct);
+  }
   const equipPlan = planPartyAutoEquip(player);
   if (equipPlan.safeSwaps.length > 0) {
-    actions.unshift({
+    actions.splice(underDeployedTop ? 1 : catchUp ? 1 : 0, 0, {
       kind: 'auto_equip',
       inlineAction: 'auto_equip_safe',
       title: `背包有 ${equipPlan.safeSwaps.length} 件更强装备未穿戴`,
       button: '一键全队披挂',
-      detail: `直接换装预计全队战力 +${formatStat(equipPlan.totalSafePowerDelta)}（保留已生效套装与特技）。`,
+      detail: `直接换装预计全队战力 +${formatPower(equipPlan.totalSafePowerDelta)}（保留已生效套装与特技）。`,
     });
   }
   const gearRoute: RecoveryAction | null = regionalGearRoute(player,
@@ -129,11 +149,12 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
     detail: `当前体力 ${stamina} · 刷取更高品阶套装、专属神装与培元丹。`,
   };
   if (totalPulls > 0) {
+    const readyTickets = tickets + Math.floor(fateTokens / 100);
     actions.push({
       kind: 'gacha',
       title: `可立即寻访 ${totalPulls} 次`,
       button: '去寻访道友',
-      detail: `${tickets > 0 ? `${tickets}张寻访帖可用` : ''}${tickets > 0 && fateTokens >= 100 ? ' · ' : ''}${fateTokens >= 100 ? `命缘币 ${fateTokens}` : ''} · 扩充主力阵容或升星突破。`,
+      detail: `${readyTickets}张寻访帖可用 · 扩充主力阵容或升星突破。`,
     });
   } else if (isContentUnlocked(player, 'dungeon', 'tower') && battle.towerFloor == null) {
     const floor = getTowerFloor(player), cost = getDungeon('tower').staminaCost;
@@ -153,7 +174,7 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
   return {
     firstDown,
     fact: [firstDown ? `${firstDown.name}在第${firstDown.turn}回合（${firstDown.slot}号位）首先退场。`
-      : '战报未记录明确的首位退场成员；可查看本场复盘。',
+      : '此役交锋激烈，可先查看本场复盘，再调整站位与配装重战。',
       noCast.length ? `${noCast.map(unit => unit.name).join('、')}本场未放出技能。` : ''].join(''),
     turns: battle.turn, enemyHpPercent: totalHp > 0 ? Math.min(100, Math.round(hp / totalHp * 100)) : 0,
     actions: actions.slice(0, 3), gearRoute, dangerNote,
@@ -186,7 +207,7 @@ export function buildGrowthCompass(player: PlayerState, battle?: BattleState): G
       kind: 'auto_equip',
       inlineAction: 'auto_equip_safe',
       title: `背包有 ${equipPlan.safeSwaps.length} 件更强灵器可披挂`,
-      detail: `首推【${top.displayName}】给${top.heroName}，一键全队换装战力 +${formatStat(equipPlan.totalSafePowerDelta)}！`,
+      detail: `首推【${top.displayName}】给${top.heroName}，一键全队换装战力 +${formatPower(equipPlan.totalSafePowerDelta)}！`,
       button: '✦ 一键全队披挂',
     });
   }
@@ -218,16 +239,15 @@ export function buildGrowthCompass(player: PlayerState, battle?: BattleState): G
     if (formAct) actions.push(formAct);
   }
 
-  // 3. 寻访扩编（同时计入寻访帖与命缘币）
+  // 3. 寻访扩编（统一使用寻访帖）
   if (prog.features.gacha) {
     const tickets = player.currencies?.ticket ?? 0;
-    const fateTokens = getItemCount(player, 'fate_token');
-    const pulls = tickets + Math.floor(fateTokens / 100);
-    if (pulls > 0) {
+    const fateProgress = Math.max(0, Math.floor(player.currencies?.fateToken ?? 0)) % 100;
+    if (tickets > 0) {
       actions.push({
         kind: 'gacha',
-        title: `可立刻寻访 ${pulls} 次邀新名宿`,
-        detail: `${tickets > 0 ? `寻访帖 ×${tickets}` : ''}${tickets > 0 && fateTokens >= 100 ? ' + ' : ''}${fateTokens >= 100 ? `命缘币 ${fateTokens}` : ''} · 扩充 5 人阵容或激活宿命羁绊！`,
+        title: `可立刻寻访 ${tickets} 次邀新名宿`,
+        detail: `持有寻访帖 ×${tickets}${fateProgress > 0 ? `（寻访缘分 ${fateProgress}/100）` : ''} · 扩充 5 人阵容或激活宿命羁绊！`,
         button: '前往寻访',
       });
     }

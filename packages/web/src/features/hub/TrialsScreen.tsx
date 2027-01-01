@@ -1,12 +1,10 @@
 import {
-  deployedPartyPower, getChapterBand,
+  ascensionOrderRealmGate,
   getGameProgression,
-  resolveWorldPreset,
-  canChooseOpeningTechnique, OPENING_TECHNIQUES, tGearDungeonName,
-  worldFrontier, worldView, type NoviceGuideTarget, type PlayerState,
+  OPENING_TECHNIQUES,
+  worldFrontier, worldView, type DungeonId, type HuntMutationId, type NoviceGuideTarget, type PlayerState,
 } from '@moyu/game-core';
 import { lazy, Suspense } from 'react';
-import { GearDungeonBrowser, type EnterHunt, type StartHunt } from './GearDungeonBrowser';
 import { HubPartyRail } from './HubPartyRail';
 import { TowerTrialPanel } from './TowerTrialPanel';
 import { AscensionTribulationScreen } from './AscensionTribulationScreen';
@@ -14,6 +12,16 @@ import { AscensionTribulationScreen } from './AscensionTribulationScreen';
 const ExpeditionScreen = lazy(() =>
   import('../expedition/ExpeditionScreen').then((m) => ({ default: m.ExpeditionScreen })),
 );
+
+export type EnterHunt = (id: DungeonId, mirror?: boolean, mutation?: HuntMutationId) => void;
+export type StartHunt = (
+  id: DungeonId,
+  count: number,
+  free: boolean,
+  mirror: boolean,
+  challenge?: true,
+  mutation?: HuntMutationId,
+) => void;
 
 export type TrialsCategory = 'expedition' | 'ascension' | 'dungeons' | 'tower';
 type Props = {
@@ -39,9 +47,7 @@ export function TrialsScreen({
   player,
   setPlayer,
   onEnter,
-  onHunt,
   onChallenge,
-  onOpeningTechnique,
   onFormation,
   onCharacter,
   onNavigate,
@@ -51,38 +57,34 @@ export function TrialsScreen({
   pushObtain,
   category,
   onCategory,
-  sourceRequest,
 }: Props) {
-  const preset = resolveWorldPreset(player);
   const progression = getGameProgression(player);
   const frontier = worldFrontier(player);
   const clearedAll = worldView(player).clearedRegions.length >= 10;
+  const frontierUnlocked = !clearedAll && ascensionOrderRealmGate(player, frontier).unlocked;
 
   const canTower = progression.features.tower || progression.features.dungeonsTower;
-  // 架构减法：旧版平行「定向猎装」已全面收编进《山海秘境录》（含历练赠帖与词缀装备掉落），不再平行渲染避免战力跨标尺错比
-  const canDungeons = false;
 
   // 若目标分页尚未到揭幕幕次，纯净回落至秘境行
   const effectiveCategory: TrialsCategory =
     (category === 'ascension' && !progression.features.ascension) ||
     (category === 'tower' && !canTower) ||
-    (category === 'dungeons' && !canDungeons)
+    category === 'dungeons'
       ? 'expedition'
       : category;
 
   const fullWidthStage =
     effectiveCategory === 'expedition' ||
-    effectiveCategory === 'ascension' ||
-    effectiveCategory === 'dungeons';
+    effectiveCategory === 'ascension';
   const inActiveExpeditionRun = Boolean(
     effectiveCategory === 'expedition' &&
       player.expeditionRun,
   );
-  const showSubnav = !inActiveExpeditionRun && (progression.features.ascension || canTower || canDungeons);
+  const showSubnav = !inActiveExpeditionRun && (progression.features.ascension || canTower);
 
   return (
-    <div className={effectiveCategory === 'dungeons' ? 'stage-trials night-trials' : 'stage-trials'}>
-      {/* 纯净揭幕二级导航：仅当解锁 ≥2 种秘境玩法且不在秘境探索局内时展示（平级直达秘境行/破劫飞升/修炼塔/定向猎装） */}
+    <div className="stage-trials">
+      {/* 纯净揭幕二级导航：仅当解锁 ≥2 种秘境玩法且不在秘境探索局内时展示 */}
       {showSubnav ? (
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:border-b sm:border-white/[0.08]">
           <nav className="stage-subnav !pb-0 border-b border-white/[0.08] sm:border-b-0" aria-label="秘境核心模式">
@@ -100,7 +102,7 @@ export function TrialsScreen({
                 onClick={() => onCategory('ascension')}
               >
                 <span>破劫飞升</span>
-                {!clearedAll ? (
+                {frontierUnlocked ? (
                   <span className="font-mono text-[10px] font-semibold text-amber-300/90">
                     ·{frontier}重
                   </span>
@@ -116,55 +118,12 @@ export function TrialsScreen({
                 修炼塔
               </button>
             ) : null}
-            {canDungeons ? (
-              <button
-                type="button"
-                aria-pressed={effectiveCategory === 'dungeons'}
-                onClick={() => onCategory('dungeons')}
-              >
-                定向猎装
-              </button>
-            ) : null}
           </nav>
         </div>
       ) : null}
 
       <div className={fullWidthStage ? 'min-w-0 flex flex-1 min-h-0 flex-col' : 'stage-trials-layout'}>
         <div className="stage-trials-content">
-          <div hidden={effectiveCategory !== 'dungeons'}>
-            <GearDungeonBrowser
-              key={sourceRequest?.sequence ?? 0}
-              initialDungeonId={sourceRequest?.id}
-              player={player}
-              setPlayer={setPlayer}
-              recommendedPower={getChapterBand(player.chapterCleared).recommendedPower}
-              deployedPower={deployedPartyPower(player)}
-              onEnter={onEnter}
-              onHunt={onHunt}
-            >
-              {effectiveCategory === 'dungeons' && canChooseOpeningTechnique(player) ? (
-                <details className="hunt-opening">
-                  <summary>试炼剑 · 可选领一把</summary>
-                  <section aria-label="选择开荒器纹">
-                    <div>
-                      {(['purge', 'antiheal'] as const).map((key) => {
-                        const choice = OPENING_TECHNIQUES[key];
-                        return (
-                          <button key={key} type="button" onClick={() => onOpeningTechnique(key)}>
-                            <strong>取剑 · {choice.label}</strong>
-                            <small>
-                              {tGearDungeonName(choice.target, preset)} · {choice.detail}
-                            </small>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p>领用后装备给主角，旧武器留在行囊。两把剑基础属性相同；都不是通关必需。</p>
-                  </section>
-                </details>
-              ) : null}
-            </GearDungeonBrowser>
-          </div>
           {effectiveCategory === 'expedition' ? (
             <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在展开秘境图卷…</div>}>
               <ExpeditionScreen

@@ -23,12 +23,22 @@ export const ADVANCED_SIGNATURE_GEAR: readonly AdvancedGearDef[] = [
     hint: '打碎或完整驱散存活敌人的护盾后，给上下左右缺气最多的本体队友回 10 气，每回合一次；无盾或无人可接应不触发。' },
 ];
 
-/** 占用本次原有装备掉落，不额外发装。 */
+/** 占用旧猎装原有装备掉落，不额外发装（保持旧猎装测试池纯净）。 */
 export const ADVANCED_SOURCE_POOLS: Record<string, { chance: number; ids: readonly string[] }> = {
   gear_shield_vault: { chance:.06, ids:['shield_intercept'] },
   gear_wall_hell: { chance: .08, ids: ['shield_link'] },
   gear_chaos_hell: { chance: .08, ids: ['clean_flow'] },
   gear_warden_rift: { chance: .12, ids: ['blood_tide', 'shield_link', 'clean_flow'] },
+};
+
+/** 线上 6 卷《山海秘境录》魔主/精英专属高阶器纹掉落池：确保 5 件高阶命名神装 100% 可刷出，彻底告别绝版！ */
+export const EXPEDITION_ADVANCED_GEAR_POOLS: Record<string, { chance: number; ids: readonly string[] }> = {
+  realm_shield_corridor: { chance: 0.12, ids: ['shield_link'] },
+  realm_oil_cavern: { chance: 0.13, ids: ['spring_relay'] },
+  realm_raven_cliff: { chance: 0.13, ids: ['clean_flow'] },
+  realm_blood_tomb: { chance: 0.14, ids: ['blood_tide'] },
+  realm_mirror_realm: { chance: 0.14, ids: ['shield_intercept'] },
+  realm_void_abyss: { chance: 0.2, ids: ['blood_tide', 'shield_link', 'clean_flow', 'spring_relay', 'shield_intercept'] },
 };
 
 export function getAdvancedGear(id: string) {

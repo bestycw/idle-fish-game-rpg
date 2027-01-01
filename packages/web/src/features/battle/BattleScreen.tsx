@@ -42,7 +42,7 @@ export function BattleScreen({
 }: BattleScreenProps) {
   const encounter = ENCOUNTERS.find((e) => e.id === battle.encounterId);
   const encounterName = battle.towerFloor
-    ? `修炼塔 · 第${battle.towerFloor}层 · ${encounter?.name ?? ''}`
+    ? `修炼塔 ${battle.towerFloor}层 · ${encounter?.name ?? ''}`
     : battle.mixed?.formationName ?? battle.encounterDisplayName ?? encounter?.formationName ?? encounter?.name ?? battle.encounterId;
   const modifierLabels = (battle.encounterModifierIds ?? [])
     .map((id) => getEncounterModifier(id)?.label)
@@ -130,7 +130,8 @@ export function BattleScreen({
         onBossKey={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
       />
 
-      <div className="battle-tactical-scroll flex flex-1 flex-col justify-center pt-1">
+      <div className="battle-tactical-scroll flex flex-1 flex-col justify-center px-2 pt-1 sm:px-5">
+        <div className="mx-auto flex w-full max-w-6xl flex-col">
         <div className="mb-1.5 flex min-h-[30px] shrink-0 w-full items-center justify-center py-0.5">
           {calloutBanner ? (
             <div
@@ -163,6 +164,7 @@ export function BattleScreen({
         <details className="battle-recent-log"><summary>最近战况 · {recent.length} 条</summary>
           {recent.map((line, index) => <p key={`${index}-${line}`}>{line}</p>)}
         </details>
+        </div>
       </div>
       <footer className="battle-toolbar">
       <button type="button" className="battle-log-trigger" onClick={onTogglePlayback}

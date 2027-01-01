@@ -164,7 +164,7 @@ test('non-boss danger, normal encounters, normal bosses and defeats never grant 
   const encounter = listRegionChallenges(base, 1, 1).find(choice => !choice.finale)!;
   assert.equal(resolveRegionChallengeWin(selectRegionChallenge(base, encounter.id)!)!.settlement.equipment, null);
   assert.equal(resolveRegionChallengeWin(selectRegionChallenge(base, listRegionChallenges(base, 1).find(choice => choice.finale)!.id)!)!.settlement.equipment, null);
-  assert.ok(!resolveRegionChallengeWin(selectRegionChallenge(base, listRegionChallenges(base, 2).find(choice => choice.finale)!.id)!)!.settlement.equipment);
+  assert.ok(!resolveRegionChallengeWin(selectRegionChallenge(base, listRegionChallenges(base, 2).find(choice => choice.finale)!.id, 0, { bypassRealmGate: true })!)!.settlement.equipment);
 
   const boss = listRegionChallenges(base, 1, 1).find(choice => choice.finale)!;
   const selected = selectRegionChallenge(base, boss.id)!;

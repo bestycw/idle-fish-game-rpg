@@ -69,6 +69,7 @@ function applyPurge(ctx: SkillEffectContext, target: UnitRuntime): void {
       status: '护盾',
       reason: '驱散',
       amount,
+      shieldAfter: target.shield,
     });
     if (amount > 0) grantShieldBreakQi(ctx.state, ctx.actor);
     if (target.shield <= 0) onShieldBroken(ctx.state, target, ctx.actor, ctx.rng);

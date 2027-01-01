@@ -28,7 +28,7 @@ export function towerStage(floor: number) {
   }
   const pattern = PATTERNS[(floor - 1) % PATTERNS.length]!;
   const encounterIndex = ENCOUNTERS.findIndex(e => e.id === pattern.encounterId);
-  const basePressure = 0.38 + floor * 0.038;
+  const basePressure = 0.62 + floor * 0.085;
   // 30 层之上无尽天劫域敌压陡峭攀升，确保筑基/金丹/元婴各有真实攻坚梯度而非无脑直通 68+ 层
   const endlessBoost = floor > 30 ? 0.18 * Math.pow(floor - 30, 1.45) : 0;
   const highModifiers =

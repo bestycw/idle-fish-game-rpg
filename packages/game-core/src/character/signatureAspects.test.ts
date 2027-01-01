@@ -89,6 +89,7 @@ describe('Phase 2b: 15 Signature Aspect Overdrives, Void Abyss Realm 4, Onboardi
     const started = startExpedition(p, 'realm_void_abyss', {
       mode: 'free_explore',
       demonInfusions: ['borrow', 'raise', 'lastShot', 'spark'],
+      bypassRealmGate: true,
     });
     assert.equal(started.ok, true);
     assert.equal(started.state.expeditionRun?.maxDepth, 8);
@@ -105,7 +106,7 @@ describe('Phase 2b: 15 Signature Aspect Overdrives, Void Abyss Realm 4, Onboardi
     const m1 = claimOnboardingMilestone(p, 'ob_first_expedition');
     assert.equal(m1.ok, true);
     p = m1.state;
-    assert.equal(getItemCount(p, 'fate_token'), 100);
+    assert.equal(getItemCount(p, 'ticket'), 1);
     assert.equal(getItemCount(p, 'cons_battle_rations'), 2);
     // Double-claim rejected
     assert.equal(claimOnboardingMilestone(p, 'ob_first_expedition').ok, false);
@@ -118,7 +119,8 @@ describe('Phase 2b: 15 Signature Aspect Overdrives, Void Abyss Realm 4, Onboardi
     const m2 = claimOnboardingMilestone(p, 'ob_first_dao');
     assert.equal(m2.ok, true);
     p = m2.state;
-    assert.equal(getItemCount(p, 'fate_token'), 250);
+    assert.equal(getItemCount(p, 'ticket'), 2);
+    assert.equal(getItemCount(p, 'fate_token'), 50);
     assert.equal(getItemCount(p, 'cons_wudao_tea'), 2);
 
     // Milestone 3: unlock & mount first Soul Aspect

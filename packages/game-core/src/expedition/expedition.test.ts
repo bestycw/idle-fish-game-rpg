@@ -128,7 +128,7 @@ describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
     let sawRetreat = false;
 
     for (let s = 1; s <= 24; s += 1) {
-      let p = startExpedition(base, 'realm_oil_cavern', { mode: 'empowered', seed: 100 + s * 37 }).state;
+      let p = startExpedition(base, 'realm_oil_cavern', { mode: 'empowered', seed: 100 + s * 37, bypassRealmGate: true }).state;
       assert.equal(p.expeditionRun?.currentChoices.length, 3);
       layer1Signatures.add(p.expeditionRun!.currentChoices.map((n) => `${n.kind}:${n.title}`).join('|'));
       for (const n of p.expeditionRun!.currentChoices) {
@@ -201,7 +201,7 @@ describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
       };
 
       // 策略 A：无脑一路莽最左高危节点、永不回血、永不撤离
-      let blind = startExpedition(base, 'realm_raven_cliff', startOpts).state;
+      let blind = startExpedition(base, 'realm_raven_cliff', { ...startOpts, bypassRealmGate: true }).state;
       let guard = 0;
       while (blind.expeditionRun && blind.expeditionRun.phase !== 'finished' && guard++ < 25) {
         const run = blind.expeditionRun;
@@ -220,7 +220,7 @@ describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
       blindTotalValue += lootScore(base, blind);
 
       // 策略 B：理智探索——前期打怪攒宝 + 残血服丹/轮换候补/进营火 + 见残血满载则在撤离阵见好就收
-      let smart = startExpedition(base, 'realm_raven_cliff', startOpts).state;
+      let smart = startExpedition(base, 'realm_raven_cliff', { ...startOpts, bypassRealmGate: true }).state;
       guard = 0;
       while (smart.expeditionRun && smart.expeditionRun.phase !== 'finished' && guard++ < 25) {
         const run = smart.expeditionRun;

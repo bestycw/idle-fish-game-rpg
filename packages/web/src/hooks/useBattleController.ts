@@ -72,11 +72,17 @@ export function useBattleController<TScreen extends string>(deps: {
   const [playing, setPlaying] = useState(false);
   const [autoContinuing, setAutoContinuing] = useState(false);
   const [battlePrep, setBattlePrep] = useState<BattlePrepConfig | null>(null);
-  const [battleSpeed, setBattleSpeed] = useState<BattleSpeed>(2);
+  const [battleSpeed, setBattleSpeed] = useState<BattleSpeed>(() => {
+    try {
+      const saved = window.localStorage.getItem('moyu_battle_speed_v1');
+      if (saved === '1' || saved === '2' || saved === '3') return Number(saved) as BattleSpeed;
+    } catch { /* ignore */ }
+    return 2;
+  });
 
   const timerRef = useRef<number | null>(null);
   const batchTimerRef = useRef<number | null>(null);
-  const battleSpeedRef = useRef<BattleSpeed>(2);
+  const battleSpeedRef = useRef<BattleSpeed>(battleSpeed);
   const battleRef = useRef<BattleState | null>(initialPlayer.battleSession?.battle ?? null);
   const battleSourceRef = useRef<BattleSource>(initialPlayer.battleSession?.source ?? 'dungeon');
   const prepReturnScreenRef = useRef<TScreen>('trials' as TScreen);
@@ -87,6 +93,9 @@ export function useBattleController<TScreen extends string>(deps: {
 
   useEffect(() => {
     battleSpeedRef.current = battleSpeed;
+    try {
+      window.localStorage.setItem('moyu_battle_speed_v1', String(battleSpeed));
+    } catch { /* ignore */ }
   }, [battleSpeed]);
 
   useEffect(() => {

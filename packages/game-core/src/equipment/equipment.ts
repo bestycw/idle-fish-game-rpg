@@ -5,6 +5,7 @@ import { EQUIP_SLOTS } from '../shared/types.js';
 import { assignedArts } from '../traits/shadows.js';
 import type { Equipment, EquipSlot, PlayerState } from '../shared/types.js';
 import { characterPower, displayCharacterPower } from './power.js';
+import { displayStat } from '../shared/statScale.js';
 import { markItemSeen } from './unseen.js';
 import { canWearEquipment, unavailableEquipment } from './wear.js';
 import { activeEquipmentBuildKeys, equipmentContextState } from './buildSafety.js';
@@ -157,6 +158,7 @@ export function autoEquipBest(state: PlayerState, templateId: string, candidates
 export interface EquipStatDiff {
   label: string;
   delta: number;
+  tagOnly?: boolean;
 }
 
 export interface PartyEquipRecommendation {
@@ -199,18 +201,24 @@ function computeStatDiffs(nextItem: Equipment, prevItem?: Equipment): EquipStatD
   const nb = itemBonuses(nextItem);
   const pb = prevItem ? itemBonuses(prevItem) : undefined;
   const rows: { label: string; d: number }[] = [
-    { label: '攻', d: Math.round(nb.atk - (pb?.atk ?? 0)) },
-    { label: '血', d: Math.round(nb.maxHp - (pb?.maxHp ?? 0)) },
-    { label: '防', d: Math.round(nb.def - (pb?.def ?? 0)) },
-    { label: '抗', d: Math.round(nb.res - (pb?.res ?? 0)) },
+    { label: '攻', d: displayStat(nb.atk) - displayStat(pb?.atk ?? 0) },
+    { label: '血', d: displayStat(nb.maxHp) - displayStat(pb?.maxHp ?? 0) },
+    { label: '防', d: displayStat(nb.def) - displayStat(pb?.def ?? 0) },
+    { label: '抗', d: displayStat(nb.res) - displayStat(pb?.res ?? 0) },
     { label: '速', d: Math.round(nb.spd - (pb?.spd ?? 0)) },
     { label: '暴', d: Math.round(nb.critRating - (pb?.critRating ?? 0)) },
   ];
-  return rows
+  const diffs: EquipStatDiff[] = rows
     .filter((r) => r.d !== 0)
     .sort((a, b) => Math.abs(b.d) - Math.abs(a.d))
     .slice(0, 3)
     .map((r) => ({ label: r.label, delta: r.d }));
+  const hasNewT3 = Boolean(nextItem.effectAffixId && nextItem.effectAffixId !== prevItem?.effectAffixId);
+  if (hasNewT3 && diffs.every((d) => d.delta <= 0)) {
+    const t3Name = getT3Def(nextItem.effectAffixId!)?.name ?? '器纹特技';
+    return [{ label: `特技·${t3Name}`, delta: 1, tagOnly: true }, ...diffs.slice(0, 2)];
+  }
+  return diffs;
 }
 
 function detectNewlyActivatedSet(
@@ -333,7 +341,16 @@ export function planPartyAutoEquip(
           Boolean(detectNewlyActivatedSet(simState, templateId, slot, item)) ||
           (worn ? RARITY_MULTIPLIER[item.rarity] > RARITY_MULTIPLIER[worn.rarity] : true);
 
-        if (!breaksProtected && !wornProtectedReason) {
+        const preservesWornEffect = Boolean(
+          worn?.effectAffixId &&
+            item.effectAffixId === worn.effectAffixId &&
+            !worn.ruleId &&
+            !worn.inheritance &&
+            !worn.favorite &&
+            (!candidatesOnly || worn.enhanceLevel === 0),
+        );
+
+        if (!breaksProtected && (!wornProtectedReason || preservesWornEffect)) {
           if (candPower > basePower || (candPower >= basePower * 0.99 && roleGain > 2)) {
             if (!bestSafe || compositeScore > bestSafe.score) {
               bestSafe = { item, score: compositeScore, dispAfter };
@@ -426,21 +443,28 @@ export function planPartyAutoEquip(
   return { safeSwaps, buildChoices, totalSafePowerDelta };
 }
 
-/** 一键执行全队安全换装（不破坏已生效套装与特技；构筑抉择装保留在 buildChoices 供单点确认） */
+/** 一键执行全队安全换装（多轮固定点迭代，主力退下的次优装自动顺延给队友，一次点完彻底到位） */
 export function applySafePartyAutoEquip(
   state: PlayerState,
   candidatesOnly?: ReadonlySet<string>,
 ): { state: PlayerState; changed: number; plan: PartyAutoEquipPlan } {
-  const plan = planPartyAutoEquip(state, candidatesOnly);
-  if (!plan.safeSwaps.length) return { state, changed: 0, plan };
+  const firstPlan = planPartyAutoEquip(state, candidatesOnly);
+  if (!firstPlan.safeSwaps.length) return { state, changed: 0, plan: firstPlan };
   let next = state;
-  let changed = 0;
-  for (const swap of plan.safeSwaps) {
-    const before = next.characterEquip?.[swap.templateId]?.[swap.slot];
-    next = equipItem(next, swap.item.id, swap.templateId);
-    if (next.characterEquip?.[swap.templateId]?.[swap.slot] === swap.item.id && before !== swap.item.id) {
-      changed += 1;
+  let totalChanged = 0;
+  for (let pass = 0; pass < 4; pass += 1) {
+    const plan = pass === 0 ? firstPlan : planPartyAutoEquip(next, candidatesOnly);
+    if (!plan.safeSwaps.length) break;
+    let passChanged = 0;
+    for (const swap of plan.safeSwaps) {
+      const before = next.characterEquip?.[swap.templateId]?.[swap.slot];
+      next = equipItem(next, swap.item.id, swap.templateId);
+      if (next.characterEquip?.[swap.templateId]?.[swap.slot] === swap.item.id && before !== swap.item.id) {
+        passChanged += 1;
+        totalChanged += 1;
+      }
     }
+    if (passChanged === 0) break;
   }
-  return { state: next, changed, plan };
+  return { state: next, changed: totalChanged, plan: firstPlan };
 }

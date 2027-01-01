@@ -20,8 +20,8 @@ export function PrologueHeroNameStep({
         <h2 className="font-display text-2xl font-bold tracking-[0.08em] text-amber-100 sm:text-3xl">
           裂隙里，名字是锚点
         </h2>
-        <p className="text-sm leading-relaxed text-stone-200/90">
-          输入你在本位面的道号。原世界工位档案仍用真名，这里可以用外号或化名。
+        <p className="text-balance text-sm leading-relaxed text-stone-200/90">
+          写下你在山海劫域的道号——工位花名册照旧，这里随你起名。
         </p>
       </div>
       <label className="block space-y-1.5">

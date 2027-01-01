@@ -126,9 +126,14 @@ export function settlementHasLoot(s: BattleSettlement): boolean {
 
 export function formatFirstClearRewardLine(pack: ChapterFirstClearReward): string {
   const parts: string[] = [];
-  if (pack.fateToken && pack.fateToken > 0) parts.push(`命缘币 +${pack.fateToken}`);
+  const baseTicket = pack.ticket ?? 0;
+  const fateRaw = pack.fateToken ?? 0;
+  const extraTicket = Math.floor(fateRaw / 100);
+  const fateRem = fateRaw % 100;
+  const totalTickets = baseTicket + extraTicket;
+  if (totalTickets > 0) parts.push(`${tItem('ticket')} +${totalTickets}`);
+  if (fateRem > 0) parts.push(`寻访缘分 +${fateRem}`);
   if (pack.gold > 0) parts.push(`${tItem('gold')} +${pack.gold}`);
-  if (pack.ticket) parts.push(`${tItem('ticket')} +${pack.ticket}`);
   if (pack.enhanceStones) parts.push(`${tItem('enhance_stone')} +${pack.enhanceStones}`);
   return parts.join(' · ');
 }

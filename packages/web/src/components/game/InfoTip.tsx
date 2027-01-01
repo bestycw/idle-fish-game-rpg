@@ -138,8 +138,8 @@ export function InfoTip({
         }}
         className={
           iconOnly
-            ? `inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 text-[11px] leading-none text-stone-400 transition hover:border-amber-300/70 hover:text-amber-200 ${className}`
-            : `inline-flex min-h-[26px] max-w-full cursor-pointer items-center gap-1 border-b border-dotted pb-px text-left transition ${toneCls[tone]} ${className}`
+            ? `inline-flex h-7 w-7 sm:h-6 sm:w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 text-[11px] leading-none text-stone-400 transition hover:border-amber-300/70 hover:text-amber-200 ${className}`
+            : `inline-flex min-h-[28px] max-w-full cursor-pointer items-center gap-1 border-b border-dotted pb-px text-left text-xs leading-tight transition ${toneCls[tone]} ${className}`
         }
       >
         {iconOnly ? (

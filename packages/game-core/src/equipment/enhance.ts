@@ -112,9 +112,13 @@ export function previewEnhanceTo(state: PlayerState, equipId: string, target: nu
     const cost = enhanceCost(level);
     gold += cost.gold; stones += cost.stones;
   }
+  const missingParts: string[] = [];
+  if (valid && state.gold < gold) missingParts.push(`${gold - state.gold} ${tItem('gold')}`);
+  if (valid && (state.enhanceStones ?? 0) < stones) {
+    missingParts.push(`${stones - (state.enhanceStones ?? 0)} ${tItem('enhance_stone')}`);
+  }
   const reason = state.battleSession ? '请先完成战斗与结算，再强化。' : !valid ? '强化目标无效或已经满级。'
-    : state.gold < gold ? `还缺 ${gold - state.gold} ${tItem('gold')}。`
-    : (state.enhanceStones ?? 0) < stones ? `还缺 ${stones - (state.enhanceStones ?? 0)} ${tItem('enhance_stone')}。` : '';
+    : missingParts.length > 0 ? `还缺 ${missingParts.join('、')}。` : '';
   return { gold, stones, ready: !reason, reason };
 }
 

@@ -502,8 +502,19 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
     const normalizedKarma = loaded.karma ? normalizeKarmaState(loaded.karma) : undefined;
     const normalizedDaoOpen = loaded.daoOpen ? normalizeDaoOpen(loaded.daoOpen) : undefined;
     const normalizedRealmGrades = loaded.realmGrades ? normalizeRealmGrades(loaded.realmGrades) : undefined;
+    // 无损迁移旧版命缘币：每满 100 自动凝成 1 张寻访帖，余数留作寻访缘分（0~99）
+    const rawFate = Math.max(0, Math.floor(withDojo.currencies?.fateToken ?? 0));
+    const migratedCurrencies =
+      rawFate >= 100
+        ? {
+            ...withDojo.currencies,
+            ticket: (withDojo.currencies?.ticket ?? 0) + Math.floor(rawFate / 100),
+            fateToken: rawFate % 100,
+          }
+        : withDojo.currencies;
     const baseLoaded: PlayerState = {
       ...withDojo,
+      currencies: migratedCurrencies,
       ...(normalizedArtifact ? { natalArtifact: normalizedArtifact } : {}),
       ...(Object.keys(normalizedTreasures).length > 0 ? { treasures: normalizedTreasures } : {}),
       ...(normalizedKarma ? { karma: normalizedKarma } : {}),
@@ -549,7 +560,7 @@ export function wearLoot(state: PlayerState, itemId: string): WearLootResult {
   }
   const wearer = firstWearableDeployed(state, item);
   if (!wearer) {
-    return { ok: false, state, message: `阵中无人可穿戴（装等 ${item.itemLevel}）。` };
+    return { ok: false, state, message: `阵中无人可穿戴（品阶 ${item.itemLevel}）。` };
   }
   const tier = state.roster?.[wearer]?.breakthroughTier ?? 0;
   const level = state.roster?.[wearer]?.level;

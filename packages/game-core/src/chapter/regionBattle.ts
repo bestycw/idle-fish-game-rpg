@@ -47,20 +47,29 @@ export function regionChallengeDetails(state: PlayerState, choice: RegionChallen
 }
 
 /**
- * 破劫 4~10 重纯静态首领标定表（平滑衔接 3→4 重 2.6× 递进，告别 6.6× 断崖；全程按固定境界锚定零橡皮筋反噬！）。
- * 1~3 重保持原有单测标定不动。
+ * 破劫 4~10 重纯静态首领标定表（内部数值口径，前端 ×10 显示；1~3 重 0 纹保持原版单测标定，1~3 纹雷劫按天阶大幅抬压！）。
  */
 const STATIC_FINALE_SPECS: Record<
   number,
   { bossHp: number; bossAtk: number; bossDef: number; mobHp: number; mobAtk: number; shieldPct: number }
 > = {
-  4: { bossHp: 4600, bossAtk: 310, bossDef: 120, mobHp: 1650, mobAtk: 210, shieldPct: 0.14 },
-  5: { bossHp: 13500, bossAtk: 520, bossDef: 220, mobHp: 4800, mobAtk: 340, shieldPct: 0.15 },
-  6: { bossHp: 20500, bossAtk: 820, bossDef: 320, mobHp: 7200, mobAtk: 520, shieldPct: 0.16 },
-  7: { bossHp: 52000, bossAtk: 1280, bossDef: 520, mobHp: 18000, mobAtk: 800, shieldPct: 0.16 },
-  8: { bossHp: 96000, bossAtk: 1850, bossDef: 760, mobHp: 33000, mobAtk: 1150, shieldPct: 0.16 },
-  9: { bossHp: 155000, bossAtk: 2550, bossDef: 1040, mobHp: 54000, mobAtk: 1550, shieldPct: 0.16 },
-  10: { bossHp: 230000, bossAtk: 3300, bossDef: 1320, mobHp: 80000, mobAtk: 2050, shieldPct: 0.15 },
+  4: { bossHp: 3800, bossAtk: 240, bossDef: 105, mobHp: 1350, mobAtk: 165, shieldPct: 0.13 },
+  5: { bossHp: 14500, bossAtk: 560, bossDef: 240, mobHp: 5200, mobAtk: 370, shieldPct: 0.15 },
+  6: { bossHp: 24000, bossAtk: 960, bossDef: 330, mobHp: 8200, mobAtk: 580, shieldPct: 0.15 },
+  7: { bossHp: 56000, bossAtk: 1360, bossDef: 550, mobHp: 19500, mobAtk: 860, shieldPct: 0.16 },
+  8: { bossHp: 102000, bossAtk: 1950, bossDef: 800, mobHp: 35000, mobAtk: 1220, shieldPct: 0.16 },
+  9: { bossHp: 162000, bossAtk: 2650, bossDef: 1080, mobHp: 56000, mobAtk: 1620, shieldPct: 0.16 },
+  10: { bossHp: 232000, bossAtk: 3350, bossDef: 1350, mobHp: 80000, mobAtk: 2080, shieldPct: 0.15 },
+};
+
+/** 1~3 重引入 1~3 纹雷劫时的天阶静态增强标定（确保炼气/筑基/开光雷劫有真实构筑挑战，同时不干扰 0 纹区域成长单测） */
+const EARLY_THUNDER_SPECS: Record<
+  number,
+  { bossHp: number; bossAtk: number; bossDef: number; mobHp: number; mobAtk: number; shieldPct: number }
+> = {
+  1: { bossHp: 1100, bossAtk: 78, bossDef: 36, mobHp: 420, mobAtk: 54, shieldPct: 0.14 },
+  2: { bossHp: 2800, bossAtk: 175, bossDef: 82, mobHp: 980, mobAtk: 118, shieldPct: 0.15 },
+  3: { bossHp: 6400, bossAtk: 340, bossDef: 155, mobHp: 2250, mobAtk: 225, shieldPct: 0.16 },
 };
 
 /** 战前和开战共用。危险档阵容/环境不因胜场、采集或刷新改变。 */
@@ -77,14 +86,17 @@ export function buildRegionBattle(state: PlayerState) {
   prepareTwin(state, battle);
   prepareShadows(state, battle);
   applyOuterDaoHooksOnBattle(state, battle);
-  // 4~10 重关底采用纯静态境界表标定：破境/换装永远严格变快变强，零橡皮筋追踪、零等级断崖！
+  // 4~10 重（及 1~3 重引雷纹）关底采用纯静态境界表标定：破境/换装永远严格变快变强，1~3 纹雷劫真正反制白板队！
   const staticSpec =
-    choice.finale && choice.dangerLevel === 0 ? STATIC_FINALE_SPECS[choice.regionOrder] : undefined;
+    choice.finale && choice.dangerLevel === 0
+      ? STATIC_FINALE_SPECS[choice.regionOrder] ??
+        ((choice.thunderMarks ?? 0) > 0 ? EARLY_THUNDER_SPECS[choice.regionOrder] : undefined)
+      : undefined;
   if (staticSpec) {
     const marks = choice.thunderMarks ?? 0;
-    const hpMult = 1 + marks * 0.16;
-    const atkMult = 1 + marks * 0.11;
-    const defMult = 1 + marks * 0.08;
+    const hpMult = 1 + marks * 1.45;
+    const atkMult = 1 + marks * 0.96;
+    const defMult = 1 + marks * 0.65;
     for (const foe of battle.enemy.units) {
       if (foe.rank === 'boss') {
         foe.maxHp = Math.max(foe.maxHp, Math.round(staticSpec.bossHp * hpMult));
@@ -92,16 +104,17 @@ export function buildRegionBattle(state: PlayerState) {
         foe.atk = Math.max(foe.atk, Math.round(staticSpec.bossAtk * atkMult));
         foe.def = Math.max(foe.def, Math.round(staticSpec.bossDef * defMult));
         foe.res = Math.max(foe.res, Math.round(staticSpec.bossDef * defMult));
-        foe.shield += Math.round(foe.maxHp * (staticSpec.shieldPct + marks * 0.03));
+        foe.shield += Math.round(foe.maxHp * (staticSpec.shieldPct + marks * 0.06));
       } else {
         foe.maxHp = Math.max(foe.maxHp, Math.round(staticSpec.mobHp * hpMult));
         foe.hp = foe.maxHp;
         foe.atk = Math.max(foe.atk, Math.round(staticSpec.mobAtk * atkMult));
         foe.def = Math.max(foe.def, Math.round(staticSpec.bossDef * 0.65 * defMult));
         foe.res = Math.max(foe.res, Math.round(staticSpec.bossDef * 0.65 * defMult));
+        if (marks >= 2) foe.shield += Math.round(foe.maxHp * 0.12 * marks);
       }
       if (marks > 0 || choice.regionOrder >= 8) {
-        foe.critRating = (foe.critRating ?? 0) + (choice.regionOrder >= 8 ? 14 : 0) + marks * 14;
+        foe.critRating = (foe.critRating ?? 0) + (choice.regionOrder >= 8 ? 14 : 0) + marks * 18;
       }
     }
   }

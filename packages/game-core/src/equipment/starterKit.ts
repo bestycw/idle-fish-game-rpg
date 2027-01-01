@@ -59,8 +59,16 @@ export function grantStarterEquipmentKit(state: PlayerState): PlayerState {
         skipEarlyBaseSoft: true,
       });
       item = softenStarterItem(item);
+      const STARTER_XIANXIA_NAMES: Partial<Record<EquipSlot, string>> = {
+        weapon: '青铁初刃',
+        head: '素青道冠',
+        chest: '玄布护心甲',
+        hands: '粗丝护腕',
+        legs: '行云绑腿',
+        feet: '踏尘草履',
+      };
       item.id = kitId;
-      item.name = `入门${SLOT_NAMES[slot]}`;
+      item.name = STARTER_XIANXIA_NAMES[slot] ?? `初阶${SLOT_NAMES[slot]}`;
       next.inventory.push(item);
       next = equipItem(next, item.id, templateId);
     }

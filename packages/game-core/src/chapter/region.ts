@@ -1,4 +1,5 @@
 import type { Equipment, PlayerState } from '../shared/types.js';
+import { grantCurrency } from '../character/growth.js';
 import { getChapterByOrder, isChapterFinaleBattleNode } from './defs.js';
 import { battleWavesForNode } from './battleWaves.js';
 import { grantMainlineBattleWaveReward } from '../reward/mainlineBattleScrap.js';
@@ -13,6 +14,7 @@ import { consumeActiveSmuggledBlessing, grantSecretDiscovery, settleTribulationG
 import { buildCausalGraph } from '../traits/causalForge.js';
 import { detectActiveHiddenAspectDuos } from '../traits/shadows.js';
 import { buildPlayerParty } from '../formation/formation.js';
+import { ascensionOrderRealmGate } from './progressiveDisclosure.js';
 
 export interface RegionChallenge {
   id: string;
@@ -64,12 +66,17 @@ export function selectRegionChallenge(
   state: PlayerState,
   challengeId: string,
   thunderMarks: 0 | 1 | 2 | 3 = 0,
+  opts?: { bypassRealmGate?: boolean },
 ): PlayerState | null {
   if (state.battleSession?.phase === 'running') return null;
   const order = Number(challengeId.match(/^ch(\d+)_/)?.[1]);
   const danger = Number(challengeId.match(/:danger-(\d+)$/)?.[1] ?? 0);
   const choice = listRegionChallenges(state, order, danger).find((entry) => entry.id === challengeId);
   if (!choice) return null;
+  if (choice.finale && danger === 0 && !opts?.bypassRealmGate) {
+    const gate = ascensionOrderRealmGate(state, order);
+    if (!gate.unlocked) return null;
+  }
   const marks = danger === 0 && choice.finale ? (Math.max(0, Math.min(3, Math.floor(thunderMarks))) as 0 | 1 | 2 | 3) : 0;
   return {
     ...state, chapterNodeIndex: choice.nodeIndex, chapterBattleWaveIndex: choice.waveIndex,
@@ -93,16 +100,21 @@ export function activeRegionChallenge(state: PlayerState): RegionChallenge | nul
 }
 
 /** 胜利结算复用原奖励；只有区域首领推进解锁与首通，不自动串下一战。 */
-export function resolveRegionChallengeWin(state: PlayerState) {
+export function resolveRegionChallengeWin(
+  state: PlayerState,
+  opts?: { repeatZeroYield?: boolean },
+) {
   const active = state.regionChallenge;
   const choice = activeRegionChallenge(state);
   if (!active || !choice) return null;
   const region = WORLD_REGIONS.find(region => region.order === active.regionOrder)!;
   let view = worldView(state);
-  const reward = grantMainlineBattleWaveReward(state, {
-    chapterOrder: active.regionOrder, waveIndexInNode: active.waveIndex,
-    salt: active.regionOrder * 1000 + choice.nodeIndex * 10 + active.waveIndex,
-  });
+  const reward = opts?.repeatZeroYield
+    ? { state, characterExpPerMember: 0, partyExpRows: [] }
+    : grantMainlineBattleWaveReward(state, {
+        chapterOrder: active.regionOrder, waveIndexInNode: active.waveIndex,
+        salt: active.regionOrder * 1000 + choice.nodeIndex * 10 + active.waveIndex,
+      });
   let next: PlayerState = { ...reward.state, regionChallenge: undefined };
   let clearedChapter = null;
   let exclusive: Equipment | null = null;
@@ -123,10 +135,10 @@ export function resolveRegionChallengeWin(state: PlayerState) {
         recentEvents: [...view.recentEvents, { id: `danger:${region.order}:${choice.dangerLevel}`, region: region.order,
           text: `${region.name}险境${choice.dangerLevel}突破，新的布阵考验留下了记录。` }].slice(-12) };
       const fateGain = amount * 5;
-      next = { ...next, currencies: { ...next.currencies, fateToken: (next.currencies.fateToken ?? 0) + fateGain } };
-      lines.push(`险境${choice.dangerLevel}首次首领胜利：命缘币 +${fateGain}。`,
+      next = grantCurrency(next, 'fateToken', fateGain);
+      lines.push(`险境${choice.dangerLevel}首次首领胜利：寻访缘分 +${fateGain}。`,
         choice.dangerLevel < REGION_DANGER_MAX ? '下一档险境开放，也可继续当前档或回访其他地区。' : '本地区五档险境已突破，可回访其他地区或继续刷装构筑。');
-    } else lines.push(`险境${choice.dangerLevel}挑战完成；首次命缘币奖励不重复发放。`);
+    } else lines.push(`险境${choice.dangerLevel}挑战完成；首次寻访缘分奖励不重复发放。`);
     if (choice.finale) lines.push(exclusive
       ? `险境专属：${exclusive.name}${choice.dangerLevel > previous ? '（本档首次必得）' : ''}。`
       : `险境专属本局未出，之后每次首领胜利 ${Math.round(DANGER_EXCLUSIVE_REPEAT_CHANCE * 100)}% 掉落。`);
@@ -141,6 +153,13 @@ export function resolveRegionChallengeWin(state: PlayerState) {
     clearedChapter = { ...content, name: region.name };
     const gradeRes = settleTribulationGrade(next, region.order, active.thunderMarks ?? 0);
     next = gradeRes.state;
+    if (region.order === 1 && next.idleDojo && (next.idleDojo.quickCount ?? 0) >= 3) {
+      next = {
+        ...next,
+        idleDojo: { ...next.idleDojo, quickCount: Math.max(0, (next.idleDojo.quickCount ?? 0) - 1) },
+      };
+      lines.push('✦ 破劫一重特赠：摸鱼道场额外补赠 1 次「带薪摸鱼 · 连押加码」体验机会！');
+    }
     lines.push('地区首领首次击败，首通权益已结算。',
       region.order < WORLD_REGIONS.length ? `${WORLD_REGIONS[region.order]!.name}已开放；当前地区保留，可自由选择下一站。`
         : '全部基础地区已开放；各地回访、险境挑战和刷装玩法继续保留。');
@@ -150,7 +169,9 @@ export function resolveRegionChallengeWin(state: PlayerState) {
       const gradeRes = settleTribulationGrade(next, region.order, active.thunderMarks ?? 0);
       next = gradeRes.state;
       if (gradeRes.line) lines.push(gradeRes.line);
-      else lines.push('首领回访胜利；已有首通奖励不重复发放。');
+      else lines.push(opts?.repeatZeroYield
+        ? '0 体力演武复盘完成（已通天劫不重复产出灵石、经验与悟道印；挂载更高雷纹可补证地/天品道基）。'
+        : '首领回访胜利；已有首通奖励不重复发放。');
     } else {
       lines.push(choice.finale ? '首领回访胜利；已有首通奖励不重复发放。' : '遭遇挑战完成，可继续刷取或选择其他目标。');
     }

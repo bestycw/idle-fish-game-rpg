@@ -94,12 +94,18 @@ export function trySpendStamina(
       message: `体力不足（${current}/${need}）。稍后再来或等自然恢复。`,
     };
   }
+  const nextStamina = current - need;
+  // 仅当从满体跌破上限时启计自然回体时钟；非满体消费必须保留既有回体进度，避免碎片玩家白等 5 分多钟！
+  const nextUpdatedAt =
+    current >= STAMINA_MAX && nextStamina < STAMINA_MAX
+      ? now
+      : (synced.staminaUpdatedAt ?? now);
   return {
     ok: true,
     state: {
       ...synced,
-      stamina: current - need,
-      staminaUpdatedAt: now,
+      stamina: nextStamina,
+      staminaUpdatedAt: nextUpdatedAt,
     },
   };
 }

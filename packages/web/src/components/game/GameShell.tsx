@@ -155,24 +155,24 @@ export function GameShell({
 
         <div className={cn('game-stage-body', !dock && 'game-stage-body--focus')}>
         {dock ? <aside className="game-stage-navigation">{dock}<p className="game-stage-world">双界独行<br /><b>修行在异界</b></p></aside> : null}
-        <div className="game-stage-workspace">
+        <div className="game-stage-workspace relative">
         {guideBar}
         {notice ? (
           <div
             role="status"
             aria-live="polite"
-            className="shrink-0 border-b border-amber-400/25 bg-[#0e1f26]/95 px-3 py-1.5"
+            className="pointer-events-none fixed bottom-[4.85rem] left-3 right-3 z-[65] sm:bottom-5 sm:left-auto sm:right-5 sm:w-[min(92vw,26rem)]"
           >
-            <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 text-left">
+            <div className="pointer-events-none flex w-full items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-[#0c1d24]/96 px-3.5 py-2 text-left shadow-[0_12px_32px_rgba(0,0,0,0.72)] backdrop-blur-md">
               <div className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]" aria-hidden="true" />
                 <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-amber-50/95">{notice}</p>
               </div>
               <button
                 type="button"
                 aria-label="关闭提示"
                 onClick={() => onDismissNotice?.()}
-                className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm text-stone-300 transition hover:bg-white/10 hover:text-white"
+                className="pointer-events-auto flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm text-stone-300 transition hover:bg-white/10 hover:text-white"
               >
                 ×
               </button>

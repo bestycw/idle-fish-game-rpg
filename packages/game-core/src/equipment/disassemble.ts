@@ -24,10 +24,8 @@ function rollReward(item: Equipment, rng: Rng, extraStone: boolean): Disassemble
   const enhanceStones = Math.floor((item.enhanceLevel ?? 0) * 0.8);
   let gold = 0;
   let stones = enhanceStones;
-  let gem: string | undefined;
-  let dust: number | undefined;
-  let morphStone: string | undefined;
 
+  // 严格收口五大核心资源：不再产出已废弃的洗练砂、旧宝石与形态石，全部折算进灵石 / 淬灵石 / 装备碎片！
   switch (rarity) {
     case 'common':
       gold = rng.int(10, 20);
@@ -38,22 +36,19 @@ function rollReward(item: Equipment, rng: Rng, extraStone: boolean): Disassemble
       break;
     case 'rare':
       gold = rng.int(80, 120);
-      stones += rng.int(1, 2);
-      dust = 1;
+      stones += rng.int(2, 3);
       break;
     case 'epic':
-      gold = rng.int(150, 200);
-      stones += rng.int(2, 3);
-      if (rng.next() < 0.1) gem = 'gem_atk';
+      gold = rng.int(160, 220);
+      stones += rng.int(3, 4);
       break;
     case 'legendary':
-      gold = rng.int(300, 380);
-      stones += 4;
-      morphStone = rng.pick(MORPH_STONE_DEFS).id;
+      gold = rng.int(320, 400);
+      stones += 5;
       break;
   }
   if (extraStone) stones += 1;
-  return { gold, stones, gem, dust, morphStone };
+  return { gold, stones };
 }
 
 /** 单件和批量使用同一份掉落判定。批量按背包顺序逐件推进种子。 */
@@ -62,7 +57,7 @@ export function disassemblyYield(item: Equipment, seed: number, extraStone = fal
     ? { gold: 0, stones: Math.floor((item.enhanceLevel ?? 0) * .8) }
     : rollReward(item, createRng(seed + item.id.length * 13), extraStone);
   reward.fragments = item.scavenged || item.id.startsWith('kit_') || item.id.startsWith('sample_')
-    ? 0 : ({ common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 } as const)[item.rarity];
+    ? 0 : ({ common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 6 } as const)[item.rarity];
   return reward;
 }
 

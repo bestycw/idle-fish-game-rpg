@@ -59,12 +59,12 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     assert.equal(getDaoSealBalance(rev.state), 2);
     assert.ok(rev.state.daoCodex?.revealedClues.includes('enlighten_twin'));
 
-    // 3. 悟道印永久宝库兑换（永不溢出）
+    // 3. 悟道印永久宝库兑换（永不溢出，直换寻访帖）
     let p3 = grantDaoSeals(createInitialPlayer(103), 30);
     const ex = exchangeDaoSeals(p3, DAO_SEAL_EXCHANGE_OFFERS[0]!.id);
     assert.equal(ex.ok, true);
-    assert.equal(getDaoSealBalance(ex.state), 10);
-    assert.equal(getItemCount(ex.state, 'fate_token'), 60);
+    assert.equal(getDaoSealBalance(ex.state), 5);
+    assert.equal(getItemCount(ex.state, 'ticket'), 1);
 
     // 4. spendDaoSeals 原子校验
     const failSpend = spendDaoSeals(ex.state, 99);
@@ -251,7 +251,10 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
       assert.equal(bt.ok, true);
       if (bt.ok) {
         assert.ok(bt.state.claimedRealmMilestones?.includes(1));
-        assert.ok(getItemCount(bt.state, 'fate_token') >= 130, '百级 50 + 首破筑基 80 = 130 命缘币');
+        assert.ok(
+          getItemCount(bt.state, 'ticket') * 100 + getItemCount(bt.state, 'fate_token') >= 130,
+          '百级 50 + 首破筑基 80 = 130 寻访缘分（自动凝成 1 寻访帖 + 30 缘分）',
+        );
         // 不可重复领取
         assert.equal(getProgressionMilestoneView(bt.state).pendingCount, 0);
         assert.equal(claimProgressionMilestones(bt.state).ok, false);

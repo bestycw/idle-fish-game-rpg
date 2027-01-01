@@ -7,7 +7,6 @@ import {
   MAX_PARTY_SIZE,
   applyGrowthTrack,
   cultivationNodeMinLevel,
-  levelUpWithExpPills,
   maxUnlockedCultivationNodes,
   previewPillLevelUp,
   previewCultivationStep,
@@ -29,7 +28,6 @@ import {
   itemsForSlot,
   wearBlockedReason,
   minBreakthroughLevel,
-  maxAffordablePillLevels,
   overLevelCount,
   overLevelFoundationGain,
   listBreakthroughPerkRows,
@@ -62,7 +60,6 @@ import {
   CIRCLE_LABELS,
   getZhongtuEntry,
   zhongtuNameById,
-  previewRecruitTraining,
   markItemSeen,
   previewLoadout,
   resolveSetId,
@@ -97,7 +94,6 @@ import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
 import { InfoTip } from '@/components/game/InfoTip';
 import { equipmentDisplayName, equipmentRarityLabel, equipmentRarityStyle } from '@/lib/equipmentRarity';
 import { unitDisplayName } from '@/lib/unitName';
-import { RecruitGrowthPanel } from './RecruitGrowthPanel';
 
 type SheetTab = 'stats' | 'realm' | 'skill' | 'gear';
 
@@ -228,6 +224,7 @@ type CharacterSheetProps = {
   onFormation?: () => void;
   player: PlayerState;
   templateId: string;
+  initialTab?: SheetTab;
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   onBack: () => void;
   onNotice?: (msg: string) => void;
@@ -318,6 +315,7 @@ function MorphStoneSection({
 export function CharacterSheet({
   player,
   templateId,
+  initialTab,
   setPlayer,
   onBack,
   onNotice,
@@ -329,10 +327,9 @@ export function CharacterSheet({
   const [pickingSlot, setPickingSlot] = useState<EquipSlot | null>(null);
   const [previewItemId, setPreviewItemId] = useState<string | null>(null);
   const [slotPopup, setSlotPopup] = useState(false);
-  const [tab, setTab] = useState<SheetTab>('gear');
+  const [tab, setTab] = useState<SheetTab>(initialTab ?? 'gear');
   const [focusBranchStar, setFocusBranchStar] = useState<number | null>(null);
   const [showMorphPicker, setShowMorphPicker] = useState(false);
-  const [pillBatchMode, setPillBatchMode] = useState<1 | 10 | 'max'>(1);
   const template = getTemplate(templateId);
 
   const progress = template ? getProgress(player, templateId) : null;
@@ -814,12 +811,19 @@ export function CharacterSheet({
     );
   };
 
-  const tabs: { id: SheetTab; label: string }[] = [
-    { id: 'gear', label: '装备' },
-    { id: 'stats', label: '属性' },
-    { id: 'realm', label: '境界' },
-    { id: 'skill', label: '技能' },
-  ];
+  const tabs: { id: SheetTab; label: string }[] = template.isHero
+    ? [
+        { id: 'gear', label: '装备' },
+        { id: 'stats', label: '属性' },
+        { id: 'realm', label: '境界' },
+        { id: 'skill', label: '技能' },
+      ]
+    : [
+        { id: 'gear', label: '装备' },
+        { id: 'stats', label: '属性' },
+        { id: 'skill', label: '技能' },
+      ];
+  const activeTab: SheetTab = !template.isHero && tab === 'realm' ? 'stats' : tab;
 
   return (
     <div className="mx-auto flex w-full flex-col space-y-3.5">
@@ -941,10 +945,8 @@ export function CharacterSheet({
         </div>
       </header>
 
-      <RecruitGrowthPanel player={player} templateId={templateId} setPlayer={setPlayer} onNotice={notice} onFormation={onFormation} />
-
-      {/* 常驻「双节拍养成条」：在境界页不重复摆第二枚吐纳按钮；落后道友有折价追赶时不并列原价吐纳避免动词撞车 */}
-      {owned ? (() => {
+      {/* 常驻「双节拍养成条」：非主角道友经脉与主角全队免费共鸣，不再重复暴露折价追赶与单人扣修为按钮（防双倍修为陷阱） */}
+      {owned && template.isHero ? (() => {
         const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
         const atMax = isMaxRealm(progress.breakthroughTier);
         const nextNodeMinLv = !nodesFull ? cultivationNodeMinLevel(progress.breakthroughTier, nodes) : minBreakLv;
@@ -955,9 +957,7 @@ export function CharacterSheet({
         const canCult = !nodesFull && Boolean(cultivatePrev?.ready);
         const xiuweiHave = player.currencies?.xiuwei ?? 0;
         const xiuweiNeed = nodesFull ? (btPrev?.need ?? 0) : (cultivatePrev?.need ?? 0);
-        const catchup = !template.isHero ? previewRecruitTraining(player, templateId) : null;
-        const hasCheaperCatchup = Boolean(catchup && catchup.ready && catchup.cost > 0);
-        const showCultButton = !(nodesFull && atMax) && tab !== 'realm' && !hasCheaperCatchup;
+        const showCultButton = !(nodesFull && atMax) && tab !== 'realm';
         const cultFocus = showCultButton && (canBreak || canCult);
         return (
           <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.08] bg-white/[0.02] px-3 py-2 text-xs">
@@ -971,7 +971,7 @@ export function CharacterSheet({
               <InfoTip
                 iconOnly
                 title="双节拍养成：共鸣升级 × 吐纳冲重"
-                body="① 经验与培元丹推升全队共鸣等级（永不封顶，越过本境门槛亦可继续压境凝底蕴）；② 等级达到各重阶梯后，消耗修为「周天吐纳」当场点亮经脉并获独立百分比加成，十重圆满达级即可破大境。"
+                body="① 经验与培元丹推升全队共鸣等级（永不封顶，越过本境门槛亦可继续压境凝底蕴）；② 主角达启脉等级后消耗修为「周天吐纳」，全队道友自动免费共鸣共享同境重数。"
               />
             </div>
 
@@ -1001,7 +1001,14 @@ export function CharacterSheet({
             </div>
           </div>
         );
-      })() : null}
+      })() : owned ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.08] bg-white/[0.02] px-3 py-2 text-[11px] text-stone-300">
+          <span>
+            ✦ 道脉共鸣 · 与主角同步 <b className="font-mono text-amber-200">{realm} {nodes}/{CULTIVATION_NODES_PER_TIER} 重 · Lv.{progress.level}</b>（免重复耗修为）
+          </span>
+          <span className="font-mono text-[10px] text-stone-400">主角在「仙途」冲重/破境即全队同享</span>
+        </div>
+      ) : null}
 
       {/* 统一流金底线二级页签（去旧灰色四格框） */}
       <nav className="flex items-center gap-1 border-b border-white/[0.08]" aria-label="角色详情分页">
@@ -1019,7 +1026,7 @@ export function CharacterSheet({
             }}
             className={cn(
               'border-b-2 px-4 py-2 text-xs font-medium transition',
-              tab === t.id
+              activeTab === t.id
                 ? 'border-amber-400 text-amber-100'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
@@ -1032,7 +1039,7 @@ export function CharacterSheet({
       </nav>
 
       <div className="min-h-0 flex-1">
-        {tab === 'stats' && (
+        {activeTab === 'stats' && (
           <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5">
               <div className="grid grid-cols-3 gap-1.5">
@@ -1112,9 +1119,7 @@ export function CharacterSheet({
                     </button>
                   ) : null}
                         {levelTrack && levelPrev ? (() => {
-                          const maxAfford = maxAffordablePillLevels(player, templateId);
-                          const want = pillBatchMode === 'max' ? Math.max(1, maxAfford) : pillBatchMode;
-                          const pillPrev = previewPillLevelUp(player, templateId, want);
+                          const pillPrev = previewPillLevelUp(player, templateId, 1);
                           const nextExp = expToNextLevel(progress.level, progress.breakthroughTier);
                           return (
                           <div className="space-y-1.5">
@@ -1143,49 +1148,15 @@ export function CharacterSheet({
                                 className="mt-1.5 h-1"
                               />
                             </div>
-                            <div className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-card/50 px-3 py-2">
-                              <div className="min-w-0">
-                                <p className="font-mono text-[11px] text-stone-200">{pillPrev.effectLine}</p>
-                                <p className="truncate font-mono text-[10px] text-muted-foreground">{pillPrev.costLine}</p>
-                              </div>
-                              <div className="flex shrink-0 items-center overflow-hidden rounded-full border border-white/[0.12] bg-white/[0.03]">
-                                <button
-                                  type="button"
-                                  disabled={!pillPrev.ready}
-                                  onClick={() => {
-                                    setPlayer((p) => {
-                                      const r = levelUpWithExpPills(p, templateId, want);
-                                      notice(r.message);
-                                      return r.ok ? r.state : p;
-                                    });
-                                  }}
-                                  className={cn(
-                                    'px-3 py-1.5 text-xs font-medium transition',
-                                    pillPrev.ready
-                                      ? 'btn-jade rounded-none border-0'
-                                      : 'cursor-not-allowed text-muted-foreground/60',
-                                  )}
-                                >
-                                  ↑ 升 {pillBatchMode === 'max' && maxAfford > 0 ? maxAfford : want} 级
-                                </button>
-                                <div className="flex items-center border-l border-white/[0.1] px-1 font-mono text-[10px]">
-                                  {([1, 10, 'max'] as const).map((m) => (
-                                    <button
-                                      key={String(m)}
-                                      type="button"
-                                      onClick={() => setPillBatchMode(m)}
-                                      className={cn(
-                                        'rounded px-1.5 py-0.5 transition',
-                                        pillBatchMode === m
-                                          ? 'bg-amber-400/20 font-semibold text-amber-200'
-                                          : 'text-stone-400 hover:text-stone-200',
-                                      )}
-                                    >
-                                      {m === 'max' ? '满' : `×${m}`}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
+                            <div className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-card/50 px-3 py-2 text-[11px] text-stone-300">
+                              <span className="truncate">
+                                {template.isHero
+                                  ? '前往「仙途」修炼台可一键服丹冲级与周天吐纳'
+                                  : '全队共鸣主角等级与境界，无需单独消耗丹药与修为'}
+                              </span>
+                              <span className="shrink-0 font-mono text-[10px] text-amber-200/90">
+                                {pillPrev.ready ? '可升级' : `Lv.${progress.level}`}
+                              </span>
                             </div>
                           </div>
                           );
@@ -1226,7 +1197,7 @@ export function CharacterSheet({
           </div>
         )}
 
-        {tab === 'realm' && (() => {
+        {activeTab === 'realm' && template.isHero && (() => {
           const effNodes = nodes;
           const unlockedNodes = maxUnlockedCultivationNodes(progress.level, progress.breakthroughTier);
           const curPow = displayCharacterPower(player, templateId);
@@ -1273,7 +1244,7 @@ export function CharacterSheet({
           );
         })()}
 
-        {tab === 'skill' && skill && (
+        {activeTab === 'skill' && skill && (
           <div className="h-full min-h-0">
             <SkillManual
               skill={skill}
@@ -1299,17 +1270,19 @@ export function CharacterSheet({
           </div>
         )}
 
-        {tab === 'gear' && (
+        {activeTab === 'gear' && (
           <div className="space-y-4">
             <MedicChoice player={player} setPlayer={setPlayer} member={templateId} />
 
-            {/* 紧凑 5 主属性 + 次属性单条（彻底消灭 500px 空白黑洞与重复角色名！） */}
-            <CompactGearStatRibbon
-              mains={gearMains}
-              ratings={gearRatings}
-              rares={rareRows}
-              bonus={bonus}
-            />
+            {/* 紧凑 5 主属性 + 次属性单条（移动端展开换装槽位时自动折叠，确保候选装备一屏可见） */}
+            <div className={pickingSlot ? 'hidden sm:block' : ''}>
+              <CompactGearStatRibbon
+                mains={gearMains}
+                ratings={gearRatings}
+                rares={rareRows}
+                bonus={bonus}
+              />
+            </div>
 
             {/* 六核玄器盘：舒展 2×3 槽位矩阵 */}
             <div className="space-y-2">

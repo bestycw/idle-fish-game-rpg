@@ -192,7 +192,7 @@ export function companionBindingBeat(companionName: string): PrologueBeat {
       {
         kind: 'system',
         speaker: '命格册',
-        text: '九宫阵上限：5 席。眼下你与这位道友先行开局，其余席位后续可用寻访帖与命缘币邀约。',
+        text: '九宫阵上限：5 席。眼下你与这位道友先行开局，其余席位后续可用寻访帖陆续邀约。',
       },
       { kind: 'system', speaker: '命格册', text: '道友不享五险一金，不报销打车，也不催你写周报。' },
       { kind: 'dialogue', speaker: '你', text: `${companionName}？比工位上那群人靠谱多了。` },
@@ -217,7 +217,7 @@ export function whyHistoryBeat(companionName: string): PrologueBeat {
       {
         kind: 'system',
         speaker: '命格册',
-        text: '你出灵石、体力与命缘币，他们替你出剑破劫。',
+        text: '你出灵石、体力与寻访帖，他们替你出剑破劫。',
       },
       {
         kind: 'dialogue',

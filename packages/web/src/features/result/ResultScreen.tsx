@@ -173,10 +173,12 @@ export function ResultScreen({
   const echo = night && !repeatRemaining && !wasFree && (rewards.learnedTwin || rewards.huntStoryId === sourceId)
     ? huntEcho(player, sourceId) : undefined;
   const outfit = useMemo(() => equipHuntBatch(player), [player]);
-  const price = huntClear ? staminaCostForDungeon(player.battleSession!.dungeonId) : 0;
-  const affordable = price > 0 ? Math.floor(getStaminaView(player).current / price) : 5;
+  const staminaHaveNow = getStaminaView(player).current;
+  const price = dungeonCleared ? staminaCostForDungeon(player.battleSession!.dungeonId) : 0;
+  const affordable = price > 0 ? Math.floor(staminaHaveNow / price) : 5;
   const scavenge = huntClear && !mutation && canScavenge(player, player.battleSession!.dungeonId);
   const batchSize = scavenge ? 5 : Math.min(5, affordable);
+  const towerLowStamina = towerRun && won && price > 0 && staminaHaveNow < price;
   const mirror = player.battleSession?.mirror && !scavenge;
   const mode = mutation?.name ?? (battle.field ? FIELDS[battle.field.key].name : mirror ? '镜界' : '');
   const repeatLabel = scavenge ? '拾遗 · 0体力' : wasFree && huntClear ? `常规历练 · ${price}体力` : mode && huntClear ? `再战${mode}` : restartLabel;
@@ -287,7 +289,7 @@ export function ResultScreen({
             伪装
           </button>
         </div>
-        <div className={cn('stage-result-scroll', isAscensionVictory && 'space-y-3 py-2')}>
+        <div className="stage-result-scroll mx-auto w-full max-w-3xl space-y-3 py-2">
           {retryHint && recovery ? <section className="night-setback">
             <header><h2>惜败</h2><span>{battle.mixed ? `${dungeonName} · ${battle.mixed.name}` : mutation ? `${dungeonName} · ${mutation.name}` : dungeonName}</span></header>
             <p>第 {recovery.turns} 回合 · 敌方剩余血量 {recovery.enemyHpPercent}%</p>
@@ -365,6 +367,11 @@ export function ResultScreen({
                       ? '三纹九霄天雷渡尽，永久加持《道藏》四段因果暴走与双界道场收益！'
                       : '天劫已破，洞府摸鱼道场倍率与秘境收益同步攀升！'}
                   </p>
+                  {settlement.firstClearChapter && order <= 4 ? (
+                    <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300/65 bg-amber-500/20 px-3.5 py-1 text-xs font-semibold text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+                      <span>✦ 首通证道赐礼：大道道果 +1（回仙途点亮天道四枝）</span>
+                    </div>
+                  ) : null}
                   <blockquote className="mx-auto mt-4 max-w-lg rounded-xl border border-amber-400/25 bg-black/30 px-4 py-3 text-left">
                     <span className="block font-mono text-[10px] tracking-[0.18em] text-amber-300/80">
                       人间回响 · 第 {order} 重
@@ -467,8 +474,15 @@ export function ResultScreen({
             <button type="button" onClick={() => setComparisonOpen(true)}>查看主角现实反馈 ›</button>
           </div>}
           {towerRun ? <section className="stage-tower-result" aria-label="塔层结果">
-            <div><strong>第 {player.battleSession?.towerFloor} 层 · {won ? '已突破' : '未突破'}</strong>
-              <p>{won ? '下一层开放；已通层可以复修补给。' : '层数保留。可调整布阵，或复修已通层取得修为。'}</p></div>
+            <div>
+              <strong>第 {player.battleSession?.towerFloor} 层 · {won ? '已突破' : '未突破'}</strong>
+              <p>
+                {won ? '下一层开放；已通层可以复修补给。' : '层数保留。可调整布阵，或复修已通层取得修为。'}
+                <span className="ml-2 font-mono text-[11px] text-amber-200/90">
+                  当前体力 {staminaHaveNow}/100{price > 0 ? `（每层 ${price} 体）` : ''}
+                </span>
+              </p>
+            </div>
             {onCultivate ? <button type="button" className="stage-ghost" onClick={onCultivate}>查看伙伴培养 ›</button> : null}
           </section> : null}
           {won && settlement.firstClearChapter && !isAscensionFinale ? <RegionUnlockPanel player={player}
@@ -489,7 +503,8 @@ export function ResultScreen({
           {!night && !huntClear && !hideAscensionRepeatNoise ? loot : null}
         </div>
 
-        <footer className="pass-footer shrink-0 space-y-2 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">
+        <footer className="pass-footer shrink-0 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">
+          <div className="mx-auto w-full max-w-3xl space-y-2">
           {actionNotice ? <p className="stage-action-result" role="status">{actionNotice}</p> : null}
           {huntClear && !compact && rewards.ticket > 0 && onGoGacha && <div className="hunt-upgrades">
             <button type="button" className="hunt-ticket" onClick={() => onGoGacha()}>{ticketName} +{rewards.ticket} · 去寻访 ›</button>
@@ -501,7 +516,13 @@ export function ResultScreen({
               <button type="button" onClick={onContinueBatch}>继续连刷</button>
               <button type="button" onClick={onStopBatch}>停止连刷</button>
             </> : !compact && batchButton}
-            {huntClear && !repeatRemaining ? <span>{scavenge ? '0 体力 · 不计寻访' : `每场 ${price} 体力 · 还能刷 ${affordable} 场`}</span> : null}
+            {!repeatRemaining && price > 0 ? (
+              <span>
+                {scavenge
+                  ? '0 体力 · 不计寻访'
+                  : `当前体力 ${staminaHaveNow}/100 · 每场 ${price} 体${affordable > 0 ? `（可续 ${affordable} 场）` : '（体力不足）'}`}
+              </span>
+            ) : null}
             {compact && <button type="button" className="loot-formation" onClick={onRestartBattle}>调整队伍再战 ›</button>}
           </div> : null}
           {showTeachGacha && !recovery ? (
@@ -538,10 +559,17 @@ export function ResultScreen({
               <button
                 type="button"
                 onClick={dungeonCleared && onRepeatBattle ? () => onRepeatBattle(scavenge) : onRestartBattle}
-                disabled={huntClear && !scavenge && affordable < 1}
-                className={retryHint ? 'gold' : huntClear ? 'stage-primary' : 'rounded-2xl border border-border/60 bg-card/30 py-4 text-sm font-medium text-foreground/85 backdrop-blur-sm transition hover:bg-card/50'}
+                disabled={((huntClear && !scavenge) || towerLowStamina) && affordable < 1}
+                className={cn(
+                  retryHint ? 'gold' : huntClear ? 'stage-primary' : 'rounded-2xl border border-border/60 bg-card/30 py-4 text-sm font-medium text-foreground/85 backdrop-blur-sm transition hover:bg-card/50',
+                  (((huntClear && !scavenge) || towerLowStamina) && affordable < 1) && 'cursor-not-allowed opacity-45',
+                )}
               >
-                {towerRun && won ? '原阵冲下一层' : repeatLabel}
+                {towerLowStamina
+                  ? `体力不足（${staminaHaveNow}/${price}）`
+                  : towerRun && won
+                    ? `原阵冲下一层（${price}体）`
+                    : repeatLabel}
               </button>
             ) : null}
             {compact && !repeatRemaining && batchButton}
@@ -589,6 +617,7 @@ export function ResultScreen({
           {!compact && canViewRealityFeedback ? <button type="button" className="stage-text-link" onClick={() => setComparisonOpen(true)}>
             查看主角现实反馈 ›
           </button> : null}
+          </div>
         </footer>
       </div>
 

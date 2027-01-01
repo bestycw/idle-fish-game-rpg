@@ -93,8 +93,10 @@ test('legacy max-star shards convert once, nonmax shards remain protected', () =
   assert.equal(result.state.roster.zhangfei!.cardShards, 0);
   assert.equal(result.state.currencies.stardust, player.currencies.stardust);
   assert.equal(
-    result.state.currencies.fateToken ?? 0,
-    (player.currencies.fateToken ?? 0) + 2 * MAX_STAR_DUPLICATE_DUST[getTemplate('zhangfei')!.rarity],
+    (result.state.currencies.ticket ?? 0) * 100 + (result.state.currencies.fateToken ?? 0),
+    (player.currencies.ticket ?? 0) * 100 +
+      (player.currencies.fateToken ?? 0) +
+      2 * MAX_STAR_DUPLICATE_DUST[getTemplate('zhangfei')!.rarity],
   );
   assert.equal(convertMaxStarShards(result.state, 'zhangfei').ok, false);
 });
@@ -110,8 +112,10 @@ test('max-star pulls automatically grant dust rather than useless shards', () =>
   assert.ok(result.items.every(item => item.shardsGained === 0 && (item.stardustGained ?? 0) > 0));
   assert.equal(result.state.currencies.stardust, player.currencies.stardust);
   assert.equal(
-    result.state.currencies.fateToken ?? 0,
-    (player.currencies.fateToken ?? 0) + result.items.reduce((sum, item) => sum + item.stardustGained!, 0),
+    (result.state.currencies.ticket ?? 0) * 100 + (result.state.currencies.fateToken ?? 0),
+    ((player.currencies.ticket ?? 0) - 10) * 100 +
+      (player.currencies.fateToken ?? 0) +
+      result.items.reduce((sum, item) => sum + item.stardustGained!, 0),
   );
   assert.deepEqual(player, before);
 });

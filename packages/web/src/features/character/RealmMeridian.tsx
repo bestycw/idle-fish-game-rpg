@@ -321,9 +321,11 @@ export function RealmMeridian({
               </span>
             </button>
           )}
-          <p className="mt-1.5 text-center font-mono text-[10px] leading-snug tabular-nums text-muted-foreground">
-            {!preview.ready ? preview.reason : canBreak ? hint : '已达启脉等级，消耗修为当场点亮本重经脉'}
-          </p>
+          {preview.ready || canBreak ? (
+            <p className="mt-1.5 text-center font-mono text-[10px] leading-snug tabular-nums text-muted-foreground">
+              {canBreak ? hint : '已达启脉等级，消耗修为当场点亮本重经脉'}
+            </p>
+          ) : null}
           {nextBreak && nextRealm ? (
             <p className="mt-1 text-center font-mono text-[10px] leading-snug text-primary/80">
               入{nextBreak.toLabel}：{nextBreak.mainLine}

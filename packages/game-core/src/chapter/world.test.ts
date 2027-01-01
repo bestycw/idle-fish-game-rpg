@@ -184,7 +184,7 @@ test('legacy normal region session without new context fields remains settleable
 test('legacy chapter session without region context cannot fork world progress from chapter progress', () => {
   const player = firstClear();
   const boss = listRegionChallenges(player, 2).find(choice => choice.finale)!;
-  const legacy = { ...selectRegionChallenge(player, boss.id)!, regionChallenge: undefined };
+  const legacy = { ...selectRegionChallenge(player, boss.id, 0, { bypassRealmGate: true })!, regionChallenge: undefined };
   const battle = createBattle(buildPlayerParty(legacy), legacy.seed, currentChapterEncounterIndex(legacy)!, { pressure: 1 });
   const opened = startBattleSession(legacy, battle, { id: 'legacy-fork', source: 'chapter', dungeonId: 'gear_break_wall', returnTo: 'hub' });
   assert.equal(opened.state.battleSession!.regionChallenge, undefined);

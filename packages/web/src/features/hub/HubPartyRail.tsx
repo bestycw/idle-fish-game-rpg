@@ -41,18 +41,7 @@ export function HubPartyRail({ player, goal, onOpenFormation, onOpenCharacter }:
 
   return (
     <div className="flex flex-col gap-3">
-      <Panel
-        title={`当前队伍 · ${units.length}/${MAX_PARTY_SIZE}`}
-        extra={
-          <button
-            type="button"
-            onClick={onOpenFormation}
-            className="font-mono text-[11px] text-primary hover:underline"
-          >
-            布阵 ›
-          </button>
-        }
-      >
+      <Panel title={`当前队伍 · ${units.length}/${MAX_PARTY_SIZE}`}>
         <div className="grid grid-cols-[2.25rem_1fr] gap-y-1 px-3 pt-3">
           {ROWS.map((row) => (
             <div key={row[0]} className="contents">

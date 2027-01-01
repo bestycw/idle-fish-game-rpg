@@ -12,6 +12,7 @@ const INTERESTING_CODES = new Set<BattleEvent['code']>([
   'action',
   'hit',
   'crit',
+  'block',
   'follow_up',
   'heal',
   'shield_gain',
@@ -54,7 +55,12 @@ function buildSnapshotAtCursor(source: BattleState, replayEvents: BattleEvent[],
   }
   const resolveUnit = (uid: unknown, name: unknown): UnitRuntime | undefined => {
     if (typeof uid === 'string' && uid && byUid.has(uid)) return byUid.get(uid);
-    if (typeof name === 'string' && name && byName.has(name)) return byName.get(name);
+    if (typeof name === 'string' && name) {
+      // 同名小怪（如双「幽廊游妖」）按存活优先匹配，彻底杜绝已倒下 0 血怪被误判仍在出手！
+      const aliveSame = allUnits.find((u) => u.name === name && !u.dead && u.hp > 0);
+      if (aliveSame) return aliveSame;
+      if (byName.has(name)) return byName.get(name);
+    }
     return undefined;
   };
   let turn = 1;
@@ -96,37 +102,73 @@ function buildSnapshotAtCursor(source: BattleState, replayEvents: BattleEvent[],
     }
 
     if (target) {
-      if (ev.code === 'hit' || ev.code === 'crit' || ev.code === 'follow_up') {
-        const absorbed = Math.max(0, Number(ev.payload.absorbed ?? 0));
-        if (absorbed > 0) target.shield = Math.max(0, target.shield - absorbed);
-        target.hp = Math.max(0, target.hp - amount);
-        if (target.hp <= 0) target.dead = true;
+      if (ev.code === 'hit' || ev.code === 'crit' || ev.code === 'block' || ev.code === 'follow_up') {
+        const hasAuthoritativeHp = typeof ev.payload.hpAfter === 'number' && Number.isFinite(ev.payload.hpAfter);
+        const hasAuthoritativeShield =
+          typeof ev.payload.shieldAfter === 'number' && Number.isFinite(ev.payload.shieldAfter);
+        if (hasAuthoritativeHp || hasAuthoritativeShield) {
+          if (hasAuthoritativeShield) target.shield = Math.max(0, Number(ev.payload.shieldAfter));
+          if (hasAuthoritativeHp) target.hp = Math.max(0, Math.min(target.maxHp, Number(ev.payload.hpAfter)));
+        } else if (ev.payload.bypassShield === true || ev.payload.source === 'medic_poison') {
+          target.hp = Math.max(0, target.hp - amount);
+        } else if (
+          typeof ev.payload.absorbed === 'number' &&
+          typeof ev.payload.hpLoss === 'number'
+        ) {
+          target.shield = Math.max(0, target.shield - Math.max(0, ev.payload.absorbed));
+          target.hp = Math.max(0, target.hp - Math.max(0, ev.payload.hpLoss));
+        } else {
+          // 优先由护盾吸收伤害再扣血条，彻底杜绝护盾纹丝不动却提前假死遭鞭尸！
+          const shieldAbsorb = Math.min(target.shield, amount);
+          target.shield = Math.max(0, target.shield - shieldAbsorb);
+          target.hp = Math.max(0, target.hp - (amount - shieldAbsorb));
+        }
+        if (target.hp <= 0 && ev.payload.knockdown !== false) target.dead = true;
       } else if (ev.code === 'heal') {
-        target.hp = Math.min(target.maxHp, target.hp + amount);
+        if (!target.dead) {
+          target.hp = Math.min(target.maxHp, target.hp + amount);
+        }
       } else if (ev.code === 'shield_gain') {
-        target.shield += amount;
+        if (!target.dead) {
+          if (typeof ev.payload.shieldAfter === 'number' && Number.isFinite(ev.payload.shieldAfter)) {
+            target.shield = Math.max(0, Number(ev.payload.shieldAfter));
+          } else if (ev.turn > 0) {
+            target.shield += amount;
+          }
+        }
       } else if (ev.code === 'status_apply') {
-        const statusId = typeof ev.payload.statusId === 'string' ? ev.payload.statusId : '';
-        if (statusId) {
-          const duration = Math.max(1, Number(ev.payload.duration ?? 2));
-          const existing = target.statuses.find((s) => s.statusId === statusId);
-          if (existing) {
-            existing.remaining = Math.max(existing.remaining, duration);
-          } else {
-            target.statuses = [
-              ...target.statuses,
-              { statusId, remaining: duration, value: Number(ev.payload.value ?? 0) },
-            ];
+        if (!target.dead && target.hp > 0) {
+          const statusId = typeof ev.payload.statusId === 'string' ? ev.payload.statusId : '';
+          if (statusId) {
+            const duration = Math.max(1, Number(ev.payload.duration ?? 2));
+            const existing = target.statuses.find((s) => s.statusId === statusId);
+            if (existing) {
+              existing.remaining = Math.max(existing.remaining, duration);
+            } else {
+              target.statuses = [
+                ...target.statuses,
+                { statusId, remaining: duration, value: Number(ev.payload.value ?? 0) },
+              ];
+            }
           }
         }
       } else if (ev.code === 'status_remove') {
+        if (ev.payload.status === '护盾') {
+          if (typeof ev.payload.shieldAfter === 'number' && Number.isFinite(ev.payload.shieldAfter)) {
+            target.shield = Math.max(0, Number(ev.payload.shieldAfter));
+          } else {
+            target.shield = Math.max(0, target.shield - amount);
+          }
+        }
         const statusId = typeof ev.payload.statusId === 'string' ? ev.payload.statusId : '';
         if (statusId) {
           target.statuses = target.statuses.filter((s) => s.statusId !== statusId);
         }
       } else if (ev.code === 'unit_down') {
         target.hp = 0;
+        target.shield = 0;
         target.dead = true;
+        target.statuses = [];
       } else if (ev.code === 'unit_revive') {
         target.dead = false;
         target.hp = Math.max(1, Math.min(target.maxHp, amount || Math.floor(target.maxHp * 0.35)));
@@ -150,6 +192,7 @@ export function ExpeditionMiniBattleModal({
   lootSummary,
   continueLabel,
   heroName,
+  defaultSpeed,
   onClose,
 }: {
   battle: BattleState;
@@ -157,6 +200,7 @@ export function ExpeditionMiniBattleModal({
   lootSummary?: string;
   continueLabel?: string;
   heroName?: string;
+  defaultSpeed?: 1 | 2 | 3;
   onClose: () => void;
 }) {
   const resolvedHeroName = useMemo(() => {
@@ -171,18 +215,27 @@ export function ExpeditionMiniBattleModal({
   const telemetry = useMemo(() => extractBattleTelemetry(battle), [battle]);
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [speedMult, setSpeedMult] = useState<1 | 2 | 3>(2);
+  const [speedMult, setSpeedMult] = useState<1 | 2 | 3>(() => {
+    try {
+      const saved = window.localStorage.getItem('moyu_battle_speed_v1');
+      if (saved === '1' || saved === '2' || saved === '3') return Number(saved) as 1 | 2 | 3;
+    } catch { /* ignore */ }
+    return defaultSpeed ?? 2;
+  });
+  const cycleSpeed = () => {
+    setSpeedMult((s) => {
+      const next: 1 | 2 | 3 = s === 2 ? 3 : s === 3 ? 1 : 2;
+      try {
+        window.localStorage.setItem('moyu_battle_speed_v1', String(next));
+      } catch { /* ignore */ }
+      return next;
+    });
+  };
   const [shakeTick, setShakeTick] = useState(0);
   const pausedByStealthRef = useRef(false);
 
-  // 动态压缩单场实况时长：即使多连携 250+ 事件魔主战，2× 疾战也稳定落在 ~3.2~4.2 秒爽游节拍！
-  const stepMs = useMemo(() => {
-    const count = Math.max(1, replayEvents.length);
-    const targetMs = speedMult === 3 ? 1500 : speedMult === 2 ? 2900 : 5400;
-    const minMs = speedMult === 3 ? 10 : speedMult === 2 ? 12 : 34;
-    const maxMs = speedMult === 3 ? 48 : speedMult === 2 ? 80 : 150;
-    return Math.max(minMs, Math.min(maxMs, Math.round(targetMs / count)));
-  }, [replayEvents.length, speedMult]);
+  // 恒定可读节拍（1×=460ms / 2×=260ms / 3×=150ms），绝不因回合数多把单步压缩成 20ms 频闪；长战支持一键跳过！
+  const stepMs = speedMult === 3 ? 150 : speedMult === 2 ? 260 : 460;
 
   useDialogKeyboard(true, onClose);
 
@@ -231,12 +284,7 @@ export function ExpeditionMiniBattleModal({
         curEv?.code === 'unit_down' ||
         isAllySkillCast ||
         (curEv?.code === 'crit' && Number(curEv?.payload.amount ?? 0) >= 15));
-    const denseReplay = replayEvents.length > 100 && speedMult >= 2;
-    const bigPause = denseReplay ? 28 : 90;
-    const stepAdvance =
-      replayEvents.length > 160 && speedMult >= 2 && !isBigMoment && curEv?.code !== 'battle_end'
-        ? 2
-        : 1;
+    const bigPause = speedMult === 3 ? 60 : speedMult === 2 ? 110 : 160;
     const timer = window.setTimeout(() => {
       if (curEv) {
         if (Number(curEv.payload.chainDepth ?? 0) >= 2 || curEv.payload.resonanceName) {
@@ -257,7 +305,7 @@ export function ExpeditionMiniBattleModal({
           playSfx('win');
         }
       }
-      setCursor((c) => Math.min(replayEvents.length, c + stepAdvance));
+      setCursor((c) => Math.min(replayEvents.length, c + 1));
     }, isBigMoment ? stepMs + bigPause : stepMs);
     return () => window.clearTimeout(timer);
   }, [playing, done, cursor, replayEvents, stepMs, speedMult, battle.player.units]);
@@ -302,6 +350,11 @@ export function ExpeditionMiniBattleModal({
     return `✦ 绝技 · ${cleanActor}「${cleanSkill}」`;
   }, [currentEv, currentAllyUnit, resolvedHeroName]);
   const won = battle.status === 'won';
+  const bossUnit = useMemo(
+    () => snapshot.enemy.units.find((u) => u.rank === 'boss'),
+    [snapshot.enemy.units],
+  );
+  const bossHpPct = bossUnit && bossUnit.maxHp > 0 ? Math.max(0, Math.min(100, (bossUnit.hp / bossUnit.maxHp) * 100)) : 0;
 
   const isHeartDemon = title.includes('心魔');
   const content = (
@@ -317,28 +370,28 @@ export function ExpeditionMiniBattleModal({
       aria-label={title}
     >
       <section className="expedition-battle-stage reveal-up mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-2.5 py-2 sm:my-auto sm:h-auto sm:max-h-[min(640px,92dvh)] sm:rounded-2xl sm:border sm:border-amber-400/20 sm:bg-[#0a161d]/92 sm:px-6 sm:py-4 sm:shadow-[0_0_64px_rgba(0,0,0,0.68)]">
-        {/* 一、极简单行战盘顶栏（固定不滚，移动端放大热区至 38px 防偷窥误触） */}
-        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-            <strong className="truncate font-display text-sm text-amber-100 sm:text-base">{title}</strong>
+        {/* 一、极简单行战盘顶栏（固定不滚，紧凑排版保证 390px 端标题零截断） */}
+        <header className="flex shrink-0 items-center justify-between gap-1.5 border-b border-white/[0.08] pb-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <strong className="truncate font-display text-xs text-amber-100 sm:text-base">{title}</strong>
             <span className="meta-pill shrink-0 font-mono text-[10px]">
-              第 {snapshot.turn} 回合
+              R{snapshot.turn}
             </span>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 text-xs">
+          <div className="flex shrink-0 items-center gap-1 text-xs">
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
               aria-label="摸鱼老板键伪装"
               title="老板键一键伪装（Alt+B / Option+B）"
-              className="btn-subtle min-h-[38px] min-w-[48px] px-3 py-1.5 text-xs text-stone-200 sm:min-h-[32px] sm:min-w-0 sm:px-2.5 sm:py-1 sm:text-[11px]"
+              className="btn-subtle min-h-[34px] px-2 py-1 text-[11px] text-stone-200 sm:min-h-[32px] sm:px-2.5"
             >
               伪装
             </button>
             <button
               type="button"
-              onClick={() => setSpeedMult((s) => (s === 2 ? 3 : s === 3 ? 1 : 2))}
-              className="btn-subtle min-h-[38px] px-3 py-1.5 font-mono text-xs sm:min-h-[32px] sm:px-2.5 sm:py-1 sm:text-[11px]"
+              onClick={cycleSpeed}
+              className="btn-subtle min-h-[34px] px-2 py-1 font-mono text-[11px] sm:min-h-[32px] sm:px-2.5"
             >
               {speedMult === 3 ? '3× 极速' : speedMult === 2 ? '2× 疾战' : '1× 细看'}
             </button>
@@ -362,13 +415,37 @@ export function ExpeditionMiniBattleModal({
                   setCursor(0);
                   setPlaying(true);
                 }}
-                className="btn-subtle min-h-[38px] px-3 py-1.5 text-xs sm:min-h-[32px] sm:px-2.5 sm:py-1 sm:text-[11px]"
+                className="btn-subtle min-h-[34px] px-2 py-1 text-[11px] sm:min-h-[32px] sm:px-2.5"
               >
                 重播
               </button>
             )}
           </div>
         </header>
+
+        {/* 关底首领专属威压顶栏血盾大条（仅首领战展示） */}
+        {bossUnit ? (
+          <div className="mt-1.5 shrink-0 rounded-lg border border-rose-400/40 bg-gradient-to-r from-[#2c1116]/90 via-[#1d0f14]/90 to-[#2c1116]/90 px-3 py-1.5 shadow-[0_0_18px_rgba(225,29,72,0.18)]">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="flex min-w-0 items-center gap-1.5 font-display font-bold text-amber-200">
+                <span className="shrink-0 rounded border border-rose-400/60 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[9px] text-rose-200">
+                  首领威压
+                </span>
+                <span className="truncate">{bossUnit.name}</span>
+              </span>
+              <span className="shrink-0 font-mono text-[10px] text-stone-200 tabular-nums">
+                {bossUnit.dead ? '已伏诛' : `${formatStat(bossUnit.hp)} / ${formatStat(bossUnit.maxHp)}`}
+                {!bossUnit.dead && bossUnit.shield > 0 ? ` · 盾 ${formatStat(bossUnit.shield)}` : ''}
+              </span>
+            </div>
+            <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-black/50 ring-1 ring-rose-400/30">
+              <div
+                className="h-full bg-gradient-to-r from-rose-700 via-rose-500 to-amber-400 transition-[width] duration-200"
+                style={{ width: `${bossHpPct}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
 
         {/* 二、中央玄墨九宫对峙舞台（移动端顶齐收紧消灭顶部黑洞 + 绝技立绘横幅 + 边界安全微震） */}
         <div

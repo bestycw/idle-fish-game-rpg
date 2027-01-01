@@ -588,6 +588,7 @@ export function challengeHeartDemon(
     encounterDisplayName: `活体心魔·第${prev.demonClears + 1}重（${affix.name}）`,
   });
   battle.enemy.units = mirrorEnemies;
+  battle.antiFtkTurn1 = true;
 
   prepareTwin(player, battle);
   prepareShadows(player, battle, false, undefined, { allowSmuggledBlessing: true });
@@ -688,11 +689,12 @@ export function challengeHeartDemon(
 
   next = { ...next, seed: next.seed + 1, wins: next.wins + 1 };
   const nextClears = fullPayout ? prev.demonClears + 1 : prev.demonClears;
-  const nextLucid = Math.min(3, prev.lucidRunsLeft + 1);
+  // 每日超限后仅清劫气与重选剥离件，不再白嫖刷新 3 趟「道心通明」
+  const nextLucid = fullPayout ? Math.min(3, prev.lucidRunsLeft + 1) : prev.lucidRunsLeft;
   const stripChoices = CORRUPTED_DEMON_PARTS.map((p) => p.id);
   const rewardNote =
     fullPayout && treasure
-      ? `天材地宝【${treasure.name}】· 可剥离 1 枚【魔化破格零件】进《道藏》· 灵石 +${HEART_DEMON_REWARDS.gold} · 命缘币 +${HEART_DEMON_REWARDS.fateToken} · 悟道印 +${HEART_DEMON_REWARDS.daoSeals}`
+      ? `天材地宝【${treasure.name}】· 可剥离 1 枚【魔化破格零件】进《道藏》· 灵石 +${HEART_DEMON_REWARDS.gold} · 寻访缘分 +${HEART_DEMON_REWARDS.fateToken} · 悟道印 +${HEART_DEMON_REWARDS.daoSeals}`
       : `今日 ${HEART_DEMON_DAILY_LIMIT} 次全额赏金已领满（劫气已归零，仍可剥离/更换魔化零件！）`;
   const nextKarma: KarmaTribulationState = {
     heat: 0,

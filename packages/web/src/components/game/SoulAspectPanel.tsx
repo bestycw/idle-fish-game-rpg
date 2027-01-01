@@ -3,7 +3,6 @@ import {
   DESTINY_DUOS,
   DESTINY_DUOS_PLUGIN,
   SOUL_ASPECT_RANK_LABELS,
-  getItemCount,
   getLegendTagDef,
   getMountedSoulAspect,
   getSignatureAspectOverdrive,
@@ -85,7 +84,6 @@ export function SoulAspectPanel({
   const normalized = useMemo(() => normalizeSoulAspects(player), [player]);
   const mounted = getMountedSoulAspect({ ...player, soulAspects: normalized }, templateId);
   const ownedIds = Object.keys(normalized.owned);
-  const fateTokens = getItemCount(player, 'fate_token');
 
   const sortedOwnedIds = useMemo(() => {
     return [...ownedIds].sort((a, b) => {
@@ -113,7 +111,7 @@ export function SoulAspectPanel({
     onNotice(res.message);
   };
 
-  const handleUpgrade = (aspectId: string, pay: 'shards' | 'fate_token') => {
+  const handleUpgrade = (aspectId: string, pay: 'shards' | 'gold') => {
     const res = upgradeSoulAspect(player, aspectId, pay);
     if (res.ok) {
       setPlayer(res.state);
@@ -223,11 +221,11 @@ export function SoulAspectPanel({
                 </button>
                 <button
                   type="button"
-                  disabled={fateTokens < nextUpgradeCost.fateToken}
-                  onClick={() => handleUpgrade(mounted.def.id, 'fate_token')}
+                  disabled={player.gold < nextUpgradeCost.gold}
+                  onClick={() => handleUpgrade(mounted.def.id, 'gold')}
                   className="btn-jade btn-jade--gold px-2.5 py-1 text-[10px]"
                 >
-                  {nextUpgradeCost.fateToken} 币升阶
+                  {nextUpgradeCost.gold} 灵石升阶
                 </button>
               </>
             ) : (

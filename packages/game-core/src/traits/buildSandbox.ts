@@ -456,7 +456,7 @@ export function listBuildingBlocks(mechanism?: MechanismTagId): BuildingBlockIte
       blurb: s.bonuses.map((b) => b.label).join('；'),
       role: meta.role,
       tags: meta.tags,
-      sourceNote: '秘境 / 猎装 / 锻造',
+      sourceNote: '山海秘境 / 工坊锻造',
     });
   }
 
@@ -472,7 +472,7 @@ export function listBuildingBlocks(mechanism?: MechanismTagId): BuildingBlockIte
       blurb: t3.description,
       role: meta.role,
       tags: meta.tags,
-      sourceNote: t3.sourceOnly ? '秘境炼魔 / 精英高阶掉落' : '装备掉落 / 工坊重铸',
+      sourceNote: t3.sourceOnly ? '秘境炼魔 / 精英高阶掉落' : '山海秘境 / 工坊洗练',
     });
   }
 

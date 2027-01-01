@@ -50,6 +50,7 @@ export function eventTone(ev: BattleEvent): string {
   if (ev.code === 'shield_gain') return 'log-shield';
   if (ev.code === 'block' || ev.code === 'dodge') return 'log-mitigation';
   if (ev.code === 'unit_down') return 'log-down';
+  if (ev.code === 'unit_revive') return 'log-special';
   if (ev.code === 'hit') return 'log-hit';
   return '';
 }
@@ -129,6 +130,8 @@ export function formatEventLine(ev: BattleEvent, heroName = '云行者'): string
       return `${target} 闪避。`;
     case 'unit_down':
       return `${target} 倒下。`;
+    case 'unit_revive':
+      return `${target} 借归墟残魂复苏，重聚 ${fmtAmt(p.amount)} 点生命！`;
     case 'qi_gain':
       return `${actor} 灵气 +${fmtQiNum(p.qiGain ?? p.amount)}（${fmtQiNum(p.qi)}/${fmtQiNum(p.maxQi)}）。`;
     case 'battle_end':

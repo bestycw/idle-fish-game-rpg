@@ -2,7 +2,7 @@ import {
   CORE_EQUIP_SLOTS, SLOT_NAMES, SET_DEFS, listUnlockedGearDungeons,
   equipItem, medicWearerHint, equipmentFitPreview, setForgePlan,
   SIGNATURE_GEAR, signatureDescription, signatureGearForDungeon, forgeSourceEquipment,
-  forgeMasterEquipment, MASTER_FORGE_TIERS, listRandomT3ForSlot, type MasterForgeTier,
+  forgeMasterEquipment, MASTER_FORGE_TIERS, listMasterForgeT3ForSlot, tierForLevel, type MasterForgeTier,
   SIGNATURE_FORGE_COST, SET_FORGE_COST, tGearDungeonName, resolveWorldPreset, type Equipment, type EquipSlot, type PlayerState,
 } from '@moyu/game-core';
 import { useState } from 'react';
@@ -20,6 +20,7 @@ const FORGE_CATEGORY_LABELS: Record<string, string> = {
   gear_oil_well: '济世辅助',
   gear_arrow_lane: '穿云暴击',
   gear_raider_trail: '锁心控场',
+  gear_spirit_gate: '灵脉通玄',
 };
 
 function forgeSourceLabel(dungeonId: string, preset: ReturnType<typeof resolveWorldPreset>): string {
@@ -39,11 +40,16 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
   const preset = resolveWorldPreset(player);
   const sources = listUnlockedGearDungeons(player).filter(def => def.tier === 'normal');
   const [draftSource, setSource] = useState(sources[0]?.id ?? '');
-  const heroTier = player.roster.hero?.breakthroughTier ?? 0;
-  const [forgeMode, setForgeMode] = useState<'basic' | 'master'>(() => (heroTier >= 4 ? 'master' : 'basic'));
+  const heroProg = player.roster.hero;
+  const heroTier = heroProg?.breakthroughTier ?? 0;
+  const effectiveTier = Math.max(heroTier, tierForLevel(heroProg?.level ?? 1));
+  const hideLowBasicForge = effectiveTier >= 2;
+  const [rawForgeMode, setForgeMode] = useState<'basic' | 'master'>('master');
+  const forgeMode: 'basic' | 'master' = hideLowBasicForge ? 'master' : rawForgeMode;
   const [masterTier, setMasterTier] = useState<MasterForgeTier>('epic');
   const [masterSlot, setMasterSlot] = useState<EquipSlot>('weapon');
   const [desiredT3, setDesiredT3] = useState<string>('');
+  const [desiredSetId, setDesiredSetId] = useState<string>('');
   const source = sources.some(def => def.id === draftSource) ? draftSource : sources[0]?.id ?? '';
   const [slot, setSlot] = useState<EquipSlot>('weapon');
   const [draftTarget, setTarget] = useState(() => defaultTarget(source));
@@ -72,19 +78,26 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
   const reason = player.battleSession ? '请先完成战斗与结算。' : !signature && !set ? '请选择可制作的套装或来源特色件。'
     : fragments < cost ? `差 ${cost - fragments} 碎片 · 探秘境、吐纳或分解闲置装备均可获得碎片。` : '';
   const masterCfg = MASTER_FORGE_TIERS[masterTier];
-  const masterT3Pool = listRandomT3ForSlot(masterSlot);
-  const canMasterForge = fragments >= masterCfg.fragments && player.gold >= masterCfg.gold && !player.battleSession;
+  const masterRealmMet = effectiveTier >= masterCfg.minRealmTier || (player.chapterCleared ?? 0) >= masterCfg.minRealmTier;
+  const masterT3Pool = listMasterForgeT3ForSlot(masterSlot, masterTier);
+  const canMasterForge =
+    masterRealmMet &&
+    fragments >= masterCfg.fragments &&
+    player.gold >= masterCfg.gold &&
+    !player.battleSession;
   if (!sources.length && forgeMode === 'basic') return <p className="stage-empty">当前还没有开放的锻造来源。</p>;
   return <section className="equipment-forge-panel">
     <header>
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setForgeMode('basic')}
-          className={forgeMode === 'basic' ? 'btn-jade btn-jade--gold px-2.5 py-1 text-xs' : 'btn-subtle px-2.5 py-1 text-xs'}
-        >
-          精良补缺
-        </button>
+        {!hideLowBasicForge ? (
+          <button
+            type="button"
+            onClick={() => setForgeMode('basic')}
+            className={forgeMode === 'basic' ? 'btn-jade btn-jade--gold px-2.5 py-1 text-xs' : 'btn-subtle px-2.5 py-1 text-xs'}
+          >
+            精良补缺
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => setForgeMode('master')}
@@ -110,7 +123,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
               </button>
             ))}
           </div>
-          <span className="font-mono text-[11px] text-amber-200/85">按当前最高可穿戴装等出器</span>
+          <span className="font-mono text-[11px] text-amber-200/85">按当前最高可穿戴品阶出器</span>
         </div>
         <div className="space-y-1.5">
           <p className="text-[11px] text-stone-400">选择 6 核心部位</p>
@@ -123,6 +136,28 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
                 className={masterSlot === s ? 'btn-jade px-3 py-1 text-xs' : 'btn-subtle px-3 py-1 text-xs'}
               >
                 {SLOT_NAMES[s]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <p className="text-[11px] text-stone-400">定向套装（选填 · 默认随机）</p>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setDesiredSetId('')}
+              className={desiredSetId === '' ? 'btn-jade px-2.5 py-1 text-xs' : 'btn-subtle px-2.5 py-1 text-xs'}
+            >
+              随机套装
+            </button>
+            {SET_DEFS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setDesiredSetId(s.id)}
+                className={desiredSetId === s.id ? 'btn-jade btn-jade--gold px-2.5 py-1 text-xs' : 'btn-subtle px-2.5 py-1 text-xs'}
+              >
+                {s.name}套
               </button>
             ))}
           </div>
@@ -144,22 +179,40 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
           <span className="font-mono text-[11px] text-stone-300">
-            消耗：碎片 {masterCfg.fragments} · 灵石 {masterCfg.gold}
+            {masterRealmMet
+              ? `消耗：器胚碎片 ${masterCfg.fragments} · 灵石 ${masterCfg.gold}`
+              : `境界门禁：需达【${masterTier === 'legendary' ? '开光境 / 破劫二重 (Lv.200)' : '练气境'}】方可启炉`}
           </span>
           <button
             type="button"
             disabled={!canMasterForge}
             onClick={() => {
-              const res = forgeMasterEquipment(player, masterSlot, masterTier, desiredT3 || undefined);
+              const res = forgeMasterEquipment(
+                player,
+                masterSlot,
+                masterTier,
+                desiredT3 || undefined,
+                desiredSetId || undefined,
+              );
               if (res.ok) {
                 setPlayer(res.state);
                 if (res.item) setCraftedId(res.item.id);
               }
               pushNotice(res.message);
             }}
-            className={canMasterForge ? 'btn-gilt px-4 py-2 text-xs font-semibold' : 'btn-subtle px-4 py-2 text-xs opacity-50'}
+            className={
+              canMasterForge
+                ? 'btn-gilt px-4 py-2 text-xs font-semibold'
+                : 'cursor-not-allowed rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2 text-xs text-stone-500'
+            }
           >
-            ✦ 立即{masterCfg.label}
+            {!masterRealmMet
+              ? `待${masterTier === 'legendary' ? '开光境' : '练气境'}启炉`
+              : fragments < masterCfg.fragments
+                ? `差 ${masterCfg.fragments - fragments} 碎片`
+                : player.gold < masterCfg.gold
+                  ? `差 ${masterCfg.gold - player.gold} 灵石`
+                  : `✦ 立即${masterCfg.label}`}
           </button>
         </div>
         {craftedItem ? <ForgeResult key={`${craftedItem.id}-${recipient}`} player={player} item={craftedItem} setPlayer={setPlayer} preferredTarget={recipient} /> : null}
@@ -196,6 +249,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
       {set ? <p className="forge-slot-legend">部位选择 <span>✓ 已穿 · 囊 行囊可用</span></p> : null}
       <div className="forge-slot-grid" aria-label="锻造槽位">{(signature ? [signature.slot] : CORE_EQUIP_SLOTS).map(id =>
         <button type="button" key={id} aria-pressed={(signature?.slot ?? slot) === id} disabled={Boolean(signature)}
+          className={signature ? 'cursor-default opacity-80' : undefined}
           onClick={() => { setSlot(id); setCraftedId(undefined); }}>{SLOT_NAMES[id]}{signature ? ' · 固定'
             : plan?.slots.find(row => row.slot === id)?.equipped ? <span aria-hidden="true"> ✓</span>
             : plan?.slots.find(row => row.slot === id)?.availableId ? <span aria-hidden="true"> 囊</span> : null}</button>)}</div>
@@ -210,14 +264,16 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
     </div> : null}
     <p className="equipment-forge-rules">{set && owned?.has(slot) && !selectedSlot?.equipped && !selectedSlot?.availableId
       ? '该部位已有队友穿戴或暂不能穿戴，未计入可用行囊。' : '精良成品，副属性随机；换装可能损失面板或器纹，不改变秘境掉落。'}</p>
-    <div className="forge-cost-line"><span>本次消耗</span><b>装备碎片 {cost}</b><small>持有 {fragments}</small></div>
-    <div className="equipment-forge-actions"><button type="button" disabled={Boolean(reason)} onClick={() => {
+    <div className="forge-cost-line"><span>本次消耗</span><b>器胚碎片 {cost}</b><small>持有 {fragments}</small></div>
+    <div className="equipment-forge-actions"><button type="button" disabled={Boolean(reason)}
+      className={reason ? '!border-white/10 !bg-white/[0.03] !text-stone-500 cursor-not-allowed' : undefined}
+      onClick={() => {
       const result = forgeSourceEquipment(player, source, signature?.slot ?? slot,
         signature ? { signatureId: signature.id } : set ? { setId: set.id } : {});
       setPlayer(result.state);
       pushNotice(result.message);
       if (result.ok && result.item) setCraftedId(result.item.id);
-    }}>锻造 · {cost}碎片</button></div>
+    }}>{reason ? `碎片不足（差 ${Math.max(0, cost - fragments)}）` : `锻造 · ${cost}碎片`}</button></div>
     {reason ? <p role="status" className="equipment-forge-rules">{reason}</p> : null}
     {craftedItem && <ForgeResult key={`${craftedItem.id}-${recipient}`} player={player} item={craftedItem} setPlayer={setPlayer} preferredTarget={recipient} />}
     </div>

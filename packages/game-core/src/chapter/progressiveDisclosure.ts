@@ -208,7 +208,7 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
     poeticLine: '天劫既渡，大道道果凝成——阵道、法相、魔修、器灵四枝任你亲手拍板先后！',
     unlocks: [
       { name: '天道四枝星盘', tag: '自由择道 · 绝不排队' },
-      { name: '定向锻造 & 修炼塔', tag: '筑基纵深 · 丹窟与落鸦启封' },
+      { name: '定向锻造 & 修炼塔', tag: '破劫纵深 · 装备锻造与爬塔启封' },
       { name: '摸鱼连押加码', tag: '见好就收 · 高倍摸鱼奇遇' },
     ],
     ctaLabel: '前往仙途 · 拍板择道 →',
@@ -323,13 +323,18 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   const marketDoubleTreasure = stage4Open && (cult.maxTier >= 4 || cult.maxLevel >= 460 || cleared >= 5);
   const avatarRoam = stage4Open && (cult.maxTier >= 5 || cult.maxLevel >= 640 || cleared >= 5);
 
-  // 秘境星图按境界/等级/破劫分三段渐进开放（兼容老档已通关卷次；防首日破劫 3 重即直通化神级万法归墟）
+  // 秘境星图严格与「境界脉络」承诺一致：破劫一重（或 Lv.35/筑基）立刻启卷 2~3（彻底消除 Lv.10→100 的 90 级真空！）
+  // 破劫二重（或筑基 Lv.100）启卷 4~5；元婴境 Lv.640（或破劫七重）统一启终局卷 6 万法归墟！
   const midRealms1Open =
-    stage3Open ||
+    cleared >= 1 ||
+    cult.maxTier >= 1 ||
+    cult.maxLevel >= 35 ||
     clearedRealms.includes('realm_oil_cavern') ||
     clearedRealms.includes('realm_raven_cliff');
   const midRealms2Open =
-    stage4Open ||
+    cleared >= 2 ||
+    cult.maxTier >= 2 ||
+    cult.maxLevel >= 200 ||
     clearedRealms.includes('realm_blood_tomb') ||
     clearedRealms.includes('realm_mirror_realm');
   const maxClearedSha = Object.values(metaMap).reduce<number>(
@@ -337,9 +342,10 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
     -1,
   );
   const abyssOpen =
-    cult.maxTier >= 6 ||
-    cult.maxLevel >= 860 ||
-    (cleared >= 7 && maxClearedSha >= 3) ||
+    cult.maxTier >= 5 ||
+    cult.maxLevel >= 640 ||
+    (cleared >= 6 && maxClearedSha >= 2) ||
+    cleared >= 7 ||
     clearedRealms.includes('realm_void_abyss');
 
   const unlockedRealmIds: string[] = ['realm_shield_corridor'];
@@ -376,48 +382,64 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
     nextRealmUnlock = {
       stage: 3,
       requirementLabel: '筑基境（Lv.100）或 破劫一重',
-      unlockSummary: '定向锻造 · 修炼塔 · 摸鱼赌局 · 丹窟与落鸦',
+      unlockSummary: '定向锻造 · 修炼塔 · 摸鱼连押 · 丹窟与落鸦',
       shortTag: '筑基 / Lv.100 · 定向锻造与修炼塔',
       readyToBreak: readyToBreakNow,
     };
   } else if (!stage4Open) {
     nextRealmUnlock = {
       stage: 4,
-      requirementLabel: '开光境（Lv.200）或 破劫二重',
-      unlockSummary: '词缀洗炼 · 秘境祈愿 · 雷纹渡劫 · 古陵与幻界',
-      shortTag: '开光 / Lv.200 · 词缀洗炼与雷纹渡劫',
+      requirementLabel: cult.maxTier < 1 ? '破劫二重（Lv.30）或 筑基境（Lv.100）' : '开光境（Lv.200）或 破劫二重',
+      unlockSummary: '词缀洗炼 · 流派祈愿 · 雷纹渡劫 · 古陵与幻界',
+      shortTag: cult.maxTier < 1 ? '破劫二重 / 筑基 · 洗炼祈愿与古陵幻界' : '开光 / Lv.200 · 洗炼祈愿与雷纹渡劫',
+      readyToBreak: readyToBreakNow,
+    };
+  } else if (cult.maxTier < 1) {
+    nextRealmUnlock = {
+      stage: 5,
+      requirementLabel: '筑基境（Lv.100）',
+      unlockSummary: '破劫三重（筑基）· 筑基灵器装等跃升 · 大道底蕴',
+      shortTag: '筑基 / Lv.100 · 破劫三重与大境跃升',
+      readyToBreak: readyToBreakNow,
+    };
+  } else if (cult.maxTier < 2) {
+    nextRealmUnlock = {
+      stage: 6,
+      requirementLabel: '开光境（Lv.200）',
+      unlockSummary: '破劫四重（开光）· 开光高阶器纹 · 灵脉进阶',
+      shortTag: '开光 / Lv.200 · 破劫四重与高阶器纹',
       readyToBreak: readyToBreakNow,
     };
   } else if (!idleDojoCap24h) {
     nextRealmUnlock = {
-      stage: 5,
-      requirementLabel: '辟谷境（Lv.320）或 破劫三重',
+      stage: 7,
+      requirementLabel: '辟谷境（Lv.320）或 破劫五重',
       unlockSummary: '摸鱼道场 24h 灵脉离线蓄满上限',
       shortTag: '辟谷 / Lv.320 · 24h 灵脉上限',
       readyToBreak: readyToBreakNow,
     };
   } else if (!marketDoubleTreasure) {
     nextRealmUnlock = {
-      stage: 6,
-      requirementLabel: '金丹境（Lv.460）或 破劫四重',
+      stage: 8,
+      requirementLabel: '金丹境（Lv.460）或 破劫六重',
       unlockSummary: '坊市双奇珍黑货 · 高阶培元丹产线',
       shortTag: '金丹 / Lv.460 · 坊市双奇珍',
       readyToBreak: readyToBreakNow,
     };
   } else if (!avatarRoam) {
     nextRealmUnlock = {
-      stage: 7,
-      requirementLabel: '元婴境（Lv.640）或 破劫五重',
+      stage: 9,
+      requirementLabel: '元婴境（Lv.640）或 破劫七重',
       unlockSummary: '元婴出窍 · 身外化身云游走私秘宝',
       shortTag: '元婴 / Lv.640 · 化身云游',
       readyToBreak: readyToBreakNow,
     };
   } else if (!abyssOpen) {
     nextRealmUnlock = {
-      stage: 8,
-      requirementLabel: '化神境（Lv.860）或 破劫七重且征服三煞',
+      stage: 10,
+      requirementLabel: '元婴境（Lv.640）或 破劫七重',
       unlockSummary: '万法归墟 · 八层深渊',
-      shortTag: '化神 / Lv.860 · 万法归墟',
+      shortTag: '元婴 / Lv.640 · 万法归墟',
       readyToBreak: readyToBreakNow,
     };
   }
@@ -531,8 +553,8 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
     features: {
       expedition: true,
       expeditionTalents: stage2Open,
-      expeditionPrayer: stage4Open || causalOpen || demonOpen,
-      expeditionSha: demonOpen || hasEarly('sha_early'),
+      expeditionPrayer: stage4Open,
+      expeditionSha: clearedRealms.length > 0 || demonOpen || hasEarly('sha_early'),
       demonInfuse: demonInfuseOpen,
       karmaTribulation: demonOpen,
       ascension: stage2Open,
@@ -631,10 +653,10 @@ export const ONBOARDING_MILESTONES: readonly OnboardingMilestoneDef[] = [
     id: 'ob_first_expedition',
     title: '一 · 初探秘境',
     goal: '进入秘境行推进 1 层或取得首胜',
-    rewardLabel: '调息丹 ×2 · 命缘币 ×100',
+    rewardLabel: '调息丹 ×2 · 寻访帖 ×1',
     rewards: [
       { itemId: 'cons_battle_rations', count: 2 },
-      { itemId: 'fate_token', count: 100 },
+      { itemId: 'ticket', count: 1 },
     ],
     checkReady(state) {
       return (state.wins ?? 0) >= 1 || Boolean(state.expeditionRun && state.expeditionRun.depth >= 2) || state.expeditionRun?.phase === 'finished';
@@ -644,10 +666,11 @@ export const ONBOARDING_MILESTONES: readonly OnboardingMilestoneDef[] = [
     id: 'ob_first_dao',
     title: '二 · 初悟道韵',
     goal: '触发任意《道藏》共鸣或领悟万物赋予',
-    rewardLabel: '悟道茶 ×2 · 命缘币 ×150',
+    rewardLabel: '悟道茶 ×2 · 寻访帖 ×1 · 寻访缘分 +50',
     rewards: [
       { itemId: 'cons_wudao_tea', count: 2 },
-      { itemId: 'fate_token', count: 150 },
+      { itemId: 'ticket', count: 1 },
+      { itemId: 'fate_token', count: 50 },
     ],
     checkReady(state) {
       return (
@@ -783,18 +806,21 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     actionHint: '携刚得修为与培元丹，在仙途主庭或道友页点 1 次「周天吐纳」或「服丹升级」',
     target: 'home',
     targetLabel: '回仙途突破',
-    rewardLabel: '命缘币 ×100 · 淬灵石 ×6 · 灵石 +150 · 修为 +50',
+    rewardLabel: '寻访帖 ×1 · 淬灵石 ×6 · 灵石 +150 · 修为 +50',
     rewards: [
-      { itemId: 'fate_token', count: 100 },
+      { itemId: 'ticket', count: 1 },
       { itemId: 'enhance_stone', count: 6 },
       { itemId: 'gold', count: 150 },
       { itemId: 'xiuwei', count: 50 },
     ],
     checkReady(state) {
-      return Object.values(state.roster ?? {}).some(
-        (r) =>
-          r.owned &&
-          (r.level > 1 || (r.cultivationNodes ?? 0) > 0 || (r.breakthroughTier ?? 0) > 0),
+      return (
+        (state.expPillsUsed ?? 0) > 0 ||
+        Object.values(state.roster ?? {}).some(
+          (r) =>
+            r.owned &&
+            ((r.cultivationNodes ?? 0) > 0 || (r.breakthroughTier ?? 0) > 0),
+        )
       );
     },
   },
@@ -803,12 +829,12 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     order: 3,
     act: 2,
     title: '广邀名宿',
-    actionHint: '携刚获命缘币赴「道友 · 寻访」招揽第 3 位名宿并上阵，九宫阵容初具规模！',
+    actionHint: '携刚获寻访帖赴「道友 · 寻访」招揽第 3 位名宿并上阵，九宫阵容初具规模！',
     target: 'gacha',
     targetLabel: '去寻访名宿',
-    rewardLabel: '命缘币 ×100 · 小培元丹 ×4 · 灵石 +160',
+    rewardLabel: '寻访帖 ×1 · 小培元丹 ×4 · 灵石 +160',
     rewards: [
-      { itemId: 'fate_token', count: 100 },
+      { itemId: 'ticket', count: 1 },
       { itemId: 'exp_pill_1', count: 4 },
       { itemId: 'gold', count: 160 },
     ],
@@ -825,14 +851,18 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     actionHint: '步入刚揭幕的洞府·摸鱼道场，开启灵脉吐纳或点 1 次「带薪摸鱼」',
     target: 'workshop:dojo',
     targetLabel: '开启灵脉',
-    rewardLabel: '命缘币 ×100 · 灵石 +180 · 修为 +60',
+    rewardLabel: '寻访帖 ×1 · 灵石 +180 · 修为 +60',
     rewards: [
-      { itemId: 'fate_token', count: 100 },
+      { itemId: 'ticket', count: 1 },
       { itemId: 'gold', count: 180 },
       { itemId: 'xiuwei', count: 60 },
     ],
     checkReady(state) {
-      return Boolean(state.gathering) || Boolean(state.idleDojo?.quickDay);
+      return (
+        Boolean(state.idleDojo?.manualStarted) ||
+        Boolean(state.idleDojo?.quickDay) ||
+        (state.idleDojo?.recentAnecdotes?.length ?? 0) > 0
+      );
     },
   },
   {
@@ -843,9 +873,10 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     actionHint: '步入「洞府 · 本命法宝」，免费滴血认主铸就一宝四态随战器',
     target: 'workshop:artifact',
     targetLabel: '去铸本命',
-    rewardLabel: '命缘币 ×120 · 调息丹 ×2',
+    rewardLabel: '寻访帖 ×1 · 寻访缘分 +20 · 调息丹 ×2',
     rewards: [
-      { itemId: 'fate_token', count: 120 },
+      { itemId: 'ticket', count: 1 },
+      { itemId: 'fate_token', count: 20 },
       { itemId: 'cons_battle_rations', count: 2 },
     ],
     checkReady(state) {
@@ -893,12 +924,13 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     order: 8,
     act: 3,
     title: '施展本道',
-    actionHint: '体验所选大道核心：编 1 条因果法阵 / 附体 1 尊名宿法相 / 斩心魔 / 铭刻万物道韵均可达成！',
+    actionHint: '体验所选大道核心：编 1 条因果法阵 / 附体 1 尊名宿法相 / 斩破 1 次活体心魔 / 铭刻万物道韵均可达成！',
     target: 'home',
     targetLabel: '前往体验',
-    rewardLabel: '命缘币 ×150 · 淬灵石 ×8',
+    rewardLabel: '寻访帖 ×1 · 寻访缘分 +50 · 淬灵石 ×8',
     rewards: [
-      { itemId: 'fate_token', count: 150 },
+      { itemId: 'ticket', count: 1 },
+      { itemId: 'fate_token', count: 50 },
       { itemId: 'enhance_stone', count: 8 },
     ],
     checkReady(state) {
@@ -919,9 +951,9 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     actionHint: '前往洞府·本命法宝，祭入天材地宝解锁神通（或吞噬闲置装升至 Lv.5）',
     target: 'workshop:artifact',
     targetLabel: '去炼奇珍',
-    rewardLabel: '命缘币 ×200 · 灵石 +400 · 悟道印 +20',
+    rewardLabel: '寻访帖 ×2 · 灵石 +400 · 悟道印 +20',
     rewards: [
-      { itemId: 'fate_token', count: 200 },
+      { itemId: 'ticket', count: 2 },
       { itemId: 'gold', count: 400 },
     ],
     daoSeals: 20,
@@ -1083,4 +1115,32 @@ export function claimNoviceGuideStep(
     state: next,
     message: `✦ 达成第 ${def.order} 步【${def.title}】！获赠 ${def.rewardLabel}。`,
   };
+}
+
+/**
+ * 破劫飞升境界门槛：防止首日炼气 5 重越界连穿筑基/开光天劫导致四幕塌缩与常识境界错位。
+ * 第 1 重（问心劫）于炼气 4 重即开放；第 2~7 重依次锚定筑基/开光/辟谷/金丹/元婴/化神（或对应压境百级）。
+ */
+export function ascensionOrderRealmGate(
+  state: PlayerState,
+  order: number,
+): { unlocked: boolean; requiredLabel: string; minTier: number; minLevel: number } {
+  const o = Math.max(1, Math.min(10, Math.floor(order)));
+  if (o <= 1) return { unlocked: true, requiredLabel: '炼气4重', minTier: 0, minLevel: 1 };
+  const specs: Record<number, { minTier: number; minLevel: number; label: string }> = {
+    2: { minTier: 1, minLevel: 30, label: '炼气中境（Lv.30）或 筑基境' },
+    3: { minTier: 1, minLevel: 100, label: '筑基境（或 Lv.100）' },
+    4: { minTier: 2, minLevel: 200, label: '开光境（或 Lv.200）' },
+    5: { minTier: 3, minLevel: 320, label: '辟谷境（或 Lv.320）' },
+    6: { minTier: 4, minLevel: 460, label: '金丹境（或 Lv.460）' },
+    7: { minTier: 5, minLevel: 640, label: '元婴境（或 Lv.640）' },
+    8: { minTier: 6, minLevel: 740, label: '元婴后期（Lv.740）或 化神境' },
+    9: { minTier: 6, minLevel: 800, label: '元婴圆满（Lv.800）或 化神境' },
+    10: { minTier: 6, minLevel: 860, label: '化神境（或 Lv.860）' },
+  };
+  const spec = specs[o] ?? specs[10]!;
+  const cult = getCultivationMetrics(state);
+  const alreadyCleared = (state.chapterCleared ?? 0) >= o;
+  const unlocked = alreadyCleared || cult.maxTier >= spec.minTier || cult.maxLevel >= spec.minLevel;
+  return { unlocked, requiredLabel: spec.label, minTier: spec.minTier, minLevel: spec.minLevel };
 }

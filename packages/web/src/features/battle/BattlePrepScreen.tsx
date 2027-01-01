@@ -409,7 +409,7 @@ export function BattlePrepScreen({
             prepHint={shieldHint ?? tower?.hint ?? encounter.prepHint}
           />
           {preview ? <section className="battle-combat-tools" aria-label="当前队伍手段">
-            <header>当前技能／装备摘要 <span>标签不保证触发，详细条件见技能与装备</span></header>
+            <header>当前技能／装备摘要 <span>实战按触发条件自动生效</span></header>
             <div>{preview.player.units.map(unit => <p key={unit.uid}><strong>{unit.name}</strong>
               {unitCombatTools(unit).map(tool => <span key={tool.label} className={tool.source === 'gear' ? 'gear' : ''}
                 title={tool.source === 'gear' ? '来自装备特技' : '来自当前技能'}>
@@ -437,6 +437,19 @@ export function BattlePrepScreen({
 
         </div>
         <div className="battle-prep-formations">
+        <section className="battle-prep-allies flex min-h-0 flex-col">
+          <TeamPresetBar player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
+          <p className="mb-1 shrink-0 font-mono text-[9px] tracking-[0.14em] text-teal-800/80">
+            我方布阵 · {partyCount}/{MAX_PARTY_SIZE}
+          </p>
+          <FormationEditor
+            showTwin={showTwin}
+            player={player}
+            setPlayer={setPlayer}
+            pushNotice={pushNotice}
+            compact
+          />
+        </section>
           {preview ? (
             <section>
               <p className="mb-1 font-mono text-[9px] tracking-[0.14em] text-rose-800/75">
@@ -458,23 +471,11 @@ export function BattlePrepScreen({
               <BattleGridEnemyOnly battle={preview} />
             </section>
           ) : null}
-        <section className="battle-prep-allies flex min-h-0 flex-col">
-          <TeamPresetBar player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
-          <p className="mb-1 shrink-0 font-mono text-[9px] tracking-[0.14em] text-teal-800/80">
-            我方布阵 · {partyCount}/{MAX_PARTY_SIZE}
-          </p>
-          <FormationEditor
-            showTwin={showTwin}
-            player={player}
-            setPlayer={setPlayer}
-            pushNotice={pushNotice}
-            compact
-          />
-        </section>
         </div>
       </div>
 
-      <div className="relative shrink-0 border-t border-border/60 bg-background/95 pt-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-[#081318] before:to-transparent">
+      <div className="relative shrink-0 border-t border-border/60 bg-background/95 px-3 pt-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-[#081318] before:to-transparent">
+        <div className="mx-auto w-full max-w-3xl">
         {scavenge && <ScavengeInfo player={player} />}
         <button
           type="button"
@@ -498,6 +499,7 @@ export function BattlePrepScreen({
                 ? `开始战斗 · 体力 ${staminaCost}`
                 : '开始战斗'}
         </button>
+        </div>
       </div>
     </div>
   );

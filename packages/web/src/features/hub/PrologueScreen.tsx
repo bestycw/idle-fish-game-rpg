@@ -9,7 +9,6 @@ import {
   skipPrologueToMainline,
   starterCompanionDisplayName,
   whyHistoryBeat,
-  WORLD_PICK_OPTIONS,
   type PlayerState,
   type PrologueBeat,
   type PrologueLine,
@@ -73,16 +72,16 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
   }, [step]);
 
   const progressLabel = useMemo(() => {
-    const total = quickName.trim() ? 9 : 10;
+    const total = 9;
     if (step < STEP_WORLD) return `序章 · ${step + 1} / ${total}`;
     if (step === STEP_WORLD + 1) return `序章 · 7 / ${total} · 道友绑定`;
     if (step === STEP_ARRIVAL) return `序章 · 8 / ${total} · 初临异界`;
-    if (step === STEP_P10) return `序章 · 9 / ${total} · 宿命答疑`;
-    if (step === STEP_HERO_NAME) return `序章终幕 · 10 / 10`;
+    if (step === STEP_P10) return `序章终幕 · 9 / ${total} · 宿命答疑`;
+    if (step === STEP_HERO_NAME) return '序章终幕 · 立道号';
     if (step === STEP_PREFERENCES) return '序章终幕 · 定锚';
     if (step === STEP_GENERATING) return '编织卷一';
     return '';
-  }, [step, quickName]);
+  }, [step]);
 
   const advancePlain = useCallback(() => {
     setStep((s) => Math.min(s + 1, STEP_DONE));
@@ -160,11 +159,11 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
             <p className="text-xs leading-relaxed text-stone-300/90">
               午夜电脑蓝屏的一瞬，玄铁古廊已在眼前展开——古今名宿神魂应召同行。
               <br />
-              你与初始道友【{companionName}】握剑而立，择一道开局秘宝，亲手打响第一战。
+              你与初始道友【{companionName}】并肩而立，择一道开局秘宝，亲手打响第一战。
             </p>
           </div>
 
-          <div className="relative z-10 mx-auto flex max-w-xs items-center gap-2 border-b border-amber-400/35 pb-1">
+          <div className="relative z-10 mx-auto flex max-w-xs items-center gap-2 rounded-lg border border-amber-400/40 bg-[#0b171c] px-3 py-1 focus-within:border-amber-300/80">
             <span className="shrink-0 text-xs text-stone-400">道号</span>
             <input
               type="text"
@@ -173,7 +172,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
               onChange={(e) => setQuickName(e.target.value)}
               placeholder="默认：云行者（最多 12 字）"
               aria-label="修士道号"
-              className="min-h-[36px] w-full bg-transparent py-1.5 text-center font-display text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none"
+              className="min-h-[34px] w-full appearance-none !border-0 !bg-transparent py-1 text-center font-display text-sm text-stone-100 !shadow-none placeholder:text-stone-500 focus:outline-none focus:ring-0"
             />
           </div>
 
@@ -187,10 +186,10 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
             </button>
             <button
               type="button"
-              className="btn-jade w-full py-2.5 text-xs text-amber-100/95"
+              className="btn-jade w-full py-2.5 text-xs"
               onClick={() => setReadFullPrologue(true)}
             >
-              ✦ 细读双界序章（1 分钟沉浸开篇 · 职场修仙剧情）
+              细读双界序章（1 分钟职场修仙剧情）
             </button>
             <div className="flex items-center justify-center pt-0.5 text-xs">
               <button
@@ -198,7 +197,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
                 className="rounded-lg px-3 py-1.5 text-stone-400 transition hover:bg-white/[0.04] hover:text-stone-200"
                 onClick={skipAll}
               >
-                跳过序章 · 先入仙途主庭
+                跳过首战 · 直接进入仙途主庭
               </button>
             </div>
           </div>
@@ -270,17 +269,14 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
         onSkip={skipAll}
         continueLabel={beat.continueLabel ?? '提剑入界'}
         onContinue={() => {
-          if (quickName.trim()) {
-            setHeroName(quickName.trim());
-            setNarrativeProfile({ preferences: defaultNarrativePreferences(world) });
-            setStep(STEP_GENERATING);
-          } else {
-            advancePlain();
-          }
+          // 无论开屏是否改过道号，直接沿用开屏道号（默认云行者）不再二次弹窗重复索要道号！
+          setHeroName(quickName.trim() || '云行者');
+          setNarrativeProfile({ preferences: defaultNarrativePreferences(world) });
+          setStep(STEP_GENERATING);
         }}
         footer={
-          <p className="mt-2 text-center font-mono text-[11px] text-stone-300/85">
-            当前位面 · {WORLD_PICK_OPTIONS.find((o) => o.preset === world)?.title ?? world}
+          <p className="mt-2 text-center font-mono text-[11px] text-amber-300/75">
+            ✦ 山海劫域 · 命格已定 ✦
           </p>
         }
       />

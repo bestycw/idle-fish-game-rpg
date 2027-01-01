@@ -140,22 +140,20 @@ describe('Phase 1c: 36 Core Bodies + 72 Soul Aspects + Bidirectional Bonds', () 
 
   it('supports zero-leveling swap, Rank 1->2->3 upgrades, unified fate_token recruit, and lossless migration', () => {
     let p = createInitialPlayer(303);
-    // Test atomic legacy ticket & stardust -> fate_token exchange
+    // 全游统一为寻访帖：禁止旧版拆帖，旧星尘无损折算为寻访缘分（满100自动凝帖）
     p = { ...p, currencies: { ...p.currencies, ticket: 2, stardust: 40 } };
     const ex1 = exchangeLegacyToFateTokens(p, 'ticket', 2);
-    assert.equal(ex1.ok, true);
-    p = ex1.state;
-    assert.equal(getItemCount(p, 'ticket'), 0);
-    assert.equal(getItemCount(p, 'fate_token'), 200);
+    assert.equal(ex1.ok, false);
 
     const ex2 = exchangeLegacyToFateTokens(p, 'stardust', 40);
     assert.equal(ex2.ok, true);
     p = ex2.state;
-    assert.equal(getItemCount(p, 'fate_token'), 240);
+    assert.equal(getItemCount(p, 'ticket'), 2);
+    assert.equal(getItemCount(p, 'fate_token'), 40);
 
-    // Core Body recruit strictly draws from 39 Core Bodies (never non-core expand)
+    // Core Body recruit strictly draws from 36 Core Bodies using unified ticket
     p = transactItems(p, { gain: [{ itemId: 'fate_token', count: CORE_PULL_FATE_COST * 10 }] }).state;
-    const corePull = pullCoreBodies(p, 10, 'fate_token');
+    const corePull = pullCoreBodies(p, 10, 'ticket');
     assert.equal(corePull.ok, true);
     if (!corePull.ok) return;
     p = corePull.state;
@@ -164,9 +162,9 @@ describe('Phase 1c: 36 Core Bodies + 72 Soul Aspects + Bidirectional Bonds', () 
       assert.equal(isCoreBodyId(item.templateId), true, `non-core pulled in core banner: ${item.templateId}`);
     }
 
-    // Soul Aspect recruit draws from 69 Soul Aspects
-    p = transactItems(p, { gain: [{ itemId: 'fate_token', count: ASPECT_PULL_FATE_COST * 5 }] }).state;
-    const aspPull = pullSoulAspects(p, 5, 'fate_token');
+    // Soul Aspect recruit draws from 69 Soul Aspects using unified ticket (1 ticket/pull)
+    p = transactItems(p, { gain: [{ itemId: 'ticket', count: 5 }] }).state;
+    const aspPull = pullSoulAspects(p, 5, 'ticket');
     assert.equal(aspPull.ok, true);
     if (!aspPull.ok) return;
     p = aspPull.state;
@@ -183,17 +181,20 @@ describe('Phase 1c: 36 Core Bodies + 72 Soul Aspects + Bidirectional Bonds', () 
     p = up2.state;
     assert.equal(p.soulAspects?.owned[testId]?.rank, 2);
 
-    p = transactItems(p, { gain: [{ itemId: 'fate_token', count: 200 }] }).state;
-    const up3 = upgradeSoulAspect(p, testId, 'fate_token');
+    p = transactItems(p, { gain: [{ itemId: 'gold', count: 1000 }] }).state;
+    const up3 = upgradeSoulAspect(p, testId, 'gold');
     assert.equal(up3.ok, true);
     p = up3.state;
     assert.equal(p.soulAspects?.owned[testId]?.rank, 3);
 
-    const tokenBefore = getItemCount(p, 'fate_token');
+    const fateTotalBefore = getItemCount(p, 'ticket') * 100 + getItemCount(p, 'fate_token');
     const maxDupe = unlockSoulAspect(p, testId);
     assert.equal(maxDupe.kind, 'max_refund');
     assert.ok(maxDupe.fateTokenGained > 0);
-    assert.equal(getItemCount(maxDupe.state, 'fate_token'), tokenBefore + maxDupe.fateTokenGained);
+    assert.equal(
+      getItemCount(maxDupe.state, 'ticket') * 100 + getItemCount(maxDupe.state, 'fate_token'),
+      fateTotalBefore + maxDupe.fateTokenGained,
+    );
 
     // Mount / unmount / auto-transfer between heroes
     p = mountSoulAspect(p, 'hero', testId).state;

@@ -191,7 +191,7 @@ describe('zhongtu roster 100', () => {
     );
 
     const pangtong = getSkill('skill_pangtong');
-    assert.equal(pangtong.name, '落凤坡');
+    assert.equal(pangtong.name, '连环奇谋');
     assert.equal(
       pangtong.applyStatus.some((s) => s.statusId === 'shred' || s.statusId === 'qi_drought'),
       false,
@@ -204,7 +204,7 @@ describe('zhongtu roster 100', () => {
     assert.equal(niu.applyStatus.some((s) => s.statusId === 'stun'), false);
 
     const tang = getSkill('skill_tangseng');
-    assert.equal(tang.name, '紧箍咒');
+    assert.equal(tang.name, '禅心渡厄');
     assert.ok(tang.tags.includes('heal'));
     assert.equal(
       (tang.effects ?? []).some((e) => e.kind === 'team_shield'),

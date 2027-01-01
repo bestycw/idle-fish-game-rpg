@@ -48,7 +48,7 @@ export function StackedItemLedger({
           ))
         ) : (
           <p className="col-span-full text-xs text-muted-foreground">
-            核心五大资源（灵石/命缘币/修为/器魂材/悟道印）可在顶栏或洞府摸鱼道场查看。
+            核心五大资源（灵石/寻访帖/修为/器魂材/悟道印）可在顶栏或洞府摸鱼道场查看。
           </p>
         )}
       </div>

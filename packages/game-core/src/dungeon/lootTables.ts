@@ -348,7 +348,7 @@ export function grantDungeonReward(
     next = { ...next, gold: next.gold + extra };
   }
   if (t3Ids.has('fx_dust_find') && rng.next() < 0.08) {
-    next = { ...next, rerollDust: (next.rerollDust ?? 0) + 1 };
+    next = { ...next, enhanceStones: (next.enhanceStones ?? 0) + 1 };
   }
   const exp = rangeRoll(rng, table.characterExp);
   const expGrant = grantDeployedBattleExp(next, exp);

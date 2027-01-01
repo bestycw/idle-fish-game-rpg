@@ -264,11 +264,18 @@ export function signatureDescription(id: string, rolled = true) {
 }
 
 export const MASTER_FORGE_TIERS = {
-  epic: { label: '史诗精锻', fragments: 60, gold: 2400, minRealmTier: 2, rarity: 'epic' as const },
-  legendary: { label: '传说心愿神锻', fragments: 180, gold: 10000, minRealmTier: 4, rarity: 'legendary' as const },
+  epic: { label: '史诗精锻', fragments: 45, gold: 1200, minRealmTier: 0, rarity: 'epic' as const },
+  legendary: { label: '传说心愿神锻', fragments: 150, gold: 8000, minRealmTier: 2, rarity: 'legendary' as const },
 } as const;
 
 export type MasterForgeTier = keyof typeof MASTER_FORGE_TIERS;
+
+/** 高阶神锻可选器纹池：严格只含实战有效器纹（剔除旧版场外鸿运/点金/登塔/拆骨），传说神锻开放 5 件高阶命名器纹！ */
+export function listMasterForgeT3ForSlot(slot: EquipSlot, tier: MasterForgeTier = 'epic') {
+  const allCombat = listT3ForSlot(slot).filter((d) => d.scope === 'combat');
+  if (tier === 'legendary') return allCombat;
+  return allCombat.filter((d) => !d.sourceOnly);
+}
 
 /** 中后期高阶碎片与灵石水槽：在 6 核心槽位按当前最高可穿戴装等定向锻造史诗或传说器纹装备 */
 export function forgeMasterEquipment(
@@ -284,7 +291,7 @@ export function forgeMasterEquipment(
   const hero = getProgress(state, 'hero');
   const effectiveTier = Math.max(hero.breakthroughTier, tierForLevel(hero.level));
   if (effectiveTier < cfg.minRealmTier && (state.chapterCleared ?? 0) < cfg.minRealmTier) {
-    return { ok: false, state, message: `需达到对应大境（${tier === 'legendary' ? '金丹境' : '开光境'}）方可开启${cfg.label}。` };
+    return { ok: false, state, message: `需达到对应大境（${tier === 'legendary' ? '开光境 / 破劫二重' : '破劫一重'}）方可开启${cfg.label}。` };
   }
   const haveFrag = state.equipmentFragments ?? 0;
   if (haveFrag < cfg.fragments) {
@@ -297,7 +304,7 @@ export function forgeMasterEquipment(
   const maxWearable = Math.min(100, (band + 1) * 20);
   const itemLevel = Math.min(maxWearable, Math.max(20, itemLevelRangeForEffectiveTier(effectiveTier).max));
   const rng = createRng(state.seed * 41 + state.inventory.length * 19 + (tier === 'legendary' ? 997 : 311));
-  const validT3Pool = listRandomT3ForSlot(slot);
+  const validT3Pool = listMasterForgeT3ForSlot(slot, tier);
   const chosenT3 =
     desiredT3Id && validT3Pool.some((d) => d.id === desiredT3Id)
       ? desiredT3Id
@@ -345,6 +352,6 @@ export function forgeMasterEquipment(
       seed: state.seed + 1,
     },
     item,
-    message: `✦ ${cfg.label}成器：【${equipmentDisplayName(item)}】（装等 ${item.itemLevel}${chosenT3 ? ` · 器纹「${getT3Def(chosenT3)?.name ?? chosenT3}」` : ''}）！`,
+    message: `✦ ${cfg.label}成器：【${equipmentDisplayName(item)}】（品阶 ${item.itemLevel}${chosenT3 ? ` · 器纹「${getT3Def(chosenT3)?.name ?? chosenT3}」` : ''}）！`,
   };
 }
