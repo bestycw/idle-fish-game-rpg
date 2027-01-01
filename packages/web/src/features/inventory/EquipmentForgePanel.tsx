@@ -146,7 +146,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
             <button
               type="button"
               onClick={() => setDesiredSetId('')}
-              className={desiredSetId === '' ? 'btn-jade px-2.5 py-1 text-xs' : 'btn-subtle px-2.5 py-1 text-xs'}
+              className={desiredSetId === '' ? 'btn-jade min-h-[34px] px-2.5 py-1 text-xs' : 'btn-subtle min-h-[34px] px-2.5 py-1 text-xs'}
             >
               随机套装
             </button>
@@ -155,7 +155,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
                 key={s.id}
                 type="button"
                 onClick={() => setDesiredSetId(s.id)}
-                className={desiredSetId === s.id ? 'btn-jade btn-jade--gold px-2.5 py-1 text-xs' : 'btn-subtle px-2.5 py-1 text-xs'}
+                className={desiredSetId === s.id ? 'btn-jade btn-jade--gold min-h-[34px] px-2.5 py-1 text-xs' : 'btn-subtle min-h-[34px] px-2.5 py-1 text-xs'}
               >
                 {s.name}套
               </button>
@@ -181,7 +181,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
           <span className="font-mono text-[11px] text-stone-300">
             {masterRealmMet
               ? `消耗：器胚碎片 ${masterCfg.fragments} · 灵石 ${masterCfg.gold}`
-              : `境界门禁：需达【${masterTier === 'legendary' ? '开光境 / 破劫二重 (Lv.200)' : '练气境'}】方可启炉`}
+              : `境界门禁：需达【${masterTier === 'legendary' ? '开光境 / 破劫二重 (Lv.200)' : '炼气境'}】方可启炉`}
           </span>
           <button
             type="button"
@@ -202,17 +202,20 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
             }}
             className={
               canMasterForge
-                ? 'btn-gilt px-4 py-2 text-xs font-semibold'
-                : 'cursor-not-allowed rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2 text-xs text-stone-500'
+                ? 'btn-gilt min-h-[36px] px-4 py-2 text-xs font-semibold'
+                : 'min-h-[36px] cursor-not-allowed rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2 text-xs text-stone-500'
             }
           >
             {!masterRealmMet
-              ? `待${masterTier === 'legendary' ? '开光境' : '练气境'}启炉`
-              : fragments < masterCfg.fragments
-                ? `差 ${masterCfg.fragments - fragments} 碎片`
-                : player.gold < masterCfg.gold
-                  ? `差 ${masterCfg.gold - player.gold} 灵石`
-                  : `✦ 立即${masterCfg.label}`}
+              ? `待${masterTier === 'legendary' ? '开光境' : '炼气境'}启炉`
+              : fragments < masterCfg.fragments || player.gold < masterCfg.gold
+                ? `差 ${[
+                    fragments < masterCfg.fragments ? `${masterCfg.fragments - fragments} 器胚碎片` : '',
+                    player.gold < masterCfg.gold ? `${masterCfg.gold - player.gold} 灵石` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}`
+                : `✦ 立即${masterCfg.label}`}
           </button>
         </div>
         {craftedItem ? <ForgeResult key={`${craftedItem.id}-${recipient}`} player={player} item={craftedItem} setPlayer={setPlayer} preferredTarget={recipient} /> : null}
@@ -266,14 +269,18 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
       ? '该部位已有队友穿戴或暂不能穿戴，未计入可用行囊。' : '精良成品，副属性随机；换装可能损失面板或器纹，不改变秘境掉落。'}</p>
     <div className="forge-cost-line"><span>本次消耗</span><b>器胚碎片 {cost}</b><small>持有 {fragments}</small></div>
     <div className="equipment-forge-actions"><button type="button" disabled={Boolean(reason)}
-      className={reason ? '!border-white/10 !bg-white/[0.03] !text-stone-500 cursor-not-allowed' : undefined}
+      className={reason ? '!border-white/10 !bg-white/[0.03] !text-stone-500 cursor-not-allowed min-h-[36px]' : 'min-h-[36px]'}
       onClick={() => {
       const result = forgeSourceEquipment(player, source, signature?.slot ?? slot,
         signature ? { signatureId: signature.id } : set ? { setId: set.id } : {});
       setPlayer(result.state);
       pushNotice(result.message);
       if (result.ok && result.item) setCraftedId(result.item.id);
-    }}>{reason ? `碎片不足（差 ${Math.max(0, cost - fragments)}）` : `锻造 · ${cost}碎片`}</button></div>
+    }}>{reason
+      ? fragments < cost
+        ? `器胚碎片不足（差 ${cost - fragments}）`
+        : reason
+      : `锻造 · ${cost} 器胚碎片`}</button></div>
     {reason ? <p role="status" className="equipment-forge-rules">{reason}</p> : null}
     {craftedItem && <ForgeResult key={`${craftedItem.id}-${recipient}`} player={player} item={craftedItem} setPlayer={setPlayer} preferredTarget={recipient} />}
     </div>

@@ -63,7 +63,7 @@ function flipDelayMs(item: GachaPullItem, index: number, total: number): number 
   return base + index * 95;
 }
 
-const FLIP_SETTLE_MS = 460;
+const FLIP_SETTLE_MS = 280;
 
 function backdropClass(rarity: Rarity): string {
   if (rarity === 'legendary') return 'gacha-simple-bg gacha-simple-bg--legendary';
@@ -163,7 +163,7 @@ export function GachaSimpleReveal({
         }, delay),
       );
     });
-    // 严格等待 3D 翻牌落定（+460ms）后才展现品阶标题、人物简介与上阵按钮，杜绝卡背未翻开前提前剧透！
+    // 严格等待卡面完成翻转（+280ms）即同步点亮品阶标题、人物简介与上阵按钮，既杜绝翻牌前剧透又消除翻开后空转滞留！
     timers.push(window.setTimeout(() => setRevealReady(true), maxDelay + FLIP_SETTLE_MS));
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [items, isSingle]);
@@ -183,9 +183,27 @@ export function GachaSimpleReveal({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[60] flex flex-col backdrop-blur-md transition-colors duration-500',
+        'fixed inset-0 z-[85] flex flex-col backdrop-blur-md transition-colors duration-500',
         revealReady ? backdropClass(peak) : chargingIndex != null ? 'gacha-simple-bg gacha-simple-bg--legendary' : 'gacha-simple-bg',
       )}
+      style={
+        revealReady && peak === 'legendary'
+          ? {
+              backgroundImage:
+                'radial-gradient(ellipse 85% 65% at 50% 45%, rgba(245,158,11,0.34), rgba(120,53,15,0.28) 38%, rgba(7,14,18,0.97) 78%)',
+            }
+          : revealReady && peak === 'epic'
+            ? {
+                backgroundImage:
+                  'radial-gradient(ellipse 82% 62% at 50% 45%, rgba(192,132,252,0.30), rgba(88,28,135,0.26) 40%, rgba(7,14,18,0.97) 78%)',
+              }
+            : revealReady
+              ? {
+                  backgroundImage:
+                    'radial-gradient(ellipse 75% 58% at 50% 46%, rgba(56,189,248,0.20), rgba(14,45,62,0.22) 40%, rgba(7,14,18,0.97) 76%)',
+                }
+              : undefined
+      }
       role="dialog"
       aria-modal="true"
       aria-label="寻访结果"
@@ -213,7 +231,25 @@ export function GachaSimpleReveal({
       </header>
 
       <div
-        className="gacha-simple-stage relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-3 py-3"
+        className="gacha-simple-stage relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden px-3 py-3"
+        style={
+          revealReady && peak === 'legendary'
+            ? {
+                backgroundImage:
+                  'radial-gradient(ellipse 75% 60% at 50% 48%, rgba(245,158,11,0.30), rgba(146,64,14,0.16) 44%, transparent 76%)',
+              }
+            : revealReady && peak === 'epic'
+              ? {
+                  backgroundImage:
+                    'radial-gradient(ellipse 72% 58% at 50% 48%, rgba(192,132,252,0.28), rgba(88,28,135,0.18) 44%, transparent 76%)',
+                }
+              : revealReady
+                ? {
+                    backgroundImage:
+                      'radial-gradient(ellipse 68% 55% at 50% 48%, rgba(56,189,248,0.20), rgba(14,45,62,0.14) 44%, transparent 76%)',
+                  }
+                : undefined
+        }
         onClick={(e) => e.stopPropagation()}
       >
         {(revealReady && (peak === 'legendary' || peak === 'epic')) || chargingIndex != null ? (
@@ -221,26 +257,27 @@ export function GachaSimpleReveal({
             <div
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-all duration-500',
+                'pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-all duration-500',
                 peak === 'legendary' || chargingIndex != null
-                  ? 'h-[28rem] w-[28rem] bg-gradient-radial from-amber-300/40 via-amber-500/20 to-transparent shadow-[0_0_160px_rgba(245,158,11,0.55)]'
-                  : 'h-80 w-80 bg-fuchsia-500/24 shadow-[0_0_96px_rgba(192,132,252,0.38)]',
+                  ? 'h-[34rem] w-[34rem] bg-amber-400/28 shadow-[0_0_180px_rgba(245,158,11,0.55)]'
+                  : 'h-[28rem] w-[28rem] bg-fuchsia-500/24 shadow-[0_0_140px_rgba(192,132,252,0.45)]',
               )}
             />
-            {peak === 'legendary' || chargingIndex != null ? (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 animate-[spin_18s_linear_infinite] rounded-full opacity-45"
-                style={{
-                  background:
-                    'repeating-conic-gradient(from 0deg, rgba(251,191,36,0.28) 0deg 10deg, transparent 10deg 30deg)',
-                  maskImage: 'radial-gradient(circle, black 12%, transparent 68%)',
-                  WebkitMaskImage: 'radial-gradient(circle, black 12%, transparent 68%)',
-                }}
-              />
-            ) : null}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[38rem] w-[38rem] -translate-x-1/2 -translate-y-1/2 animate-[spin_20s_linear_infinite] rounded-full opacity-55"
+              style={{
+                background:
+                  peak === 'legendary' || chargingIndex != null
+                    ? 'repeating-conic-gradient(from 0deg, rgba(251,191,36,0.34) 0deg 10deg, transparent 10deg 30deg)'
+                    : 'repeating-conic-gradient(from 0deg, rgba(216,180,254,0.26) 0deg 8deg, transparent 8deg 28deg)',
+                maskImage: 'radial-gradient(circle, black 10%, transparent 66%)',
+                WebkitMaskImage: 'radial-gradient(circle, black 10%, transparent 66%)',
+              }}
+            />
           </>
         ) : null}
+        <div className="relative z-10 flex w-full flex-col items-center gap-3">
         {isSingle ? (
           <div className="gacha-simple-single">
             <GachaFlipCard
@@ -296,6 +333,7 @@ export function GachaSimpleReveal({
             ) : null}
           </div>
         ) : null}
+        </div>
       </div>
 
       {revealReady && deployHint ? (

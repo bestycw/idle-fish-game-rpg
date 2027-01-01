@@ -251,18 +251,18 @@ function GridCell({
       {cellFloats?.map((f) => (
         <span
           key={f.id}
-          className="pointer-events-none absolute right-1 top-0.5 z-40 flex justify-end"
+          className="pointer-events-none absolute -top-3 right-0.5 z-40 flex justify-end"
         >
           <span
             className={cn(
-              'battle-cell-float whitespace-nowrap rounded-md bg-[#070e12]/94 px-1.5 py-0.5 font-mono font-black tracking-tight tabular-nums ring-1 ring-white/20 shadow-[0_4px_14px_rgba(0,0,0,0.92)]',
+              'battle-cell-float whitespace-nowrap rounded-md bg-[#070e12]/96 px-1.5 py-0.5 font-mono font-black tracking-tight tabular-nums ring-1 ring-white/25 shadow-[0_4px_14px_rgba(0,0,0,0.94)]',
               f.kind === 'crit'
-                ? 'scale-105 text-[13px] text-amber-200 ring-amber-400/80 drop-shadow-[0_0_12px_rgba(245,158,11,0.95)] sm:text-[15px]'
-                : 'text-[11px] sm:text-[13px]',
-              f.kind === 'heal' && 'text-emerald-300 ring-emerald-400/55',
-              f.kind === 'damage' && 'text-amber-50 ring-rose-400/45',
+                ? 'scale-105 text-[12px] text-amber-200 ring-amber-400/85 drop-shadow-[0_0_12px_rgba(245,158,11,0.95)] sm:text-[14px]'
+                : 'text-[10.5px] sm:text-[12px]',
+              f.kind === 'heal' && 'text-emerald-300 ring-emerald-400/60',
+              f.kind === 'damage' && 'text-amber-50 ring-rose-400/55',
               f.kind === 'miss' && 'text-stone-300',
-              f.kind === 'block' && 'text-sky-300 ring-sky-400/55',
+              f.kind === 'block' && 'text-sky-300 ring-sky-400/60',
             )}
           >
             {f.kind === 'crit' ? `⚡${f.text}` : f.text}

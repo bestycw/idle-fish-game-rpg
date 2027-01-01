@@ -1139,7 +1139,10 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       expeditionMeta: {
         ...normalizeExpeditionMeta(pFree.expeditionMeta),
         maidenUsed: true,
-        freeExploreRewardDay: new Date().toISOString().slice(0, 10),
+        freeExploreRewardDay: (() => {
+          const d = new Date();
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        })(),
         freeExploreRewardCount: FREE_EXPLORE_DAILY_REWARD_LIMIT,
       },
     };
@@ -1300,6 +1303,56 @@ describe('V2 checkup P0 & P1 regression suite', () => {
 
     // Vols 1-5 loot preview includes their exclusive advanced T3
     assert.ok(getRealmLootPreview('realm_shield_corridor').signatureItems.some((s) => s.name.includes('转护甲')));
+
+    // 9. Wave 3 regressions: ISS-090 zero-cycle autoEquip, ISS-103 discoveredNamedGearIds, ISS-081 charm parity, ISS-104 demon step 8=90
+    const pLoop = {
+      ...createInitialPlayer(2030),
+      roster: {
+        ...createInitialPlayer(2030).roster,
+        hero: { ...createInitialPlayer(2030).roster.hero!, level: 60 },
+        zhaoyun: { templateId: 'zhaoyun', level: 60, exp: 0, breakthroughTier: 0, cultivationNodes: 4, star: 0, owned: true, cardShards: 0 },
+      },
+      formation: { hero: 1 as const, zhaoyun: 2 as const },
+      inventory: [
+        { ...generateEquipment(createRng(2031), 'trinket1', { rarity: 'epic', itemLevel: 20 }), id: 'tr_a', setId: 'set_tiebi' },
+        { ...generateEquipment(createRng(2032), 'trinket1', { rarity: 'epic', itemLevel: 20 }), id: 'tr_b', setId: 'set_tiebi' },
+        { ...generateEquipment(createRng(2033), 'trinket1', { rarity: 'rare', itemLevel: 18 }), id: 'tr_c', setId: 'set_tiebi' },
+      ],
+    };
+    const loopRes1 = applySafePartyAutoEquip(pLoop);
+    assert.ok(loopRes1.changed > 0);
+    const loopRes2 = applySafePartyAutoEquip(loopRes1.state);
+    assert.equal(loopRes2.changed, 0, 'ISS-090: second click autoEquip must converge with 0 swaps, no +0 infinite loop');
+
+    const richForge = {
+      ...createInitialPlayer(2035),
+      gold: 50000,
+      equipmentFragments: 500,
+      chapterCleared: 3,
+      roster: {
+        ...createInitialPlayer(2035).roster,
+        hero: { ...createInitialPlayer(2035).roster.hero!, level: 220, breakthroughTier: 2, cultivationNodes: 4 },
+      },
+    };
+    const forgedAdv = forgeMasterEquipment(richForge, 'chest', 'legendary', 'fx_shield_link', 'set_tiebi');
+    assert.equal(forgedAdv.ok, true);
+    assert.ok(
+      (forgedAdv.state.discoveredNamedGearIds ?? []).length > 0,
+      'ISS-103: forgeMasterEquipment with advanced T3 must record discoveredNamedGearIds',
+    );
+
+    const mOffers = getCaveMarketStock(createInitialPlayer(2036), Date.UTC(2026, 8, 3, 12, 0, 0)).offers;
+    const charmOffer = mOffers.find((o) => o.id === 'offer_charm')!;
+    assert.ok(charmOffer.goldCost / (charmOffer.itemCount ?? 1) <= 40, 'ISS-081: Cave Market charm per-unit cost must not be 3.6x peddler');
+
+    const pDemonGuide = {
+      ...createInitialPlayer(2037),
+      chapterCleared: 1,
+      daoOpen: { chosenBranches: ['demon' as const], earlyUnlocks: [], discoveredSecrets: [] },
+      onboardingClaims: ['guide_1_first_run', 'guide_2_gacha', 'guide_3_cultivate', 'guide_4_dojo', 'guide_4_artifact', 'guide_7_ascension', 'guide_5_causal'],
+    };
+    const demonStep8 = getNoviceGuideView(pDemonGuide).steps.find((s) => s.id === 'guide_6_aspect')!;
+    assert.ok(demonStep8.actionHint.includes('90'), `ISS-104: Demon step 8 hint must say 90, got ${demonStep8.actionHint}`);
   });
 });
 

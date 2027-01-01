@@ -1,9 +1,12 @@
 import {
+  ALL_SLOTS,
   BREW_PILL_ID,
   CORE_EQUIP_SLOTS,
   CORE_PULL_FATE_COST,
   CULTIVATION_NODES_PER_TIER,
   EXPEDITION_TALENTS,
+  MAX_PARTY_SIZE,
+  UNIT_TEMPLATES,
   adventureProgressLabel,
   applySafePartyAutoEquip,
   breakthroughLabel,
@@ -14,6 +17,7 @@ import {
   clearFinishedExpedition,
   clearParallelMainlineDefeatRipple,
   clearSecretToast,
+  displayCharacterPower,
   displayPartyPower,
   formatPower,
   formatChapterBattleWaveProgress,
@@ -28,11 +32,14 @@ import {
   isContentUnlocked,
   isGearDungeonId,
   isItemWorn,
+  isOwned,
   needsPrologue,
+  normalizeFormation,
   OPENING_TECHNIQUES,
   overLevelCount,
   pendingChapterBattleWaves,
   performBossKeySilentAction,
+  placeUnit,
   previewCultivationStep,
   previewEnhanceTo,
   previewPillLevelUp,
@@ -245,7 +252,7 @@ export default function App() {
     resetSave,
   } = persistence;
 
-  const { notice, obtainLines, dismissNotice, dismissObtain, pushNotice, pushObtain, pushObtainSettlement } =
+  const { notice, notices, obtainLines, dismissNotice, dismissObtain, pushNotice, pushObtain, pushObtainSettlement } =
     useToastNotifications(playerRef);
   noticeFnRef.current = pushNotice;
 
@@ -518,7 +525,7 @@ export default function App() {
     setScreen('formation');
   };
 
-  const openGearDungeons = () => {
+  const openExpeditions = () => {
     battleCtrl.stopPlayback();
     if (
       playerRef.current.battleSession?.phase === 'settled' &&
@@ -526,8 +533,7 @@ export default function App() {
     ) {
       return;
     }
-    const prog = getGameProgression(playerRef.current);
-    setTrialsCategory(prog.features.dungeonsTower ? 'dungeons' : 'expedition');
+    setTrialsCategory('expedition');
     setScreen('trials');
   };
 
@@ -633,6 +639,37 @@ export default function App() {
         pushNotice('当前出战灵器已是最优配置。');
       }
       return;
+    }
+    if (action.kind === 'formation' && (action.title.includes('阵容未满员') || action.button.includes('补满阵容'))) {
+      const form = normalizeFormation(current.formation);
+      const deployedSet = new Set(Object.keys(form));
+      const freeSlots = ALL_SLOTS.filter((s) => !Object.values(form).includes(s));
+      const idleOwned = UNIT_TEMPLATES.filter((t) => isOwned(current, t.id) && !deployedSet.has(t.id)).sort(
+        (a, b) => displayCharacterPower(current, b.id) - displayCharacterPower(current, a.id),
+      );
+      const needCount = Math.min(MAX_PARTY_SIZE - deployedSet.size, freeSlots.length, idleOwned.length);
+      if (needCount > 0) {
+        const beforePow = displayPartyPower(current);
+        let filled = current;
+        const addedNames: string[] = [];
+        for (let i = 0; i < needCount; i += 1) {
+          const tpl = idleOwned[i]!;
+          const prefSlot = freeSlots.includes(tpl.preferredSlot) ? tpl.preferredSlot : freeSlots[0]!;
+          freeSlots.splice(freeSlots.indexOf(prefSlot), 1);
+          filled = placeUnit(filled, tpl.id, prefSlot);
+          addedNames.push(tpl.name);
+        }
+        const equipped = applySafePartyAutoEquip(filled);
+        const finalState = equipped.changed > 0 ? equipped.state : filled;
+        const afterPow = displayPartyPower(finalState);
+        if (savePlayerNow(finalState)) {
+          playSfx('win');
+          pushNotice(
+            `✦ 已一键补满 ${Object.keys(normalizeFormation(finalState.formation)).length}/${MAX_PARTY_SIZE} 主力阵容（编入 ${addedNames.join('、')}，战力 +${formatPower(Math.max(0, afterPow - beforePow))}）！`,
+          );
+        }
+        return;
+      }
     }
     battleCtrl.stopPlayback();
     if (!savePlayerNow(clearBattleSession(clearParallelMainlineDefeatRipple(current)))) return;
@@ -777,6 +814,8 @@ export default function App() {
       layout={screen === 'characters' || screen === 'home' ? 'home' : 'focus'}
       hideBrand={screen === 'prologue' || combatFocus}
       notice={screen === 'result' || screen === 'battle' ? null : notice}
+      notices={screen === 'result' || screen === 'battle' ? [] : notices}
+      toastLiftMobile={screen === 'gacha' || screen === 'result' || screen === 'trials'}
       onDismissNotice={dismissNotice}
       dock={
         showDock ? (
@@ -887,7 +926,7 @@ export default function App() {
             openAlchemySeq={dojoAlchemySeq}
             pushNotice={pushNotice}
             onClearNotice={dismissNotice}
-            onGear={openGearDungeons}
+            onGear={openExpeditions}
             onBag={() => setScreen('bag')}
           />
         </Suspense>
@@ -975,7 +1014,7 @@ export default function App() {
             }}
             onGoGear={(updated) => {
               if (updated && !savePlayerNow(clearBattleSession(updated))) return;
-              openGearDungeons();
+              openExpeditions();
             }}
             onCultivate={() => {
               if (savePlayerNow(clearBattleSession(playerRef.current))) openCharacter('hero', 'trials');
@@ -1016,7 +1055,7 @@ export default function App() {
         <Suspense fallback={<TabLoadingSkeleton label="正在打开行囊…" />}>
           <InventoryPanel
             player={player}
-            onOpenGear={openGearDungeons}
+            onOpenGear={openExpeditions}
             onOpenWorkshop={progression.tabs.workshop ? () => setScreen('workshop') : undefined}
             onOpenDojo={progression.features.idleDojo ? openDojo : undefined}
             setPlayer={setPlayer}

@@ -26,7 +26,7 @@ export function FormationScreen({
           <button
             type="button"
             onClick={onBack}
-            className="font-mono text-[11px] text-muted-foreground hover:text-foreground"
+            className="btn-subtle min-h-[34px] px-2.5 py-1 text-xs"
           >
             ← 返回
           </button>

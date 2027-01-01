@@ -480,7 +480,7 @@ export function ExpeditionScreen({
                   lockedR.id === 'realm_oil_cavern' || lockedR.id === 'realm_raven_cliff'
                     ? '破劫一重 / Lv.35 启封'
                     : lockedR.id === 'realm_blood_tomb' || lockedR.id === 'realm_mirror_realm'
-                      ? '破劫二重 / Lv.200 启封'
+                      ? '破劫二重 / 开光境 Lv.200 启封'
                       : '元婴境 / Lv.640 启封';
                 return (
                   <button
@@ -547,7 +547,7 @@ export function ExpeditionScreen({
                     lockedR.id === 'realm_oil_cavern' || lockedR.id === 'realm_raven_cliff'
                       ? '破劫一重 / Lv.35 启封'
                       : lockedR.id === 'realm_blood_tomb' || lockedR.id === 'realm_mirror_realm'
-                        ? '破劫二重 / Lv.200 启封'
+                        ? '破劫二重 / 开光境 Lv.200 启封'
                         : '元婴境 / Lv.640 启封';
                   return (
                     <div
@@ -818,13 +818,13 @@ export function ExpeditionScreen({
                       <b className="font-medium text-emerald-300">0 体力探索</b> · 今日轻量赏金余{' '}
                       <b className="font-mono text-stone-100">{freeLeft}/{FREE_EXPLORE_DAILY_REWARD_LIMIT}</b>
                       {freeLeft > 0
-                        ? '（35% 灵石/碎片 · 不产修为/灵草/寻访缘分）'
+                        ? '（35% 灵石/器胚碎片 · 不产修为/灵草/寻访缘分）'
                         : '（已领满 · 无限 0 产试阵演练）'}
                     </span>
                   );
                 })() : (
                   <span>
-                    每层 灵石 <b className="font-mono text-stone-100">{activeRealm.baseGoldPerDepth}+</b> · 碎片{' '}
+                    每层 灵石 <b className="font-mono text-stone-100">{activeRealm.baseGoldPerDepth}+</b> · 器胚碎片{' '}
                     <b className="font-mono text-stone-100">{activeRealm.baseFragmentsPerDepth}+</b>
                     {ascMult > 1 ? (
                       <span className="font-mono text-stone-300"> · 破劫 ×{ascMult.toFixed(1)}</span>
@@ -979,6 +979,7 @@ export function ExpeditionScreen({
                     type="button"
                     aria-pressed={mode === 'empowered'}
                     onClick={() => setMode('empowered')}
+                    className="min-h-[34px]"
                   >
                     {EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体力·满额
                   </button>
@@ -986,7 +987,7 @@ export function ExpeditionScreen({
                     type="button"
                     aria-pressed={mode === 'free_explore'}
                     onClick={() => setMode('free_explore')}
-                    className="is-emerald"
+                    className="is-emerald min-h-[34px]"
                   >
                     0体力·探索
                   </button>
@@ -1141,7 +1142,7 @@ export function ExpeditionScreen({
         setPlayer(res.state);
         playSfx('coin');
         pushNotice(
-          `✦ 已将 ${fodderIds.length} 件白/绿闲置装喂入本命法宝（灵韵 +${res.expGained}${res.fragmentsRefunded > 0 ? ` · 返还碎片 +${res.fragmentsRefunded}` : ''}）！`,
+          `✦ 已将 ${fodderIds.length} 件白/绿闲置装喂入本命法宝（灵韵 +${res.expGained}${res.fragmentsRefunded > 0 ? ` · 返还器胚碎片 +${res.fragmentsRefunded}` : ''}）！`,
         );
       } else {
         pushNotice(res.message);
@@ -1323,7 +1324,7 @@ export function ExpeditionScreen({
                   </>
                 ) : (
                   <p className="text-sm leading-relaxed text-amber-100/95">
-                    {payoutLine || `灵石 +${run.bag.gold} · 碎片 +${run.bag.fragments}`}
+                    {payoutLine || `灵石 +${run.bag.gold} · 器胚碎片 +${run.bag.fragments}`}
                   </p>
                 );
               })()}
@@ -1517,7 +1518,7 @@ export function ExpeditionScreen({
               if (bothLockedEarly) {
                 return (
                   <p className="border-l-2 border-amber-400 pl-2.5 text-xs font-medium text-amber-200">
-                    ✦ 已收存秘宝（{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}）与悟道印 +{run.earnedSeals}，后续破境即启封
+                    ✦ 已收存奇珍（{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}）与悟道印 +{run.earnedSeals}，后续破境即启封
                   </p>
                 );
               }
@@ -1746,7 +1747,7 @@ export function ExpeditionScreen({
 
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
             <span className="text-[11px] text-stone-300">
-              暂存 灵石 <b className="font-mono text-amber-300">{run.bag.gold}</b> · 碎片 <b className="font-mono">{run.bag.fragments}</b> · 装备 <b className="font-mono">{run.bag.equipment.length}</b>
+              暂存 灵石 <b className="font-mono text-amber-300">{run.bag.gold}</b> · 器胚碎片 <b className="font-mono">{run.bag.fragments}</b> · 装备 <b className="font-mono">{run.bag.equipment.length}</b>
             </span>
             <div className="jade-segment text-[11px]" role="group" aria-label="战况演播模式">
               <button
@@ -1894,7 +1895,8 @@ export function ExpeditionScreen({
                 const isChain = opt.effect === 'chain_foreshadow' || opt.effect === 'chain_payoff';
                 const isGamble = opt.effect === 'gamble_blessing';
                 const isWastedHeal =
-                  avgHpRatio >= 0.96 && (opt.effect === 'camp_heal' || /回血|休整疗伤|营火回血/.test(opt.label));
+                  avgHpRatio >= 0.96 &&
+                  (opt.effect === 'camp_heal' || (/回血|休整疗伤|营火回血/.test(opt.label) && !/气|悟道|秘宝/.test(opt.label)));
                 return (
                   <button
                     key={opt.id}
@@ -2045,7 +2047,7 @@ export function ExpeditionScreen({
                   <span className="rounded bg-emerald-500/18 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200">零风险</span>
                 </div>
                 <p className="mt-1.5 text-[11px] text-stone-300">
-                  100% 稳拿当前暂存（灵石 {run.bag.gold} · 碎片 {run.bag.fragments} · 装备 {run.bag.equipment.length} 件）
+                  100% 稳拿当前暂存（灵石 {run.bag.gold} · 器胚碎片 {run.bag.fragments} · 装备 {run.bag.equipment.length} 件）
                 </p>
               </div>
               <p className="mt-2 font-mono text-[10px] text-stone-400">当前倍率 ×{run.riskMultiplier.toFixed(2)} · 立刻结算归卷</p>
@@ -2175,7 +2177,7 @@ export function ExpeditionScreen({
                         <span className="meta-pill text-[10px]">{def.tag}</span>
                         {completesSyn ? (
                           <span className="rounded border border-amber-300/60 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
-                            ✦ 羁绊·{completesSyn.name}
+                            ✦ {completesSyn.name.includes('羁绊') ? completesSyn.name : `羁绊·${completesSyn.name}`}
                           </span>
                         ) : null}
                         {def.isPact ? (
@@ -2525,7 +2527,7 @@ export function ExpeditionScreen({
             </header>
             <div className="flex flex-wrap gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 font-mono text-[11px] text-stone-200">
               <span>暂存 灵石 {run.bag.gold}</span>
-              <span>· 碎片 {run.bag.fragments}</span>
+              <span>· 器胚碎片 {run.bag.fragments}</span>
               <span>· 装备 {run.bag.equipment.length}件</span>
             </div>
             <div className="grid grid-cols-2 gap-2.5">

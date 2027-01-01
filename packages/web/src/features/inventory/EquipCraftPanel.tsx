@@ -101,8 +101,8 @@ export function EquipCraftPanel({
     const format = (line: typeof pending.previous) => pending.layer === 'condition'
       ? formatConditionLine(line as import('@moyu/game-core').ConditionAffix).line
       : formatAffixLine(line as import('@moyu/game-core').AffixInstance).line;
-    return <section className="reroll-choice" aria-label="选择洗练结果">
-      <strong>洗练结果 · 选择保留哪条</strong><p>已消耗 {REROLL_STONE_COST} 淬灵石，暂用新词条。两种选择均不退费，刷新后仍可继续选择。</p>
+    return <section className="reroll-choice" aria-label="选择洗炼结果">
+      <strong>洗炼结果 · 选择保留哪条</strong><p>已消耗 {REROLL_STONE_COST} 淬灵石，暂用新词条。两种选择均不退费，刷新后仍可继续选择。</p>
       <p>原词条　{format(pending.previous)}</p><p>新词条　{current ? format(current) : '词条已变化'}</p>
       <div>{(['old', 'new'] as const).map(choice => <button type="button" key={choice} disabled={!!player.battleSession}
         onClick={() => setPlayer(state => { const result = resolveRerollChoice(state, choice); notice(result.message); return result.state; })}>
@@ -142,7 +142,7 @@ export function EquipCraftPanel({
                 : 'border-primary/40 bg-primary/10 text-primary',
             )}
           >
-            洗练 ({REROLL_STONE_COST}淬灵石)
+            洗炼 ({REROLL_STONE_COST}淬灵石)
           </button>
         ) : null}
         {canSeal ? (

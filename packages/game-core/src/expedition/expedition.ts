@@ -19,7 +19,7 @@ import { buildCausalGraph } from '../traits/causalForge.js';
 import { detectActiveHiddenAspectDuos } from '../traits/shadows.js';
 import { characterPower } from '../equipment/power.js';
 import { ENCOUNTERS } from '../dungeon/encounters.js';
-import { generateSourceDrop, getSourceDropProfile, isNamedGear, signatureGearForDungeon } from '../equipment/sourceLoot.js';
+import { generateSourceDrop, getSourceDropProfile, isNamedGear, recordNamedLoot, signatureGearForDungeon } from '../equipment/sourceLoot.js';
 import { EXPEDITION_ADVANCED_GEAR_POOLS, getAdvancedGear } from '../equipment/advancedGear.js';
 import { generateEquipment } from '../equipment/generate.js';
 import { getSetDef } from '../equipment/sets.js';
@@ -426,6 +426,7 @@ interface LayerGenContext {
   lockedBlessingIds?: ReadonlySet<string>;
   hasCausalForge?: boolean;
   mode?: ExpeditionMode;
+  freeExploreOverCap?: boolean;
 }
 
 /** 按玩家当前已解锁系统 + 实际出战阵容配置过滤无效死牌（无奶/无异常/0自编法阵/0挂法相/无分身绝不推送白板或纯扣血魔契！） */
@@ -503,6 +504,12 @@ function defaultLayerGenCtx(
 function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targetDepth = run.depth): LayerGenContext {
   const probeRun = { ...run, depth: targetDepth };
   const prog = getGameProgression(player);
+  const today = expeditionDayKey();
+  const metaForCap = normalizeExpeditionMeta(player.expeditionMeta);
+  const usedFreeToday =
+    metaForCap.freeExploreRewardDay === today ? (metaForCap.freeExploreRewardCount ?? 0) : 0;
+  const freeExploreOverCap =
+    run.mode === 'free_explore' && usedFreeToday >= FREE_EXPLORE_DAILY_REWARD_LIMIT;
   return {
     ownedStacks: ownedStacksFromRun(run),
     odds: computeRunOdds(player, probeRun),
@@ -521,6 +528,7 @@ function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targe
     lockedBlessingIds: computeLockedBlessingIds(player),
     hasCausalForge: Boolean(prog.features.causalForge),
     mode: run.mode,
+    freeExploreOverCap,
   };
 }
 
@@ -575,8 +583,10 @@ function buildChainForeshadowNode(
     chain_pill: {
       title: '丹痴残方 · 奇遇暗线',
       hint: '壁龛中藏着半卷焦黑丹方，落款「赤鼎老怪」。带在身上或许能在深层遇到炉灵。',
-      acceptLabel: '花 15 灵石拓印【残缺丹方】',
-      acceptBlurb: '消耗 15 灵石收下古丹方；深入第 4 层后必遇【赤鼎炉灵】献上高阶秘宝与丹药！',
+      acceptLabel: isFreeExplore ? '微耗 5% 血拓印【残缺丹方】' : '花 15 灵石拓印【残缺丹方】',
+      acceptBlurb: isFreeExplore
+        ? '0 体力试阵免收永久灵石，微耗 5% 血收下古丹方；深入第 4 层后必遇【赤鼎炉灵】献上高阶秘宝与炉火回春！'
+        : '消耗 15 灵石收下古丹方；深入第 4 层后必遇【赤鼎炉灵】献上高阶秘宝与丹药！',
     },
     chain_mirror: {
       title: '古镜残片 · 奇遇暗线',
@@ -686,6 +696,8 @@ function buildChainPayoffNode(
   const def = EXPEDITION_BLESSING_MAP.get(rewardId ?? '') ?? EXPEDITION_BLESSINGS[0]!;
   const tierLabel = BLESSING_TIER_META[def.poolTier].label;
 
+  const isFree = ctx.mode === 'free_explore';
+  const overCap = Boolean(ctx.freeExploreOverCap);
   const titles: Record<ExpeditionChainKey, { title: string; hint: string; action: string }> = {
     chain_sword: {
       title: '古剑冢共鸣 · 暗线收束',
@@ -695,17 +707,23 @@ function buildChainPayoffNode(
     chain_pill: {
       title: '赤鼎炉灵现身 · 暗线收束',
       hint: '焦黑丹方忽然自燃化作丹火，沉睡的赤鼎炉灵喜极而泣，开炉赠宝！',
-      action: `开炉领丹 · 得【${tierLabel}·${def.name}】+ 调息丹×2`,
+      action: isFree
+        ? `开炉纳宝 · 得【${tierLabel}·${def.name}】+ 全队回血 45%`
+        : `开炉领丹 · 得【${tierLabel}·${def.name}】+ 调息丹×2`,
     },
     chain_mirror: {
       title: '照神古镜合璧 · 暗线收束',
       hint: '你收下的【九宫镜片】破空飞出，与残镜合二为一，照出失落的天道秘宝！',
-      action: `镜光赐法 · 领【${tierLabel}·${def.name}】+ 灵石 40`,
+      action: overCap
+        ? `镜光赐法 · 领【${tierLabel}·${def.name}】+ 下战全员 30 气`
+        : `镜光赐法 · 领【${tierLabel}·${def.name}】+ 灵石 40`,
     },
     chain_seal: {
       title: '散修洞府开启 · 暗线收束',
       hint: '【散修遗印】在石壁上亮起金纹，隐秘洞府轰然洞开，内藏前辈毕生所悟！',
-      action: `开启洞府 · 得【${tierLabel}·${def.name}】+ 碎片 8`,
+      action: overCap
+        ? `开启洞府 · 得【${tierLabel}·${def.name}】+ 下战全员 30 气`
+        : `开启洞府 · 得【${tierLabel}·${def.name}】+ 器胚碎片 8`,
     },
     chain_altar: {
       title: '鸿蒙遗坛降世 · 暗线收束',
@@ -839,6 +857,7 @@ function buildCuratedSteleNode(
     };
   }
   if (variant === 1) {
+    const overCap = Boolean(ctx.freeExploreOverCap);
     return {
       id: `d${depth}_stele_tomb_${lane}`,
       depth,
@@ -849,8 +868,12 @@ function buildCuratedSteleNode(
       eventOptions: [
         {
           id: 'tomb_loot',
-          label: '启棺取宝（灵石 +35 · 器胚碎片 +4）',
-          blurb: '全队承受 10% 禁制反噬掉血，立刻将大笔灵石与器胚碎片收入暂存袋！',
+          label: overCap
+            ? '研读古棺残阵（下战全员 +35 气）'
+            : '启棺取宝（灵石 +35 · 器胚碎片 +4）',
+          blurb: overCap
+            ? '今日 0 体力赏金已满：微耗 10% 血研读棺中残阵，换取下战全员开局 +35 灵气先手！'
+            : '全队承受 10% 禁制反噬掉血，立刻将大笔灵石与器胚碎片收入暂存袋！',
           effect: 'tomb_loot',
         },
         {
@@ -941,7 +964,9 @@ function buildCuratedSteleNode(
       lane,
       kind: 'stele',
       title: '双生灵泉',
-      hint: '阴阳两眼古泉并流，可饮泉补血/充能，亦可装瓶带走丹茶。',
+      hint: isFreeExplore
+        ? '阴阳两眼古泉并流，可饮泉补血、充能或阴阳共饮。'
+        : '阴阳两眼古泉并流，可饮泉补血/充能，亦可装瓶带走丹茶。',
       eventOptions: [
         {
           id: 'camp_heal',
@@ -1090,15 +1115,35 @@ function buildNodeByKind(
   }
   if (kind === 'merchant') {
     const discountMult = 1 - ctx.merchantLv * 0.15;
-    const extraSupply =
-      rng.next() < 0.5
+    const isFreeMerchant = ctx.mode === 'free_explore';
+    const thirdOffer: ExpeditionMerchantOffer = isFreeMerchant
+      ? (() => {
+          const [b3Raw] = rollTieredBlessings(rng, ctx.odds, 1, ctx.ownedStacks, {
+            minTier: ctx.merchantLv > 0 ? 'spirit' : undefined,
+            maxTier: ctx.maxTier,
+            maidenSafe: Boolean(ctx.maidenFree),
+            excludeIds: new Set([...(ctx.lockedBlessingIds ?? []), b1, b2]),
+          });
+          const b3 = b3Raw ?? EXPEDITION_BLESSINGS.find((x) => x.id !== b1 && x.id !== b2)?.id ?? b1;
+          const b3Def = EXPEDITION_BLESSING_MAP.get(b3) ?? EXPEDITION_BLESSINGS[0]!;
+          const b3Tier = BLESSING_TIER_META[b3Def.poolTier].label;
+          return {
+            id: `m_bless_${b3}_3`,
+            kind: 'blessing' as const,
+            refId: b3,
+            label: `【${b3Tier}】${b3Def.name}`,
+            blurb: b3Def.blurb,
+            costGold: blessingMerchantCost(b3Def.poolTier, ctx.merchantLv),
+          };
+        })()
+      : rng.next() < 0.5
         ? {
             id: 'm_charm',
             kind: 'item' as const,
             refId: CHARM_ITEM_ID,
             label: '引魔香 ×1',
             blurb: '本趟秘境奇物掉率额外 +25%。',
-            costGold: Math.max(10, Math.round(25 * discountMult)),
+            costGold: Math.max(15, Math.round(30 * discountMult)),
           }
         : {
             id: 'm_tea',
@@ -1114,9 +1159,11 @@ function buildNodeByKind(
       lane,
       kind: 'merchant',
       title: ctx.merchantLv > 0 ? '秘境行脚商（商路折扣）' : '秘境行脚商',
-      hint: ctx.maidenFree
-        ? '花费灵石购置天道秘宝（重复购入可升重！）或秘境丹香。'
-        : '花费灵石购置六阶天道秘宝（重复购入可升重！）或秘境丹香。',
+      hint: isFreeMerchant
+        ? '0 体力自由试阵：可购置三道局内天道秘宝验阵（不售永久耗材）。'
+        : ctx.maidenFree
+          ? '花费灵石购置天道秘宝（重复购入可升重！）或秘境丹香。'
+          : '花费灵石购置六阶天道秘宝（重复购入可升重！）或秘境丹香。',
       merchantOffers: [
         {
           id: `m_bless_${b1}`,
@@ -1134,7 +1181,7 @@ function buildNodeByKind(
           blurb: b2Def.blurb,
           costGold: blessingMerchantCost(b2Def.poolTier, ctx.merchantLv),
         },
-        extraSupply,
+        thirdOffer,
       ],
     };
   }
@@ -1827,7 +1874,11 @@ function finalizeExpeditionPayout(
     keptEquip = run.bag.equipment;
   }
   if (keptEquip.length) {
-    next = { ...next, inventory: [...next.inventory, ...keptEquip] };
+    next = {
+      ...next,
+      discoveredNamedGearIds: recordNamedLoot(next, keptEquip),
+      inventory: [...next.inventory, ...keptEquip],
+    };
   }
 
   // 天材地宝入匣（仅满额出征带回，0 体力试阵不产奇珍）
@@ -2904,9 +2955,21 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
     for (const id of Object.keys(hpRatios)) {
       hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.1).toFixed(3)));
     }
+    const today = expeditionDayKey();
+    const metaCap = normalizeExpeditionMeta(nextState.expeditionMeta);
+    const usedFree = metaCap.freeExploreRewardDay === today ? (metaCap.freeExploreRewardCount ?? 0) : 0;
+    const isOverCapFree = isFreeExplore && usedFree >= FREE_EXPLORE_DAILY_REWARD_LIMIT;
+    if (isOverCapFree) {
+      const advanced = advanceLayer(
+        nextState,
+        { ...run, hpRatios, nextBattleBonusQi: run.nextBattleBonusQi + 35 },
+        '古修遗冢研读残阵：下战全员开局 +35 灵气。',
+      );
+      return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '研读古棺残阵：下战全员开局 +35 灵气！' };
+    }
     const bag = { ...run.bag, gold: run.bag.gold + 35, fragments: run.bag.fragments + 4 };
-    const advanced = advanceLayer(nextState, { ...run, hpRatios, bag }, '古修遗冢启棺取宝：暂存灵石 +35、碎片 +4。');
-    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '启棺夺宝成功：暂存灵石 +35、碎片 +4！' };
+    const advanced = advanceLayer(nextState, { ...run, hpRatios, bag }, '古修遗冢启棺取宝：暂存灵石 +35、器胚碎片 +4。');
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '启棺夺宝成功：暂存灵石 +35、器胚碎片 +4！' };
   }
 
   if (opt.effect === 'overclock_altar' && opt.blessingId) {
@@ -3007,9 +3070,15 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
         hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.05).toFixed(3)));
       }
     } else if (chainKey === 'chain_pill') {
-      const tx = transactItems(nextState, { cost: [{ itemId: 'gold', count: 15 }] });
-      if (!tx.ok) return { ok: false, state: player, message: '灵石不足 15，无法拓印残缺丹方。' };
-      nextState = tx.state;
+      if (isFreeExplore) {
+        for (const id of Object.keys(hpRatios)) {
+          hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.05).toFixed(3)));
+        }
+      } else {
+        const tx = transactItems(nextState, { cost: [{ itemId: 'gold', count: 15 }] });
+        if (!tx.ok) return { ok: false, state: player, message: '灵石不足 15，无法拓印残缺丹方。' };
+        nextState = tx.state;
+      }
     } else if (chainKey === 'chain_altar') {
       riskMultiplier = Number((run.riskMultiplier + 0.15).toFixed(2));
     }
@@ -3029,15 +3098,29 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
     const granted = grantRunBlessing(run, opt.blessingId);
     const def = EXPEDITION_BLESSING_MAP.get(opt.blessingId);
     let bag = { ...run.bag };
-    if (chainKey === 'chain_pill' && !isFreeExplore) {
-      const tx = transactItems(nextState, { gain: [{ itemId: RATIONS_ITEM_ID, count: 2 }] });
-      if (tx.ok) nextState = tx.state;
+    const hpRatios: Record<string, number> = { ...run.hpRatios };
+    let nextBattleBonusQi = run.nextBattleBonusQi;
+    const today = expeditionDayKey();
+    const metaCap = normalizeExpeditionMeta(nextState.expeditionMeta);
+    const usedFree = metaCap.freeExploreRewardDay === today ? (metaCap.freeExploreRewardCount ?? 0) : 0;
+    const isOverCapFree = isFreeExplore && usedFree >= FREE_EXPLORE_DAILY_REWARD_LIMIT;
+    if (chainKey === 'chain_pill') {
+      if (isFreeExplore) {
+        for (const id of Object.keys(hpRatios)) {
+          hpRatios[id] = Math.min(1, Number(((hpRatios[id] ?? 1) + 0.45).toFixed(3)));
+        }
+      } else {
+        const tx = transactItems(nextState, { gain: [{ itemId: RATIONS_ITEM_ID, count: 2 }] });
+        if (tx.ok) nextState = tx.state;
+      }
     } else if (chainKey === 'chain_mirror') {
-      bag = { ...bag, gold: bag.gold + 40 };
+      if (isOverCapFree) nextBattleBonusQi += 30;
+      else bag = { ...bag, gold: bag.gold + 40 };
     } else if (chainKey === 'chain_seal') {
-      bag = { ...bag, fragments: bag.fragments + 8 };
+      if (isOverCapFree) nextBattleBonusQi += 30;
+      else bag = { ...bag, fragments: bag.fragments + 8 };
     } else if (chainKey === 'chain_sword' || chainKey === 'chain_altar') {
-      bag = { ...bag, gold: bag.gold + 25, fragments: bag.fragments + 4 };
+      if (!isOverCapFree) bag = { ...bag, gold: bag.gold + 25, fragments: bag.fragments + 4 };
     }
     const chainTreasureMap: Record<ExpeditionChainKey, TreasureId> = {
       chain_sword: 'treasure_chaos_embryo',
@@ -3057,11 +3140,17 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
       : [...(run.completedChains ?? []), chainKey];
     const chainFlags = (run.chainFlags ?? []).filter((k) => k !== chainKey);
     const tierLabel = def ? BLESSING_TIER_META[def.poolTier].label : '高阶';
-    const treasureSuffix = chainEmpowered ? `＋天材地宝【${bonusTreasureName}】` : '（自由演武仅获秘宝与资材）';
+    const treasureSuffix = chainEmpowered
+      ? `＋天材地宝【${bonusTreasureName}】`
+      : chainKey === 'chain_pill'
+        ? '＋炉火回春 45%'
+        : '（自由演武验阵回馈）';
     const advanced = advanceLayer(
       nextState,
       {
         ...run,
+        hpRatios,
+        nextBattleBonusQi,
         bag,
         blessings: granted.blessings,
         blessingStacks: granted.blessingStacks,

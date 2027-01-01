@@ -8,7 +8,6 @@ import {
   applyGrowthTrack,
   cultivationNodeMinLevel,
   maxUnlockedCultivationNodes,
-  previewPillLevelUp,
   previewCultivationStep,
   expToNextLevel,
   autoEquipBest,
@@ -189,7 +188,7 @@ function CompactGearStatRibbon({
                 <p>暂无额外稀有词条</p>
               )}
               <div className="border-t border-white/10 pt-1.5 font-mono text-[10px] text-emerald-300">
-                装备贡献：攻+{displayStat(bonus.atk)} · 防+{displayStat(bonus.def)} · 抗+{displayStat(bonus.res)} · 血+{displayStat(bonus.maxHp)} · 速+{Math.round(bonus.spd)}
+                装备贡献：攻+{displayStat(bonus.atk)} · 防+{displayStat(bonus.def)} · 抗+{displayStat(bonus.res)} · 血+{displayStat(bonus.maxHp)} · 身法+{Math.round(bonus.spd)}
               </div>
             </div>
           }
@@ -624,7 +623,7 @@ export function CharacterSheet({
       return;
     }
     if (!map[slot] && list.length === 0) {
-      notice(`背包里没有「${SLOT_NAMES[slot] ?? slot}」可穿。`);
+      notice(`行囊中没有「${SLOT_NAMES[slot] ?? slot}」可穿。`);
       setPickingSlot(null);
       setSlotPopup(false);
       setPreviewItemId(null);
@@ -922,43 +921,35 @@ export function CharacterSheet({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {tab === 'gear' ? (
-            <button
-              type="button"
-              disabled={!owned}
-              onClick={runAutoEquip}
-              className="btn-jade btn-jade--gold px-3 py-1.5 text-xs"
-            >
-              一键装备
-            </button>
-          ) : null}
-          {onFormation ? (
-            <button
-              type="button"
-              onClick={onFormation}
-              className="btn-jade px-3 py-1.5 text-xs"
-            >
-              ❖ 调阵
-            </button>
-          ) : null}
-        </div>
+        {owned ? (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {tab === 'gear' ? (
+              <button
+                type="button"
+                onClick={runAutoEquip}
+                className="btn-jade btn-jade--gold min-h-[34px] px-3 py-1.5 text-xs"
+              >
+                一键装备
+              </button>
+            ) : null}
+            {onFormation ? (
+              <button
+                type="button"
+                onClick={onFormation}
+                className="btn-jade min-h-[34px] px-3 py-1.5 text-xs"
+              >
+                ❖ 调阵
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
-      {/* 常驻「双节拍养成条」：非主角道友经脉与主角全队免费共鸣，不再重复暴露折价追赶与单人扣修为按钮（防双倍修为陷阱） */}
+      {/* 常驻「双节拍养成条」：精简为纯状态概览，冲重/破境统一收归【仙途】与【境界】页签，消灭三地重复入口与中阿混用 */}
       {owned && template.isHero ? (() => {
         const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
-        const atMax = isMaxRealm(progress.breakthroughTier);
         const nextNodeMinLv = !nodesFull ? cultivationNodeMinLevel(progress.breakthroughTier, nodes) : minBreakLv;
-        const nextLayerZh = (['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'] as const)[Math.min(nodes, 9)] ?? '一';
-        const nodeLevelMet = !nodesFull && progress.level >= nextNodeMinLv;
-        const readyBreakGate = nodesFull && !atMax && progress.level >= minBreakLv && Boolean(btPrev);
-        const canBreak = readyBreakGate && Boolean(btPrev?.ready);
-        const canCult = !nodesFull && Boolean(cultivatePrev?.ready);
         const xiuweiHave = player.currencies?.xiuwei ?? 0;
-        const xiuweiNeed = nodesFull ? (btPrev?.need ?? 0) : (cultivatePrev?.need ?? 0);
-        const showCultButton = !(nodesFull && atMax) && tab !== 'realm';
-        const cultFocus = showCultButton && (canBreak || canCult);
         return (
           <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.08] bg-white/[0.02] px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
@@ -968,37 +959,10 @@ export function CharacterSheet({
               <span className="font-mono text-muted-foreground">
                 修为 <b className="text-amber-100">{xiuweiHave}</b>
               </span>
-              <InfoTip
-                iconOnly
-                title="双节拍养成：共鸣升级 × 吐纳冲重"
-                body="① 经验与培元丹推升全队共鸣等级（永不封顶，越过本境门槛亦可继续压境凝底蕴）；② 主角达启脉等级后消耗修为「周天吐纳」，全队道友自动免费共鸣共享同境重数。"
-              />
             </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {showCultButton ? (
-                <button
-                  type="button"
-                  data-guide-id="guide-char-grow"
-                  disabled={nodesFull ? !canBreak : !canCult}
-                  onClick={() => run(nodesFull ? 'breakthrough' : 'cultivate')}
-                  className={
-                    cultFocus
-                      ? 'btn-gilt cursor-pointer px-3 py-1 text-xs'
-                      : 'btn-subtle px-3 py-1 text-xs opacity-60'
-                  }
-                  title={nodesFull ? btPrev?.costLine : cultivatePrev?.costLine}
-                >
-                  {nodesFull
-                    ? readyBreakGate
-                      ? `✦ 破境 (${xiuweiNeed}修为)`
-                      : `破境 · 待 Lv.${minBreakLv}`
-                    : nodeLevelMet
-                      ? `✦ 吐纳·冲${nextLayerZh}重 (${xiuweiNeed}修为)`
-                      : `待 Lv.${nextNodeMinLv} 启${nextLayerZh}重`}
-                </button>
-              ) : null}
-            </div>
+            <span className="font-mono text-[10px] text-stone-400">
+              {nodesFull ? `待 Lv.${minBreakLv} 破境` : `待 Lv.${nextNodeMinLv} 启 ${nodes + 1} 重 · 仙途/境界页可吐纳`}
+            </span>
           </div>
         );
       })() : owned ? (
@@ -1119,7 +1083,6 @@ export function CharacterSheet({
                     </button>
                   ) : null}
                         {levelTrack && levelPrev ? (() => {
-                          const pillPrev = previewPillLevelUp(player, templateId, 1);
                           const nextExp = expToNextLevel(progress.level, progress.breakthroughTier);
                           return (
                           <div className="space-y-1.5">
@@ -1147,16 +1110,6 @@ export function CharacterSheet({
                                 value={growthPct(progress.exp, nextExp)}
                                 className="mt-1.5 h-1"
                               />
-                            </div>
-                            <div className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-card/50 px-3 py-2 text-[11px] text-stone-300">
-                              <span className="truncate">
-                                {template.isHero
-                                  ? '前往「仙途」修炼台可一键服丹冲级与周天吐纳'
-                                  : '全队共鸣主角等级与境界，无需单独消耗丹药与修为'}
-                              </span>
-                              <span className="shrink-0 font-mono text-[10px] text-amber-200/90">
-                                {pillPrev.ready ? '可升级' : `Lv.${progress.level}`}
-                              </span>
                             </div>
                           </div>
                           );
@@ -1364,7 +1317,7 @@ export function CharacterSheet({
                     </div>
                     <div className="max-h-56 overflow-y-auto overscroll-contain">
                       {candidates.filter((it) => it.id !== charEquipMap[pickingSlot]).length === 0 ? (
-                        <p className="py-2 text-xs text-muted-foreground">背包里没有可换的同槽装备</p>
+                        <p className="py-2 text-xs text-muted-foreground">行囊中没有可换的同槽装备</p>
                       ) : (
                         <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-7">
                           {candidates
@@ -1388,7 +1341,7 @@ export function CharacterSheet({
                               <Popover.Root
                                 key={item.id}
                                 modal={false}
-                                open={previewing}
+                                open={!isCompactMobile && previewing}
                                 onOpenChange={(next) => {
                                   if (!next) {
                                     setPreviewItemId((cur) => (cur === item.id ? null : cur));
@@ -1467,6 +1420,82 @@ export function CharacterSheet({
                                     }
                                   />
                                 </EquipPopoverContent>
+                                {isCompactMobile && previewing && typeof document !== 'undefined'
+                                  ? createPortal(
+                                      <div
+                                        role="dialog"
+                                        aria-modal="true"
+                                        aria-label="装备检视"
+                                        className="fixed inset-0 z-[95] flex items-end justify-center bg-black/75 p-2.5 backdrop-blur-sm sm:hidden"
+                                        onClick={() => setPreviewItemId(null)}
+                                      >
+                                        <div
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="flex max-h-[84vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-[#0c1820] shadow-2xl"
+                                        >
+                                          <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5">
+                                            <strong className="font-display text-sm text-amber-100">装备检视</strong>
+                                            <button
+                                              type="button"
+                                              onClick={() => setPreviewItemId(null)}
+                                              className="btn-subtle min-h-[34px] px-2.5 py-1 text-xs"
+                                            >
+                                              关闭
+                                            </button>
+                                          </header>
+                                          <div className="relative flex min-h-0 flex-1 flex-col">
+                                            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-7 pt-2.5">
+                                              <EquipmentFitPanel player={player} item={item} target={templateId} />
+                                              <EquipTooltip
+                                                item={item}
+                                                preset={preset}
+                                                powerScale={unitPowerScale}
+                                                setPieceCount={
+                                                  setKey ? (setCounts.get(setKey) ?? 0) : undefined
+                                                }
+                                              />
+                                            </div>
+                                            <div
+                                              aria-hidden="true"
+                                              className="pointer-events-none absolute inset-x-0 bottom-0 flex h-6 items-end justify-center bg-gradient-to-t from-[#0c1820] via-[#0c1820]/85 to-transparent pb-0.5"
+                                            >
+                                              <span className="font-mono text-[9px] text-amber-200/75">↓ 可下滑查看完整词缀</span>
+                                            </div>
+                                          </div>
+                                          <footer className="flex shrink-0 items-center gap-2 border-t border-white/12 bg-[#0a151c]/98 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">
+                                            <button
+                                              type="button"
+                                              className="btn-subtle min-h-[38px] flex-1 py-2 text-xs text-stone-200"
+                                              onClick={() => setPreviewItemId(null)}
+                                            >
+                                              暂不更换
+                                            </button>
+                                            {!blocked && !worn ? (
+                                              <button
+                                                type="button"
+                                                className="btn-gilt min-h-[38px] flex-1 py-2 text-xs font-semibold"
+                                                onClick={() => {
+                                                  setPlayer((p) =>
+                                                    equipItem(
+                                                      markItemSeen(p, item.id),
+                                                      item.id,
+                                                      templateId,
+                                                    ),
+                                                  );
+                                                  setPreviewItemId(null);
+                                                  setSlotPopup(false);
+                                                  setPickingSlot(null);
+                                                }}
+                                              >
+                                                ✦ 穿上此灵器
+                                              </button>
+                                            ) : null}
+                                          </footer>
+                                        </div>
+                                      </div>,
+                                      document.body,
+                                    )
+                                  : null}
                               </Popover.Root>
                             );
                           })}
@@ -1497,7 +1526,7 @@ export function CharacterSheet({
                   </>
                 )}
               </div>
-            ) : (
+            ) : owned ? (
               <section className="space-y-2 border-t border-white/[0.08] pt-3">
                 <header className="flex items-center justify-between text-xs">
                   <span className="font-medium text-stone-300">行囊候补装备</span>
@@ -1530,7 +1559,7 @@ export function CharacterSheet({
                   <p className="text-xs text-muted-foreground">暂无闲置装备，探秘境可获新器。</p>
                 )}
               </section>
-            )}
+            ) : null}
           </div>
         )}
       </div>

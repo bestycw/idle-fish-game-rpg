@@ -49,7 +49,7 @@ const TRIBULATION_LADDER: readonly TribulationMeta[] = [
   },
   {
     order: 2,
-    realmTitle: '二重 · 破障劫（炼气中境）',
+    realmTitle: '二重 · 破障劫（炼气 6 重）',
     tierLabel: '二重',
     mortalEcho: '面对甩锅需求一眼看穿症结，三句话定住全场节奏。',
   },
@@ -255,62 +255,81 @@ export function AscensionTribulationScreen({
         </div>
 
         <nav className="divide-y divide-white/[0.06]" aria-label="十重破劫天阶目录">
-          {TRIBULATION_LADDER.map((tier) => {
-            const cleared = clearedSet.has(tier.order);
-            const open = worldRegionOpen(player, tier.order);
-            const isFrontier = tier.order === frontier && !cleared;
-            const active = tier.order === selectedOrder;
-            const region = WORLD_REGIONS.find((r) => r.order === tier.order);
-
-            return (
-              <button
-                key={tier.order}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedOrder(tier.order)}
-                className={`flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2.5 text-left text-xs transition ${
-                  active
-                    ? 'border-l-2 border-l-amber-400 bg-amber-500/[0.08] text-amber-100'
-                    : cleared
-                      ? 'border-l-2 border-l-transparent text-stone-200 hover:bg-white/[0.03]'
-                      : isFrontier
-                        ? 'border-l-2 border-l-amber-400/35 text-stone-100 hover:bg-white/[0.04]'
-                        : 'border-l-2 border-l-transparent text-muted-foreground opacity-55 hover:opacity-80'
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-semibold ${
-                      cleared
-                        ? 'bg-white/[0.06] text-stone-300'
+          {(() => {
+            const visibleMax = Math.min(10, Math.max(frontier + 1, selectedOrder));
+            const primaryTiers = TRIBULATION_LADDER.filter((t) => t.order <= visibleMax);
+            const futureTiers = TRIBULATION_LADDER.filter((t) => t.order > visibleMax);
+            const renderTierBtn = (tier: TribulationMeta) => {
+              const cleared = clearedSet.has(tier.order);
+              const open = worldRegionOpen(player, tier.order);
+              const isFrontier = tier.order === frontier && !cleared;
+              const active = tier.order === selectedOrder;
+              const region = WORLD_REGIONS.find((r) => r.order === tier.order);
+              return (
+                <button
+                  key={tier.order}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedOrder(tier.order)}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2.5 text-left text-xs transition ${
+                    active
+                      ? 'border-l-2 border-l-amber-400 bg-amber-500/[0.08] text-amber-100'
+                      : cleared
+                        ? 'border-l-2 border-l-transparent text-stone-200 hover:bg-white/[0.03]'
                         : isFrontier
-                          ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
-                          : 'bg-white/[0.04] text-stone-500'
-                    }`}
-                  >
-                    {cleared ? '✓' : tier.order}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="truncate font-display text-sm font-medium">{tier.realmTitle}</div>
-                    <div className="truncate text-[10px] text-muted-foreground">
-                      {region?.name} · {region?.theme}
+                          ? 'border-l-2 border-l-amber-400/35 text-stone-100 hover:bg-white/[0.04]'
+                          : 'border-l-2 border-l-transparent text-muted-foreground opacity-55 hover:opacity-80'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-semibold ${
+                        cleared
+                          ? 'bg-white/[0.06] text-stone-300'
+                          : isFrontier
+                            ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
+                            : 'bg-white/[0.04] text-stone-500'
+                      }`}
+                    >
+                      {cleared ? '✓' : tier.order}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate font-display text-sm font-medium">{tier.realmTitle}</div>
+                      <div className="truncate text-[10px] text-muted-foreground">
+                        {region?.name} · {region?.theme}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <span className="shrink-0 text-[10px]">
-                  {cleared ? (
-                    <span className="text-stone-400">已破</span>
-                  ) : isFrontier ? (
-                    <span className="font-semibold text-amber-300">当前</span>
-                  ) : open ? (
-                    <span className="text-stone-300">可战</span>
-                  ) : (
-                    <span className="text-stone-500">未启</span>
-                  )}
-                </span>
-              </button>
+                  <span className="shrink-0 text-[10px]">
+                    {cleared ? (
+                      <span className="text-stone-400">已破</span>
+                    ) : isFrontier ? (
+                      <span className="font-semibold text-amber-300">当前</span>
+                    ) : open ? (
+                      <span className="text-stone-300">可战</span>
+                    ) : (
+                      <span className="text-stone-500">未启</span>
+                    )}
+                  </span>
+                </button>
+              );
+            };
+            return (
+              <>
+                {primaryTiers.map(renderTierBtn)}
+                {futureTiers.length > 0 ? (
+                  <details className="pt-1.5">
+                    <summary className="cursor-pointer px-2.5 py-2 text-[11px] text-stone-400 hover:text-amber-200">
+                      展开后续天劫（第 {futureTiers[0]!.order}~10 重）
+                    </summary>
+                    <div className="divide-y divide-white/[0.06]">
+                      {futureTiers.map(renderTierBtn)}
+                    </div>
+                  </details>
+                ) : null}
+              </>
             );
-          })}
+          })()}
         </nav>
       </aside>
 

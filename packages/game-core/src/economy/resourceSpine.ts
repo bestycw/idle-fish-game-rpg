@@ -33,7 +33,7 @@ export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
     shortName: '灵',
     role: '通用软通货 · 日常润滑',
     sources: '秘境行、摸鱼道场、破劫飞升',
-    sinks: '坊市购货、装备强化洗练、秘境行脚商与洗签',
+    sinks: '坊市购货、装备强化洗炼、秘境行脚商与洗签',
   },
   {
     id: 'ticket',
@@ -57,7 +57,7 @@ export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
     shortName: '器',
     role: '养装专线 · 碎片与淬灵石',
     sources: '秘境行、破劫飞升、分解装备、摸鱼道场',
-    sinks: '6 槽定向锻造、装备强化、词缀洗练',
+    sinks: '6 槽定向锻造、装备强化、词缀洗炼',
   },
   {
     id: 'dao_seal',

@@ -164,10 +164,18 @@ export function DaoCodexScreen({
     [],
   );
 
-  // 百科仅展示装备套装 / 核心器纹 / 万物赋予 / 名宿法相（移除枚举范式）
+  // 百科仅展示当前已解锁大道体系下的真意条目（彻底消除未择法相/魔修/万物道时的跨体系剧透！）
+  const showArtifactBranch = canAssignArts || progression.chosenBranches.includes('artifact');
   const blocks = useMemo(
-    () => listBuildingBlocks(mechFilter === 'all' ? undefined : mechFilter).filter((b) => b.kind !== 'law'),
-    [mechFilter],
+    () =>
+      listBuildingBlocks(mechFilter === 'all' ? undefined : mechFilter).filter((b) => {
+        if (b.kind === 'law') return false;
+        if (b.kind === 'aspect' && !progression.features.soulAspects) return false;
+        if (b.kind === 'art' && !showArtifactBranch) return false;
+        if (!progression.features.demonInfuse && b.sourceNote?.includes('炼魔')) return false;
+        return true;
+      }),
+    [mechFilter, progression.features.soulAspects, progression.features.demonInfuse, showArtifactBranch],
   );
 
   const focusedResonance = useMemo(() => {
@@ -209,9 +217,9 @@ export function DaoCodexScreen({
   const handleCopyBuild = async () => {
     try {
       await navigator.clipboard.writeText(shareCode);
-      pushNotice('构筑分享码已复制到剪贴板！');
+      pushNotice('流派法阵码已复制到剪贴板！');
     } catch {
-      pushNotice('请手动选中下方构筑分享码复制。');
+      pushNotice('请手动选中下方流派法阵码复制。');
     }
   };
 
@@ -255,15 +263,17 @@ export function DaoCodexScreen({
           <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
             <span>法阵 <b className="text-stone-100">{customLaws.length}/{slotCap}</b></span>
             <span>阵法连携 <b className="text-stone-100">{causalGraph.edges.length}</b></span>
-            <span>
-              共鸣{' '}
-              <b className="text-stone-100">
-                {codex.discoveredResonances.length}/{DAO_RESONANCES.length}
-              </b>
-              {activeResonanceIds.size > 0 ? (
-                <span className="ml-1 text-emerald-300">（阵上激活 {activeResonanceIds.size}）</span>
-              ) : null}
-            </span>
+            {showArtifactBranch ? (
+              <span>
+                共鸣{' '}
+                <b className="text-stone-100">
+                  {codex.discoveredResonances.length}/{DAO_RESONANCES.length}
+                </b>
+                {activeResonanceIds.size > 0 ? (
+                  <span className="ml-1 text-emerald-300">（阵上激活 {activeResonanceIds.size}）</span>
+                ) : null}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -272,7 +282,7 @@ export function DaoCodexScreen({
             [
               ['forge', '自编因果法阵'],
               ['blocks', `大道万象谱 (${blocks.length})`],
-              ['archive', '证道与构筑码'],
+              ['archive', '证道流派'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -405,7 +415,9 @@ export function DaoCodexScreen({
               {(
                 [
                   ['catalog', '按流派查真意'],
-                  ['resonances', `三才隐藏共鸣 (${codex.discoveredResonances.length}/${DAO_RESONANCES.length})`],
+                  ...(showArtifactBranch
+                    ? ([['resonances', `三才隐藏共鸣 (${codex.discoveredResonances.length}/${DAO_RESONANCES.length})`]] as const)
+                    : []),
                   ...(progression.features.soulAspects
                     ? ([['aspects', `名宿法相全录 (${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length})`]] as const)
                     : []),
@@ -720,15 +732,12 @@ export function DaoCodexScreen({
        * ═══════════════════════════════════════════════════════════════════════════ */}
       {tab === 'archive' ? (
         <div className="space-y-5">
+          {showArtifactBranch ? (
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h3 className="font-display text-base font-bold text-amber-100">六大实战启迪</h3>
-                <InfoTip
-                  iconOnly
-                  title="战场证道 · 实战启迪"
-                  body="在实战中打出对应打法即可当场悟得新赋予法则；也可消耗 2 悟道印直接点破明示条件。"
-                />
+                <span className="text-[11px] text-stone-400">实战打出对应打法即可悟得赋予法则</span>
               </div>
               <span className="font-mono text-xs text-amber-200/85">悟道印 {daoSeals}</span>
             </div>
@@ -741,25 +750,16 @@ export function DaoCodexScreen({
                     key={trial.id}
                     className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
                   >
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <InfoTip
-                        label={<strong className="font-display text-sm text-amber-100">{trial.title}</strong>}
-                        title={`${trial.title} · 悟 ${traitLabel(trial.targetKey)}`}
-                        body={
-                          <div className="space-y-1.5">
-                            <p>{renderClueText(trial.poeticClue)}</p>
-                            {isRevealed ? (
-                              <p className="text-amber-200">明示条件：{trial.plainHint}</p>
-                            ) : null}
-                          </div>
-                        }
-                      />
-                      <span className="vermilion-seal rounded px-1.5 py-0.5 text-[10px]">
-                        悟·{traitLabel(trial.targetKey)}
-                      </span>
-                      {isRevealed ? (
-                        <span className="text-[11px] text-amber-200/90">{trial.plainHint}</span>
-                      ) : null}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="font-display text-sm text-amber-100">{trial.title}</strong>
+                        <span className="vermilion-seal rounded px-1.5 py-0.5 text-[10px]">
+                          悟·{traitLabel(trial.targetKey)}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-stone-300/90">
+                        {isRevealed ? trial.plainHint : renderClueText(trial.poeticClue)}
+                      </p>
                     </div>
                     {isLearned ? (
                       <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
@@ -770,9 +770,9 @@ export function DaoCodexScreen({
                         type="button"
                         disabled={daoSeals < 2}
                         onClick={() => handleRevealClue(trial.id)}
-                        className="btn-jade btn-jade--gold shrink-0 px-2.5 py-1 text-[11px]"
+                        className="btn-jade btn-jade--gold min-h-[32px] shrink-0 px-2.5 py-1 text-[11px]"
                       >
-                        2 印点破
+                        2 悟道印点破
                       </button>
                     ) : (
                       <span className="text-[10px] text-emerald-300">已点破</span>
@@ -782,12 +782,13 @@ export function DaoCodexScreen({
               })}
             </div>
           </section>
+          ) : null}
 
           <section className="grid gap-4 sm:grid-cols-2">
             <div className="xuan-scroll-panel rounded-xl p-4 space-y-2.5">
               <h3 className="font-display text-base font-bold text-amber-100">导出自创流派法阵码</h3>
               <p className="text-xs leading-relaxed text-stone-300/85">
-                将当前自编因果法阵、赋予道韵与阵型打包为玉简密文，可一键分享给道友切磋验阵。
+                将当前自编因果法阵与九宫阵型打包为玉简密文，可一键分享给道友切磋验阵。
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={handleCopyBuild} className="stage-primary text-xs">
@@ -805,11 +806,11 @@ export function DaoCodexScreen({
               </details>
             </div>
             <div className="xuan-scroll-panel rounded-xl p-4 space-y-2.5">
-              <h3 className="font-display text-base font-bold text-amber-100">解析他人构筑码</h3>
+              <h3 className="font-display text-base font-bold text-amber-100">导入他人流派法阵码</h3>
               <textarea
                 value={importCode}
                 onChange={(e) => setImportCode(e.target.value)}
-                placeholder="粘贴 MOYU-BUILD-..."
+                placeholder="粘贴道友分享的玉简法阵码…"
                 rows={3}
                 className="w-full rounded-md border border-border bg-black/30 p-2 font-mono text-[11px] text-foreground"
               />
@@ -817,9 +818,9 @@ export function DaoCodexScreen({
                 type="button"
                 disabled={!importCode.trim()}
                 onClick={handleDecode}
-                className="rounded-md border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-100 disabled:opacity-40"
+                className="min-h-[34px] rounded-md border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-100 disabled:opacity-40"
               >
-                解析构筑
+                解析法阵
               </button>
               {parsedPreview ? (
                 <div className="space-y-2 rounded-md border border-emerald-400/40 bg-emerald-500/15 p-2.5 text-xs text-emerald-200">
@@ -828,9 +829,9 @@ export function DaoCodexScreen({
                     <button
                       type="button"
                       onClick={handleApplyDecodedBuild}
-                      className="btn-gilt px-3 py-1.5 text-xs font-semibold"
+                      className="btn-gilt min-h-[34px] px-3 py-1.5 text-xs font-semibold"
                     >
-                      ✦ 一键套用构筑
+                      ✦ 一键套用法阵
                     </button>
                   ) : null}
                 </div>

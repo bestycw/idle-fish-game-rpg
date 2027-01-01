@@ -50,8 +50,10 @@ export function EquipPopoverContent({
           <div className={equipPopoverScrollClass}>{children}</div>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-[#0b181f]/95 to-transparent"
-          />
+            className="pointer-events-none absolute inset-x-0 bottom-0 flex h-7 items-end justify-center bg-gradient-to-t from-[#0b181f] via-[#0b181f]/85 to-transparent pb-0.5"
+          >
+            <span className="font-mono text-[9px] tracking-wider text-amber-200/70">↓ 可下滑查看完整词缀</span>
+          </div>
         </div>
         {footer ? (
           <div className="shrink-0 border-t border-white/10 bg-[#0b181f]/98 px-2.5 py-2">

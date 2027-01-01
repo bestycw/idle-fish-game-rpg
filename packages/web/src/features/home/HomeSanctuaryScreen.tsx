@@ -58,7 +58,7 @@ import { playSfx } from '@/lib/sfx';
 
 const REALM_SCROLL_TIERS: readonly { order: number; name: string }[] = [
   { order: 1, name: '一重·炼气初境' },
-  { order: 2, name: '二重·炼气中境' },
+  { order: 2, name: '二重·炼气 6 重' },
   { order: 3, name: '三重·筑基境' },
   { order: 4, name: '四重·开光境' },
   { order: 5, name: '五重·辟谷境' },
@@ -99,8 +99,8 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     tier: 2,
     label: '开光',
     minLevel: 200,
-    unlockTitle: '词缀洗练 · 雷纹渡劫 · 古陵幻界',
-    unlockDetail: 'Lv.200 破入开光（或压境达 Lv.200）解锁词缀洗练、流派祈愿、天劫 1~3 纹雷劫补证，以及「血煞古陵」「镜花幻界」。',
+    unlockTitle: '词缀洗炼 · 雷纹渡劫 · 古陵幻界',
+    unlockDetail: 'Lv.200 破入开光（或破劫二重）解锁词缀洗炼、流派祈愿、天劫 1~3 纹雷劫补证，以及「血煞古陵」「镜花幻界」。',
     echo: '灵目初开，利害局势一眼洞穿。',
   },
   {
@@ -160,7 +160,7 @@ function CultivationOrbitSvg({
     <button
       type="button"
       onClick={onClick}
-      title="查看主角经脉与境界详情"
+      title={canAdvance ? '点击立即周天吐纳/破境进阶' : '查看主角经脉与境界详情'}
       className={`group relative flex h-28 w-28 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:scale-[1.03] sm:h-32 sm:w-32 ${
         pulseFlash ? 'ring-2 ring-amber-300/80 shadow-[0_0_28px_rgba(251,191,36,0.55)]' : ''
       }`}
@@ -596,7 +596,7 @@ export function HomeSanctuaryScreen({
           <div className="min-w-0 flex-1 whitespace-nowrap overflow-hidden text-ellipsis text-amber-100">
             <strong className="font-display text-amber-200">✦ 灵脉满仓</strong>
             <span className="ml-1.5 font-mono text-[11px] text-amber-100/90">
-              {dojo.readyHours}h · 丹×{dojo.pendingYield.expPills} 印+{dojo.pendingYield.daoSeals}
+              {dojo.readyHours}h · 丹×{dojo.pendingYield.expPills} 悟道印+{dojo.pendingYield.daoSeals}
             </span>
           </div>
           <button
@@ -611,24 +611,14 @@ export function HomeSanctuaryScreen({
       {/* ═══════════════════════════════════════════════════════════════════════
        * 一、周天修炼台（极简三行：经脉圆盘 + 核心状态 + 双节拍操作；四维明细点圆盘入道友页查）
        * ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="folio-frame reveal-up px-4 py-4 sm:px-6 sm:py-5">
+      <section className="folio-frame reveal-up relative px-4 py-4 sm:px-6 sm:py-5">
         {ceremonyBanner ? (
           <div
             role="status"
-            className="reveal-up mb-3 flex items-center justify-between gap-2 rounded-xl border border-amber-300/65 bg-gradient-to-r from-amber-500/22 via-[#1f190c]/95 to-amber-500/12 px-3.5 py-2 text-xs shadow-[0_0_24px_rgba(245,158,11,0.28)]"
+            className="pointer-events-none absolute -top-3 left-1/2 z-20 flex w-[min(92%,28rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-full border border-amber-300/75 bg-gradient-to-r from-[#1f1608]/96 via-[#2a1d0b]/98 to-[#1f1608]/96 px-3.5 py-1 text-center text-xs shadow-[0_6px_24px_rgba(245,158,11,0.42)]"
           >
-            <div className="min-w-0 flex-1">
-              <strong className="font-display text-amber-200">{ceremonyBanner.title}</strong>
-              <span className="ml-2 text-stone-200">{ceremonyBanner.detail}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCeremonyBanner(null)}
-              aria-label="收起喜报"
-              className="shrink-0 text-stone-400 hover:text-amber-200"
-            >
-              ×
-            </button>
+            <strong className="shrink-0 font-display text-amber-200">{ceremonyBanner.title}</strong>
+            <span className="truncate text-stone-200">{ceremonyBanner.detail}</span>
           </div>
         ) : null}
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
@@ -639,7 +629,11 @@ export function HomeSanctuaryScreen({
             overLevels={overLevels}
             canAdvance={canBreak || canCultivateNode}
             pulseFlash={Boolean(ceremonyBanner)}
-            onClick={() => onOpenCharacter('hero', 'realm')}
+            onClick={() => {
+              if (canBreak) onBreakthrough();
+              else if (canCultivateNode) onCultivateNode();
+              else onOpenCharacter('hero', 'realm');
+            }}
           />
 
           <div className="min-w-0 flex-1 space-y-2.5 text-center sm:text-left">

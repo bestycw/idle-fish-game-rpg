@@ -100,10 +100,10 @@ export function beginRerollChoice(state: PlayerState, itemId: string, layer: Rer
 
 export function resolveRerollChoice(state: PlayerState, keep: 'old' | 'new') {
   const pending = normalizePendingReroll(state.pendingReroll, state.inventory);
-  if (state.battleSession || !pending || !['old', 'new'].includes(keep)) return { ok: false, state, message: '无法确认洗练，请检查装备或战斗状态。' };
+  if (state.battleSession || !pending || !['old', 'new'].includes(keep)) return { ok: false, state, message: '无法确认洗炼，请检查装备或战斗状态。' };
   const key = pending.layer === 'random' ? 'affixes' : pending.layer === 'condition' ? 'conditions' : 'rareAffixes';
   const inventory = keep === 'new' ? state.inventory : state.inventory.map(item => item.id !== pending.itemId ? item :
     { ...item, [key]: item[key]!.map((line, index) => index === pending.index ? { ...pending.previous } : line) });
   return { ok: true, state: { ...state, inventory, pendingReroll: undefined },
-    message: keep === 'old' ? '已保留原词条，本次洗练材料已消耗，洗练行保持锁定。' : '已采用新词条。' };
+    message: keep === 'old' ? '已保留原词条，本次洗炼材料已消耗，洗炼行保持锁定。' : '已采用新词条。' };
 }

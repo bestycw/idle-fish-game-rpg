@@ -153,7 +153,7 @@ export function getCaveMarketStock(
       kind: 'item',
       title: '引魔香 ×2',
       subtitle: '秘境燃香引异象，奇物与法相残魂掉率 +25%',
-      goldCost: 180,
+      goldCost: 70,
       maxStock: 2,
       itemId: 'cons_encounter_charm',
       itemCount: 2,
@@ -239,7 +239,7 @@ export function getCaveMarketStock(
     {
       id: `offer_gear_${pickedSlot}_${market.refreshCount}`,
       kind: 'equipment',
-      title: `坊市秘藏 · ${CORE_SLOT_LABELS[pickedSlot] ?? pickedSlot}（品阶 ${equipLevel}）`,
+      title: `坊市秘藏 · ${CORE_SLOT_LABELS[pickedSlot] ?? pickedSlot}（${equipLevel} 阶）`,
       subtitle: '六大灵器部位精良以上装备，必带条件词缀或器纹',
       goldCost: 380 + chapter * 40,
       maxStock: 1,
@@ -446,7 +446,7 @@ export function salvageLegacyNoise(state: PlayerState): {
       goldGained: 0,
       stonesGained: 0,
       fateTokenGained: 0,
-      message: '没有需要清退的历史冗余材料（宝石/洗练砂/封存印）。',
+      message: '没有需要清退的历史冗余材料（宝石/洗炼砂/封存印）。',
     };
   }
 

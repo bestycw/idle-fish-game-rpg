@@ -88,11 +88,14 @@ export function naturalSignatureChance(dungeonId: string): number {
   return getGearDungeon(dungeonId) ? sourceSignatureDropProfile(dungeonId).reduce((sum, def) => sum + def.chance, 0) : 0;
 }
 
-/** 按名称识别命名装备：基础特色、高阶器纹、困难与险境专属。 */
-export function namedGearFor(item: Pick<Equipment, 'name'>) {
+/** 按名称（或高阶神锻对应槽位+器纹）识别命名装备：基础特色、高阶器纹、困难与险境专属。 */
+export function namedGearFor(item: Pick<Equipment, 'name'> & Partial<Pick<Equipment, 'effectAffixId' | 'slot'>>) {
   return SIGNATURE_GEAR.find(entry => entry.name === item.name)
     ?? ADVANCED_SIGNATURE_GEAR.find(entry => entry.name === item.name)
-    ?? [...REGION_EXCLUSIVE_GEAR, ...HARD_EXCLUSIVE_GEAR].find(entry => entry.name === item.name);
+    ?? [...REGION_EXCLUSIVE_GEAR, ...HARD_EXCLUSIVE_GEAR].find(entry => entry.name === item.name)
+    ?? (item.effectAffixId && item.slot
+      ? ADVANCED_SIGNATURE_GEAR.find(entry => entry.effectId === item.effectAffixId && entry.slot === item.slot)
+      : undefined);
 }
 export function isNamedGear(item: Pick<Equipment, 'name'>): boolean {
   return Boolean(namedGearFor(item));
@@ -241,7 +244,7 @@ export function forgeSourceEquipment(state: PlayerState, dungeonId: string, slot
   if (!valid) return { ok: false, state, message: '请选择已开放来源与合法的套装或特色装备。' };
   const cost = target.signatureId ? SIGNATURE_FORGE_COST : SET_FORGE_COST;
   if (!Number.isSafeInteger(state.equipmentFragments ?? 0) || (state.equipmentFragments ?? 0) < cost)
-    return { ok: false, state, message: `装备碎片不足或库存异常（需要${cost}）。` };
+    return { ok: false, state, message: `器胚碎片不足或库存异常（需要 ${cost}）。` };
   const rng = createRng(state.seed + 7183);
   const opts: GenerateEquipmentOptions = {
     rarity: 'uncommon',
@@ -295,7 +298,7 @@ export function forgeMasterEquipment(
   }
   const haveFrag = state.equipmentFragments ?? 0;
   if (haveFrag < cfg.fragments) {
-    return { ok: false, state, message: `装备碎片不足（${haveFrag}/${cfg.fragments}）。` };
+    return { ok: false, state, message: `器胚碎片不足（${haveFrag}/${cfg.fragments}）。` };
   }
   if (state.gold < cfg.gold) {
     return { ok: false, state, message: `灵石不足（${state.gold}/${cfg.gold}）。` };
@@ -346,12 +349,13 @@ export function forgeMasterEquipment(
     ok: true,
     state: {
       ...state,
+      discoveredNamedGearIds: recordNamedLoot(state, [item]),
       inventory: [...state.inventory, item],
       equipmentFragments: haveFrag - cfg.fragments,
       gold: state.gold - cfg.gold,
       seed: state.seed + 1,
     },
     item,
-    message: `✦ ${cfg.label}成器：【${equipmentDisplayName(item)}】（品阶 ${item.itemLevel}${chosenT3 ? ` · 器纹「${getT3Def(chosenT3)?.name ?? chosenT3}」` : ''}）！`,
+    message: `✦ ${cfg.label}成器：【${equipmentDisplayName(item)}】（${item.itemLevel} 阶${chosenT3 ? ` · 器纹「${getT3Def(chosenT3)?.name ?? chosenT3}」` : ''}）！`,
   };
 }

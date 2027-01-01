@@ -21,6 +21,7 @@ import {
   placeUnit,
   roleLabel,
   rowLabel,
+  transferEquipOnSwap,
   type GridSlot,
   type PlayerState,
   type Rarity,
@@ -261,10 +262,18 @@ export function FormationEditor({
   const handleOccupiedCell = (slot: GridSlot, occupantId: string) => {
     if (selectedId && selectedId !== occupantId) {
       setPlayer((p) => {
+        const wasOnBench = !p.formation[selectedId];
         const next = placeUnit(p, selectedId, slot);
         if (formationUnchanged(p.formation, next.formation)) {
           pushNotice('无法放入该格，请换一格或先下阵。');
           return p;
+        }
+        if (wasOnBench && !next.formation[occupantId]) {
+          const moved = transferEquipOnSwap(next, occupantId, selectedId);
+          if (moved.moved > 0) {
+            pushNotice(`✦ 已为 ${unitDisplayName(moved.state, selectedId)} 自动接管下阵道友的 ${moved.moved} 件灵器！`);
+            return moved.state;
+          }
         }
         return next;
       });

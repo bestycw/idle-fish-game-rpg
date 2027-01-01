@@ -389,9 +389,9 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   } else if (!stage4Open) {
     nextRealmUnlock = {
       stage: 4,
-      requirementLabel: cult.maxTier < 1 ? '破劫二重（Lv.30）或 筑基境（Lv.100）' : '开光境（Lv.200）或 破劫二重',
+      requirementLabel: '破劫二重（Lv.30）或 开光境（Lv.200）',
       unlockSummary: '词缀洗炼 · 流派祈愿 · 雷纹渡劫 · 古陵与幻界',
-      shortTag: cult.maxTier < 1 ? '破劫二重 / 筑基 · 洗炼祈愿与古陵幻界' : '开光 / Lv.200 · 洗炼祈愿与雷纹渡劫',
+      shortTag: '破劫二重 / 开光 Lv.200 · 洗炼祈愿与古陵幻界',
       readyToBreak: readyToBreakNow,
     };
   } else if (cult.maxTier < 1) {
@@ -1020,7 +1020,7 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
       } else if (primary === 'demon') {
         effectiveTarget = 'trials:expedition';
         effectiveTargetLabel = '去秘境引劫';
-        effectiveActionHint = '前往「秘境行」加码引劫攒天机劫气，满 100 后 0 体力斩破活体心魔！';
+        effectiveActionHint = '前往「秘境行」加码引劫攒天机劫气，满 90 后 0 体力斩破活体心魔！';
       } else if (prog.tabs.codex) {
         effectiveTarget = 'codex';
         effectiveTargetLabel = primary === 'artifact' ? '去铭刻道韵' : '去道藏编阵';
@@ -1128,7 +1128,7 @@ export function ascensionOrderRealmGate(
   const o = Math.max(1, Math.min(10, Math.floor(order)));
   if (o <= 1) return { unlocked: true, requiredLabel: '炼气4重', minTier: 0, minLevel: 1 };
   const specs: Record<number, { minTier: number; minLevel: number; label: string }> = {
-    2: { minTier: 1, minLevel: 30, label: '炼气中境（Lv.30）或 筑基境' },
+    2: { minTier: 1, minLevel: 30, label: '炼气 6 重（Lv.30）或 筑基境' },
     3: { minTier: 1, minLevel: 100, label: '筑基境（或 Lv.100）' },
     4: { minTier: 2, minLevel: 200, label: '开光境（或 Lv.200）' },
     5: { minTier: 3, minLevel: 320, label: '辟谷境（或 Lv.320）' },

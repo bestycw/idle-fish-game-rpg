@@ -429,14 +429,14 @@ export function settleBattleSession(player: PlayerState, battle: BattleState, id
       settlement = { ...settlement, huntStoryId: id };
     }
   } else if (battle.status === 'won') {
-    const isRepeatZeroStaminaAscension = Boolean(
-      session.regionChallenge?.finale &&
+    const isRepeatZeroStaminaRegion = Boolean(
+      session.regionChallenge &&
         (session.regionChallenge.dangerLevel ?? 0) === 0 &&
         (session.staminaSpent ?? 0) === 0 &&
         worldView(base).clearedRegions.includes(session.regionChallenge.regionOrder),
     );
     const regional = session.regionChallenge
-      ? resolveRegionChallengeWin(base, { repeatZeroYield: isRepeatZeroStaminaAscension })
+      ? resolveRegionChallengeWin(base, { repeatZeroYield: isRepeatZeroStaminaRegion })
       : null;
     if (session.regionChallenge && !regional) return { state: player, applied: false, clearedChapter: false };
     const result = session.regionChallenge
@@ -519,7 +519,7 @@ export function settleBattleSession(player: PlayerState, battle: BattleState, id
       : '镜饵已消耗，镜铸剑灵随战败撤离。'] };
   }
   const isRepeatZeroAscension = Boolean(
-    session.regionChallenge?.finale &&
+    session.regionChallenge &&
       (session.regionChallenge.dangerLevel ?? 0) === 0 &&
       (session.staminaSpent ?? 0) === 0 &&
       worldView(base).clearedRegions.includes(session.regionChallenge.regionOrder),

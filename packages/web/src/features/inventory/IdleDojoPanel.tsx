@@ -5,6 +5,7 @@ import {
   canClaimDaily,
   cashOutMoyuGamble,
   collectIdleDojo,
+  computeIdleDojoYield,
   getGameProgression,
   getIdleDojoView,
   getStaminaView,
@@ -73,11 +74,9 @@ export function IdleDojoPanel({
   const brewablePills = brewPreview(player, BREW_PILL_ID).count;
   const rawProd = view.tier.multiplier * view.daoHeartMultiplier;
   const isCapped = rawProd > view.effectiveMultiplier + 0.01;
-  const sealsAtCap = Math.floor(
-    ((view.effectiveMultiplier >= 2.2 ? 0.75 : 0.5) *
-      (progression.chosenBranches.slice(0, 2).includes('causal') ? 1.15 : 1)) *
-      view.capHours,
-  );
+  const sealsAtCap = computeIdleDojoYield(view.capHours, view.effectiveMultiplier, {
+    causalPrimary: progression.primaryBranches.includes('causal'),
+  }).daoSeals;
 
   const onClaimDaily = () => {
     if (staminaFull && !confirmFullDaily) {
@@ -284,7 +283,9 @@ export function IdleDojoPanel({
                     ? '✦ 带薪渡劫大成！'
                     : gambleBanner.kind === 'started'
                       ? '✦ 灵脉已启'
-                      : '✓ 见好就收'}
+                      : canGamble
+                        ? '✓ 见好就收'
+                        : '✓ 带薪摸鱼'}
               </strong>
               <span>{gambleBanner.text}</span>
             </div>
@@ -309,7 +310,7 @@ export function IdleDojoPanel({
               <span>淬灵石 <b className="text-stone-100">+{view.hourlyRates.enhanceStones}</b></span>
               <span>器胚碎片 <b className="text-stone-100">+{view.hourlyRates.fragments}</b></span>
               <span>灵草 <b className="text-stone-100">+{view.hourlyRates.herbs}</b></span>
-              <span className="text-amber-200/90">满仓({view.capHours}小时) +{sealsAtCap} 印 · 6小时 +1 丹</span>
+              <span className="text-amber-200/90">满仓({view.capHours}小时) +{sealsAtCap} 悟道印 · 6小时 +1 丹</span>
             </div>
           </div>
 
@@ -333,9 +334,9 @@ export function IdleDojoPanel({
                 {view.pendingYield.expPills > 0 ? <span>丹 ×{view.pendingYield.expPills}</span> : null}
                 <span>灵石 +{view.pendingYield.gold}</span>
                 {view.pendingYield.enhanceStones > 0 ? <span>淬 +{view.pendingYield.enhanceStones}</span> : null}
-                {view.pendingYield.fragments > 0 ? <span>器胚 +{view.pendingYield.fragments}</span> : null}
-                {view.pendingYield.herbs > 0 ? <span>草 +{view.pendingYield.herbs}</span> : null}
-                {view.pendingYield.daoSeals > 0 ? <span className="text-amber-200">印 +{view.pendingYield.daoSeals}</span> : null}
+                {view.pendingYield.fragments > 0 ? <span>器胚碎片 +{view.pendingYield.fragments}</span> : null}
+                {view.pendingYield.herbs > 0 ? <span>灵草 +{view.pendingYield.herbs}</span> : null}
+                {view.pendingYield.daoSeals > 0 ? <span className="text-amber-200">悟道印 +{view.pendingYield.daoSeals}</span> : null}
               </div>
             ) : (
               <p className="font-mono text-[11px] text-stone-400">
@@ -347,14 +348,25 @@ export function IdleDojoPanel({
           </div>
         </section>
 
-        {/* 摸鱼奇闻录（仅保留有梗的职场修仙段子，剔除与上方绿条逐字复读的 7 项奖励括号） */}
-        {view.recentAnecdotes.length > 0 ? (
-          <div className="space-y-1 border-l-2 border-amber-400/35 pl-3 text-[11px] text-stone-300/90">
-            {[...view.recentAnecdotes].reverse().slice(0, 2).map((line, i) => (
-              <p key={i}>{line.replace(/\s*[（(]修为\s*\+[^）)]*[）)]\s*$/, '')}</p>
-            ))}
-          </div>
-        ) : null}
+        {/* 摸鱼奇闻录（去重且不与上方绿条复读） */}
+        {(() => {
+          const uniqueNotes = Array.from(
+            new Set(
+              [...view.recentAnecdotes]
+                .reverse()
+                .map((line) => line.replace(/\s*[（(]修为\s*\+[^）)]*[）)]\s*$/, '').trim())
+                .filter(Boolean),
+            ),
+          ).slice(0, 2);
+          if (!uniqueNotes.length) return null;
+          return (
+            <div className="space-y-1 border-l-2 border-amber-400/35 pl-3 text-[11px] text-stone-300/90">
+              {uniqueNotes.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+          );
+        })()}
       </article>
 
       {/* 2. 丹炉炼制快捷卡（桌面端常驻右侧零留白，手机端折叠省高度） */}

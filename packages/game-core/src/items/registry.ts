@@ -98,13 +98,13 @@ const LIVE_MORPH: ItemDef[] = MORPH_STONE_DEFS.map((m) =>
 const LIVE_OTHER: ItemDef[] = [
   def('character_exp', 'material', ['character_growth'], { type: 'character_exp' }, true),
   def('exp_pill_1', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['炼丹'], uses: ['伙伴培养'] }),
+    { sources: ['炼丹'], uses: ['道友培养'] }),
   def('exp_pill_2', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['炼丹熟练度解锁'], uses: ['伙伴培养'] }),
+    { sources: ['炼丹熟练度解锁'], uses: ['道友培养'] }),
   def('exp_pill_3', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['成长奖励'], uses: ['伙伴培养'] }),
+    { sources: ['成长奖励'], uses: ['道友培养'] }),
   def('exp_pill_4', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['成长奖励'], uses: ['伙伴培养'] }),
+    { sources: ['成长奖励'], uses: ['道友培养'] }),
 ];
 
 /** 秘境策略消耗品（已开放：作为经济软泄洪口，直接转化灵石与灵草为秘境续航/奇遇筹码） */

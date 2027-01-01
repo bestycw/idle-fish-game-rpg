@@ -23,7 +23,7 @@ export const CORE_SLOT_LABELS: Record<string, string> = {
   chest: '战甲',
   feet: '道履',
   trinket1: '灵饰',
-  trinket2: '法宝',
+  trinket2: '玉佩',
 };
 
 /** 12 槽 -> 6 核槽无损映射表（供旧档整理与新掉落归一化） */

@@ -134,7 +134,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
             <button
               type="button"
               onClick={onBack}
-              className="btn-subtle px-2.5 py-1 text-xs"
+              className="btn-subtle min-h-[34px] px-2.5 py-1 text-xs"
             >
               ← 返回
             </button>

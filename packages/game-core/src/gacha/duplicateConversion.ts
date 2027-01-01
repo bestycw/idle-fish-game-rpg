@@ -17,7 +17,7 @@ export function previewMaxStarConversion(state: PlayerState, templateId: string)
 export function convertMaxStarShards(state: PlayerState, templateId: string): GrowthActionResult {
   const s = ensureRoster(state);
   const preview = previewMaxStarConversion(s, templateId);
-  if (!preview.ready) return { ok: false, message: '仅满星道友的剩余同名碎片可转换' };
+  if (!preview.ready) return { ok: false, message: '仅满星道友的剩余同名命魂可转换' };
   const updated: PlayerState = {
     ...s,
     roster: { ...s.roster, [templateId]: { ...getProgress(s, templateId), cardShards: 0 } },
@@ -28,6 +28,6 @@ export function convertMaxStarShards(state: PlayerState, templateId: string): Gr
   return {
     ok: true,
     state: next,
-    message: `${preview.shards}枚剩余碎片化为寻访缘分 +${preview.amount}${ticketBit}。`,
+    message: `${preview.shards} 缕剩余命魂化为寻访缘分 +${preview.amount}${ticketBit}。`,
   };
 }

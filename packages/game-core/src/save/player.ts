@@ -556,7 +556,7 @@ export type WearLootResult = {
 export function wearLoot(state: PlayerState, itemId: string): WearLootResult {
   const item = state.inventory.find((e) => e.id === itemId);
   if (!item) {
-    return { ok: false, state, message: '背包里找不到这件装备。' };
+    return { ok: false, state, message: '行囊中找不到这件装备。' };
   }
   const wearer = firstWearableDeployed(state, item);
   if (!wearer) {

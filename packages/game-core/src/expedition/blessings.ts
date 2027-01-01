@@ -71,7 +71,7 @@ export const EXPEDITION_SYNERGIES: readonly ExpeditionSynergyDef[] = [
     tag: '续航',
     needCount: 2,
     name: '续航羁绊 · 生生不息',
-    blurb: '同局集齐 2 条续航秘宝：回合末全队存活本体获得 10% 最大生命护盾。',
+    blurb: '同局集齐 2 条续航秘宝：回合末全队存活道友获得 10% 最大生命护盾。',
   },
   {
     id: 'syn_shadow',
@@ -126,7 +126,7 @@ export function formatBlessingBlurb(defOrId: ExpeditionBlessingDef | string, ran
     case 'blessing_thorns_aegis':
       return `开战全员获 ${pct(22)}% 生命护盾，受击反震攻击者 ${pct(30)}% 攻伤害。`;
     case 'blessing_spirit_breath':
-      return `回合末全队存活本体回复 ${pct(7)}% 最大生命并补 ${num(8)} 点灵气（触发溢疗连锁）。`;
+      return `回合末全队存活道友回复 ${pct(7)}% 最大生命并补 ${num(8)} 点灵气（触发溢疗连锁）。`;
     case 'blessing_edge_honing':
       return `开战全员攻击 +${pct(18)}%、穿透 +${num(20)}，打盾与直伤同步抬升。`;
     case 'blessing_blood_frenzy':
@@ -134,7 +134,7 @@ export function formatBlessingBlurb(defOrId: ExpeditionBlessingDef | string, ran
     case 'blessing_opening_spark':
       return `开战全队暴击 +${num(25)}、获 ${pct(15)}% 护盾并立刻 +${num(15)} 气，瞬间点燃法阵！`;
     case 'blessing_qi_tide':
-      return `任意追击或破盾触发时，全队存活本体立刻回复 ${num(10)} 气。`;
+      return `任意追击或破盾触发时，全队存活道友立刻回复 ${num(10)} 气。`;
     case 'blessing_venom_surge':
       return `回合末，所有携带中毒或流血的敌人承受 ${pct(35)}% 最高攻穿盾蚀伤。`;
     case 'blessing_shatter_nova':
@@ -238,7 +238,7 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
     rarity: 'rare',
     poolTier: 'mortal',
     tag: '续航',
-    blurb: '回合末全队存活本体回复 7% 最大生命并补 8 点灵气（触发溢疗连锁）。',
+    blurb: '回合末全队存活道友回复 7% 最大生命并补 8 点灵气（触发溢疗连锁）。',
   },
   {
     id: 'blessing_edge_honing',
@@ -299,7 +299,7 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
     rarity: 'epic',
     poolTier: 'spirit',
     tag: '连携',
-    blurb: '任意追击或破盾触发时，全队存活本体立刻回复 10 气。',
+    blurb: '任意追击或破盾触发时，全队存活道友立刻回复 10 气。',
   },
   {
     id: 'blessing_venom_surge',

@@ -56,10 +56,19 @@ export function BattleScreen({
 
   const { fx, floats } = useBattleGridFx(battle, playing);
   const [logOpen, setLogOpen] = useState(false);
-  const [shakeTick, setShakeTick] = useState(0);
+  const shakeRef = useRef<HTMLDivElement | null>(null);
+  const triggerArenaShake = () => {
+    const el = shakeRef.current;
+    if (!el) return;
+    el.classList.remove('arena-impact-shake');
+    void el.offsetWidth;
+    el.classList.add('arena-impact-shake');
+  };
   useDialogKeyboard(logOpen, () => setLogOpen(false));
+  const bossUnit = battle.enemy.units.find((u) => u.rank === 'boss');
+  const bossHpPct = bossUnit && bossUnit.maxHp > 0 ? Math.max(0, Math.min(100, (bossUnit.hp / bossUnit.maxHp) * 100)) : 0;
   const latest = [...battle.events].reverse().find((event) =>
-    ['hit', 'crit', 'heal', 'unit_down', 'shield_gain', 'status_apply', 'action', 'follow_up'].includes(event.code),
+    ['hit', 'crit', 'heal', 'unit_down', 'unit_revive', 'shield_gain', 'status_apply', 'action', 'follow_up'].includes(event.code),
   );
   const latestChain = extractLatestChainCard(battle);
   const lastEventCountRef = useRef(battle.events.length);
@@ -80,13 +89,13 @@ export function BattleScreen({
       playSfx('win');
     } else if (recentSlice.some((e) => Number(e.payload.chainDepth ?? 0) >= 2 || e.payload.source === 'soul_aspect')) {
       playSfx('chain');
-      setShakeTick((n) => n + 1);
+      triggerArenaShake();
     } else if (allySkillHit) {
       playSfx('chain');
-      setShakeTick((n) => n + 1);
+      triggerArenaShake();
     } else if (recentSlice.some((e) => e.code === 'crit')) {
       playSfx('crit');
-      setShakeTick((n) => n + 1);
+      triggerArenaShake();
     } else if (recentSlice.some((e) => e.code === 'hit')) {
       playSfx('hit');
     }
@@ -132,11 +141,32 @@ export function BattleScreen({
 
       <div className="battle-tactical-scroll flex flex-1 flex-col justify-center px-2 pt-1 sm:px-5">
         <div className="mx-auto flex w-full max-w-6xl flex-col">
+        {bossUnit ? (
+          <div className="mb-1.5 shrink-0 rounded-lg border border-rose-400/40 bg-gradient-to-r from-[#2c1116]/90 via-[#1d0f14]/90 to-[#2c1116]/90 px-3 py-1.5 shadow-[0_0_18px_rgba(225,29,72,0.18)]">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="flex min-w-0 items-center gap-1.5 font-display font-bold text-amber-200">
+                <span className="shrink-0 rounded border border-rose-400/60 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[9px] text-rose-200">
+                  首领威压
+                </span>
+                <span className="truncate">{bossUnit.name}</span>
+              </span>
+              <span className="shrink-0 font-mono text-[10px] text-stone-200 tabular-nums">
+                {bossUnit.dead ? '已伏诛' : `${formatStat(bossUnit.hp)} / ${formatStat(bossUnit.maxHp)}`}
+                {!bossUnit.dead && bossUnit.shield > 0 ? ` · 盾 ${formatStat(bossUnit.shield)}` : ''}
+              </span>
+            </div>
+            <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-black/50 ring-1 ring-rose-400/30">
+              <div
+                className="h-full bg-gradient-to-r from-rose-700 via-rose-500 to-amber-400 transition-[width] duration-200"
+                style={{ width: `${bossHpPct}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
         <div className="mb-1.5 flex min-h-[30px] shrink-0 w-full items-center justify-center py-0.5">
           {calloutBanner ? (
             <div
-              key={`tactical-callout-${battle.events.length}`}
-              className="pointer-events-none animate-pulse rounded-full border border-amber-400/70 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3.5 py-0.5 text-center shadow-[0_0_20px_rgba(245,158,11,0.4)]"
+              className="pointer-events-none rounded-full border border-amber-400/70 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3.5 py-0.5 text-center shadow-[0_0_20px_rgba(245,158,11,0.4)]"
             >
               <span className="font-display text-xs font-bold tracking-wider text-amber-200 sm:text-sm">
                 {calloutBanner}
@@ -144,10 +174,7 @@ export function BattleScreen({
             </div>
           ) : null}
         </div>
-        <div
-          key={shakeTick > 0 ? `tactical-shake-${shakeTick}` : 'tactical-steady'}
-          className={shakeTick > 0 ? 'w-full min-w-0 arena-impact-shake' : 'w-full min-w-0'}
-        >
+        <div ref={shakeRef} className="w-full min-w-0">
           <BattleGrid battle={battle} compact layout="focus" fx={fx} floats={floats} />
         </div>
         <div className="battle-latest-action flex flex-col gap-1" aria-live="off">

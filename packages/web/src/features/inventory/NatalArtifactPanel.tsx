@@ -100,6 +100,7 @@ export function NatalArtifactPanel({
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
   const [feedFocus, setFeedFocus] = useState<'all' | ArtifactAffinityKey>('all');
+  const [awakenCeremony, setAwakenCeremony] = useState<{ name: string; formLabel: string } | null>(null);
 
   const feedPool = useMemo(
     () => (feedFocus === 'all' ? artifactFeedableEquipment(player) : artifactFeedableByAffinity(player, feedFocus)),
@@ -111,7 +112,12 @@ export function NatalArtifactPanel({
     const res = awakenNatalArtifact(player, awakenOwner, awakenName, awakenForm);
     if (res.ok) {
       setPlayer(res.state);
-      playSfx('coin');
+      playSfx('win');
+      const formDef = NATAL_ARTIFACT_FORM_MAP.get(awakenForm);
+      setAwakenCeremony({
+        name: res.state.natalArtifact?.name || awakenName,
+        formLabel: formDef ? `${formDef.shortLabel} · ${formDef.triggerHint}` : '本命法宝',
+      });
     }
     pushNotice(res.message);
   };
@@ -700,6 +706,49 @@ export function NatalArtifactPanel({
           </div>
         </details>
       </section>
+
+      {awakenCeremony ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="本命法宝认主仪式"
+          onClick={() => setAwakenCeremony(null)}
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '24rem' }}
+            className="reveal-up relative w-full overflow-hidden rounded-2xl border border-amber-400/65 bg-gradient-to-b from-[#23190b]/98 via-[#101c22]/98 to-[#081116]/98 px-6 py-7 text-center shadow-[0_0_64px_rgba(245,158,11,0.38)]"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-10 -z-0 h-44 w-44 -translate-x-1/2 rounded-full bg-amber-400/20 blur-2xl"
+            />
+            <p className="relative font-mono text-[11px] tracking-[0.28em] text-amber-300">✦ 滴血认主 · 器灵初醒 ✦</p>
+            <div className="relative mx-auto my-4 flex h-24 w-24 items-center justify-center rounded-full border border-amber-300/60 bg-amber-500/12 shadow-[0_0_32px_rgba(245,158,11,0.35)]">
+              <NatalArtifactArt
+                form={art?.form ?? awakenForm}
+                fallbackChar={activeForm.sealChar}
+                className="h-16 w-16"
+              />
+            </div>
+            <h3 className="relative font-display text-2xl font-bold tracking-wider text-amber-100">
+              {awakenCeremony.name}
+            </h3>
+            <p className="relative mt-1 text-xs text-amber-200/85">{awakenCeremony.formLabel}</p>
+            <p className="relative mt-2.5 text-xs leading-relaxed text-stone-300">
+              本命灵宝已与血脉相连，战时自动御灵随战，后续可吞噬闲置灵器或祭炼奇珍蜕变四态神通！
+            </p>
+            <button
+              type="button"
+              onClick={() => setAwakenCeremony(null)}
+              className="btn-gilt relative mt-5 w-full py-2.5 text-sm font-semibold"
+            >
+              ✦ 收入丹田 · 温养法宝
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

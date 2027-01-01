@@ -18,8 +18,12 @@ type GameShellProps = {
   /** 手机端顶栏第二行（全量核心资源带，桌面端隐藏） */
   subStatus?: React.ReactNode;
   notice?: string | null;
-  /** 关闭居中提示（遮罩/卡片点击） */
-  onDismissNotice?: () => void;
+  /** 多条并列短队列通知（防止同帧秘闻/成就顶掉刚触发的操作回执） */
+  notices?: { id: number; text: string }[];
+  /** 关闭通知（传入 id 关闭单条，不传关闭全部） */
+  onDismissNotice?: (id?: number) => void;
+  /** 移动端底栏上方存在吸底操作栏（寻访/结算）时自动抬升 Toast 避免压盖主按钮 */
+  toastLiftMobile?: boolean;
   /** 底栏导航等；战斗页可隐藏 */
   dock?: React.ReactNode;
   /** 全局常驻新手引路条（位于顶栏之下、主舞台之上） */
@@ -53,7 +57,9 @@ export function GameShell({
   status,
   subStatus,
   notice,
+  notices,
   onDismissNotice,
+  toastLiftMobile = false,
   dock,
   guideBar,
   children,
@@ -157,28 +163,40 @@ export function GameShell({
         {dock ? <aside className="game-stage-navigation">{dock}<p className="game-stage-world">双界独行<br /><b>修行在异界</b></p></aside> : null}
         <div className="game-stage-workspace relative">
         {guideBar}
-        {notice ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="pointer-events-none fixed bottom-[4.85rem] left-3 right-3 z-[65] sm:bottom-5 sm:left-auto sm:right-5 sm:w-[min(92vw,26rem)]"
-          >
-            <div className="pointer-events-none flex w-full items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-[#0c1d24]/96 px-3.5 py-2 text-left shadow-[0_12px_32px_rgba(0,0,0,0.72)] backdrop-blur-md">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]" aria-hidden="true" />
-                <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-amber-50/95">{notice}</p>
-              </div>
-              <button
-                type="button"
-                aria-label="关闭提示"
-                onClick={() => onDismissNotice?.()}
-                className="pointer-events-auto flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm text-stone-300 transition hover:bg-white/10 hover:text-white"
-              >
-                ×
-              </button>
+        {(() => {
+          const list = notices && notices.length > 0 ? notices : notice ? [{ id: 0, text: notice }] : [];
+          if (!list.length) return null;
+          return (
+            <div
+              role="status"
+              aria-live="polite"
+              className={cn(
+                'pointer-events-none fixed left-3 right-3 z-[65] flex flex-col gap-1.5 sm:bottom-4 sm:left-auto sm:right-3 sm:w-[min(88vw,17.5rem)]',
+                toastLiftMobile ? 'bottom-[9.4rem]' : 'bottom-[4.85rem]',
+              )}
+            >
+              {list.map((item) => (
+                <div
+                  key={item.id}
+                  className="pointer-events-none flex w-full items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-[#0c1d24]/96 px-3 py-2 text-left shadow-[0_12px_32px_rgba(0,0,0,0.72)] backdrop-blur-md"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]" aria-hidden="true" />
+                    <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-amber-50/95">{item.text}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="关闭提示"
+                    onClick={() => onDismissNotice?.(item.id || undefined)}
+                    className="pointer-events-auto flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-stone-300 transition hover:bg-white/10 hover:text-white"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
             </div>
-          </div>
-        ) : null}
+          );
+        })()}
         <main
           key={pageName}
           className={cn(

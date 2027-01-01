@@ -11,27 +11,57 @@ import {
   OBTAIN_FLOAT_STAGGER_MS,
 } from '@/components/game/ObtainOverlay';
 
+export interface ToastNoticeItem {
+  id: number;
+  text: string;
+}
+
 export function useToastNotifications(playerRef: React.RefObject<PlayerState>) {
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notices, setNotices] = useState<ToastNoticeItem[]>([]);
   const [obtainLines, setObtainLines] = useState<string[] | null>(null);
-  const noticeTimerRef = useRef<number | null>(null);
+  const noticeSeqRef = useRef(1);
+  const noticeTimersRef = useRef<Map<number, number>>(new Map());
   const obtainTimerRef = useRef<number | null>(null);
 
-  const dismissNotice = useCallback(() => {
-    if (noticeTimerRef.current != null) {
-      window.clearTimeout(noticeTimerRef.current);
-      noticeTimerRef.current = null;
+  const dismissNotice = useCallback((id?: number) => {
+    if (id == null) {
+      for (const t of noticeTimersRef.current.values()) window.clearTimeout(t);
+      noticeTimersRef.current.clear();
+      setNotices([]);
+      return;
     }
-    setNotice(null);
+    const t = noticeTimersRef.current.get(id);
+    if (t != null) {
+      window.clearTimeout(t);
+      noticeTimersRef.current.delete(id);
+    }
+    setNotices((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
   const pushNotice = useCallback((msg: string) => {
-    setNotice(msg);
-    if (noticeTimerRef.current != null) window.clearTimeout(noticeTimerRef.current);
-    noticeTimerRef.current = window.setTimeout(() => {
-      noticeTimerRef.current = null;
-      setNotice(null);
+    const text = msg.trim();
+    if (!text) return;
+    const id = noticeSeqRef.current++;
+    setNotices((prev) => {
+      // 去重同文案并保留最多 2 条独立队列（杜绝同帧双通知 14ms 秒顶掉操作回执！）
+      const deduped = prev.filter((item) => item.text !== text);
+      const kept = deduped.slice(-1);
+      for (const dropped of prev) {
+        if (!kept.some((k) => k.id === dropped.id)) {
+          const oldTimer = noticeTimersRef.current.get(dropped.id);
+          if (oldTimer != null) {
+            window.clearTimeout(oldTimer);
+            noticeTimersRef.current.delete(dropped.id);
+          }
+        }
+      }
+      return [...kept, { id, text }];
+    });
+    const timer = window.setTimeout(() => {
+      noticeTimersRef.current.delete(id);
+      setNotices((prev) => prev.filter((item) => item.id !== id));
     }, 4200);
+    noticeTimersRef.current.set(id, timer);
   }, []);
 
   const dismissObtain = useCallback(() => {
@@ -74,14 +104,19 @@ export function useToastNotifications(playerRef: React.RefObject<PlayerState>) {
   );
 
   useEffect(() => {
+    const timers = noticeTimersRef.current;
     return () => {
-      if (noticeTimerRef.current != null) window.clearTimeout(noticeTimerRef.current);
+      for (const t of timers.values()) window.clearTimeout(t);
+      timers.clear();
       if (obtainTimerRef.current != null) window.clearTimeout(obtainTimerRef.current);
     };
   }, []);
 
+  const notice = notices.length > 0 ? notices[notices.length - 1]!.text : null;
+
   return {
     notice,
+    notices,
     obtainLines,
     dismissNotice,
     dismissObtain,

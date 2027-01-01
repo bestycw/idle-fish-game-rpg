@@ -1253,7 +1253,49 @@ textarea {
   .battle-tactical-screen .battle-arena .battle-formation-slots > * {
     height: 100%;
     min-height: 0 !important;
-    overflow: hidden;
+    overflow: visible;
+  }
+
+  /* 桌面端战前布阵与实战战盘 100% 同向面对面（我方左[后|中|前] ⚔ 右[前|中|后]敌方，彻底消灭 90° 视角颠倒！） */
+  .battle-prep-formations .formation-board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    space-y: 0;
+  }
+  .battle-prep-formations .formation-board > div {
+    margin-top: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .battle-prep-formations .formation-board > div:nth-child(1) { order: 3; }
+  .battle-prep-formations .formation-board > div:nth-child(2) { order: 2; }
+  .battle-prep-formations .formation-board > div:nth-child(3) { order: 1; }
+  .battle-prep-formations .formation-board > div > p { text-align: center; }
+  .battle-prep-formations .formation-board > div > .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .battle-prep-formations .battle-side--enemy .battle-formation-rows {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .battle-prep-formations .battle-side--enemy .battle-formation-rows > .battle-formation-row {
+    margin-top: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .battle-prep-formations .battle-side--enemy .battle-formation-rows > .battle-formation-row:nth-child(1) { order: 3; }
+  .battle-prep-formations .battle-side--enemy .battle-formation-rows > .battle-formation-row:nth-child(2) { order: 2; }
+  .battle-prep-formations .battle-side--enemy .battle-formation-rows > .battle-formation-row:nth-child(3) { order: 1; }
+  .battle-prep-formations .battle-side--enemy .battle-formation-row > p { text-align: center; }
+  .battle-prep-formations .battle-side--enemy .battle-formation-slots {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
   }
 }
 

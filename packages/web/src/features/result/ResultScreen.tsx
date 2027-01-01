@@ -357,15 +357,17 @@ export function ResultScreen({
                     证
                   </div>
                   <p className="font-mono text-[11px] tracking-[0.26em] text-amber-300/95">
-                    ✦ 破劫证道 · 颁旨 ✦
+                    {hideAscensionRepeatNoise ? '✦ 0 体力验阵 · 演武复盘 ✦' : '✦ 破劫证道 · 颁旨 ✦'}
                   </p>
                   <h2 className="mt-1.5 font-display text-2xl font-bold tracking-[0.14em] text-amber-100 sm:text-3xl">
-                    {gradeTitle}
+                    {hideAscensionRepeatNoise ? `重验第 ${order} 重 · 圆满功成` : gradeTitle}
                   </h2>
                   <p className="mt-2 text-xs leading-relaxed text-stone-300">
-                    {marks === 3
-                      ? '三纹九霄天雷渡尽，永久加持《道藏》四段因果暴走与双界道场收益！'
-                      : '天劫已破，洞府摸鱼道场倍率与秘境收益同步攀升！'}
+                    {hideAscensionRepeatNoise
+                      ? '本重天劫此前已证道，本次 0 体力重战不重复发放灵石与修为，可对照下方战损与因果占比调优法阵。'
+                      : marks === 3
+                        ? '三纹九霄天雷渡尽，永久加持《道藏》四段因果暴走与双界道场收益！'
+                        : '天劫已破，洞府摸鱼道场倍率与秘境收益同步攀升！'}
                   </p>
                   {settlement.firstClearChapter && order <= 4 ? (
                     <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300/65 bg-amber-500/20 px-3.5 py-1 text-xs font-semibold text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
@@ -483,7 +485,7 @@ export function ResultScreen({
                 </span>
               </p>
             </div>
-            {onCultivate ? <button type="button" className="stage-ghost" onClick={onCultivate}>查看伙伴培养 ›</button> : null}
+            {onCultivate ? <button type="button" className="stage-ghost" onClick={onCultivate}>查看道友培养 ›</button> : null}
           </section> : null}
           {won && settlement.firstClearChapter && !isAscensionFinale ? <RegionUnlockPanel player={player}
             order={settlement.firstClearChapter.order}
@@ -592,7 +594,9 @@ export function ResultScreen({
                   ? '稍后继续'
                   : isAscensionFinale
                     ? won
-                      ? '✦ 收下证道奖 · 归入仙途'
+                      ? hideAscensionRepeatNoise
+                        ? '完成复盘 · 返回破劫天阶'
+                        : '✦ 收下证道奖 · 归入仙途'
                       : '暂避锋芒 · 归去整备'
                     : battleSource === 'dungeon' && !fromHub
                       ? compact || retryHint

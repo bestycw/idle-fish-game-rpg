@@ -105,7 +105,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
           onClick={() => setTargetId(item.id)}>{equipmentDisplayName(item)} <b>+{item.enhanceLevel}</b></button>)}</div>
           : <p className="stage-help">请先选择已强化（≥+1）的同槽位源装备。</p>}</div> : null}
       {before && after ? <section className="enhance-preview" aria-label="加工属性预览">
-        <header><strong>{mode === 'inherit' ? '目标继承后' : `强化至 +${milestone} 后`}</strong><span>阶段目标 · 词缀不重掷</span></header>
+        <header><strong>{mode === 'inherit' ? '目标继承后' : `强化至 +${milestone} 后`}</strong><span>阶段目标 · 保留原有词缀</span></header>
         <div>{rows.map(key => {
           const bVal = isScaledStatKey(key) ? displayStat(before[key]) : before[key];
           const aVal = isScaledStatKey(key) ? displayStat(after[key]) : after[key];
@@ -135,7 +135,9 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
           const result = inheritEnhance(state, selected.id, target.id);
           pushNotice(result.message); return result.state;
         })}>继承强化 <small>{goldName}{ENHANCE_INHERIT_GOLD} · 不销毁装备</small></button>
-        <p role="status">{inheritReason || `来源回到+0，目标变为+${selected.enhanceLevel}。不覆盖更高强化，仅转移强化等级，词缀保持不变。`}</p>
+        {targets.length > 0 || !inheritReason ? (
+          <p role="status">{inheritReason || `来源回到+0，目标变为+${selected.enhanceLevel}。不覆盖更高强化，仅转移强化等级，保留原有词缀。`}</p>
+        ) : null}
       </div>}
     </div>
   </section>;

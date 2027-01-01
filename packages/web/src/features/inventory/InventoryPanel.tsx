@@ -151,7 +151,7 @@ export function InventoryPanel({
               onClick={() => setCraftOpen((v) => !v)}
               className="rounded border border-amber-400/35 bg-amber-500/12 px-2.5 py-1.5 font-mono text-xs text-amber-200 transition hover:bg-amber-500/20"
             >
-              {craftOpen ? '收起洗练' : '词缀洗练'}
+              {craftOpen ? '收起洗炼' : '词缀洗炼'}
             </button>
           ) : (
             <span />
@@ -187,7 +187,7 @@ export function InventoryPanel({
           <button
             type="button"
             onClick={onBack}
-            className="btn-subtle px-2.5 py-1 text-xs"
+            className="btn-subtle min-h-[34px] px-2.5 py-1 text-xs"
           >
             ← 返回
           </button>
@@ -202,9 +202,9 @@ export function InventoryPanel({
             <button
               type="button"
               onClick={onOpenGear}
-              className="font-mono text-[11px] tracking-wide text-muted-foreground/85 transition hover:text-amber-200"
+              className="btn-subtle min-h-[34px] px-2.5 py-1 text-xs text-amber-200/90"
             >
-              {progression.features.dungeonsTower ? '去刷装备 ›' : '去秘境寻宝 ›'}
+              去秘境寻宝 ›
             </button>
           ) : null}
         </div>
@@ -225,7 +225,7 @@ export function InventoryPanel({
               <p className="font-display mt-3 text-lg tracking-wide text-foreground/50">空囊</p>
               <p className="mt-1 text-[12px] text-muted-foreground">灵器入袋后，点格子检视。</p>
               {onOpenGear ? (
-                <button type="button" className="mt-3 text-sm text-primary" onClick={onOpenGear}>
+                <button type="button" className="btn-jade mt-3 min-h-[36px] px-4 py-1.5 text-sm" onClick={onOpenGear}>
                   踏入山海秘境 ›
                 </button>
               ) : null}

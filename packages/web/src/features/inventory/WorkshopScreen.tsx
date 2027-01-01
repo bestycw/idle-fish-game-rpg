@@ -167,32 +167,36 @@ export function WorkshopScreen({
         <NatalArtifactPanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
       ) : (
         <div className="space-y-3 pb-10 sm:pb-4">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {(
+          {(() => {
+            const subModes = (
               [
                 ['enhance', '装备强化', progression.features.gearEnhance],
                 ['forge', '定向锻造', progression.features.gearForge],
-                ['wash', `词缀洗练${player.pendingReroll ? '·待选' : ''}`, progression.features.gearWash],
+                ['wash', `词缀洗炼${player.pendingReroll ? '·待选' : ''}`, progression.features.gearWash],
               ] as const
-            )
-              .filter(([, , open]) => open)
-              .map(([gk, gl]) => (
-                <button
-                  key={gk}
-                  type="button"
-                  aria-pressed={effectiveGearMode === gk}
-                  onClick={() => setGearMode(gk)}
-                  className="btn-tablet px-3 py-1 text-xs"
-                >
-                  {gl}
-                </button>
-              ))}
-            {!progression.features.gearForge && (player.roster.hero?.level ?? 1) >= 40 ? (
-              <span className="ml-1 text-[11px] text-stone-500">◦ 筑基境 / 破劫一重启定向锻造</span>
-            ) : progression.features.gearForge && !progression.features.gearWash && (player.roster.hero?.level ?? 1) >= 150 ? (
-              <span className="ml-1 text-[11px] text-stone-500">◦ 开光境启词缀洗练</span>
-            ) : null}
-          </div>
+            ).filter(([, , open]) => open);
+            if (subModes.length <= 1 && (player.roster.hero?.level ?? 1) < 40) return null;
+            return (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {subModes.map(([gk, gl]) => (
+                  <button
+                    key={gk}
+                    type="button"
+                    aria-pressed={effectiveGearMode === gk}
+                    onClick={() => setGearMode(gk)}
+                    className="btn-tablet min-h-[34px] px-3 py-1 text-xs"
+                  >
+                    {gl}
+                  </button>
+                ))}
+                {!progression.features.gearForge && (player.roster.hero?.level ?? 1) >= 40 ? (
+                  <span className="ml-1 text-[11px] text-stone-500">◦ 筑基境 / 破劫一重启定向锻造</span>
+                ) : progression.features.gearForge && !progression.features.gearWash && (player.roster.hero?.level ?? 1) >= 150 ? (
+                  <span className="ml-1 text-[11px] text-stone-500">◦ 开光境启词缀洗炼</span>
+                ) : null}
+              </div>
+            );
+          })()}
           <section className="stage-surface stage-workbench">
             {effectiveGearMode === 'enhance' ? (
               <EnhanceWorkbench player={player} setPlayer={setPlayer} pushNotice={pushNotice} />

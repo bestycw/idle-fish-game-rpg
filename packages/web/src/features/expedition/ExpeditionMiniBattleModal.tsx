@@ -216,6 +216,7 @@ export function ExpeditionMiniBattleModal({
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speedMult, setSpeedMult] = useState<1 | 2 | 3>(() => {
+    if (defaultSpeed === 1) return 1;
     try {
       const saved = window.localStorage.getItem('moyu_battle_speed_v1');
       if (saved === '1' || saved === '2' || saved === '3') return Number(saved) as 1 | 2 | 3;
@@ -231,7 +232,14 @@ export function ExpeditionMiniBattleModal({
       return next;
     });
   };
-  const [shakeTick, setShakeTick] = useState(0);
+  const shakeRef = useRef<HTMLDivElement | null>(null);
+  const triggerArenaShake = () => {
+    const el = shakeRef.current;
+    if (!el) return;
+    el.classList.remove('arena-impact-shake');
+    void el.offsetWidth;
+    el.classList.add('arena-impact-shake');
+  };
   const pausedByStealthRef = useRef(false);
 
   // 恒定可读节拍（1×=460ms / 2×=260ms / 3×=150ms），绝不因回合数多把单步压缩成 20ms 频闪；长战支持一键跳过！
@@ -289,16 +297,16 @@ export function ExpeditionMiniBattleModal({
       if (curEv) {
         if (Number(curEv.payload.chainDepth ?? 0) >= 2 || curEv.payload.resonanceName) {
           playSfx('chain');
-          setShakeTick((n) => n + 1);
+          triggerArenaShake();
         } else if (isAllySkillCast) {
           playSfx('chain');
-          setShakeTick((n) => n + 1);
+          triggerArenaShake();
         } else if (curEv.code === 'crit' && Number(curEv.payload.amount ?? 0) >= 15) {
           playSfx('crit');
-          setShakeTick((n) => n + 1);
+          triggerArenaShake();
         } else if (curEv.code === 'unit_down') {
           playSfx('crit');
-          setShakeTick((n) => n + 1);
+          triggerArenaShake();
         } else if (curEv.code === 'hit') {
           playSfx('hit');
         } else if (curEv.code === 'battle_end' && curEv.payload.result === 'won') {
@@ -463,8 +471,7 @@ export function ExpeditionMiniBattleModal({
                 Number(currentEv?.payload.amount ?? 0) >= 15 &&
                 Boolean(currentAllyUnit))) ? (
               <div
-                key={`callout-${cursor}`}
-                className="pointer-events-none inline-flex max-w-full animate-pulse items-center gap-2 rounded-full border border-amber-400/75 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3 py-1 text-center shadow-[0_0_24px_rgba(245,158,11,0.45)]"
+                className="pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border border-amber-400/75 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3 py-1 text-center shadow-[0_0_24px_rgba(245,158,11,0.45)]"
               >
                 {currentAllyUnit ? (
                   <InkPortrait
@@ -493,11 +500,8 @@ export function ExpeditionMiniBattleModal({
               </div>
             )}
           </div>
-          <div className="w-full min-w-0 max-w-full overflow-hidden px-0.5">
-            <div
-              key={shakeTick > 0 ? `shake-${shakeTick}` : 'arena-steady'}
-              className={shakeTick > 0 ? 'w-full min-w-0 max-w-full arena-impact-shake' : 'w-full min-w-0 max-w-full'}
-            >
+          <div className="w-full min-w-0 max-w-full overflow-visible px-0.5 pt-2">
+            <div ref={shakeRef} className="w-full min-w-0 max-w-full">
               <BattleGrid battle={snapshot} compact layout="focus" fx={fx} floats={floats} />
             </div>
           </div>

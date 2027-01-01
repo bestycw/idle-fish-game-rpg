@@ -238,7 +238,7 @@ export function CaveMarketPanel({
                       {offer.remaining}/{offer.maxStock}
                     </span>
                   </div>
-                  <p className="truncate text-[11px] text-stone-400" title={cleanSub}>{cleanSub}</p>
+                  <p className="line-clamp-2 whitespace-normal text-[11px] leading-snug text-stone-400" title={cleanSub}>{cleanSub}</p>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-3">

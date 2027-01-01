@@ -62,7 +62,7 @@ export function SettingsModal({
   const handleCopyBuild = async () => {
     const code = encodeBuildShareCode(player);
     const ok = await webPlatformAdapter.copyText(code);
-    pushNotice(ok ? '构筑分享码（MOYU-BUILD-...）已复制！' : '复制失败，请前往《道藏》页手动复制。');
+    pushNotice(ok ? '流派法阵码已复制到剪贴板！' : '复制失败，请前往《道藏》页手动复制。');
   };
 
   const handleRestoreIdb = async () => {
@@ -91,7 +91,7 @@ export function SettingsModal({
           <button
             type="button"
             onClick={onClose}
-            className="btn-subtle px-2.5 py-1 text-xs"
+            className="btn-subtle min-h-[34px] px-3 py-1 text-xs"
           >
             关闭
           </button>
@@ -119,7 +119,7 @@ export function SettingsModal({
                 />
                 <button
                   type="submit"
-                  className="btn-jade btn-jade--gold px-2.5 py-1 text-xs"
+                  className="btn-jade btn-jade--gold min-h-[34px] px-3 py-1 text-xs"
                 >
                   保存
                 </button>
@@ -256,7 +256,7 @@ export function SettingsModal({
                 onClose();
                 onResetSave();
               }}
-              className="rounded border border-destructive/40 px-2.5 py-1 text-destructive hover:bg-destructive/10"
+              className="min-h-[34px] rounded border border-destructive/40 px-3 py-1 text-destructive hover:bg-destructive/10"
             >
               清空当前存档重开
             </button>

@@ -472,7 +472,7 @@ export function listBuildingBlocks(mechanism?: MechanismTagId): BuildingBlockIte
       blurb: t3.description,
       role: meta.role,
       tags: meta.tags,
-      sourceNote: t3.sourceOnly ? '秘境炼魔 / 精英高阶掉落' : '山海秘境 / 工坊洗练',
+      sourceNote: t3.sourceOnly ? '秘境炼魔 / 精英高阶掉落' : '山海秘境 / 工坊洗炼',
     });
   }
 

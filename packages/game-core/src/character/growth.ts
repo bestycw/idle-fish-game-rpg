@@ -615,13 +615,13 @@ export function deriveGrowthStats(
             : t === 7
               ? 1.13
               : t === 8
-                ? 1.07
+                ? 1.075
                 : t === 9
                   ? 1.06
                   : t <= 12
-                    ? 1.03
-                    : 1.018;
-      const inTierGain = t === 1 ? 0.22 : t <= 6 ? 0.18 : t === 7 ? 0.15 : t <= 9 ? 0.132 : 0.115;
+                    ? 1.042
+                    : 1.032;
+      const inTierGain = t === 1 ? 0.22 : t <= 6 ? 0.18 : t === 7 ? 0.15 : t <= 9 ? 0.125 : 0.092;
       const baseAtEnter = prevFullAtNextCap * jump;
       const inTierRatio = (1 + inTierGain * withinFrac) * tEff.overMainMult;
       const baseT = baseAtEnter * inTierRatio;

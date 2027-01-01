@@ -4,7 +4,7 @@ import { normalizeFormation } from '../formation/formation.js';
 import { EQUIP_SLOTS } from '../shared/types.js';
 import { assignedArts } from '../traits/shadows.js';
 import type { Equipment, EquipSlot, PlayerState } from '../shared/types.js';
-import { characterPower, displayCharacterPower } from './power.js';
+import { characterPower, displayCharacterPower, displayPartyPower } from './power.js';
 import { displayStat } from '../shared/statScale.js';
 import { markItemSeen } from './unseen.js';
 import { canWearEquipment, unavailableEquipment } from './wear.js';
@@ -253,6 +253,33 @@ function detectNewlyActivatedSet(
  * - safeSwaps：纯属性/套装升级且不破坏已生效套装或器纹 → 「一键全队披挂」直接穿戴
  * - buildChoices：强力新装（命名/器纹/高品/高分）但会顶掉已穿套装、特技或强化件 → 明示对比供玩家单点确认
  */
+/** 换阵时自动将下阵替补身上的可穿戴灵器移交给新上阵主力（跳过绑定/不可穿戴件，绝不凭空丢装）。 */
+export function transferEquipOnSwap(
+  state: PlayerState,
+  outTemplateId: string,
+  inTemplateId: string,
+): { state: PlayerState; moved: number } {
+  if (!outTemplateId || !inTemplateId || outTemplateId === inTemplateId) return { state, moved: 0 };
+  if (!state.roster?.[inTemplateId]?.owned) return { state, moved: 0 };
+  const outSlots = state.characterEquip?.[outTemplateId];
+  if (!outSlots) return { state, moved: 0 };
+  const bound = new Set(assignedArts(state).map((a) => a.id));
+  const inProg = getProgress(state, inTemplateId);
+  let next = state;
+  let moved = 0;
+  for (const slot of EQUIP_SLOTS) {
+    const outItemId = outSlots[slot];
+    if (!outItemId || bound.has(outItemId)) continue;
+    if (next.characterEquip?.[inTemplateId]?.[slot]) continue;
+    const item = next.inventory.find((e) => e.id === outItemId);
+    if (!item || !canWearEquipment(item, inProg.breakthroughTier, inProg.level)) continue;
+    next = unequipSlot(next, slot, outTemplateId);
+    next = equipItem(next, outItemId, inTemplateId);
+    if (next.characterEquip?.[inTemplateId]?.[slot] === outItemId) moved += 1;
+  }
+  return { state: next, moved };
+}
+
 export function planPartyAutoEquip(
   state: PlayerState,
   candidatesOnly?: ReadonlySet<string>,
@@ -331,8 +358,8 @@ export function planPartyAutoEquip(
         const breaksProtected = [...protectedKeys].some((k) => !candKeys.has(k));
         const candPower = characterPower(candCtx, templateId);
         const roleGain = roleWeightedItemBonus(item, tpl?.role) - wornRoleScore;
-        const compositeScore = candPower + roleGain * 0.25;
-        const baseComposite = basePower;
+        const compositeScore = candPower + roleWeightedItemBonus(item, tpl?.role) * 0.25;
+        const baseComposite = basePower + wornRoleScore * 0.25;
         const candFull = previewLoadout(simState, templateId, { [slot]: item.id });
         const dispAfter = displayCharacterPower(candFull, templateId);
         const isNotableNew =
@@ -351,7 +378,11 @@ export function planPartyAutoEquip(
         );
 
         if (!breaksProtected && (!wornProtectedReason || preservesWornEffect)) {
-          if (candPower > basePower || (candPower >= basePower * 0.99 && roleGain > 2)) {
+          // 严格偏序单调条件：仅当综合评分严格更高且面板战力不跌（或空槽首次穿戴）时才推荐，数学上彻底杜绝 A↔B 乒乓死循环！
+          const strictlyBetter = !worn
+            ? candPower >= basePower
+            : compositeScore > baseComposite + 0.5 && candPower >= basePower && dispAfter >= dispBefore;
+          if (strictlyBetter) {
             if (!bestSafe || compositeScore > bestSafe.score) {
               bestSafe = { item, score: compositeScore, dispAfter };
             }
@@ -443,28 +474,55 @@ export function planPartyAutoEquip(
   return { safeSwaps, buildChoices, totalSafePowerDelta };
 }
 
-/** 一键执行全队安全换装（多轮固定点迭代，主力退下的次优装自动顺延给队友，一次点完彻底到位） */
+/** 一键执行全队安全换装（严格按规划拓扑顺序多轮固定点迭代，主力退下的次优装自动顺延给队友，杜绝同槽位互换 +0 死循环） */
 export function applySafePartyAutoEquip(
   state: PlayerState,
   candidatesOnly?: ReadonlySet<string>,
 ): { state: PlayerState; changed: number; plan: PartyAutoEquipPlan } {
   const firstPlan = planPartyAutoEquip(state, candidatesOnly);
   if (!firstPlan.safeSwaps.length) return { state, changed: 0, plan: firstPlan };
+
+  const formation = normalizeFormation(state.formation);
+  const deployedIds = Object.keys(formation).filter((id) => state.roster?.[id]?.owned);
+  const heroRank = new Map<string, number>(
+    (deployedIds.length
+      ? [...deployedIds].sort((a, b) => (a === 'hero' ? -1 : b === 'hero' ? 1 : (formation[a] ?? 9) - (formation[b] ?? 9)))
+      : ['hero']
+    ).map((id, i) => [id, i]),
+  );
+  const slotRank = new Map<EquipSlot, number>(EQUIP_SLOTS.map((s, i) => [s, i]));
+
   let next = state;
   let totalChanged = 0;
-  for (let pass = 0; pass < 4; pass += 1) {
+  const seenLoadouts = new Set<string>([JSON.stringify(next.characterEquip ?? {})]);
+
+  for (let pass = 0; pass < 6; pass += 1) {
     const plan = pass === 0 ? firstPlan : planPartyAutoEquip(next, candidatesOnly);
     if (!plan.safeSwaps.length) break;
+    // 严格恢复规划时的角色→槽位执行拓扑，保证主力先换下旧装归还行囊、队友再顺延穿戴！
+    const orderedSwaps = [...plan.safeSwaps].sort(
+      (a, b) =>
+        (heroRank.get(a.templateId) ?? 99) - (heroRank.get(b.templateId) ?? 99) ||
+        (slotRank.get(a.slot) ?? 99) - (slotRank.get(b.slot) ?? 99),
+    );
+    const powerBeforePass = displayPartyPower(next);
+    let candidateNext = next;
     let passChanged = 0;
-    for (const swap of plan.safeSwaps) {
-      const before = next.characterEquip?.[swap.templateId]?.[swap.slot];
-      next = equipItem(next, swap.item.id, swap.templateId);
-      if (next.characterEquip?.[swap.templateId]?.[swap.slot] === swap.item.id && before !== swap.item.id) {
+    for (const swap of orderedSwaps) {
+      const before = candidateNext.characterEquip?.[swap.templateId]?.[swap.slot];
+      candidateNext = equipItem(candidateNext, swap.item.id, swap.templateId);
+      if (candidateNext.characterEquip?.[swap.templateId]?.[swap.slot] === swap.item.id && before !== swap.item.id) {
         passChanged += 1;
-        totalChanged += 1;
       }
     }
     if (passChanged === 0) break;
+    const sig = JSON.stringify(candidateNext.characterEquip ?? {});
+    const powerAfterPass = displayPartyPower(candidateNext);
+    // 防循环熔断：若出现已访问配装态或整轮无战力正向收益（且非填补空槽），立即止步不回滚已成局
+    if (seenLoadouts.has(sig) || (pass > 0 && powerAfterPass < powerBeforePass)) break;
+    seenLoadouts.add(sig);
+    next = candidateNext;
+    totalChanged += passChanged;
   }
   return { state: next, changed: totalChanged, plan: firstPlan };
 }
