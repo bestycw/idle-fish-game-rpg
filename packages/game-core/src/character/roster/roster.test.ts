@@ -37,7 +37,7 @@ describe('zhongtu roster 100', () => {
     const rare = ZHONGTU_ROSTER.filter((e) => e.rarity === 'rare').length;
     const common = ZHONGTU_ROSTER.filter((e) => e.rarity === 'common').length;
     assert.ok(leg >= 34 && leg <= 37, `legendary count ${leg}`);
-    assert.equal(epic, 24, `epic count ${epic}`);
+    assert.equal(epic, 25, `epic count ${epic}`);
     assert.ok(rare >= 24 && rare <= 28, `rare count ${rare}`);
     assert.ok(common >= 10 && common <= 17, `common count ${common}`);
     assert.equal(ZHONGTU_ROSTER.some((e) => e.circleId === 'liaozhai'), false);
@@ -535,11 +535,13 @@ describe('zhongtu roster 100', () => {
     assert.equal(simWhen?.kind === 'target_has_status' ? simWhen.statusId : '', 'qi_drought');
   });
 
-  it('wuyue sword legends are common expand kits in roster 100', () => {
-    for (const id of ['nieyinniang', 'jingke', 'libai'] as const) {
+  it('wuyue sword legends have expected expand rarities in roster 100', () => {
+    for (const id of ['nieyinniang', 'jingke'] as const) {
       assert.equal(ZHONGTU_ROSTER.find((e) => e.id === id)?.rarity, 'common');
       assert.match(getSkill(`skill_${id}`).name, /./);
     }
+    assert.equal(ZHONGTU_ROSTER.find((e) => e.id === 'libai')?.rarity, 'epic');
+    assert.match(getSkill('skill_libai').name, /./);
   });
 
   it('shanggu legendary expand: huangdi', () => {

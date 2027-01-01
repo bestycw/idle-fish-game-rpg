@@ -49,7 +49,7 @@ export const EXPAND_DEEP_IDS = [
 export const EXPAND_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   skill_zhouyu: {
     name: '赤壁业火',
-    blurb: '业火横扫前排并灼裂护甲；身旁有人时火势更猛。已破甲处业火再燃（与妲己单点晕控分流）。',
+    blurb: '业火横扫前排并灼裂护甲；身旁有人时火势更猛。已破甲处业火再燃。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     multiplier: 1.05,
@@ -73,7 +73,7 @@ export const EXPAND_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_xiangyu: {
     name: '破釜沉舟',
-    blurb: '绝后路力劈前排；身旁有人时势更沉，满血敌更难扛。敌血将尽时再扫一排（与韩信背水分流）。',
+    blurb: '绝后路力劈前排；身旁有人时势更沉，满血敌更难扛。敌血将尽时再扫一排。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     multiplier: 1.28,
@@ -115,7 +115,7 @@ export const EXPAND_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_yuefei: {
     name: '精忠枪',
-    blurb: '正面力斩；对精英与首领更疼。敌方残血时精忠追击（与吕布收命分流）。',
+    blurb: '正面力斩；对精英与首领更疼。敌方残血时精忠追击。',
     targetPattern: 'single',
     tags: ['damage'],
     multiplier: 1.82,
@@ -133,7 +133,7 @@ export const EXPAND_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_jiangziya: {
     name: '封神榜',
-    blurb: '写入封神榜：先封招。已封招者再上榜除名、闭气并加重斩势（与诸葛亮东风闭气分流）。',
+    blurb: '写入封神榜：先封招。已封招者再上榜除名、闭气并加重斩势。',
     targetPattern: 'single',
     tags: ['damage'],
     multiplier: 0.52,

@@ -228,6 +228,12 @@ const ALL_ROWS: Array<[
   ['hero', '主角', null, 'legendary', 'flex', '无名行者补位', '破妄斩', 'flex_purge', 'slow_pin', 'flex_qi'],
 ];
 
+/** 历史朝代精准修正表（修正跨圈角色朝代归属，避免李白标先秦、屈原标秦汉） */
+const CHARACTER_LORE_OVERRIDES: Record<string, string> = {
+  libai: '唐宋 · 青莲剑仙',
+  quyuan: '先秦 · 楚辞',
+};
+
 export const ZHONGTU_ROSTER: ZhongtuEntry[] = ALL_ROWS.filter((r) => isRoster100KeepId(r[0])).map((r) => {
   const [id, name, circleId, tableRarity, role, motif, skillName, k1, k2, k3] = r;
   const rarity = roster100Rarity(id, tableRarity);
@@ -239,16 +245,24 @@ export const ZHONGTU_ROSTER: ZhongtuEntry[] = ALL_ROWS.filter((r) => isRoster100
     role,
     motif,
     skillName,
-    lore: circleId ? `${riverEraForCircle(circleId)} · ${CIRCLE_LABELS[circleId]}` : '今世 · 旅途',
+    lore:
+      CHARACTER_LORE_OVERRIDES[id] ??
+      (circleId ? `${riverEraForCircle(circleId)} · ${CIRCLE_LABELS[circleId]}` : '今世 · 旅途'),
     unlock: unlockFor(id, circleId, rarity),
     kits: [k1, k2, k3],
   };
 });
 
 const byId = new Map(ZHONGTU_ROSTER.map((e) => [e.id, e]));
+const allNamesById = new Map(ALL_ROWS.map((r) => [r[0], r[1]]));
 
 export function getZhongtuEntry(id: string): ZhongtuEntry | undefined {
   return byId.get(id);
+}
+
+/** 根据角色 ID 解析中文名（覆盖全 100+ 名录含已退场羁绊人物，杜绝 UI 裸露英文拼音 ID） */
+export function zhongtuNameById(id: string): string | undefined {
+  return allNamesById.get(id);
 }
 
 /** v20 迁移：退场伙伴职能（仅 ALL_ROWS 中未保留者） */

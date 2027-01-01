@@ -135,12 +135,12 @@ export function GameShell({
               {onBag ? (
                 <button
                   type="button"
-                  className="game-stage-bag inline-flex shrink-0 items-center justify-center gap-1"
+                  className="game-stage-bag inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center gap-1 md:min-h-0 md:min-w-0"
                   onClick={onBag}
                   aria-label="打开行囊"
                   title="行囊"
                 >
-                  <Backpack size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <Backpack size={16} strokeWidth={1.8} aria-hidden="true" />
                   <span className="hidden md:inline">行囊</span>
                 </button>
               ) : null}
@@ -161,9 +161,9 @@ export function GameShell({
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed inset-x-3 bottom-[calc(70px+env(safe-area-inset-bottom,0px))] z-40 flex justify-center md:inset-x-auto md:right-5 md:bottom-5 md:max-w-[400px] md:justify-end"
+            className="pointer-events-none fixed inset-x-3 top-[calc(env(safe-area-inset-top,0px)+82px)] z-40 flex justify-center md:inset-x-auto md:left-1/2 md:top-[56px] md:w-auto md:max-w-[420px] md:-translate-x-1/2 md:justify-center"
           >
-            <div className="game-notice-pop pointer-events-none flex w-full max-w-[400px] items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-[#0e1f26]/92 px-3 py-1.5 text-left shadow-[0_8px_24px_rgba(0,0,0,0.48)] backdrop-blur-md">
+            <div className="game-notice-pop pointer-events-none flex w-full max-w-[400px] items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-[#0e1f26]/95 px-3 py-1.5 text-left shadow-[0_8px_24px_rgba(0,0,0,0.52)] backdrop-blur-md">
               <div className="flex min-w-0 flex-1 items-start gap-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
                 <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-amber-50/95">{notice}</p>

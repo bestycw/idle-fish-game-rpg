@@ -1,4 +1,13 @@
-import type { GachaPullItem, Rarity } from '@moyu/game-core';
+import {
+  characterIntro,
+  getTemplate,
+  normalizeFormation,
+  roleLabel,
+  skillDisplayFor,
+  type GachaPullItem,
+  type PlayerState,
+  type Rarity,
+} from '@moyu/game-core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
@@ -6,8 +15,10 @@ import { GachaFlipCard } from './GachaFlipCard';
 import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
 
 type GachaSimpleRevealProps = {
+  player: PlayerState;
   items: GachaPullItem[];
   deployHint?: string;
+  onDeployAndDone?: (templateId: string, name: string) => void;
   onDone: () => void;
 };
 
@@ -27,6 +38,19 @@ function peakRarity(items: GachaPullItem[]): Rarity {
     }
   }
   return best;
+}
+
+function pickSpotlightItem(items: GachaPullItem[]): GachaPullItem | undefined {
+  if (items.length === 0) return undefined;
+  const sorted = [...items].sort((a, b) => {
+    const ra = RARITY_RANK.indexOf(a.rarity);
+    const rb = RARITY_RANK.indexOf(b.rarity);
+    if (ra !== rb) return ra - rb;
+    if (a.kind === 'new' && b.kind !== 'new') return -1;
+    if (b.kind === 'new' && a.kind !== 'new') return 1;
+    return 0;
+  });
+  return sorted[0];
 }
 
 function flipDelayMs(item: GachaPullItem, index: number, total: number): number {
@@ -74,13 +98,31 @@ function TenPullCards({
   );
 }
 
-export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleRevealProps) {
+export function GachaSimpleReveal({
+  player,
+  items,
+  deployHint,
+  onDeployAndDone,
+  onDone,
+}: GachaSimpleRevealProps) {
   const [flippedCount, setFlippedCount] = useState(0);
   const [chargingIndex, setChargingIndex] = useState<number | null>(null);
   const isSingle = items.length === 1;
   const isTen = items.length === 10;
   const peak = useMemo(() => peakRarity(items), [items]);
   const allFlipped = flippedCount >= items.length;
+  const spotlight = useMemo(() => pickSpotlightItem(items), [items]);
+  const spotlightTemplate = spotlight ? getTemplate(spotlight.templateId) : undefined;
+  const spotlightSkill = spotlight ? skillDisplayFor(spotlight.templateId, player) : null;
+  const spotlightIntro = spotlight ? characterIntro(spotlight.templateId) : '';
+
+  const deployCandidate = useMemo(() => {
+    const formation = normalizeFormation(player.formation);
+    if (Object.keys(formation).length >= 5) return undefined;
+    const sorted = [...items].sort((a, b) => RARITY_RANK.indexOf(a.rarity) - RARITY_RANK.indexOf(b.rarity));
+    return sorted.find((it) => it.kind === 'new' && !formation[it.templateId]);
+  }, [items, player.formation]);
+
   useDialogKeyboard(true, () => {
     if (allFlipped) onDone();
     else setFlippedCount(items.length);
@@ -112,12 +154,18 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [items]);
 
-  const subHint = !allFlipped ? '开卷中… 点击空白可跳过' : `共 ${items.length} 名`;
+  const headerTitle =
+    allFlipped && peak === 'legendary'
+      ? '✦ 金光破霄 · 传说名宿降世 ✦'
+      : allFlipped && peak === 'epic'
+        ? '◈ 紫气东来 · 史诗道友现身 ◈'
+        : '寻访揭晓';
+  const subHint = !allFlipped ? '开卷中… 点击空白可跳过' : `共寻得 ${items.length} 位道友`;
 
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[60] flex flex-col backdrop-blur-sm',
+        'fixed inset-0 z-[60] flex flex-col backdrop-blur-md',
         backdropClass(peak),
       )}
       role="dialog"
@@ -128,19 +176,26 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
       }}
     >
       <header
-        className="shrink-0 border-b border-border/40 px-4 py-2.5"
+        className="shrink-0 border-b border-border/40 px-4 py-2.5 text-center"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="font-display text-lg text-foreground">寻访结果</h2>
-            <p className="text-[11px] text-muted-foreground">{subHint}</p>
-          </div>
-        </div>
+        <h2
+          className={cn(
+            'font-display text-lg tracking-wider',
+            peak === 'legendary'
+              ? 'text-amber-200 drop-shadow-[0_0_16px_rgba(245,158,11,0.75)]'
+              : peak === 'epic'
+                ? 'text-fuchsia-200 drop-shadow-[0_0_12px_rgba(217,70,239,0.55)]'
+                : 'text-foreground',
+          )}
+        >
+          {headerTitle}
+        </h2>
+        <p className="text-[11px] text-muted-foreground">{subHint}</p>
       </header>
 
       <div
-        className="gacha-simple-stage flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2 py-3"
+        className="gacha-simple-stage flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-3 py-3"
         onClick={(e) => e.stopPropagation()}
       >
         {isSingle ? (
@@ -161,20 +216,71 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
             chargingIndex={chargingIndex}
           />
         )}
+
+        {allFlipped && spotlight ? (
+          <div
+            className={cn(
+              'reveal-up w-full max-w-md rounded-xl border px-3.5 py-2.5 text-left backdrop-blur-sm',
+              spotlight.rarity === 'legendary'
+                ? 'border-amber-400/55 bg-amber-950/35'
+                : spotlight.rarity === 'epic'
+                  ? 'border-fuchsia-400/45 bg-fuchsia-950/30'
+                  : 'border-white/12 bg-[#0d1920]/85',
+            )}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <strong className="font-display text-sm text-amber-100">
+                {spotlight.name}
+                {spotlightTemplate ? (
+                  <span className="ml-1.5 font-body text-[11px] font-normal text-emerald-300">
+                    {roleLabel(spotlightTemplate.role)}
+                  </span>
+                ) : null}
+              </strong>
+              {spotlightSkill ? (
+                <span className="rounded border border-amber-400/35 bg-amber-500/12 px-2 py-0.5 text-[10px] text-amber-200">
+                  绝技 · {spotlightSkill.name}
+                </span>
+              ) : null}
+            </div>
+            {spotlightIntro ? (
+              <p className="mt-1 text-xs italic text-stone-200/90">“{spotlightIntro}”</p>
+            ) : null}
+            {spotlightSkill?.blurb ? (
+              <p className="mt-1 text-[11px] leading-relaxed text-stone-300/90">
+                {spotlightSkill.blurb}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {deployHint ? (
-        <p className="shrink-0 px-4 pb-1 text-center text-[11px] text-teal-800/90">{deployHint}</p>
+        <p className="shrink-0 px-4 pb-1 text-center text-[11px] text-emerald-300">{deployHint}</p>
       ) : null}
 
       <footer
-        className="shrink-0 border-t border-border/40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 border-t border-border/40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}
       >
+        {allFlipped && deployCandidate && onDeployAndDone ? (
+          <button
+            type="button"
+            onClick={() => onDeployAndDone(deployCandidate.templateId, deployCandidate.name)}
+            className="btn-seal w-full max-w-xs py-2.5 text-sm font-semibold sm:w-auto sm:px-6"
+          >
+            ✦ 收下并让 {deployCandidate.name} 立即上阵
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => (allFlipped ? onDone() : skipToEnd())}
-          className="mx-auto block w-full max-w-sm rounded-lg bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:brightness-110"
+          className={cn(
+            'w-full max-w-xs rounded-lg py-2.5 text-sm font-medium transition sm:w-auto sm:px-8',
+            allFlipped && deployCandidate && onDeployAndDone
+              ? 'btn-jade'
+              : 'bg-primary text-primary-foreground hover:brightness-110',
+          )}
         >
           {allFlipped ? '收下' : '跳过开卷'}
         </button>

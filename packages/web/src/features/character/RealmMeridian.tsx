@@ -85,10 +85,17 @@ export function RealmMeridian({
     currentRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [currentTier]);
 
+  // 渐进揭示左侧境界栏：仅显至多往后 3 境（初始只显 炼气..化神 7 境，避免 Lv.1 一次性剧透 17 大境至大罗）
+  const visibleTierCount = Math.min(
+    BREAKTHROUGH_LABELS.length,
+    Math.max(7, currentTier + 4),
+  );
+  const visibleRealms = BREAKTHROUGH_LABELS.slice(0, visibleTierCount);
+
   return (
     <div className="realm-panel flex h-full min-h-0 overflow-hidden rounded-xl border border-border/70 bg-card">
       <ol className="realm-rail flex w-[4.6rem] shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-primary/15 px-1.5 py-2">
-        {BREAKTHROUGH_LABELS.map((name, tier) => {
+        {visibleRealms.map((name, tier) => {
           const here = tier === currentTier;
           const done = tier < currentTier;
           return (
@@ -260,8 +267,8 @@ export function RealmMeridian({
                       : ''}</p>
               <p className="realm-preview-note">
                 {canBreak
-                  ? '仙道战力已计入大境倍率、精通乘区与装备基础加成，故跃升显著高于单维白字增量。'
-                  : '每重经脉按阶梯等级解锁，消耗修为周天吐纳当场点亮并获独立百分比跃迁（含装备基础加成）。'}
+                  ? '仙道战力已计入大境倍率与经脉共鸣，故破境跃升显著高于单维白字增量。'
+                  : '每重经脉按阶梯等级启脉，消耗修为周天吐纳当场点亮，提升角色本体四维与仙道共鸣战力。'}
               </p>
             </section>
           ) : null}

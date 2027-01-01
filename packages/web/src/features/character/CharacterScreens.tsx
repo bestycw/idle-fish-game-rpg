@@ -61,6 +61,8 @@ import {
   legendTagsFor,
   CIRCLE_LABELS,
   getZhongtuEntry,
+  zhongtuNameById,
+  previewRecruitTraining,
   markItemSeen,
   previewLoadout,
   resolveSetId,
@@ -871,7 +873,7 @@ export function CharacterSheet({
                 const circle = meta?.circleId ? CIRCLE_LABELS[meta.circleId] : null;
                 const bondText = bonds
                   .slice(0, 4)
-                  .map((b) => `${b.label}·${getTemplate(b.with)?.name ?? b.with}`)
+                  .map((b) => `${b.label}·${getTemplate(b.with)?.name ?? zhongtuNameById(b.with) ?? b.with}`)
                   .join('、');
                 const tagText = tagIds
                   .map((id) => {
@@ -935,7 +937,7 @@ export function CharacterSheet({
 
       <RecruitGrowthPanel player={player} templateId={templateId} setPlayer={setPlayer} onNotice={notice} onFormation={onFormation} />
 
-      {/* 常驻「双节拍养成条」：修为专司吐纳冲重/破境，培元丹专司全队共鸣升级 */}
+      {/* 常驻「双节拍养成条」：在境界页不重复摆第二枚吐纳按钮；落后道友有折价追赶时不并列原价吐纳避免动词撞车 */}
       {owned ? (() => {
         const pill1 = previewPillLevelUp(player, templateId, 1);
         const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
@@ -948,7 +950,10 @@ export function CharacterSheet({
         const canCult = !nodesFull && Boolean(cultivatePrev?.ready);
         const xiuweiHave = player.currencies?.xiuwei ?? 0;
         const xiuweiNeed = nodesFull ? (btPrev?.need ?? 0) : (cultivatePrev?.need ?? 0);
-        const cultFocus = canBreak || canCult;
+        const catchup = !template.isHero ? previewRecruitTraining(player, templateId) : null;
+        const hasCheaperCatchup = Boolean(catchup && catchup.ready && catchup.cost > 0);
+        const showCultButton = !(nodesFull && atMax) && tab !== 'realm' && !hasCheaperCatchup;
+        const cultFocus = showCultButton && (canBreak || canCult);
         return (
           <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.08] bg-white/[0.02] px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
@@ -966,7 +971,7 @@ export function CharacterSheet({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {!(nodesFull && atMax) ? (
+              {showCultButton ? (
                 <button
                   type="button"
                   data-guide-id="guide-char-grow"

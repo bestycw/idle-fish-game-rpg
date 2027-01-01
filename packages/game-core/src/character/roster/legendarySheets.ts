@@ -167,7 +167,7 @@ export const KNIFE2_BATCH1: readonly LegendarySheet[] = [
     verb: '破',
     skill: {
       name: '落凤坡',
-      blurb: '点破一名敌人并扰乱心神；合围时伤害再加一截。已乱时连环营燃起灼魂（与岳飞迟滞分流）。',
+      blurb: '点破一名敌人并扰乱心神；合围时伤害再加一截。已乱时连环营燃起灼魂。',
       targetPattern: 'single',
       tags: ['damage'],
       multiplier: 1.05,
@@ -227,7 +227,7 @@ export const KNIFE2_BATCH1: readonly LegendarySheet[] = [
     verb: '守',
     skill: {
       name: '混世魔王',
-      blurb: '立起魔王壁并锁住焦点；自己残血时反震更狠，并为全队薄盾（与典韦护主分流）。',
+      blurb: '立起魔王壁并锁住焦点；自己残血时反震更狠，并为全队薄盾。',
       targetPattern: 'single',
       tags: ['guard'],
       multiplier: 1.18,
@@ -287,7 +287,7 @@ export const KNIFE2_BATCH1: readonly LegendarySheet[] = [
     verb: '济',
     skill: {
       name: '紧箍咒',
-      blurb: '为最残的人抬血并封魔口；目标已封招时疗得更稳。25% 再灌一口紧箍元气（与刘备招魂分流）。',
+      blurb: '为最残的人抬血并封魔口；目标已封招时疗得更稳。25% 再灌一口紧箍元气。',
       targetPattern: 'single',
       tags: ['heal'],
       multiplier: 1.22,
@@ -340,7 +340,7 @@ export const KNIFE2_BATCH1: readonly LegendarySheet[] = [
     verb: '慑',
     skill: {
       name: '芭蕉扇',
-      blurb: '横扫前排封住招式；已封招者再被抽息。高星可走遮天全体（与周瑜火排分流）。',
+      blurb: '横扫前排封住招式；已封招者再被抽息。高星可走遮天全体。',
       targetPattern: 'row_front',
       tags: ['aoe', 'damage'],
       multiplier: 0.58,

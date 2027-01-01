@@ -56,7 +56,7 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_zhangfei_roar: {
     name: '当阳吼',
-    blurb: '怒吼震晕前排；已震慑的人再被吼中，为全队立一道薄壁（与典韦纯护主分流）。',
+    blurb: '怒吼震晕前排；已震慑的人再被吼中，为全队立一道薄壁。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     multiplier: 1.18,
@@ -90,7 +90,7 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_wukong_sweep: {
     name: '定海神针',
-    blurb: '十字打击并眩晕；身旁有人时棒势更沉。已受制时再扫一圈（与雷震子风雷分流）。',
+    blurb: '十字打击并眩晕；身旁有人时棒势更沉。已受制时再扫一圈。',
     targetPattern: 'cross',
     tags: ['aoe', 'damage'],
     multiplier: 1.22,
@@ -155,7 +155,7 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_baigujing_huagu: {
     name: '化骨绵掌',
-    blurb: '迟滞前排；已迟缓者再沉眠，已沉眠者封住疗伤（与周瑜火排、妲己惑心分流）。',
+    blurb: '迟滞前排；已迟缓者再沉眠，已沉眠者封住疗伤。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     multiplier: 0.92,
@@ -191,7 +191,7 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_lvbu_wushuang: {
     name: '人中吕布',
-    blurb: '方天单挑：满血压得更狠；敌血将尽时方天收命（与项羽排浪、韩信背水分流）。',
+    blurb: '方天单挑：满血压得更狠；敌血将尽时方天收命。',
     effects: [
       { kind: 'vs_high_hp', value: 0.65, multiplier: 1.32 },
       { kind: 'execute', value: 0.32, multiplier: 1.38 },
@@ -224,7 +224,7 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_nezha_arms: {
     name: '风火连枪',
-    blurb: '近身突刺并短晕；目标已受制时风火再燃连打（与赵云猎印、悟空十字分流）。',
+    blurb: '近身突刺并短晕；目标已受制时风火再燃连打。',
     applyStatus: [{ statusId: 'stun', duration: 1 }],
     effects: [{ kind: 'focus_streak', value: 0.08 }],
     softModes: [
@@ -237,7 +237,7 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_daji_charm: {
     name: '九尾狐火',
-    blurb: '媚瞳惑心单体，灵火灼魂；目标已受制时狐火乱心、夺一口元气（与周瑜火排分流）。',
+    blurb: '媚瞳惑心单体，灵火灼魂；目标已受制时狐火乱心、夺一口元气。',
     targetPattern: 'single',
     multiplier: 1.06,
     applyStatus: [{ statusId: 'charm', duration: 1 }],
@@ -269,7 +269,7 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_xishi_chenyu: {
     name: '沉鱼落雁',
-    blurb: '封住疗伤并迟滞；已禁疗者再封招，已迟滞者沉眠（与妲己魅惑分流）。',
+    blurb: '封住疗伤并迟滞；已禁疗者再封招，已迟滞者沉眠。',
     multiplier: 1.06,
     applyStatus: [
       { statusId: 'heal_block', duration: 2 },
@@ -290,7 +290,7 @@ const CORE_DEEP_SKILL_OVERRIDES: Record<string, Partial<SkillDef>> = {
   },
   skill_change_moon: {
     name: '月华',
-    blurb: '月华结界覆全体：护盾、回春并净化；25% 再灌一口月露（与女娲招魂分流）。',
+    blurb: '月华结界覆全体：护盾、回春并净化；25% 再灌一口月露。',
     applyStatus: [{ statusId: 'regen', duration: 2, value: 0.04 }],
     effects: [
       { kind: 'team_shield', multiplier: 0.34 },

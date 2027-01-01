@@ -34,11 +34,12 @@ export const SET_DEFS: SetDef[] = [
       },
       {
         pieces: 4,
-        label: '4件·破军势：暴击附加流血',
+        label: '4件·破军势：暴击附加流血 · 终伤+8%',
         effectAffixIds: ['fx_crit_bleed'],
         apply: (b) => {
-          b.critRating += 10;
-          b.critDmgRating += 8;
+          b.critRating += 14;
+          b.critDmgRating += 12;
+          b.finalDmgBonus += 0.08;
         },
       },
     ],
@@ -58,11 +59,12 @@ export const SET_DEFS: SetDef[] = [
       },
       {
         pieces: 4,
-        label: '4件·铁壁心：格挡回复5气',
+        label: '4件·铁壁心：格挡回复5气 · 格挡+9% · 韧性+6%',
         effectAffixIds: ['fx_block_qi'],
         apply: (b) => {
-          b.block += 0.06;
-          b.tenacityRating += 8;
+          b.block += 0.09;
+          b.resilience += 0.06;
+          b.tenacityRating += 14;
         },
       },
     ],
@@ -82,11 +84,13 @@ export const SET_DEFS: SetDef[] = [
       },
       {
         pieces: 4,
-        label: '4件·济世元：治疗25%净化',
+        label: '4件·济世元：治疗25%净化 · 终伤+6% · 精通+16',
         effectAffixIds: ['fx_heal_cleanse'],
         apply: (b) => {
-          b.tenacityRating += 10;
-          b.res += 4;
+          b.tenacityRating += 14;
+          b.masteryRating += 16;
+          b.finalDmgBonus += 0.06;
+          b.res += 6;
         },
       },
     ],
@@ -106,11 +110,13 @@ export const SET_DEFS: SetDef[] = [
       },
       {
         pieces: 4,
-        label: '4件·锁心境：每三回合清除一个负面',
+        label: '4件·锁心境：每三回合自净 · 回响+6% · 身法+3',
         effectAffixIds: ['fx_self_cleanse'],
         apply: (b) => {
-          b.res += 4;
-          b.spd += 1;
+          b.res += 6;
+          b.spd += 3;
+          b.echo += 0.06;
+          b.masteryRating += 12;
         },
       },
     ],

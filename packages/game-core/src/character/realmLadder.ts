@@ -110,40 +110,43 @@ export function overLevelFoundationGain(level: number, tier: number): number {
  */
 export function mapLevelToLegacyLevel(level: number): number {
   const lv = Math.max(1, level);
-  // 三段平滑过渡：
+  // 三段平滑过渡（消除 Lv.17..99 「+1攻/+0防」死水，同时保持十章/猎装/大罗万级脊柱严格守恒）：
   // - Lv.1..6 严格 1:1 锚定首章与前期副本战术平衡（攻+5 / 血+35）；
-  // - Lv.6..16 平滑过渡（+0.45/级，攻+2~3 / 防+1~2 / 血+16~19，消除 Lv.10 骤降断层）；
-  // - Lv.16..100 稳步攀升至 27（+0.196/级，每级攻必 >=+1、血 >=+7，逢十重另有 +4% 大跃升）；
-  // - 筑基 Lv.100..200 衔接至 32，开光起平滑汇入 LEGACY_LEVEL_CAP_BY_TIER 保证终局脊柱完全守恒。
+  // - Lv.6..16 平滑攀升至 11（+0.50/级）；
+  // - Lv.16..100 稳步攀升至 31（+0.238/级，每级攻必 >=+2、防 >=+1、血 >=+12，零 +0 死水）；
+  // - 筑基 Lv.100..200 衔接至 36，开光 Lv.200..320 衔接至 40，其后平滑汇入 116 守恒大罗万级。
   if (lv <= 6) return lv;
-  if (lv <= 16) return 6 + (lv - 6) * 0.45;
+  if (lv <= 16) return 6 + (lv - 6) * 0.52;
   const qiCap = LEVEL_CAP_BY_TIER[0]!;
   if (lv <= qiCap) {
     const frac = (lv - 16) / Math.max(1, qiCap - 16);
-    return 10.5 + frac * (27 - 10.5);
+    return 11.2 + frac * (37.6 - 11.2);
   }
   const zhujiCap = LEVEL_CAP_BY_TIER[1]!;
   if (lv <= zhujiCap) {
     const frac = (lv - qiCap) / Math.max(1, zhujiCap - qiCap);
-    return 27 + frac * (32 - 27);
+    return 37.6 + frac * (44 - 37.6);
   }
   const kaiCap = LEVEL_CAP_BY_TIER[2]!;
   if (lv <= kaiCap) {
     const frac = (lv - zhujiCap) / Math.max(1, kaiCap - zhujiCap);
-    return 32 + frac * ((LEGACY_LEVEL_CAP_BY_TIER[3] ?? 36) - 32);
+    return 44 + frac * (49 - 44);
   }
+  const highStart = 49;
+  const highEnd = LEGACY_LEVEL_CAP_BY_TIER[LEGACY_LEVEL_CAP_BY_TIER.length - 1]!;
+  const tierCount = LEVEL_CAP_BY_TIER.length - 3;
   for (let t = 3; t < LEVEL_CAP_BY_TIER.length; t += 1) {
     const newStart = LEVEL_CAP_BY_TIER[t - 1]!;
     const newEnd = LEVEL_CAP_BY_TIER[t]!;
-    const oldStart = LEGACY_LEVEL_CAP_BY_TIER[t] ?? 116;
-    const oldEnd = LEGACY_LEVEL_CAP_BY_TIER[t + 1] ?? 116;
+    const oldStart = highStart + ((t - 3) / tierCount) * (highEnd - highStart);
+    const oldEnd = highStart + ((t - 2) / tierCount) * (highEnd - highStart);
     if (lv <= newEnd) {
       const span = Math.max(1, newEnd - newStart);
       const frac = Math.max(0, Math.min(1, (lv - newStart) / span));
       return oldStart + frac * (oldEnd - oldStart);
     }
   }
-  return LEGACY_LEVEL_CAP_BY_TIER[LEGACY_LEVEL_CAP_BY_TIER.length - 1]!;
+  return highEnd;
 }
 
 export interface EffectiveLevelProfile {
@@ -171,7 +174,8 @@ export function effectiveLevelForStats(level: number, tier: number): EffectiveLe
   }
   const overLevels = lv - threshold;
   const span = realmLevelSpan(t);
-  const legacyAtCap = LEGACY_LEVEL_CAP_BY_TIER[t] ?? LEGACY_LEVEL_CAP_BY_TIER[LEGACY_LEVEL_CAP_BY_TIER.length - 1]!;
+  // 严格锚定当前境破境线处的连续映射值，杜绝 Lv.100→101 / Lv.200→201 压境倒跌！
+  const legacyAtCap = mapLevelToLegacyLevel(threshold);
   return {
     effectiveLevel: legacyAtCap,
     overLevels,

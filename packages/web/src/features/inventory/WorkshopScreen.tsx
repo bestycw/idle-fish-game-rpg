@@ -1,6 +1,5 @@
 import { CORE_EQUIP_SLOTS, characterPower, displayCharacterPower, tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
 import { useState } from 'react';
-import { InfoTip } from '@/components/game/InfoTip';
 import { unitDisplayName } from '@/lib/unitName';
 import { EquipmentForgePanel } from './EquipmentForgePanel';
 import { EquipCraftPanel, SealStampBanner } from './EquipCraftPanel';
@@ -119,45 +118,7 @@ export function WorkshopScreen({
               </button>
             ) : null}
           </nav>
-          {!progression.features.natalArtifact ? (
-            <span className="hidden shrink-0 items-center px-1.5 py-1 text-[11px] text-stone-500 sm:inline-flex">
-              <InfoTip
-                tone="stone"
-                label="◦ Lv.20 · 法宝与坊市"
-                title="下一阶洞府启封"
-                body="服丹升至 Lv.18 吐纳冲破【炼气 4 重】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
-              />
-            </span>
-          ) : !progression.features.gearForge ? (
-            <span className="hidden shrink-0 items-center px-1.5 py-1 text-[11px] text-stone-500 sm:inline-flex">
-              <InfoTip
-                tone="stone"
-                label="◦ 筑基 · 定向锻造"
-                title="下一阶工坊启封"
-                body="突破【筑基境】或渡过第 1 重破劫飞升后，装备工坊将开放「定向锻造」，同时解锁修炼塔与摸鱼连押。"
-              />
-            </span>
-          ) : null}
         </div>
-        {!progression.features.natalArtifact || (!progression.features.gearForge && tab !== 'gear') ? (
-          <div className="flex items-center pb-1 text-[11px] text-stone-400 sm:hidden">
-            {!progression.features.natalArtifact ? (
-              <InfoTip
-                tone="stone"
-                label="◦ Lv.20启封：法宝与坊市"
-                title="下一阶洞府启封"
-                body="服丹升至 Lv.18 吐纳冲破【炼气 4 重】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
-              />
-            ) : (
-              <InfoTip
-                tone="stone"
-                label="◦ 筑基启封：定向锻造"
-                title="下一阶工坊启封"
-                body="突破【筑基境】或渡过第 1 重破劫飞升后，装备工坊将开放「定向锻造」，同时解锁修炼塔与摸鱼连押。"
-              />
-            )}
-          </div>
-        ) : null}
 
         <div className="flex flex-wrap items-center gap-3 pb-1.5 text-xs">
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">

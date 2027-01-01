@@ -1,6 +1,6 @@
 /**
  * 强化系统：绑装备本身，上限 +15，100% 成功。
- * 每级 +5% 基础属性。
+ * 每级 +8% 基础属性（+5 达 +40%，+15 达 +120%）。
  */
 import type { Equipment, PlayerState } from '../shared/types.js';
 import { tItem } from '../items/locale.js';

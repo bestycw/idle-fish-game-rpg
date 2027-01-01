@@ -190,7 +190,7 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
   },
   2: {
     act: 2,
-    badge: '炼气小成',
+    badge: '初踏仙途',
     title: '洞府初开',
     poeticLine: '首探归来灵气初聚，你的随身洞府已为你敞开摸鱼灵脉与淬灵强化台。',
     unlocks: [
@@ -776,9 +776,9 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     order: 2,
     act: 1,
     title: '厉兵秣马',
-    actionHint: '携刚得修为与培元丹，在仙途主庭或道友页点 1 次「修炼」或「升 1 级」',
-    target: 'characters',
-    targetLabel: '去修炼升级',
+    actionHint: '携刚得修为与培元丹，在仙途主庭或道友页点 1 次「周天吐纳」或「服丹升级」',
+    target: 'home',
+    targetLabel: '回仙途突破',
     rewardLabel: '淬灵石 ×6 · 灵石 +150 · 修为 +50',
     rewards: [
       { itemId: 'enhance_stone', count: 6 },

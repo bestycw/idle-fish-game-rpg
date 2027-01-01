@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { ACT_CEREMONY_SPECS, type GameAct, type NoviceGuideTarget } from '@moyu/game-core';
 import { playSfx } from '@/lib/sfx';
 import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
@@ -18,9 +19,9 @@ export function ActUnlockCeremonyModal({
   useDialogKeyboard(true, onClose);
   const spec = ACT_CEREMONY_SPECS[act];
 
-  return (
+  const modal = (
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[130] flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm"
       role="presentation"
       onClick={onClose}
     >
@@ -83,4 +84,5 @@ export function ActUnlockCeremonyModal({
       </section>
     </div>
   );
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

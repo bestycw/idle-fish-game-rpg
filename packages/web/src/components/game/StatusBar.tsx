@@ -3,10 +3,12 @@ import {
   displayPartyPower,
   formatPower,
   getDaoSealBalance,
+  getGameProgression,
   getItemCount,
   getStaminaView,
   resolveWorldPreset,
   tItem,
+  worldView,
   type PlayerState,
 } from '@moyu/game-core';
 import { cn } from '@/lib/utils';
@@ -31,17 +33,20 @@ function fmtCompact(n: number): string {
   return n >= 10000 ? `${(n / 10000).toFixed(1).replace(/\.0$/, '')}万` : String(n);
 }
 
-/** 手机端顶栏第二行极简资源带：完整呈现「修为 · 体力 · 灵石 · 命缘 · 悟道」五大核心资源 */
+/** 手机端顶栏第二行极简资源带：渐进揭示（未解锁且为 0 的高阶通货不在首屏添噪） */
 export function MobileResourceStrip({ player }: { player: PlayerState }) {
   const stamina = getStaminaView(player);
   const preset = resolveWorldPreset(player);
+  const progression = getGameProgression(player);
   const xiuwei = player.currencies.xiuwei ?? 0;
   const fateTokens = getItemCount(player, 'fate_token');
   const daoSeals = getDaoSealBalance(player);
+  const showFate = fateTokens > 0 || progression.features.gacha;
+  const showSeals = daoSeals > 0 || progression.tabs.codex || (player.wins ?? 0) > 0;
 
   return (
     <div
-      className="flex items-center justify-between gap-1 text-[10px]"
+      className="flex items-center justify-around gap-1 text-[10px]"
       aria-label="核心资源总览"
     >
       <div className="flex shrink-0 items-center gap-0.5" title={`修为 ${xiuwei}`}>
@@ -72,28 +77,34 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
         </span>
       </div>
 
-      <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
+      {showFate ? (
+        <>
+          <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
+          <div className="flex shrink-0 items-center gap-0.5" title={`命缘币 ${fateTokens}`}>
+            <ResourceSymbol kind="fate" size={11} className="text-stone-400" />
+            <span className="text-stone-400">命缘</span>
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
+              {fmtCompact(fateTokens)}
+            </span>
+          </div>
+        </>
+      ) : null}
 
-      <div className="flex shrink-0 items-center gap-0.5" title={`命缘币 ${fateTokens}`}>
-        <ResourceSymbol kind="fate" size={11} className="text-stone-400" />
-        <span className="text-stone-400">命缘</span>
-        <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
-          {fmtCompact(fateTokens)}
-        </span>
-      </div>
-
-      <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
-
-      <div
-        className="flex shrink-0 items-center gap-0.5"
-        title={`悟道印 ${daoSeals}（灵枢天赋 · 祈愿 · 道藏揭秘 · 宝库兑换）`}
-      >
-        <ResourceSymbol kind="daoSeal" size={11} className="text-stone-400" />
-        <span className="text-stone-400">悟道</span>
-        <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
-          {fmtCompact(daoSeals)}
-        </span>
-      </div>
+      {showSeals ? (
+        <>
+          <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
+          <div
+            className="flex shrink-0 items-center gap-0.5"
+            title={`悟道印 ${daoSeals}（灵枢天赋 · 祈愿 · 道藏揭秘 · 宝库兑换）`}
+          >
+            <ResourceSymbol kind="daoSeal" size={11} className="text-stone-400" />
+            <span className="text-stone-400">悟道</span>
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
+              {fmtCompact(daoSeals)}
+            </span>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -123,11 +134,16 @@ export function StatusBar({
     );
   }
 
+  const progression = getGameProgression(player);
   const deployedPower = displayPartyPower(player);
   const powerText = formatPower(deployedPower);
   const xiuwei = player.currencies.xiuwei ?? 0;
   const fateTokens = getItemCount(player, 'fate_token');
   const daoSeals = getDaoSealBalance(player);
+  const showFate = fateTokens > 0 || progression.features.gacha;
+  const showSeals = daoSeals > 0 || progression.tabs.codex || (player.wins ?? 0) > 0;
+  const showAscensionProgress = progression.features.ascension;
+  const clearedRegions = worldView(player).clearedRegions.length;
   const staminaPct = Math.max(0, Math.min(100, Math.round((stamina.current / Math.max(1, stamina.max)) * 100)));
 
   if (compact) {
@@ -211,32 +227,41 @@ export function StatusBar({
           </span>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-1 md:flex" title={`命缘币 ${fateTokens}`}>
-          <span className="mr-1 h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
-          <ResourceSymbol kind="fate" size={13} className="text-stone-400" />
-          <span className="text-[11px] text-muted-foreground">
-            命缘<span className="hidden lg:inline">币</span>
-          </span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{fateTokens}</span>
-        </div>
+        {showFate ? (
+          <div className="hidden shrink-0 items-center gap-1 md:flex" title={`命缘币 ${fateTokens}`}>
+            <span className="mr-1 h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
+            <ResourceSymbol kind="fate" size={13} className="text-stone-400" />
+            <span className="text-[11px] text-muted-foreground">
+              命缘<span className="hidden lg:inline">币</span>
+            </span>
+            <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{fateTokens}</span>
+          </div>
+        ) : null}
 
-        <div
-          className="hidden shrink-0 items-center gap-1 md:flex"
-          title={`悟道印 ${daoSeals}（秘境灵枢 · 开局祈愿 · 道藏揭秘 · 宝库兑换通用）`}
-        >
-          <span className="mr-1 h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
-          <ResourceSymbol kind="daoSeal" size={13} className="text-stone-400" />
-          <span className="text-[11px] text-muted-foreground">
-            悟道<span className="hidden lg:inline">印</span>
-          </span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{daoSeals}</span>
-        </div>
+        {showSeals ? (
+          <div
+            className="hidden shrink-0 items-center gap-1 md:flex"
+            title={`悟道印 ${daoSeals}（秘境灵枢 · 开局祈愿 · 道藏揭秘 · 宝库兑换通用）`}
+          >
+            <span className="mr-1 h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
+            <ResourceSymbol kind="daoSeal" size={13} className="text-stone-400" />
+            <span className="text-[11px] text-muted-foreground">
+              悟道<span className="hidden lg:inline">印</span>
+            </span>
+            <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">{daoSeals}</span>
+          </div>
+        ) : null}
       </div>
 
-      {/* 右侧无框轻量工具图标 */}
-      <div className="flex shrink-0 items-center gap-1 text-[11px] md:gap-2">
-        {chapterLabel ? (
-          <span className="hidden pr-1 text-muted-foreground/80 xl:inline">{progressDisplay(chapterLabel)}</span>
+      {/* 右侧无框轻量工具图标（移动端放大热区至 40×40px 防误触） */}
+      <div className="flex shrink-0 items-center gap-1.5 text-[11px] md:gap-2">
+        {showAscensionProgress ? (
+          <span
+            className="hidden pr-1 text-muted-foreground/80 xl:inline"
+            title="破劫飞升十重进度（通关秘境·破劫飞升推进）"
+          >
+            破劫 · 已渡 {clearedRegions}/10 重
+          </span>
         ) : null}
         {onBossKey ? (
           <button
@@ -244,9 +269,9 @@ export function StatusBar({
             onClick={onBossKey}
             aria-label="摸鱼老板键伪装"
             title="摸鱼老板键（快捷键 Alt+B / Option+B）"
-            className="inline-flex h-8 items-center justify-center rounded-md px-2 py-1 text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:h-auto"
+            className="inline-flex min-h-[40px] min-w-[44px] items-center justify-center rounded-md px-2.5 py-1 text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:min-h-0 md:min-w-0 md:px-2"
           >
-            <span className="text-[11px]">伪装</span>
+            <span className="text-xs md:text-[11px]">伪装</span>
             <kbd className="ml-1 hidden font-mono text-[9px] opacity-60 md:inline">Alt+B</kbd>
           </button>
         ) : null}
@@ -265,9 +290,9 @@ export function StatusBar({
             onClick={onSettings}
             aria-label="系统设置"
             title="设置"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:h-auto md:w-auto md:gap-1 md:px-2 md:py-1"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:min-h-0 md:min-w-0 md:gap-1 md:px-2 md:py-1"
           >
-            <Settings size={15} strokeWidth={1.7} aria-hidden="true" />
+            <Settings size={16} strokeWidth={1.7} aria-hidden="true" />
             <span className="hidden md:inline">设置</span>
           </button>
         ) : null}

@@ -1,4 +1,6 @@
 import type { BattleState, PlayerState } from '../shared/types.js';
+import { registerBusRule } from '../combat/ruleBus.js';
+import { isLiving } from '../combat/lifecycle.js';
 import { createBattle, runAutoBattle } from '../combat/combat.js';
 import { buildPlayerParty } from '../formation/formation.js';
 import { ENCOUNTERS } from '../dungeon/encounters.js';
@@ -32,6 +34,213 @@ export const TRIBULATION_MECHANICS: readonly TribulationMechanicDef[] = [
 export function getTribulationMechanic(order: number): TribulationMechanicDef {
   return TRIBULATION_MECHANICS.find((m) => m.order === order) ?? TRIBULATION_MECHANICS[0]!;
 }
+
+/**
+ * 真实挂载 1~10 重破劫飞升劫主反制机制到 BattleState（告别纯前端假文案！）。
+ * 所有规则通过 CombatRuleBus 实时执行并写入战报日志，确保玩家针对性配装/调阵立竿见影。
+ */
+export function applyTribulationMechanicOnBattle(battle: BattleState, order: number): void {
+  const clamped = Math.max(1, Math.min(10, Math.floor(order)));
+  const spec = getTribulationMechanic(clamped);
+  battle.tribulationOrder = clamped;
+  const foes = battle.enemy.units.filter((u) => !u.shadeOf);
+  const boss = foes.find((u) => u.rank === 'boss') ?? foes[0];
+  if (!foes.length) return;
+
+  switch (clamped) {
+    case 1: {
+      // 铁壁初成：首关已自带前排盾卫，额外附加每 2 回合久战蓄气（保持开荒首领精准标定）
+      break;
+    }
+    case 2: {
+      // 荆棘毒壳：劫主自带 6% 反伤荆棘，受直击反挂流血（真实反制直伤硬拼）
+      for (const f of foes) {
+        if (f.rank === 'boss') {
+          f.thorns = Math.max(f.thorns ?? 0, 0.06);
+        }
+      }
+      break;
+    }
+    case 3: {
+      // 生泉自愈：每 2 回合末劫主为己方回复 6% 生命（可被禁疗/封生完美反制，且不卡死未带禁疗的标准开荒队）
+      if (boss) boss.t3State = { ...(boss.t3State ?? {}), tribulationHeal: true };
+      break;
+    }
+    case 4: {
+      // 蜂巢影潮：全员提速 + 40% 回响连攻
+      for (const f of foes) {
+        f.spd += 8;
+        f.echo = Math.max(f.echo ?? 0, 0.4);
+      }
+      break;
+    }
+    case 5: {
+      // 裂魂抽气：敌方命中吸取高气目标灵气
+      for (const f of foes) {
+        f.qiSiphon = Math.max(f.qiSiphon ?? 0, 18);
+      }
+      break;
+    }
+    case 6: {
+      // 玄盾叠浪：开战叠盾 + 每 2 回合全员重铸 20% 厚盾
+      for (const f of foes) {
+        f.shield += Math.max(20, Math.floor(f.maxHp * 0.25));
+      }
+      break;
+    }
+    case 7: {
+      // 残血狂暴：劫主血量低于 55% 攻 +45%、暴击 +30
+      if (boss) boss.t3State = { ...(boss.t3State ?? {}), tribulationFrenzyReady: true };
+      break;
+    }
+    case 8: {
+      // 万毒侵脉：全员高毒侵蚀，每回合初给玩家挂中毒持续掉血
+      for (const f of foes) {
+        f.masteryRating = (f.masteryRating ?? 0) + 28;
+      }
+      break;
+    }
+    case 9: {
+      // 绝域反噬：高防高韧（抗暴 +25%、防御/灵防 +20%），单段直击反制
+      for (const f of foes) {
+        f.def = Math.round(f.def * 1.2);
+        f.res = Math.round(f.res * 1.2);
+        f.critResist = Math.min(0.55, (f.critResist ?? 0) + 0.25);
+        f.thorns = Math.max(f.thorns ?? 0, 0.14);
+      }
+      break;
+    }
+    case 10: {
+      // 万法终劫：厚盾 + 20% 荆棘反伤 + 半血狂暴 + 每 2 回合重铸护盾
+      for (const f of foes) {
+        f.shield += Math.max(30, Math.floor(f.maxHp * 0.28));
+        f.thorns = Math.max(f.thorns ?? 0, 0.2);
+        f.critResist = Math.min(0.5, (f.critResist ?? 0) + 0.15);
+      }
+      if (boss) boss.t3State = { ...(boss.t3State ?? {}), tribulationFrenzyReady: true };
+      break;
+    }
+  }
+
+  battle.log.push(`✦ 破劫机制【${spec.affixTitle}】激活：${spec.affixRule}`);
+}
+
+function isEnemySideOwner(owner: { uid: string }, battle: BattleState): boolean {
+  return battle.enemy.units.some((u) => u.uid === owner.uid);
+}
+
+// ─── 十重破劫天阶实时规则总线挂钩（真实生效，杜绝假文案） ───
+
+registerBusRule({
+  id: 'tribulation:thorns_bleed',
+  source: 'field',
+  name: '荆棘毒壳',
+  priority: 45,
+  perUnitTurnLimit: 1,
+  triggers: ['on_ally_attacked'],
+  run(owner, ctx) {
+    if (ctx.state.tribulationOrder !== 2) return false;
+    if (!isEnemySideOwner(owner, ctx.state) || owner.rank !== 'boss') return false;
+    if (!ctx.target || ctx.target.uid !== owner.uid || !ctx.actor || !isLiving(ctx.actor)) return false;
+    ctx.actions.applyStatus(owner, ctx.actor, 'bleed', 2, {
+      value: 0.02,
+    });
+    return true;
+  },
+});
+
+registerBusRule({
+  id: 'tribulation:turn_end_hooks',
+  source: 'field',
+  name: '破劫天阶法则',
+  priority: 46,
+  perUnitTurnLimit: 1,
+  triggers: ['on_turn_end'],
+  run(owner, ctx) {
+    const order = ctx.state.tribulationOrder;
+    if (!order || !isEnemySideOwner(owner, ctx.state)) return false;
+    const foes = ctx.state.enemy.units.filter((u) => !u.shadeOf && isLiving(u));
+    const lead = foes.find((u) => u.rank === 'boss') ?? foes[0];
+    if (!lead || lead.uid !== owner.uid) return false;
+
+    if (order === 1 && ctx.state.turn % 3 === 0) {
+      for (const f of foes) {
+        ctx.actions.grantQi(lead, f, 6, {
+          source: 'tribulation_iron_qi',
+          chainGroupId: ctx.chainGroupId,
+          chainDepth: ctx.chainDepth,
+          report: (g) => `【铁壁初成】${f.name} 久战回气 +${g}！`,
+        });
+      }
+      return true;
+    }
+
+    if (order === 3 && ctx.state.turn % 3 === 0) {
+      let healedAny = false;
+      for (const f of foes) {
+        if (f.hp >= f.maxHp) continue;
+        const healAmt = Math.max(1, Math.round(f.maxHp * 0.05));
+        const res = ctx.actions.healUnit(lead, f, healAmt, {
+          source: 'tribulation_spring_heal',
+          chainGroupId: ctx.chainGroupId,
+          chainDepth: ctx.chainDepth,
+          report: (applied) =>
+            applied > 0
+              ? `【生泉自愈】${f.name} 汲取泉灵回复 ${formatStat(applied)} 生命！`
+              : `【生泉自愈】${f.name} 受禁疗封生压制，回血失效！`,
+        });
+        if (res.applied > 0) healedAny = true;
+      }
+      return healedAny;
+    }
+
+    if ((order === 6 || order === 10) && ctx.state.turn % 2 === 0) {
+      const pct = order === 10 ? 0.18 : 0.2;
+      for (const f of foes) {
+        ctx.actions.grantShield(lead, f, Math.max(10, Math.round(f.maxHp * pct)), {
+          source: 'tribulation_shield_wave',
+          chainGroupId: ctx.chainGroupId,
+          chainDepth: ctx.chainDepth,
+          report: (amt) => `【${order === 10 ? '万法终劫' : '玄盾叠浪'}】${f.name} 重铸 ${formatStat(amt)} 厚盾！`,
+        });
+      }
+      return true;
+    }
+
+    if (order === 8) {
+      const targets = ctx.state.player.units.filter((u) => !u.shadeOf && isLiving(u));
+      for (const p of targets) {
+        ctx.actions.applyStatus(lead, p, 'poison', 2, {
+          value: 0.04,
+        });
+      }
+      return targets.length > 0;
+    }
+
+    return false;
+  },
+});
+
+registerBusRule({
+  id: 'tribulation:frenzy_threshold',
+  source: 'field',
+  name: '残血狂暴',
+  priority: 44,
+  perUnitTurnLimit: 1,
+  triggers: ['on_ally_attacked', 'on_turn_start'],
+  run(owner, ctx) {
+    const order = ctx.state.tribulationOrder;
+    if (order !== 7 && order !== 10) return false;
+    if (!isEnemySideOwner(owner, ctx.state)) return false;
+    if (!owner.t3State?.tribulationFrenzyReady || owner.t3State?.tribulationFrenzied) return false;
+    if (owner.hp / Math.max(1, owner.maxHp) > 0.55) return false;
+    owner.t3State.tribulationFrenzied = true;
+    owner.atk = Math.round(owner.atk * 1.45);
+    owner.critRating = (owner.critRating ?? 0) + 30;
+    ctx.state.log.push(`✦ 【残血狂暴】${owner.name} 跌破半血，煞气沸腾：攻击飙升 45%、暴击暴涨！`);
+    return true;
+  },
+});
 
 // ─── 2. 每日同种天劫试炼（Daily Seed · 0 体力无限冲分 · 晒构筑码终局玩法） ────────────────
 

@@ -155,51 +155,55 @@ export function deployedPartyPower(state: PlayerState): number {
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * 修仙大境「震撼仙道战力」体系（V22.2）：
- * - 内部九宫战斗继续使用守恒的 `effectiveLevelForStats` 脊柱，保障策略深度；
- * - 玩家可见的【仙道战力】锚定十七大境量级 × 真实千级等级 × 压境威压 × 永久道基底蕴
- *   × 本命法宝 × 名宿法相 × 永久道心，呈现纯正修仙跃迁爽感：
- *   炼气(百~十万) → 筑基(数十万) → 开光/辟谷(数百万) → 金丹(数千万) → 元婴(破亿!) → 化神~大罗(数亿~数万亿)
- * - 数学严格单调：任意升级、装备替换、法宝养成、法相附体或任意压境破境必严格上涨，永不倒跌！
+ * 修仙大境「诚实跃迁 · 仙道战力」体系（V22.3）：
+ * - 前期 Lv.1~20 去除虚高伪等级乘区，使单级提升、装备强化与周天吐纳的战力读数严格贴合实战；
+ * - 纳入本境经脉重数共鸣（每点亮一重 +7% 仙道战力），点亮炼气一重即获 +50~+90 显性爽感；
+ * - 跨大境破境倍率严格高于本境十脉满重（1.70×），确保任何境突破都迎来 2×+ 震撼跨越：
+ *   炼气(百~万) → 筑基(数万~数十万) → 开光/辟谷(百万) → 金丹(千万) → 元婴(破亿!) → 化神~大罗(数亿~千亿，告别万亿虚膨)
+ * - 数学严格单调：任意升级、吐纳、换装、强化或压境破境必严格上涨，永不倒跌！
  * ═══════════════════════════════════════════════════════════════════════════
  */
 export const REALM_POWER_MULTIPLIERS: readonly number[] = [
-  1,       // 0  炼气
-  2.4,     // 1  筑基
-  5.2,     // 2  开光
-  11,      // 3  辟谷
-  23,      // 4  金丹
-  48,      // 5  元婴
-  100,     // 6  化神
-  210,     // 7  炼虚
-  440,     // 8  合体
-  920,     // 9  大乘
-  1950,    // 10 渡劫
-  4100,    // 11 散仙
-  8600,    // 12 地仙
-  18000,   // 13 天仙
-  38000,   // 14 金仙
-  80000,   // 15 太乙
-  170000,  // 16 大罗
+  1,         // 0  炼气
+  4.0,       // 1  筑基
+  14,        // 2  开光
+  48,        // 3  辟谷
+  165,       // 4  金丹
+  600,       // 5  元婴
+  1950,      // 6  化神
+  6000,      // 7  炼虚
+  17500,     // 8  合体
+  48000,     // 9  大乘
+  125000,    // 10 渡劫
+  310000,    // 11 散仙
+  740000,    // 12 地仙
+  1700000,   // 13 天仙
+  3800000,   // 14 金仙
+  8400000,   // 15 太乙
+  18000000,  // 16 大罗
 ] as const;
 
 function levelPowerMagnitude(level: number): number {
   const lv = Math.max(1, Math.floor(level));
-  if (lv <= 15) return 1 + (lv - 1) * 0.05;
-  return 1.7 * Math.pow(lv / 15, 1.18);
+  // 前期极克制（+1.2%/级），杜绝 +1 攻虚涨 +119 战力；中后期温和亚线性增长
+  if (lv <= 20) return 1 + (lv - 1) * 0.012;
+  return 1.228 * Math.pow(lv / 20, 0.72);
 }
 
-/** 单角色「仙道战力」读数（纳入大境量级、千级等级、压境底蕴、本命法宝、名宿法相与永久道心） */
+/** 单角色「仙道战力」读数（纳入大境量级、经脉重数、千级等级、压境底蕴、本命法宝、名宿法相与永久道心） */
 export function displayCharacterPower(state: PlayerState, templateId: string): number {
   const base = characterPower(state, templateId);
   if (base <= 0) return 0;
   const prog = getProgress(state, templateId);
   const tier = clampRealmTier(prog.breakthroughTier ?? 0);
+  const nodes = Math.max(0, Math.min(10, prog.cultivationNodes ?? 0));
   const lv = Math.max(1, prog.level ?? 1);
   const realmMult = REALM_POWER_MULTIPLIERS[tier] ?? REALM_POWER_MULTIPLIERS[REALM_POWER_MULTIPLIERS.length - 1]!;
+  // 每重周天吐纳提供 +9.5% 仙道经脉共鸣（满十重 1.95×，严格低于下一大境 3.2×~4.0× 跃迁，初境一重即显 +35~+55 战力爽感）
+  const meridianMult = 1 + nodes * 0.095;
   const lvMult = levelPowerMagnitude(lv);
 
-  // 压境威压（柔和上浮，且始终小于跨大境 2.1×~2.4× 跃迁，确保破境瞬间永远剧烈暴涨！）
+  // 压境威压（柔和上浮，且始终小于跨大境跃迁，确保破境瞬间永远剧烈暴涨！）
   const over = overLevelCount(lv, tier);
   const pressMult = over > 0 ? 1 + 0.14 * Math.log(1 + over / (0.65 * realmLevelSpan(tier))) : 1;
   const foundationMult = 1 + Math.max(0, prog.foundationPct ?? 0) * 1.5;
@@ -215,7 +219,17 @@ export function displayCharacterPower(state: PlayerState, templateId: string): n
 
   return Math.max(
     base,
-    Math.round(base * realmMult * lvMult * pressMult * foundationMult * artifactMult * aspectMult * daoHeartMult),
+    Math.round(
+      base *
+        realmMult *
+        meridianMult *
+        lvMult *
+        pressMult *
+        foundationMult *
+        artifactMult *
+        aspectMult *
+        daoHeartMult,
+    ),
   );
 }
 

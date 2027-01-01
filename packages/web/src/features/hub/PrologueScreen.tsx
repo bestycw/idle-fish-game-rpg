@@ -144,7 +144,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
       <section className="mx-auto flex min-h-[72vh] w-full max-w-lg flex-col items-center justify-center px-4 py-8 text-center">
         <div className="folio-frame reveal-up relative w-full overflow-hidden space-y-6 px-6 py-8 sm:px-8 sm:py-10">
           <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(226,185,108,0.14),transparent_62%),radial-gradient(ellipse_70%_50%_at_15%_100%,rgba(44,110,104,0.16),transparent_65%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(226,185,108,0.12),transparent_62%)]"
             aria-hidden="true"
           />
           <div className="relative z-10 space-y-2.5">
@@ -158,9 +158,9 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
               工位没变，你有了另一种活法。
             </h2>
             <p className="text-xs leading-relaxed text-stone-300/90">
-              午夜电脑蓝屏的一瞬，玄铁古廊已在眼前展开。
+              午夜电脑蓝屏的一瞬，玄铁古廊已在眼前展开——古今名宿神魂应召同行。
               <br />
-              你与初始道友【{companionName}】握剑而立——择一道开局秘宝，亲手打响第一战。
+              你与初始道友【{companionName}】握剑而立，择一道开局秘宝，亲手打响第一战。
             </p>
           </div>
 
@@ -185,21 +185,20 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
             >
               提剑入界 · 开启首战 →
             </button>
-            <div className="flex items-center justify-center gap-3 pt-1 text-xs">
+            <button
+              type="button"
+              className="btn-jade w-full py-2.5 text-xs text-amber-100/95"
+              onClick={() => setReadFullPrologue(true)}
+            >
+              ✦ 细读双界序章（1 分钟沉浸开篇 · 职场修仙剧情）
+            </button>
+            <div className="flex items-center justify-center pt-0.5 text-xs">
               <button
                 type="button"
-                className="rounded-lg px-3 py-2 text-amber-200/90 transition hover:bg-white/[0.04] hover:text-amber-100"
+                className="rounded-lg px-3 py-1.5 text-stone-400 transition hover:bg-white/[0.04] hover:text-stone-200"
                 onClick={skipAll}
               >
-                先入仙途主庭
-              </button>
-              <span className="text-white/20">·</span>
-              <button
-                type="button"
-                className="rounded-lg px-3 py-2 text-stone-400 transition hover:bg-white/[0.04] hover:text-stone-200"
-                onClick={() => setReadFullPrologue(true)}
-              >
-                细读双界序章
+                跳过序章 · 先入仙途主庭
               </button>
             </div>
           </div>

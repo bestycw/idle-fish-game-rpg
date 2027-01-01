@@ -24,12 +24,12 @@ export interface ExpPillDef {
   levelRatio: number;
 }
 
-/** 低 → 特；伙伴页优先消耗低档（保底 + 当前级比例双轨制） */
+/** 低 → 特；伙伴页优先消耗低档（保底 + 当前级比例双轨制；高阶丹炼制单草效率严格更优，无负收益陷阱） */
 export const EXP_PILL_DEFS: readonly ExpPillDef[] = [
   { id: 'exp_pill_1', tier: 1, exp: 25, levelRatio: 0.25 },
-  { id: 'exp_pill_2', tier: 2, exp: 80, levelRatio: 0.6 },
-  { id: 'exp_pill_3', tier: 3, exp: 220, levelRatio: 1.2 },
-  { id: 'exp_pill_4', tier: 4, exp: 600, levelRatio: 3.1 },
+  { id: 'exp_pill_2', tier: 2, exp: 80, levelRatio: 0.9 },
+  { id: 'exp_pill_3', tier: 3, exp: 240, levelRatio: 1.5 },
+  { id: 'exp_pill_4', tier: 4, exp: 600, levelRatio: 3.4 },
 ] as const;
 
 export const EXP_PILL_IDS = EXP_PILL_DEFS.map((d) => d.id);

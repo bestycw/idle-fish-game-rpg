@@ -32,10 +32,11 @@ export interface IdleDojoState {
   /** 老板键假文档每日静默热区限次追踪 */
   stealthDay?: string;
   stealthTapsToday?: number;
-  /** 零损耗小数累积器：确保 24×1h / 6×4h / 1×24h 丹药、悟道印与道脉经验严格守恒 */
+  /** 零损耗小数累积器：确保 24×1h / 6×4h / 1×24h 丹药、悟道印、工坊累计时辰与道脉经验严格守恒 */
   carryPillHours?: number;
   carrySealUnits?: number;
   carryBonusExpFrac?: number;
+  carryGatherMinutes?: number;
 }
 
 export interface DojoRealmTier {
@@ -109,6 +110,10 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
     typeof raw.carryBonusExpFrac === 'number' && Number.isFinite(raw.carryBonusExpFrac) && raw.carryBonusExpFrac >= 0
       ? Math.min(1, Number(raw.carryBonusExpFrac.toFixed(4)))
       : 0;
+  const carryGatherMinutes =
+    typeof raw.carryGatherMinutes === 'number' && Number.isInteger(raw.carryGatherMinutes) && raw.carryGatherMinutes >= 0
+      ? raw.carryGatherMinutes % 60
+      : 0;
   return {
     quickDay,
     quickCount,
@@ -119,6 +124,7 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
     ...(carryPillHours > 0 ? { carryPillHours } : {}),
     ...(carrySealUnits > 0 ? { carrySealUnits } : {}),
     ...(carryBonusExpFrac > 0 ? { carryBonusExpFrac } : {}),
+    ...(carryGatherMinutes > 0 ? { carryGatherMinutes } : {}),
   };
 }
 
@@ -168,12 +174,18 @@ export interface IdleDojoYield {
 }
 
 export const DOJO_PILL_PERIOD_HOURS = 8;
+export const GATHER_MINUTE = 60_000;
 
 function sealRatePerHour(multiplier: number, causalPrimary: boolean): number {
   const base = 0.5 + (multiplier >= 2 ? 0.25 : 0);
   return causalPrimary ? base * 1.15 : base;
 }
 
+/**
+ * 支持分钟级连续浮点小时核算（如离线 10 分钟 = 0.1667 小时，满 1 分钟即可一键收菜！）：
+ * - 基础时产提升至 修为 24/h · 灵石 60/h，上班碎片 15~45 分钟回流立刻收获可观修为与灵石；
+ * - 丹药、悟道印与道脉经验均带零损耗小数累积器，勤收与整收严格守恒。
+ */
 export function computeIdleDojoYield(
   hours: number,
   multiplier: number,
@@ -183,18 +195,18 @@ export function computeIdleDojoYield(
     carrySealUnits?: number;
   },
 ): IdleDojoYield {
-  const h = Math.max(0, Math.floor(hours));
-  if (h <= 0) {
+  const h = Math.max(0, Number.isFinite(hours) ? hours : 0);
+  if (h < 1 / 60 - 1e-6) {
     return { xiuwei: 0, gold: 0, enhanceStones: 0, fragments: 0, herbs: 0, daoSeals: 0, expPills: 0 };
   }
   const sealTotal = (opts?.carrySealUnits ?? 0) + h * sealRatePerHour(multiplier, Boolean(opts?.causalPrimary));
   const pillHoursTotal = (opts?.carryPillHours ?? 0) + h;
   return {
-    xiuwei: Math.max(1, Math.round(h * 8 * multiplier)),
-    gold: Math.max(1, Math.round(h * 22 * multiplier)),
-    enhanceStones: Math.max(0, Math.round(h * 0.85 * multiplier)),
-    fragments: Math.max(0, Math.round(h * 0.65 * multiplier)),
-    herbs: Math.max(0, Math.round(h * 1.1)),
+    xiuwei: Math.max(1, Math.round(h * 24 * multiplier)),
+    gold: Math.max(1, Math.round(h * 60 * multiplier)),
+    enhanceStones: Math.max(0, Math.round(h * 1.2 * multiplier)),
+    fragments: Math.max(0, Math.round(h * 0.9 * multiplier)),
+    herbs: Math.max(0, Math.round(h * 1.4)),
     daoSeals: Math.floor(sealTotal + 1e-6),
     expPills: Math.floor((pillHoursTotal + 1e-6) / DOJO_PILL_PERIOD_HOURS),
   };
@@ -208,6 +220,10 @@ export interface IdleDojoView {
   effectiveMultiplier: number;
   active: boolean;
   readyHours: number;
+  /** 离线已蓄积分钟数（满 1 分钟即可一键收菜，适配上班碎片回流） */
+  readyMinutes: number;
+  /** 是否已有可领取的离线收益（满 1 分钟即为 true） */
+  canCollect: boolean;
   capHours: number;
   nextMs: number;
   hourlyYield: IdleDojoYield;
@@ -228,8 +244,12 @@ export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojo
   const capHours = effectiveDojoCapHours(player);
   const job = normalizeGathering(player.gathering);
   const elapsed = job && now >= job.since ? now - job.since : 0;
-  const readyHours = job ? Math.min(capHours, Math.floor(elapsed / GATHER_HOUR)) : 0;
-  const nextMs = !job || readyHours >= capHours ? 0 : GATHER_HOUR - (elapsed % GATHER_HOUR);
+  const cappedElapsedMs = Math.min(capHours * GATHER_HOUR, elapsed);
+  const readyMinutes = job ? Math.floor(cappedElapsedMs / GATHER_MINUTE) : 0;
+  const readyHours = Math.floor(readyMinutes / 60);
+  const elapsedHours = readyMinutes / 60;
+  const canCollect = Boolean(job && readyMinutes >= 1);
+  const nextMs = !job || readyMinutes >= capHours * 60 ? 0 : GATHER_MINUTE - (elapsed % GATHER_MINUTE);
 
   const dojo = normalizeIdleDojo(player.idleDojo);
   const causalPrimary = isPrimaryDaoBranch(player, 'causal');
@@ -244,10 +264,12 @@ export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojo
     effectiveMultiplier,
     active: Boolean(job),
     readyHours,
+    readyMinutes,
+    canCollect,
     capHours,
     nextMs,
     hourlyYield: computeIdleDojoYield(1, effectiveMultiplier, { causalPrimary }),
-    pendingYield: computeIdleDojoYield(readyHours, effectiveMultiplier, {
+    pendingYield: computeIdleDojoYield(elapsedHours, effectiveMultiplier, {
       causalPrimary,
       carryPillHours: dojo.carryPillHours ?? 0,
       carrySealUnits: dojo.carrySealUnits ?? 0,
@@ -380,29 +402,37 @@ export function collectIdleDojo(
     return { ok: true, state: started, message: '✦ 工位道场已开启自动吐纳，每满 1 小时可随时来收！' };
   }
   const view = getIdleDojoView(player, now);
-  if (view.readyHours <= 0) {
-    return { ok: false, state: player, message: '灵气尚在聚敛中，可点「带薪摸鱼」立即结算 2 小时收益。' };
+  if (!view.canCollect || view.readyMinutes <= 0) {
+    return { ok: false, state: player, message: '灵气刚启蓄势（满 1 分钟即可随手收取），也可点「带薪摸鱼」立即结算 2 时辰！' };
   }
   const capHours = effectiveDojoCapHours(player);
+  const settledHours = view.readyMinutes / 60;
   const prevDojo = normalizeIdleDojo(player.idleDojo);
   const causalPrimary = isPrimaryDaoBranch(player, 'causal');
-  const nextPillHoursTotal = (prevDojo.carryPillHours ?? 0) + view.readyHours;
+  const nextPillHoursTotal = (prevDojo.carryPillHours ?? 0) + settledHours;
   const nextCarryPillHours = Number(Math.max(0, nextPillHoursTotal - view.pendingYield.expPills * DOJO_PILL_PERIOD_HOURS).toFixed(4));
-  const nextSealTotal = (prevDojo.carrySealUnits ?? 0) + view.readyHours * sealRatePerHour(view.effectiveMultiplier, causalPrimary);
+  const nextSealTotal = (prevDojo.carrySealUnits ?? 0) + settledHours * sealRatePerHour(view.effectiveMultiplier, causalPrimary);
   const nextCarrySealUnits = Number(Math.max(0, nextSealTotal - view.pendingYield.daoSeals).toFixed(4));
+  const totalGatherMinutes = (prevDojo.carryGatherMinutes ?? 0) + view.readyMinutes;
+  const wholeHoursGained = Math.floor(totalGatherMinutes / 60);
+  const nextCarryGatherMinutes = totalGatherMinutes % 60;
   const nextGathering = {
     ...job,
-    since: view.readyHours >= capHours ? now : job.since + view.readyHours * GATHER_HOUR,
-    hours: job.hours + view.readyHours,
+    since: view.readyMinutes >= capHours * 60 ? now : job.since + view.readyMinutes * GATHER_MINUTE,
+    hours: job.hours + wholeHoursGained,
   };
   const res = applyDojoPayout(
     player,
     view.pendingYield,
-    player.seed + job.hours + view.readyHours,
-    { carryPillHours: nextCarryPillHours, carrySealUnits: nextCarrySealUnits },
+    player.seed + job.hours + view.readyMinutes,
+    {
+      carryPillHours: nextCarryPillHours,
+      carrySealUnits: nextCarrySealUnits,
+      carryGatherMinutes: nextCarryGatherMinutes,
+    },
     nextGathering,
     undefined,
-    view.readyHours,
+    settledHours,
   );
   const nudged = res.ok ? nudgeParallelAxes(res.state, { grit: 5, officeGrind: -3 }) : res.state;
   return { ok: res.ok, state: nudged, message: res.message };
@@ -685,7 +715,7 @@ export function performBossKeySilentAction(
   } else if (action === 'pacify') {
     const prevK = normalizeKarmaState(next.karma);
     next = { ...next, karma: { ...prevK, heat: Math.max(0, prevK.heat - 15) } };
-    tag = '200 OK · checkpoint -15 heat';
+    tag = '200 OK · checkpoint synced';
   } else {
     const meta = normalizeExpeditionMeta(next.expeditionMeta);
     next = { ...next, expeditionMeta: { ...meta, seals: meta.seals + 2 } };

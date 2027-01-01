@@ -186,9 +186,11 @@ export default function App() {
   );
   const formationCharacterReturnRef = useRef<{ templateId: string; back: typeof characterBack } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [bossKeyActive, setBossKeyActive] = useState(false);
-  const bossKeyActiveRef = useRef(false);
-  const bossKeyOpenedAtRef = useRef(0);
+  const initialBossKey =
+    typeof window !== 'undefined' && window.sessionStorage.getItem('moyu:boss-key') === '1';
+  const [bossKeyActive, setBossKeyActive] = useState(initialBossKey);
+  const bossKeyActiveRef = useRef(initialBossKey);
+  const bossKeyOpenedAtRef = useRef(initialBossKey ? Date.now() : 0);
   const savedFaviconHrefRef = useRef<string | null>(null);
   const [ceremonyAct, setCeremonyAct] = useState<GameAct | null>(null);
   const seenActRef = useRef<GameAct>(readInitialSeenAct(getGameProgression(sessionBoot.player).act));
@@ -266,7 +268,7 @@ export default function App() {
   const dojoNavBadge = useMemo(() => {
     if (!progression.tabs.workshop) return false;
     const view = getIdleDojoView(player);
-    return view.active && view.readyHours >= view.capHours;
+    return view.active && view.readyMinutes >= 15;
   }, [player, progression.tabs.workshop]);
   const visiblePrimaryTabs = useMemo<PrimaryNavTab[]>(() => {
     const order: PrimaryNavTab[] = ['home', 'trials', 'characters', 'workshop', 'codex'];
@@ -310,12 +312,9 @@ export default function App() {
     }
   }, [progression.act, screen, player.expeditionRun]);
 
-  const openBossKey = () => {
-    bossKeyOpenedAtRef.current = Date.now();
-    bossKeyActiveRef.current = true;
-    setSfxSuppressed(true);
-    battleCtrl.stopPlayback();
-    if (typeof document !== 'undefined') {
+  const applyBossKeyChrome = (active: boolean) => {
+    if (typeof document === 'undefined') return;
+    if (active) {
       document.title = 'Q4 服务网关幂等性与状态同步设计评审 v2.4 - Docs';
       const iconEl = document.querySelector<HTMLLinkElement>('link[rel*="icon"]');
       if (iconEl) {
@@ -326,7 +325,34 @@ export default function App() {
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#475569"/><path d="M9 9h14v3H9zm0 6h14v2.5H9zm0 5.5h9V23H9z" fill="#f8fafc"/></svg>',
           );
       }
+    } else {
+      document.title = '摸鱼修仙';
+      const iconEl = document.querySelector<HTMLLinkElement>('link[rel*="icon"]');
+      if (iconEl && savedFaviconHrefRef.current) {
+        iconEl.href = savedFaviconHrefRef.current;
+      }
     }
+  };
+
+  useEffect(() => {
+    if (initialBossKey) {
+      setSfxSuppressed(true);
+      applyBossKeyChrome(true);
+      window.dispatchEvent(new CustomEvent('moyu:boss-key-state', { detail: { active: true } }));
+    }
+  }, []);
+
+  const openBossKey = () => {
+    bossKeyOpenedAtRef.current = Date.now();
+    bossKeyActiveRef.current = true;
+    try {
+      window.sessionStorage.setItem('moyu:boss-key', '1');
+    } catch {
+      /* ignore */
+    }
+    setSfxSuppressed(true);
+    battleCtrl.stopPlayback();
+    applyBossKeyChrome(true);
     window.dispatchEvent(new CustomEvent('moyu:boss-key-state', { detail: { active: true } }));
     setBossKeyActive(true);
   };
@@ -338,14 +364,13 @@ export default function App() {
         : 0;
     bossKeyOpenedAtRef.current = 0;
     bossKeyActiveRef.current = false;
-    setSfxSuppressed(false);
-    if (typeof document !== 'undefined') {
-      document.title = '摸鱼修仙';
-      const iconEl = document.querySelector<HTMLLinkElement>('link[rel*="icon"]');
-      if (iconEl && savedFaviconHrefRef.current) {
-        iconEl.href = savedFaviconHrefRef.current;
-      }
+    try {
+      window.sessionStorage.removeItem('moyu:boss-key');
+    } catch {
+      /* ignore */
     }
+    setSfxSuppressed(false);
+    applyBossKeyChrome(false);
     window.dispatchEvent(new CustomEvent('moyu:boss-key-state', { detail: { active: false } }));
     setBossKeyActive(false);
     const res = recordBossKeyStealth(playerRef.current, elapsedSec);
@@ -516,7 +541,7 @@ export default function App() {
     setTrialsCategory('expedition');
     setScreen('trials');
     playSfx('unlock');
-    pushNotice(started.ok ? started.message : '已踏入【盾鸣古廊】，开启首战！');
+    if (!started.ok) pushNotice('已踏入【盾鸣古廊】，开启首战！');
   };
 
   const openGrowthAction = (action: RecoveryAction, back: 'trials') => {

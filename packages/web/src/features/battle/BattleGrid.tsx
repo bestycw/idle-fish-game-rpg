@@ -12,6 +12,7 @@ import {
   type UnitRuntime,
 } from '@moyu/game-core';
 import { statusToneKey, unitAt } from '../shared/unitViews';
+import { InkPortrait } from '@/components/game/InkArt';
 import { cn } from '@/lib/utils';
 import {
   battleCellKey,
@@ -49,27 +50,61 @@ function HpBar({
         : pct <= 50
           ? 'bg-[#946b32]'
           : 'bg-gradient-to-r from-[#1f6b54] to-[#2e8568]';
+  const displayName = unit.name === '主角' ? '云行者' : unit.name.replace('主角·', '');
+  const portraitId = unit.isHero ? 'hero' : unit.templateId;
   return (
-    <div
-      className={cn('battle-unit-health relative overflow-hidden rounded-sm', compact ? 'h-7' : 'h-8')}
-      role="progressbar"
-      aria-label={`${unit.name}生命`}
-      aria-valuemin={0}
-      aria-valuemax={displayStat(Math.max(0, unit.maxHp))}
-      aria-valuenow={displayStat(Math.max(0, Math.min(unit.maxHp, unit.hp)))}
-      aria-valuetext={down ? '已倒下' : `${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
-      title={`${unit.name} · 生命 ${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
-    >
-      <div
-        className={cn('absolute inset-y-0 left-0 transition-[width] duration-200', fillTone)}
-        style={{ width: `${pct}%` }}
-      />
-      <div className="absolute inset-0 flex items-center justify-between gap-1 px-1.5">
-        <span className={cn('battle-health-name min-w-0 truncate text-xs font-semibold', down && 'line-through')}>
-          {unit.name === '主角' ? '云行者' : unit.name.replace('主角·', '')}
+    <div className="flex items-center gap-1.5">
+      {side === 'ally' ? (
+        <InkPortrait
+          id={portraitId}
+          fallbackGlyph={displayName.slice(0, 1)}
+          alt={displayName}
+          highlight={unit.isHero}
+          className={cn(
+            'shrink-0 rounded-[4px] border border-emerald-400/35',
+            compact ? 'h-6 w-6' : 'h-7 w-7',
+            down && 'grayscale opacity-50',
+          )}
+          glyphClassName="text-[11px]"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex shrink-0 items-center justify-center rounded-[4px] border font-display font-bold',
+            compact ? 'h-6 w-6 text-[11px]' : 'h-7 w-7 text-xs',
+            unit.rank === 'boss'
+              ? 'border-amber-400/70 bg-gradient-to-br from-rose-950 via-[#3b1218] to-amber-950 text-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.35)]'
+              : unit.rank === 'elite'
+                ? 'border-rose-400/55 bg-gradient-to-br from-rose-950 to-[#241216] text-rose-200'
+                : 'border-rose-400/30 bg-[#251518] text-rose-300/90',
+            down && 'grayscale opacity-45',
+          )}
+        >
+          {unit.rank === 'boss' ? '魔' : displayName.slice(0, 1)}
         </span>
-        <span className="battle-health-value">{formatStat(Math.max(0, unit.hp), { compact: true })}/{formatStat(Math.max(0, unit.maxHp), { compact: true })}</span>
-        <span className="battle-health-slot">{down ? '倒下' : slot}</span>
+      )}
+      <div
+        className={cn('battle-unit-health relative min-w-0 flex-1 overflow-hidden rounded-sm', compact ? 'h-6' : 'h-7')}
+        role="progressbar"
+        aria-label={`${displayName}生命`}
+        aria-valuemin={0}
+        aria-valuemax={displayStat(Math.max(0, unit.maxHp))}
+        aria-valuenow={displayStat(Math.max(0, Math.min(unit.maxHp, unit.hp)))}
+        aria-valuetext={down ? '已倒下' : `${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
+        title={`${displayName} · 生命 ${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
+      >
+        <div
+          className={cn('absolute inset-y-0 left-0 transition-[width] duration-200', fillTone)}
+          style={{ width: `${pct}%` }}
+        />
+        <div className="absolute inset-0 flex items-center justify-between gap-1 px-1.5">
+          <span className={cn('battle-health-name min-w-0 truncate text-xs font-semibold', down && 'line-through')}>
+            {displayName}
+          </span>
+          <span className="battle-health-value">{formatStat(Math.max(0, unit.hp), { compact: true })}/{formatStat(Math.max(0, unit.maxHp), { compact: true })}</span>
+          <span className="battle-health-slot">{down ? '倒下' : slot}</span>
+        </div>
       </div>
     </div>
   );
@@ -162,14 +197,14 @@ function GridCell({
         <span
           key={f.id}
           className={cn(
-            'battle-cell-float pointer-events-none absolute left-1/2 -top-1 z-30 -translate-x-1/2 whitespace-nowrap font-mono font-extrabold tabular-nums [text-shadow:0_1px_3px_rgba(0,0,0,0.98),0_0_8px_rgba(0,0,0,0.9)]',
+            'battle-cell-float pointer-events-none absolute left-1/2 -top-4 z-40 -translate-x-1/2 whitespace-nowrap rounded bg-[#070e12]/90 px-1.5 py-px font-mono font-extrabold tabular-nums ring-1 ring-white/10 shadow-[0_2px_10px_rgba(0,0,0,0.85)]',
             f.kind === 'crit'
-              ? 'text-[17px] text-amber-200 drop-shadow-[0_0_12px_rgba(245,158,11,0.95)]'
-              : 'text-[15px]',
-            f.kind === 'heal' && 'text-emerald-300',
+              ? 'text-[15px] text-amber-200 ring-amber-400/55 drop-shadow-[0_0_10px_rgba(245,158,11,0.9)]'
+              : 'text-[13px]',
+            f.kind === 'heal' && 'text-emerald-300 ring-emerald-400/40',
             f.kind === 'damage' && 'text-amber-50',
             f.kind === 'miss' && 'text-stone-300',
-            f.kind === 'block' && 'text-sky-300',
+            f.kind === 'block' && 'text-sky-300 ring-sky-400/40',
           )}
         >
           {f.kind === 'crit' ? `⚡${f.text}` : f.text}
@@ -315,7 +350,7 @@ export function BattleGrid({
   if (layout === 'focus') {
     return (
       <div className="battle-arena">
-        <div>
+        <div className="battle-arena-side battle-arena-side--enemy">
           <SideGrid
             label="敌方"
             rows={ENEMY_BATTLE_ROWS}
@@ -327,7 +362,7 @@ export function BattleGrid({
           />
         </div>
         <div className="battle-arena-divider" aria-hidden="true">交锋</div>
-        <div>
+        <div className="battle-arena-side battle-arena-side--ally">
           <SideGrid
             label="我方"
             rows={ALLY_BATTLE_ROWS}

@@ -555,13 +555,15 @@ export function rollTieredBlessings(
   odds: BlessingPoolOdds,
   count: number,
   ownedStacks: Record<string, number>,
-  opts: { minTier?: BlessingPoolTier; focusTag?: BlessingTag; maidenSafe?: boolean } = {},
+  opts: { minTier?: BlessingPoolTier; maxTier?: BlessingPoolTier; focusTag?: BlessingTag; maidenSafe?: boolean } = {},
 ): string[] {
   const minOrder = opts.minTier ? BLESSING_TIER_META[opts.minTier].order : 0;
+  const maxOrder = opts.maxTier ? BLESSING_TIER_META[opts.maxTier].order : 99;
   const eligible = EXPEDITION_BLESSINGS.filter((b) => {
     const cap = b.maxRank ?? 3;
     const cur = ownedStacks[b.id] ?? 0;
-    if (cur >= cap || BLESSING_TIER_META[b.poolTier].order < minOrder) return false;
+    const order = BLESSING_TIER_META[b.poolTier].order;
+    if (cur >= cap || order < minOrder || order > maxOrder) return false;
     if (opts.maidenSafe && (b.isPact || MAIDEN_UNSAFE_BLESSING_IDS.has(b.id))) return false;
     return true;
   });
@@ -571,9 +573,10 @@ export function rollTieredBlessings(
   const tierOrder: BlessingPoolTier[] = ['mortal', 'spirit', 'mystic', 'earth', 'immortal', 'primordial'];
 
   const pickOneTier = (): BlessingPoolTier => {
-    const weights = tierOrder.map((t) =>
-      BLESSING_TIER_META[t].order >= minOrder ? (odds[t] ?? 0) : 0,
-    );
+    const weights = tierOrder.map((t) => {
+      const ord = BLESSING_TIER_META[t].order;
+      return ord >= minOrder && ord <= maxOrder ? (odds[t] ?? 0) : 0;
+    });
     const total = weights.reduce((a, b) => a + b, 0);
     if (total <= 0) return 'spirit';
     let roll = rng.next() * total;
@@ -581,7 +584,7 @@ export function rollTieredBlessings(
       roll -= weights[i]!;
       if (roll <= 0) return tierOrder[i]!;
     }
-    return 'immortal';
+    return maxOrder <= 2 ? 'mystic' : 'immortal';
   };
 
   for (let i = 0; i < count; i += 1) {

@@ -194,6 +194,7 @@ const ROSTER_100_EPIC_IDS = new Set<string>([
   'jingwei',
   'wuzixu',
   'lvdongbin',
+  'libai',
 ]);
 
 /** 良：招牌蓝；其余未列者为凡 */

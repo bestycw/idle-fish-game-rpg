@@ -150,6 +150,7 @@ export function dispatchAvatarRoam(
   const battle = createBattle(party, effectiveSeed, 0, {
     pressure: Number((realm.basePressure * 0.72).toFixed(2)),
     encounterDisplayName: `元婴云游 · ${realm.name}`,
+    preservePlayerVitals: true,
   });
   prepareTwin(roamPlayer, battle);
   prepareShadows(roamPlayer, battle);

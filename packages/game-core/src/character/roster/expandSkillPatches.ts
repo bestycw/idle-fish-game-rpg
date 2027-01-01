@@ -12,7 +12,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   honghaier: {
     name: '三昧真火',
-    blurb: '真火横扫前排并灼烧；身旁有人时火势更猛。已灼烧者真火再炽、迟滞脚步（与周瑜业火分流）。',
+    blurb: '真火横扫前排并灼烧；身旁有人时火势更猛。已灼烧者真火再炽、迟滞脚步。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     multiplier: 1.02,
@@ -33,7 +33,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   bajie: {
     name: '高老庄',
-    blurb: '怒喝锁住焦点并筑盾；自己残血时盾更厚，并按挨打回血（与牛魔壁、沙僧分流）。',
+    blurb: '怒喝锁住焦点并筑盾；自己残血时盾更厚，并按挨打回血。',
     targetPattern: 'single',
     tags: ['guard', 'damage'],
     multiplier: 1.12,
@@ -54,7 +54,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   wenzhong: {
     name: '金鞭贯列',
-    blurb: '金鞭沿列破甲；对统领更疼。同列已破甲时再甩一鞭（与关羽温酒分列分流）。',
+    blurb: '金鞭沿列破甲；对统领更疼。同列已破甲时再甩一鞭。',
     targetPattern: 'col_focus',
     tags: ['aoe', 'damage'],
     multiplier: 1.08,
@@ -72,7 +72,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   zhaogongming: {
     name: '财神锁脉',
-    blurb: '财神断脉：闭气并抽一口元气。已闭气者再被钉住脚步（与姜子牙封神分流）。',
+    blurb: '财神断脉：闭气并抽一口元气。已闭气者再被钉住脚步。',
     targetPattern: 'single',
     tags: ['damage'],
     multiplier: 0.58,
@@ -93,7 +93,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   lijing: {
     name: '托塔天罡',
-    blurb: '托塔压阵：为全队结界并迟滞前排。敌已迟滞时塔影更重（与牛魔壁分流）。',
+    blurb: '托塔压阵：为全队结界并迟滞前排。敌已迟滞时塔影更重。',
     targetPattern: 'row_front',
     tags: ['aoe', 'guard'],
     multiplier: 0.82,
@@ -111,7 +111,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   leizhenzi: {
     name: '风雷翅',
-    blurb: '雷翼十字穿阵并短晕；打中后排更疼。已受制时风雷再击（与悟空十字分流）。',
+    blurb: '雷翼十字穿阵并短晕；打中后排更疼。已受制时风雷再击。',
     targetPattern: 'cross',
     tags: ['aoe', 'damage'],
     multiplier: 0.96,
@@ -129,7 +129,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   machao: {
     name: '西凉铁骑',
-    blurb: '铁骑冲后排并挂猎印；印在身时西凉收命（与赵云龙胆分流）。',
+    blurb: '铁骑冲后排并挂猎印；印在身时西凉收命。',
     targetPattern: 'single',
     tags: ['pierce', 'damage'],
     multiplier: 1.88,
@@ -148,7 +148,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   huangzhong: {
     name: '百步穿杨',
-    blurb: '老将军点最脆之人；满血敌更难扛。敌血将尽时穿杨一箭（与后羿九日分流）。',
+    blurb: '老将军点最脆之人；满血敌更难扛。敌血将尽时穿杨一箭。',
     targetPattern: 'single',
     tags: ['pierce', 'damage'],
     multiplier: 1.78,
@@ -167,7 +167,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   guojia: {
     name: '十胜十败',
-    blurb: '先算一筹：迟滞并抽气。已迟滞者十胜再算、闭气更深（与诸葛亮东风分流）。',
+    blurb: '先算一筹：迟滞并抽气。已迟滞者十胜再算、闭气更深。',
     targetPattern: 'single',
     tags: ['damage'],
     multiplier: 0.72,
@@ -188,7 +188,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   xuchu: {
     name: '虎痴挡关',
-    blurb: '虎痴怒喝锁敌并筑厚盾；自己残血时盾墙更硬（与典韦恶来分流）。',
+    blurb: '虎痴怒喝锁敌并筑厚盾；自己残血时盾墙更硬。',
     targetPattern: 'single',
     tags: ['guard'],
     multiplier: 1.14,
@@ -206,7 +206,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   zhangliao: {
     name: '威震逍遥',
-    blurb: '逍遥津浪扫一列；身旁有人时势更沉。已破甲处再斩一浪（与穆桂英挂帅分流）。',
+    blurb: '逍遥津浪扫一列；身旁有人时势更沉。已破甲处再斩一浪。',
     targetPattern: 'col_focus',
     tags: ['aoe', 'damage'],
     multiplier: 1.12,
@@ -224,7 +224,7 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   diaochan: {
     name: '闭月乱心',
-    blurb: '乱心横扫前排；已乱者再被迟滞。身旁有人时月影更沉（与铁扇封招分流）。',
+    blurb: '乱心横扫前排；已乱者再被迟滞。身旁有人时月影更沉。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     multiplier: 0.88,

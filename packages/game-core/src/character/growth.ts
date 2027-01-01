@@ -128,11 +128,11 @@ export { STARTER_OWNED_IDS };
 /** 每境小节点数（修为点；满后才能破境） */
 export const CULTIVATION_NODES_PER_TIER = 10;
 
-/** 每个已完成小节点折合主属性 */
+/** 每个已完成小节点折合主属性（筑基及以上每重 +1.2%，保持大罗万级不通胀） */
 export const CULTIVATION_NODE_MAIN_PCT = 0.012;
 
-/** 仅第一境的入门成长加速；后续每层仍沿用1.2%。 */
-export const CULTIVATION_FIRST_TIER_NODE_MAIN_PCT = 0.04;
+/** 第一境（炼气）入门周天吐纳加速：每重主属性 +6%（十重满 +60%），配合仙道经脉共鸣冲重反馈显著 */
+export const CULTIVATION_FIRST_TIER_NODE_MAIN_PCT = 0.06;
 
 export function cultivationNodeMainPct(tier: number): number {
   return tier === 0 ? CULTIVATION_FIRST_TIER_NODE_MAIN_PCT : CULTIVATION_NODE_MAIN_PCT;

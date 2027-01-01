@@ -54,7 +54,7 @@ function applyAffixStat(bonus: EquipmentBonuses, stat: StatKey, value: number): 
 }
 
 function applyItemToBonus(bonus: EquipmentBonuses, item: Equipment): void {
-  const enhMult = 1 + item.enhanceLevel * 0.05;
+  const enhMult = 1 + item.enhanceLevel * 0.08;
   for (const [k, v] of Object.entries(item.baseStats)) {
     const key = k as keyof EquipmentBonuses;
     if (key in bonus) bonus[key] += Math.round(v * enhMult);

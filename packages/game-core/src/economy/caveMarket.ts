@@ -182,15 +182,9 @@ export function getCaveMarketStock(
       id: 'offer_xiuwei',
       kind: 'item',
       title: `凝神修为囊 (+${scaledXiuweiCount})`,
-      subtitle: '随大境扩容 · 用于大境破境与周天吐纳冲级',
-      goldCost:
-        cult.maxTier >= 6
-          ? 2400
-          : cult.maxTier >= 4
-            ? 1200
-            : cult.maxTier >= 2
-              ? 560
-              : 240,
+      subtitle: '随大境扩容 · 单价恒定不倒挂，用于周天吐纳与破境',
+      // 恒定合理单价 ~2.2 灵石/修为（高境享受 10% 批优，彻底修复旧版高境倒涨 3.5 倍！）
+      goldCost: Math.max(180, Math.round(scaledXiuweiCount * (cult.maxTier >= 4 ? 2.0 : 2.2))),
       maxStock: cult.maxTier >= 4 ? 1 : 2,
       itemId: 'xiuwei',
       itemCount: scaledXiuweiCount,

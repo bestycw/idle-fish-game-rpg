@@ -57,7 +57,8 @@ export function TrialsScreen({
   const clearedAll = worldView(player).clearedRegions.length >= 10;
 
   const canTower = progression.features.tower || progression.features.dungeonsTower;
-  const canDungeons = progression.features.dungeonsTower;
+  // 架构减法：旧版平行「定向猎装」已全面收编进《山海秘境录》（含历练赠帖与词缀装备掉落），不再平行渲染避免战力跨标尺错比
+  const canDungeons = false;
 
   // 若目标分页尚未到揭幕幕次，纯净回落至秘境行
   const effectiveCategory: TrialsCategory =

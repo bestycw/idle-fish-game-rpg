@@ -36,7 +36,7 @@ const CORE_SKILLS_BASE: Record<string, SkillDef> = {
     nameKey: 'skill.zhaoyun_longdan',
     targetPattern: 'single',
     tags: ['pierce', 'damage'],
-    /** 穿后排猎印；星章开斩杀/还元（与关羽列斩、后羿射残分流） */
+    /** 穿后排猎印；星章开斩杀/还元 */
     multiplier: 2.05,
     qiCost: 55,
     applyStatus: [{ statusId: 'mark_prey', duration: 2, value: 1.12 }],

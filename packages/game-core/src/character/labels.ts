@@ -22,7 +22,7 @@ export function targetPatternLabel(pattern: TargetPattern): string {
 /** 职能中性中文（故事皮可后换） */
 export const ROLE_LABELS: Record<Role, string> = {
   flex: '全能',
-  tank: '坦克',
+  tank: '护卫',
   st_burst: '单体爆发',
   aoe_dps: '群体攻击',
   st_ctrl: '单体控制',

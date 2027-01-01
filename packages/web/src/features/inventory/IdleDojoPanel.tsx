@@ -5,6 +5,7 @@ import {
   collectIdleDojo,
   getGameProgression,
   getIdleDojoView,
+  getStaminaView,
   pushMoyuGamble,
   quickIdleDojo,
   tryClaimDaily,
@@ -14,6 +15,15 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { InfoTip } from '@/components/game/InfoTip';
 import { playSfx } from '@/lib/sfx';
 import { AlchemyPanel } from './AlchemyPanel';
+
+function formatAccruedDuration(totalMinutes: number): string {
+  const m = Math.max(0, Math.floor(totalMinutes));
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  if (h <= 0) return `${rem} 分钟`;
+  if (rem === 0) return `${h} 时辰`;
+  return `${h} 时辰 ${rem} 分`;
+}
 
 function formatCountdown(ms: number): string {
   const sec = Math.max(0, Math.ceil(ms / 1000));
@@ -49,6 +59,8 @@ export function IdleDojoPanel({
 
   const progression = getGameProgression(player);
   const view = getIdleDojoView(player, now);
+  const stamina = getStaminaView(player);
+  const staminaFull = stamina.current >= stamina.max;
   const ascMult = ascensionLootMultiplier(player);
   const dailyAvailable = canClaimDaily(player);
   const rawProd = view.tier.multiplier * view.daoHeartMultiplier;
@@ -65,7 +77,7 @@ export function IdleDojoPanel({
       setPlayer(res.state);
       playSfx('coin');
     }
-    pushNotice(res.message);
+    pushNotice(staminaFull ? `${res.message}（当前体力已满，可先探一趟秘境再补给更划算）` : res.message);
   };
 
   const onCollect = () => {
@@ -198,22 +210,23 @@ export function IdleDojoPanel({
             <button
               type="button"
               onClick={onCollect}
-              disabled={view.active && view.readyHours <= 0}
-              className={`btn-jade whitespace-nowrap px-3.5 py-2 text-xs ${dailyAvailable ? '' : 'col-span-2 sm:col-auto'}`}
+              disabled={view.active && !view.canCollect}
+              className={`btn-jade whitespace-nowrap px-3.5 py-2 text-xs ${view.canCollect ? 'btn-jade--gold' : ''} ${dailyAvailable ? '' : 'col-span-2 sm:col-auto'}`}
             >
               {!view.active
                 ? '开启吐纳'
-                : view.readyHours > 0
-                  ? `收取 ${view.readyHours} 时辰`
+                : view.canCollect
+                  ? `收取 · ${formatAccruedDuration(view.readyMinutes)}`
                   : `聚气 · ${formatCountdown(view.nextMs)}`}
             </button>
             {dailyAvailable ? (
               <button
                 type="button"
                 onClick={onClaimDaily}
+                title={staminaFull ? '当前体力已满（100/100），建议先探秘境再领体力' : '领取每日免费体力与补给'}
                 className="btn-jade whitespace-nowrap px-3 py-2 text-xs"
               >
-                每日补给
+                {staminaFull ? '每日补给 (体力已满)' : '每日补给'}
               </button>
             ) : null}
           </div>
@@ -269,11 +282,13 @@ export function IdleDojoPanel({
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span>已蓄灵气</span>
               <span className="font-mono text-stone-200">
-                {view.readyHours}/{view.capHours} 时辰
+                {view.readyMinutes > 0
+                  ? `${formatAccruedDuration(view.readyMinutes)} / ${view.capHours} 时辰`
+                  : `0 / ${view.capHours} 时辰`}
                 {progression.features.idleDojoCap24h ? ' · 辟谷扩容' : ''}
               </span>
             </div>
-            {view.readyHours > 0 ? (
+            {view.canCollect ? (
               <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-stone-200">
                 <span>修为 +{view.pendingYield.xiuwei}</span>
                 {view.pendingYield.expPills > 0 ? <span>丹 ×{view.pendingYield.expPills}</span> : null}
@@ -285,8 +300,8 @@ export function IdleDojoPanel({
             ) : (
               <p className="font-mono text-[11px] text-stone-400">
                 {view.active
-                  ? `离线挂机中：关闭网页也会按真实时间累积（满 ${view.capHours} 时辰封顶），下次上线一键收菜`
-                  : `点击「开启吐纳」后，关闭游戏也会按真实时间自动累积灵气（上限 ${view.capHours} 时辰）`}
+                  ? `灵脉静默聚气中：满 1 分钟即可随手收取，离席关页照常按真实时间累积（满 ${view.capHours} 时辰封顶）`
+                  : `点击「开启吐纳」后，离席关页也会按真实时间自动聚气（上限 ${view.capHours} 时辰）`}
               </p>
             )}
           </div>

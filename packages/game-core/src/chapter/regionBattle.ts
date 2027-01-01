@@ -12,6 +12,7 @@ import { DANGER_PRESSURE_MULT, regionDangerRules } from './dangerRules.js';
 import { overLevelThunderRelief, thunderSpecForMarks } from './daoOpen.js';
 import { applyOuterDaoHooksOnBattle, prepareShadows } from '../traits/shadows.js';
 import { prepareTwin } from '../traits/twin.js';
+import { applyTribulationMechanicOnBattle } from '../traits/endgameTrials.js';
 
 /** 开荒首领局部标定；回访相同，绝不读取玩家强度或失败次数。 */
 export const FIRST_REGION_BOSS_PRESSURE_MULT = .8;
@@ -46,20 +47,20 @@ export function regionChallengeDetails(state: PlayerState, choice: RegionChallen
 }
 
 /**
- * 破劫 4~10 重纯静态首领标定表（按各重对应境界与 6 核标准装静态锚定，绝不读取玩家等级/攻防/装备，彻底杜绝橡皮筋反噬！）。
+ * 破劫 4~10 重纯静态首领标定表（平滑衔接 3→4 重 2.6× 递进，告别 6.6× 断崖；全程按固定境界锚定零橡皮筋反噬！）。
  * 1~3 重保持原有单测标定不动。
  */
 const STATIC_FINALE_SPECS: Record<
   number,
   { bossHp: number; bossAtk: number; bossDef: number; mobHp: number; mobAtk: number; shieldPct: number }
 > = {
-  4: { bossHp: 4600, bossAtk: 275, bossDef: 75, mobHp: 1500, mobAtk: 175, shieldPct: 0.1 },
-  5: { bossHp: 8800, bossAtk: 420, bossDef: 115, mobHp: 2800, mobAtk: 265, shieldPct: 0.12 },
-  6: { bossHp: 16500, bossAtk: 560, bossDef: 165, mobHp: 5200, mobAtk: 350, shieldPct: 0.14 },
-  7: { bossHp: 26000, bossAtk: 710, bossDef: 225, mobHp: 8200, mobAtk: 440, shieldPct: 0.15 },
-  8: { bossHp: 42000, bossAtk: 900, bossDef: 295, mobHp: 13000, mobAtk: 560, shieldPct: 0.16 },
-  9: { bossHp: 58000, bossAtk: 1060, bossDef: 375, mobHp: 18500, mobAtk: 660, shieldPct: 0.17 },
-  10: { bossHp: 74000, bossAtk: 1180, bossDef: 455, mobHp: 23500, mobAtk: 740, shieldPct: 0.18 },
+  4: { bossHp: 1850, bossAtk: 215, bossDef: 58, mobHp: 680, mobAtk: 135, shieldPct: 0.1 },
+  5: { bossHp: 4200, bossAtk: 330, bossDef: 92, mobHp: 1500, mobAtk: 210, shieldPct: 0.12 },
+  6: { bossHp: 9200, bossAtk: 470, bossDef: 140, mobHp: 3200, mobAtk: 300, shieldPct: 0.14 },
+  7: { bossHp: 17500, bossAtk: 630, bossDef: 195, mobHp: 6000, mobAtk: 400, shieldPct: 0.15 },
+  8: { bossHp: 30000, bossAtk: 810, bossDef: 265, mobHp: 10000, mobAtk: 510, shieldPct: 0.16 },
+  9: { bossHp: 46000, bossAtk: 990, bossDef: 345, mobHp: 15500, mobAtk: 620, shieldPct: 0.17 },
+  10: { bossHp: 66000, bossAtk: 1160, bossDef: 440, mobHp: 21500, mobAtk: 730, shieldPct: 0.18 },
 };
 
 /** 战前和开战共用。危险档阵容/环境不因胜场、采集或刷新改变。 */
@@ -103,6 +104,10 @@ export function buildRegionBattle(state: PlayerState) {
         foe.critRating = (foe.critRating ?? 0) + (choice.regionOrder >= 8 ? 14 : 0) + marks * 14;
       }
     }
+  }
+  // 真实挂载十重破劫劫主反制机制（铁壁/荆棘毒壳/生泉自愈/蜂巢影潮/裂魂抽气/玄盾叠浪/残血狂暴/万毒侵脉/绝域反噬/万法终劫）
+  if (choice.finale && choice.dangerLevel === 0) {
+    applyTribulationMechanicOnBattle(battle, choice.regionOrder);
   }
   return battle;
 }

@@ -7,7 +7,7 @@ import type { SkillDef } from '../../shared/types.js';
 export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   caocao: {
     name: '挟天子令',
-    blurb: '号令沿列断脉：闭气并抽元气。敌已闭气时，再挟令抽一口（与司马懿冢虎分流）。',
+    blurb: '号令沿列断脉：闭气并抽元气。敌已闭气时，再挟令抽一口。',
     targetPattern: 'col_focus',
     tags: ['aoe', 'damage'],
     multiplier: 0.94,
@@ -18,7 +18,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   simayi: {
     name: '冢虎隐忍',
-    blurb: '隐忍点将闭气并抽元气。敌已闭气时，再忍一口、反抽更狠（与曹操列令分流）。',
+    blurb: '隐忍点将闭气并抽元气。敌已闭气时，再忍一口、反抽更狠。',
     targetPattern: 'single',
     tags: ['damage'],
     multiplier: 0.76,
@@ -29,7 +29,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   huangdi: {
     name: '涿鹿誓师',
-    blurb: '誓师浪扫前排并破甲。敌甲已破时，涿鹿再誓一记（与关羽温酒分列分流）。',
+    blurb: '誓师浪扫前排并破甲。敌甲已破时，涿鹿再誓一记。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     multiplier: 0.96,
@@ -40,7 +40,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   fuxi: {
     name: '一画开天',
-    blurb: '八卦气机十字穿阵并迟滞。敌已迟滞时，八卦灌气更足（与悟空十字分流）。',
+    blurb: '八卦气机十字穿阵并迟滞。敌已迟滞时，八卦灌气更足。',
     targetPattern: 'cross',
     tags: ['aoe', 'damage'],
     multiplier: 0.9,
@@ -51,7 +51,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   dayu: {
     name: '疏河定州',
-    blurb: '疏河浪扫前排并净化。敌有护盾时，疏河专破障（与杨戬天眼分流）。',
+    blurb: '疏河浪扫前排并净化。敌有护盾时，疏河专破障。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage', 'purge'],
     multiplier: 0.92,
@@ -62,7 +62,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   liubang: {
     name: '约法三章',
-    blurb: '约法压前排禁疗，并为全队结界。敌已禁疗时，法度再严一分（与西施禁疗分流）。',
+    blurb: '约法压前排禁疗，并为全队结界。敌已禁疗时，法度再严一分。',
     targetPattern: 'row_front',
     tags: ['aoe', 'guard'],
     multiplier: 0.78,
@@ -73,7 +73,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   hanxin: {
     name: '背水一战',
-    blurb: '背水浪扫前排；身旁有人时势更沉。敌残血时，背水收军、斩势更狠（与项羽破釜分流）。',
+    blurb: '背水浪扫前排；身旁有人时势更沉。敌残血时，背水收军、斩势更狠。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     multiplier: 1.08,
@@ -84,7 +84,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   guiguzi: {
     name: '纵横捭阖',
-    blurb: '捭阖横扫前排乱心并提速。敌已乱时，捭阖再阖、压得更死（与貂蝉闭月分流）。',
+    blurb: '捭阖横扫前排乱心并提速。敌已乱时，捭阖再阖、压得更死。',
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     multiplier: 0.82,
@@ -95,7 +95,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   lishimin: {
     name: '天策开府',
-    blurb: '府兵贯列突进；身旁有人时势更沉。敌有护盾时，天策结阵、专裂盾（与张辽逍遥分列分流）。',
+    blurb: '府兵贯列突进；身旁有人时势更沉。敌有护盾时，天策结阵、专裂盾。',
     targetPattern: 'col_focus',
     tags: ['aoe', 'damage'],
     multiplier: 1.1,
@@ -106,7 +106,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   zhangliang: {
     name: '进履得书',
-    blurb: '兵书沿列封招。敌已沉默时，兵书再策一记（与姜子牙单点封神分流）。',
+    blurb: '兵书沿列封招。敌已沉默时，兵书再策一记。',
     targetPattern: 'col_focus',
     tags: ['aoe', 'damage'],
     multiplier: 0.68,
@@ -117,7 +117,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   muguiying: {
     name: '挂帅破阵',
-    blurb: '帅旗贯列突进；身旁有人时势更沉。敌将残血时再劈一列（与黄忠穿杨分流）。',
+    blurb: '帅旗贯列突进；身旁有人时势更沉。敌将残血时再劈一列。',
     targetPattern: 'col_focus',
     tags: ['aoe', 'damage'],
     multiplier: 1.12,
@@ -128,7 +128,7 @@ export const LEGENDARY_SHAPE_PATCHES: Record<string, Partial<SkillDef>> = {
   },
   xiwangmu: {
     name: '瑶池点穴',
-    blurb: '金母点穴沉眠。已沉眠时，瑶池再压禁疗（与妲己魅惑分流）。',
+    blurb: '金母点穴沉眠。已沉眠时，瑶池再压禁疗。',
     targetPattern: 'single',
     tags: ['damage'],
     multiplier: 0.62,

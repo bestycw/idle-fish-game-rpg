@@ -47,9 +47,9 @@ export function SkillManual({
   onGoGacha?: () => void;
 }) {
   const focusRef = useRef<HTMLLIElement | null>(null);
-  const meta = [specLabel, skill.targetPattern, skill.damageSchool === 'spirit' ? '灵系' : '力系']
-    .filter(Boolean)
-    .join(' · ');
+  const meta = Array.from(
+    new Set([specLabel, skill.targetPattern, skill.damageSchool === 'spirit' ? '灵系' : '力系'].filter(Boolean)),
+  ).join(' · ');
 
   const inscriptions: PerkChip[] = [];
   if (skill.morphLine) inscriptions.push({ label: '形态', text: skill.morphLine });

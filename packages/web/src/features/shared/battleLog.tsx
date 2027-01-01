@@ -66,57 +66,67 @@ function fmtAmt(v: unknown): string {
   return formatStat(n);
 }
 
-export function formatEventLine(ev: BattleEvent): string {
+function cleanHeroActor(v: unknown, heroName = '云行者'): string {
+  const s = String(v ?? '');
+  return s === '主角' ? heroName : s.replace(/^主角·/, '');
+}
+
+export function formatEventLine(ev: BattleEvent, heroName = '云行者'): string {
   const p = ev.payload;
-  if ((ev.code === 'heal' || ev.code === 'status_apply') && typeof p.report === 'string') return p.report;
+  const actor = cleanHeroActor(p.actor, heroName);
+  const target = cleanHeroActor(p.target, heroName);
+  const owner = cleanHeroActor(p.owner, heroName);
+  if ((ev.code === 'heal' || ev.code === 'status_apply') && typeof p.report === 'string') {
+    return p.report.replace(/主角/g, heroName);
+  }
   switch (ev.code) {
     case 'turn_start':
-      return `${p.actor} 行动开始，灵气 +${fmtQiNum(p.qiGain)}（${fmtQiNum(p.qi)}/${fmtQiNum(p.maxQi)}）。`;
+      return `${actor} 行动开始，灵气 +${fmtQiNum(p.qiGain)}（${fmtQiNum(p.qi)}/${fmtQiNum(p.maxQi)}）。`;
     case 'action':
-      return `${p.actor} 使用${p.action}。`;
+      return `${actor} 施展【${p.action}】！`;
     case 'hit':
-      if (p.source === 'medic_poison') return `${p.actor}【毒医】毒雾使${p.target}损失 ${fmtAmt(p.amount)} 生命。`;
-      return `${p.actor}→${p.target}，伤害 ${fmtAmt(p.amount)}${p.knockdown ? '，击倒' : ''}。`;
+      if (p.source === 'medic_poison') return `${actor}【毒医】毒雾使${target}损失 ${fmtAmt(p.amount)} 生命。`;
+      return `${actor} → ${target}，造成 ${fmtAmt(p.amount)} 伤害${p.knockdown ? '，一击斩落！' : '。'}`;
     case 'crit':
-      return `${p.actor}→${p.target}【暴击】，伤害 ${fmtAmt(p.amount)}${p.knockdown ? '，击倒' : ''}。`;
+      return `${actor} → ${target}【会心暴击】，轰出 ${fmtAmt(p.amount)} 伤害${p.knockdown ? '，当场斩落！' : '！'}`;
     case 'heal':
-      return `${p.actor} 为 ${p.target} 回复 ${fmtAmt(p.amount)} 点生命。`;
+      return `${actor} 为 ${target} 回复 ${fmtAmt(p.amount)} 点生命。`;
     case 'shield_gain':
-      if (typeof p.artReport === 'string') return p.artReport;
-      if (p.source === 'twin') return `${p.actor}【护邻】为${p.target}施加 ${fmtAmt(p.amount)} 护盾。`;
-      return `${p.actor} 获得 ${fmtAmt(p.amount)} 点护盾。`;
+      if (typeof p.artReport === 'string') return p.artReport.replace(/主角/g, heroName);
+      if (p.source === 'twin') return `${actor}【护邻】为${target}施加 ${fmtAmt(p.amount)} 护盾。`;
+      return `${actor} 凝起 ${fmtAmt(p.amount)} 点护盾。`;
     case 'resist':
-      return `${p.target} 抵抗了 ${p.status}。`;
+      return `${target} 抵抗了 ${p.status}。`;
     case 'status_apply':
-      return `${p.target} 获得 ${p.status}（${p.duration} 动）。`;
+      return `${target} 获得 ${p.status}（${p.duration} 动）。`;
     case 'status_block':
-      return `${p.target} ${p.reason ?? '免疫'}，未能挂上 ${p.status}。`;
+      return `${target} ${p.reason ?? '免疫'}，未能挂上 ${p.status}。`;
     case 'status_remove':
-      return `${p.target} 的 ${p.status} 被${p.reason ?? '移除'}。`;
+      return `${target} 的 ${p.status} 被${p.reason ?? '移除'}。`;
     case 'follow_up':
-      if (typeof p.artReport === 'string') return p.artReport;
-      if (typeof p.report === 'string') return p.report;
-      if (typeof p.text === 'string') return p.text;
-      if (p.source === 'shadow') return String(p.text);
-      if (p.source === 'twin_assist') return `${p.actor}【穿阵合击】接应${p.owner}，对${p.target}造成 ${fmtAmt(p.amount)} 伤害。`;
-      if (p.source === 'twin_guard') return `${p.actor}【双生护阵】替${p.target}挡下致命一击，承受 ${fmtAmt(p.amount)} 伤害。`;
-      if (p.source === 'twin_stop_bleed') return `${p.actor}【双生护阵】压住本次行动的流血伤害。`;
-      if (p.source === 'twin') return `${p.actor}【双生】追击${p.target}，伤害 ${fmtAmt(p.amount)}。`;
-      return `${p.actor} 连击→${p.target}，伤害 ${fmtAmt(p.amount)}。`;
+      if (typeof p.artReport === 'string') return p.artReport.replace(/主角/g, heroName);
+      if (typeof p.report === 'string') return p.report.replace(/主角/g, heroName);
+      if (typeof p.text === 'string') return p.text.replace(/主角/g, heroName);
+      if (p.source === 'shadow') return String(p.text).replace(/主角/g, heroName);
+      if (p.source === 'twin_assist') return `${actor}【穿阵合击】接应${owner}，对${target}造成 ${fmtAmt(p.amount)} 伤害。`;
+      if (p.source === 'twin_guard') return `${actor}【双生护阵】替${target}挡下致命一击，承受 ${fmtAmt(p.amount)} 伤害。`;
+      if (p.source === 'twin_stop_bleed') return `${actor}【双生护阵】压住本次行动的流血伤害。`;
+      if (p.source === 'twin') return `${actor}【双生】追击${target}，伤害 ${fmtAmt(p.amount)}。`;
+      return `${actor} 连击 → ${target}，伤害 ${fmtAmt(p.amount)}。`;
     case 'effect_miss': {
-      const actorText = p.actor ? `${String(p.actor)} ` : '';
+      const actorText = p.actor ? `${actor} ` : '';
       return `${actorText}${p.effect ?? '效果'}未触发。`;
     }
     case 'equipment_proc':
-      return `${p.actor}【${p.effectName ?? '装备特技'}】触发${p.target ? `→${p.target}` : ''}。`;
+      return `${actor}【${p.effectName ?? '装备特技'}】触发${p.target ? `→${target}` : ''}。`;
     case 'block':
-      return `${p.target} 格挡，伤害降至 ${fmtAmt(p.amount)}。`;
+      return `${target} 格挡，伤害降至 ${fmtAmt(p.amount)}。`;
     case 'dodge':
-      return `${p.target} 闪避。`;
+      return `${target} 闪避。`;
     case 'unit_down':
-      return `${p.target} 倒下。`;
+      return `${target} 倒下。`;
     case 'qi_gain':
-      return `${p.actor} 灵气 +${fmtQiNum(p.qiGain ?? p.amount)}（${fmtQiNum(p.qi)}/${fmtQiNum(p.maxQi)}）。`;
+      return `${actor} 灵气 +${fmtQiNum(p.qiGain ?? p.amount)}（${fmtQiNum(p.qi)}/${fmtQiNum(p.maxQi)}）。`;
     case 'battle_end':
       return p.result === 'won' ? '战斗胜利。' : '队伍溃败。';
     default:

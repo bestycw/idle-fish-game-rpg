@@ -7,7 +7,6 @@ import {
   realityView,
   hasOwnedRareCompanion,
   isDangerEntryBoss,
-  markCh1EliteDialogueSeen,
   markCh2GearGuideSeen,
   resolveWorldPreset,
   tItem,
@@ -30,7 +29,6 @@ import {
   settlementShowsRewardBlock,
 } from './BattleSettlementPanel';
 import { Ch2GearGuideDialogue } from './Ch2GearGuideDialogue';
-import { TeachGateDialogue } from './TeachGateDialogue';
 import { RealityEquipmentSummary } from '../inventory/RealityEquipmentSummary';
 import { LootStage } from './LootStage';
 import { BattleLinkHighlight, BattleSummaryPanel } from '../battle/BattleSummaryPanel';
@@ -132,26 +130,20 @@ export function ResultScreen({
   const canViewRealityFeedback = won && battleSource === 'dungeon' && Boolean(realityView(player).comparison);
   const [logOpen, setLogOpen] = useState(false);
   const [equipped, setEquipped] = useState<{ count: number; gain: number }>();
-  const [teachDialogueOpen, setTeachDialogueOpen] = useState(
-    () => !won && !retryHint && Boolean(player.tutorialFlags?.ch1EliteDialoguePending),
-  );
   const [gearGuideOpen, setGearGuideOpen] = useState(
     () =>
       !won &&
       !retryHint &&
-      !player.tutorialFlags?.ch1EliteDialoguePending &&
       Boolean(player.tutorialFlags?.ch2GearGuidePending),
   );
   const showTeachGacha =
     !won &&
-    !teachDialogueOpen &&
     !gearGuideOpen &&
     Boolean(player.tutorialFlags?.ch1EliteTicketGranted) &&
     !hasOwnedRareCompanion(player) &&
     Boolean(onGoGacha);
   const showGearCta =
     !won &&
-    !teachDialogueOpen &&
     !gearGuideOpen &&
     Boolean(player.tutorialFlags?.ch2GearGuideSeen) &&
     Boolean(onGoGear);
@@ -192,13 +184,6 @@ export function ResultScreen({
   const worldPreset = resolveWorldPreset(player);
   const hunt = battleSource === 'dungeon' ? huntBattleReadout(battle, player.battleSession?.dungeonId ?? '') : null;
   const ticketName = tItem('ticket', worldPreset);
-
-  const closeTeachDialogue = (goGacha: boolean) => {
-    setTeachDialogueOpen(false);
-    const next = markCh1EliteDialogueSeen(player);
-    if (goGacha) onGoGacha?.(next);
-    else setPlayer(next);
-  };
 
   const closeGearGuide = (goGear: boolean) => {
     setGearGuideOpen(false);
@@ -270,13 +255,6 @@ export function ResultScreen({
     <div className={cn('result-stage relative flex min-h-0 w-full flex-1 flex-col overflow-hidden', huntClear && 'hunt-result', night && 'night-pass night-result')}>
       {comparisonOpen ? <RealityEquipmentSummary player={player} setPlayer={setPlayer}
         onClose={() => setComparisonOpen(false)} /> : null}
-      {!dangerEntry && teachDialogueOpen && onGoGacha ? (
-        <TeachGateDialogue
-          ticketName={ticketName}
-          onGoGacha={() => closeTeachDialogue(true)}
-          onDismiss={() => closeTeachDialogue(false)}
-        />
-      ) : null}
       {!dangerEntry && gearGuideOpen && onGoGear ? (
         <Ch2GearGuideDialogue
           onGoGear={() => closeGearGuide(true)}
@@ -434,14 +412,14 @@ export function ResultScreen({
                   战败
                 </p>
                 <p className="mt-8 max-w-sm text-center text-sm leading-relaxed text-muted-foreground">
-                  {teachDialogueOpen || gearGuideOpen
-                    ? '系统正在接入……'
+                  {gearGuideOpen
+                    ? '先回洞府整备灵器……'
                     : player.tutorialFlags?.ch1EliteTicketGranted &&
                         !hasOwnedRareCompanion(player)
-                      ? `${ticketName}已到账。去召唤补蓝，再回来破这一阵精锐。`
+                      ? `${ticketName}已备妥，可先赴寻访邀名宿助阵，再回来破此一劫。`
                       : player.tutorialFlags?.ch2GearGuideSeen
-                        ? '可先刷装、培养或调整队伍，再回来挑战。具体缺少的手段可结合战报判断。'
-                        : '阵脚已散。需要时可翻开战报，自己琢磨下一手。'}
+                        ? '可先赴秘境历练、吐纳升境或调阵换位，再回来破劫。'
+                        : '阵脚已散。需要时可翻开战报，细究克敌之策。'}
                 </p>
               </>
             )}

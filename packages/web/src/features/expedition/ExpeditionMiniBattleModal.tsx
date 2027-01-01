@@ -148,14 +148,21 @@ export function ExpeditionMiniBattleModal({
   title,
   lootSummary,
   continueLabel,
+  heroName,
   onClose,
 }: {
   battle: BattleState;
   title: string;
   lootSummary?: string;
   continueLabel?: string;
+  heroName?: string;
   onClose: () => void;
 }) {
+  const resolvedHeroName = useMemo(() => {
+    if (heroName?.trim()) return heroName.trim();
+    const h = battle.player.units.find((u) => u.isHero)?.name;
+    return h && h !== '主角' ? h : '云行者';
+  }, [battle.player.units, heroName]);
   const replayEvents = useMemo(
     () => battle.events.filter((e) => INTERESTING_CODES.has(e.code)),
     [battle.events],
@@ -279,8 +286,9 @@ export function ExpeditionMiniBattleModal({
       Boolean(currentAllyUnit.skill?.name && rawAction.includes(currentAllyUnit.skill.name));
     if (!isSkill) return null;
     const cleanSkill = rawAction.replace(/^技能[·:：\s]*/, '') || currentAllyUnit.skill?.name || '绝技';
-    return `✦ 绝技 · ${currentAllyUnit.name}「${cleanSkill}」`;
-  }, [currentEv, currentAllyUnit]);
+    const cleanActor = currentAllyUnit.name === '主角' ? resolvedHeroName : currentAllyUnit.name.replace(/^主角·/, '');
+    return `✦ 绝技 · ${cleanActor}「${cleanSkill}」`;
+  }, [currentEv, currentAllyUnit, resolvedHeroName]);
   const won = battle.status === 'won';
 
   const isHeartDemon = title.includes('心魔');
@@ -296,7 +304,7 @@ export function ExpeditionMiniBattleModal({
       aria-modal="true"
       aria-label={title}
     >
-      <section className="expedition-battle-stage reveal-up mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-1.5 py-2 sm:my-auto sm:max-h-[760px] sm:rounded-2xl sm:border sm:border-amber-400/20 sm:bg-[#0a161d]/88 sm:px-6 sm:py-5 sm:shadow-[0_0_64px_rgba(0,0,0,0.68)]">
+      <section className="expedition-battle-stage reveal-up mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-1.5 py-2 sm:my-auto sm:h-auto sm:max-h-[min(640px,92dvh)] sm:rounded-2xl sm:border sm:border-amber-400/20 sm:bg-[#0a161d]/92 sm:px-6 sm:py-4 sm:shadow-[0_0_64px_rgba(0,0,0,0.68)]">
         {/* 一、极简单行战盘顶栏（固定不滚，彻底遮盖秘境与导航） */}
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] pb-1.5 sm:pb-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -374,7 +382,7 @@ export function ExpeditionMiniBattleModal({
                     ? `✦ ${chainDepth >= 2 ? `${chainDepth}段连锁 · ` : ''}${chainName}`
                     : allySkillBanner
                       ? allySkillBanner
-                      : `✦ 会心暴击 · ${String(currentEv?.payload.actor ?? '')} 轰出 ${formatStat(Number(currentEv?.payload.amount ?? 0))}`}
+                      : `✦ 会心暴击 · ${String(currentEv?.payload.actor ?? '').replace(/^主角$/, resolvedHeroName)} 轰出 ${formatStat(Number(currentEv?.payload.amount ?? 0))}`}
                 </span>
               </div>
             ) : null}
@@ -400,8 +408,8 @@ export function ExpeditionMiniBattleModal({
               <p className="truncate text-stone-200">
                 {currentEv
                   ? typeof currentEv.payload.artReport === 'string' && currentEv.payload.artReport
-                    ? currentEv.payload.artReport
-                    : formatEventLine(currentEv)
+                    ? currentEv.payload.artReport.replace(/主角/g, resolvedHeroName)
+                    : formatEventLine(currentEv, resolvedHeroName)
                   : '双方入阵，交锋一触即发…'}
               </p>
             </div>

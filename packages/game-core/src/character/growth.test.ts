@@ -377,7 +377,7 @@ describe('character growth', () => {
   });
 
   it('shows numbered cultivation and role-colored realm perks', () => {
-    assert.match(cultivationGainLine(), /主属性\+4%/);
+    assert.match(cultivationGainLine(), /主属性\+6%/);
     assert.match(cultivationGainLine(1), /主属性\+1\.2%/);
     for (const role of ['tank', 'st_burst', 'aoe_dps', 'st_ctrl', 'aoe_ctrl', 'group_amp', 'st_heal', 'aoe_heal', 'flex'] as const) {
       const ladder = ROLE_BREAKTHROUGH_LADDERS[role];

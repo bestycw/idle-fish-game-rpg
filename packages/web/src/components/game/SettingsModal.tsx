@@ -142,13 +142,13 @@ export function SettingsModal({
 
           <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
             <strong>默认战斗倍速</strong>
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
               {([1, 2, 3] as BattleSpeed[]).map((spd) => (
                 <button
                   key={spd}
                   type="button"
                   onClick={() => onChangeSpeed(spd)}
-                  className={`rounded border px-2 py-0.5 font-mono ${
+                  className={`min-h-[36px] min-w-[42px] rounded border px-2.5 py-1 font-mono text-xs ${
                     battleSpeed === spd ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground'
                   }`}
                 >
@@ -161,7 +161,7 @@ export function SettingsModal({
           <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
             <div className="flex items-center gap-2">
               <strong>摸鱼老板键</strong>
-              <kbd className="rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-amber-200">Alt+B</kbd>
+              <kbd className="hidden rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-amber-200 md:inline">Alt+B</kbd>
             </div>
             <button
               type="button"

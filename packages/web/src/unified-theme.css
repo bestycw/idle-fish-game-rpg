@@ -1176,13 +1176,54 @@ textarea {
   padding: 6px 2px;
 }
 
-/* 桌面端面对面九宫对峙：敌方[后|中|前] ⚔ 我方[前|中|后]，同列 1↔1 / 2↔2 / 3↔3 水平正对！ */
+/* 桌面端面对面九宫对峙：我方在左[后|中|前] ⚔ [前|中|后]敌方在右，符合主流战棋视觉直觉且同列前排正面交锋！ */
 @media (min-width: 721px) {
+  .expedition-battle-stage .battle-arena .battle-arena-side--ally,
+  .battle-tactical-screen .battle-arena .battle-arena-side--ally {
+    order: 1;
+  }
+
+  .expedition-battle-stage .battle-arena .battle-arena-divider,
+  .battle-tactical-screen .battle-arena .battle-arena-divider {
+    order: 2;
+  }
+
+  .expedition-battle-stage .battle-arena .battle-arena-side--enemy,
+  .battle-tactical-screen .battle-arena .battle-arena-side--enemy {
+    order: 3;
+  }
+
   .expedition-battle-stage .battle-arena .battle-formation-rows,
   .battle-tactical-screen .battle-arena .battle-formation-rows {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
+  }
+
+  .expedition-battle-stage .battle-arena .battle-side--ally .battle-formation-rows > .battle-formation-row:nth-child(1),
+  .battle-tactical-screen .battle-arena .battle-side--ally .battle-formation-rows > .battle-formation-row:nth-child(1) {
+    order: 3;
+  }
+  .expedition-battle-stage .battle-arena .battle-side--ally .battle-formation-rows > .battle-formation-row:nth-child(2),
+  .battle-tactical-screen .battle-arena .battle-side--ally .battle-formation-rows > .battle-formation-row:nth-child(2) {
+    order: 2;
+  }
+  .expedition-battle-stage .battle-arena .battle-side--ally .battle-formation-rows > .battle-formation-row:nth-child(3),
+  .battle-tactical-screen .battle-arena .battle-side--ally .battle-formation-rows > .battle-formation-row:nth-child(3) {
+    order: 1;
+  }
+
+  .expedition-battle-stage .battle-arena .battle-side--enemy .battle-formation-rows > .battle-formation-row:nth-child(1),
+  .battle-tactical-screen .battle-arena .battle-side--enemy .battle-formation-rows > .battle-formation-row:nth-child(1) {
+    order: 3;
+  }
+  .expedition-battle-stage .battle-arena .battle-side--enemy .battle-formation-rows > .battle-formation-row:nth-child(2),
+  .battle-tactical-screen .battle-arena .battle-side--enemy .battle-formation-rows > .battle-formation-row:nth-child(2) {
+    order: 2;
+  }
+  .expedition-battle-stage .battle-arena .battle-side--enemy .battle-formation-rows > .battle-formation-row:nth-child(3),
+  .battle-tactical-screen .battle-arena .battle-side--enemy .battle-formation-rows > .battle-formation-row:nth-child(3) {
+    order: 1;
   }
 
   .expedition-battle-stage .battle-arena .battle-formation-rows > .battle-formation-row,
@@ -1306,7 +1347,7 @@ textarea {
 }
 
 .battle-cell-float {
-  top: -10px !important;
+  top: -18px !important;
 }
 
 /* 清除行囊「批量整理」与布阵「方案 1/2/3 保存」遗留的刺眼纯白亮色按钮，统一融入玄墨鎏金体系 */
@@ -1395,7 +1436,7 @@ textarea {
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .expedition-battle-stage .battle-side > p:first-child,

@@ -468,6 +468,8 @@ export interface BattleState {
   expeditionSynergies?: string[];
   /** 本场秘境专属场地天道法则（对应 ExpeditionRealmId） */
   expeditionRealmLawId?: string;
+  /** 本场破劫飞升对应的重数（1~10），用于规则总线挂载十重专属劫主反制机制 */
+  tribulationOrder?: number;
   /** 本场己方出战的本命法宝运行时快照 */
   natalArtifact?: import('../equipment/natalArtifact.js').BattleNatalArtifact;
   /** 本场玩家方规则总线连携深度上限（默认 3；天品无暇道基或 ∞ 双环过载可撬开至 4） */

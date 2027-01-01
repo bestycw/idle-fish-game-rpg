@@ -7,6 +7,7 @@ import { getTemplate } from '../character/templates.js';
 import { expToNextLevel, getProgress } from '../character/growth.js';
 import { grantCrossedMilestones } from '../character/milestones.js';
 import { grantDeployedBattleExp } from '../reward/battleExp.js';
+import { grantRecruitChallengeProgress } from '../reward/recruitProgress.js';
 import { wearBandFromRealm } from '../equipment/wear.js';
 import { SOUL_ASPECT_REGISTRY, unlockSoulAspect } from '../character/soulAspects.js';
 import { grantSecretDiscovery, normalizeDaoOpen } from '../chapter/daoOpen.js';
@@ -226,7 +227,7 @@ export interface ExpeditionRun {
   activeNode?: ExpeditionNode;
   /** 暂存战利品（撤离/通关全额入袋；战败仅带出 40% 保底基础材） */
   bag: ExpeditionBagLoot;
-  /** 最近一场秘境战果摘要（含真实触发次数与因果占比高光） */
+  /** 最近一场秘境战果摘要（含真实触发次数、因果占比与本战具体掉落清单） */
   lastBattleSummary?: {
     won: boolean;
     title: string;
@@ -239,7 +240,17 @@ export interface ExpeditionRun {
     maxChainDepth?: number;
     topTriggers?: { name: string; count: number }[];
     highlightLines?: string[];
+    lootDelta?: {
+      gold: number;
+      fragments: number;
+      enhanceStones: number;
+      herbs: number;
+      equipmentNames: string[];
+      treasureNames?: string[];
+    };
   };
+  /** 上一层古碑变体序号（防止「残血豪赌台」连续两层重复刷出） */
+  lastSteleVariant?: number;
   /** 击败精英/异象后的三选一局内祝福候选 */
   pendingBlessingChoices?: string[];
   phase: 'choosing' | 'event' | 'merchant' | 'retreat_choice' | 'blessing_pick' | 'finished';
@@ -357,6 +368,7 @@ interface LayerGenContext {
   pushedDeeperCount?: number;
   maidenFree?: boolean;
   canAffordMerchant?: boolean;
+  lastSteleVariant?: number;
 }
 
 function defaultLayerGenCtx(
@@ -393,6 +405,7 @@ function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targe
     pushedDeeperCount: run.pushedDeeperCount ?? 0,
     maidenFree: Boolean(run.maidenFree),
     canAffordMerchant: (player.gold ?? 0) + (run.bag.gold ?? 0) >= 18,
+    lastSteleVariant: run.lastSteleVariant,
   };
 }
 
@@ -469,6 +482,38 @@ function buildChainForeshadowNode(
     },
   };
   const m = meta[chainKey];
+  const altChoiceByChain: Record<ExpeditionChainKey, ExpeditionEventOption> = {
+    chain_sword: {
+      id: 'camp_qi_sword',
+      label: '借残剑引气 · 下战全员 +30 气',
+      blurb: '不沾剑冢因果，改借残剑煞气磨锋，下场战斗全员开局 +30 灵气先手爆发！',
+      effect: 'camp_qi',
+    },
+    chain_pill: {
+      id: 'supplies_pill',
+      label: '搜刮残炉余材 · 调息丹×1 + 灵石 15',
+      blurb: '跳过丹方伏笔，直接取走炉旁完好的调息丹 ×1 与暂存灵石 +15。',
+      effect: 'scavenge_supplies',
+    },
+    chain_mirror: {
+      id: 'supplies_mirror',
+      label: '拆取镜框玄铁 · 调息丹×1 + 灵石 15',
+      blurb: '放弃合璧暗线，当场回收调息丹 ×1 与暂存灵石 +15 稳健前行。',
+      effect: 'scavenge_supplies',
+    },
+    chain_seal: {
+      id: 'meditate_seal',
+      label: '静坐参碑 · 悟道印 +3 & 回血 10%',
+      blurb: '稳健参悟残碑，无损回复全队 10% 生命并积累 3 点悟道印。',
+      effect: 'meditate_mindset',
+    },
+    chain_altar: {
+      id: 'supplies_altar',
+      label: '撬取坛基灵石 · 调息丹×1 + 灵石 15',
+      blurb: '不碰禁忌残契，立刻带走调息丹 ×1 与暂存灵石 +15。',
+      effect: 'scavenge_supplies',
+    },
+  };
   return {
     id: `d${depth}_chain1_${chainKey}_${lane}`,
     depth,
@@ -484,12 +529,7 @@ function buildChainForeshadowNode(
         effect: 'chain_foreshadow',
         chainKey,
       },
-      {
-        id: 'meditate',
-        label: '暂不沾因果 · 静坐调息',
-        blurb: '无损恢复全队 10% 血量并积累 3 点悟道印。',
-        effect: 'meditate_mindset',
-      },
+      altChoiceByChain[chainKey],
     ],
   };
 }
@@ -604,8 +644,12 @@ function buildCuratedSteleNode(
   const bTier = BLESSING_TIER_META[bDef.poolTier].label;
   const hiTier = BLESSING_TIER_META[hiBless.poolTier].label;
 
-  // 第一幕首探隐藏「法阵超频坛」（未解锁因果法阵前不出现该概念）
-  const steleVariants = ctx.maidenFree ? [0, 1, 3, 4, 5] : [0, 1, 2, 3, 4, 5];
+  // 第一幕首探隐藏「法阵超频坛」（未解锁因果法阵前不出现该概念），且禁止连续两层刷出同一变体（尤其残血豪赌台）
+  const baseVariants = ctx.maidenFree ? [0, 1, 3, 4, 5] : [0, 1, 2, 3, 4, 5];
+  const steleVariants =
+    ctx.lastSteleVariant != null
+      ? baseVariants.filter((v) => v !== ctx.lastSteleVariant)
+      : baseVariants;
   const variant = steleVariants[Math.floor(rng.next() * steleVariants.length)] ?? 0;
   if (variant === 0) {
     return {
@@ -707,12 +751,12 @@ function buildCuratedSteleNode(
       lane,
       kind: 'stele',
       title: '残血豪赌台',
-      hint: '神秘器灵摆下气运赌局：押血加码倍率搏仙品/鸿蒙秘宝，或稳拿筹码走人。',
+      hint: '神秘器灵摆下气运赌局：押 18% 血量掷签搏命（68% 赢仙品与 +35% 倍率 / 32% 反噬多损 10% 血仅得凡灵秘宝），或稳拿筹码走人。',
       eventOptions: [
         {
           id: 'gamble_blessing',
-          label: `豪赌加码（倍率 +30% & 【${hiTier}·${hiBless.name}】）`,
-          blurb: `全队扣 12% 血，本局奖励倍率 +30% 并立刻领悟「${hiBless.blurb}」`,
+          label: `押血豪赌（68% 赢【${hiTier}·${hiBless.name}】& 倍率 +35%）`,
+          blurb: `全队先押 18% 血（真实延续至下战！）：胜出得「${hiBless.blurb}」与 +35% 倍率；失手遭器灵反噬再损 10% 血仅得常规秘宝。`,
           effect: 'gamble_blessing',
           blessingId: hiBless.id,
         },
@@ -979,18 +1023,20 @@ function generateLayerNodes(
     ];
   }
 
-  // 真随机肉鸽岔路生成（每层 3 条互不重复且乱序排列；带血量感知、连锁暗线与中后层撤离保底）
+  // 真随机肉鸽岔路生成（每层 3 条互不重复且乱序排列；第 1 层满血绝不刷营火、买不起绝不刷行脚商！）
   const kinds: ExpeditionNodeKind[] = [];
   if (depth === 1) {
     kinds.push('skirmish');
     const extras = pickWeightedDistinct<ExpeditionNodeKind>(
       rng,
       [
-        { value: 'stele', weight: 40 },
-        ...(resolvedCtx.maidenFree ? [] : [{ value: 'elite' as const, weight: 22 }]),
+        { value: 'stele', weight: 46 },
+        ...(resolvedCtx.maidenFree ? [] : [{ value: 'elite' as const, weight: 26 }]),
         ...(resolvedCtx.canAffordMerchant === false ? [] : [{ value: 'merchant' as const, weight: 18 }]),
-        ...(resolvedCtx.maidenFree ? [] : [{ value: 'anomaly' as const, weight: 14 }]),
-        { value: 'campfire', weight: resolvedCtx.maidenFree ? 30 : 8 },
+        ...(resolvedCtx.maidenFree ? [] : [{ value: 'anomaly' as const, weight: 18 }]),
+        // 第 1 层满血时不刷无意义的灵泉营火；首探改配 1 场奇遇古碑 + 1 场高能战斗/稳健伏兵
+        ...(avgHp < 0.95 ? [{ value: 'campfire' as const, weight: 16 }] : []),
+        ...(resolvedCtx.maidenFree ? [{ value: 'anomaly' as const, weight: 22 }] : []),
       ],
       2,
     );
@@ -1017,18 +1063,24 @@ function generateLayerNodes(
         : [{ value: 'elite' as const, weight: 25 }]),
       ...(kinds.includes('stele') ? [] : [{ value: 'stele' as const, weight: 26 }]),
       { value: 'anomaly', weight: 18 },
-      { value: 'merchant', weight: 16 },
-      { value: 'campfire', weight: avgHp < 0.65 ? 36 : 16 },
+      ...(resolvedCtx.canAffordMerchant === false ? [] : [{ value: 'merchant' as const, weight: 16 }]),
+      { value: 'campfire', weight: avgHp < 0.65 ? 36 : avgHp < 0.95 ? 16 : 6 },
       ...(allowRetreat && depth >= 3 && !needRetreat ? [{ value: 'retreat' as const, weight: 10 }] : []),
     ];
     const needed = 3 - kinds.length;
     if (needed > 0) kinds.push(...pickWeightedDistinct(rng, pool, needed));
   }
 
-  // 随机洗牌 3 条岔路的左右位置，彻底告别“左边永远高危、右边永远回血”的背板感
+  // 随机洗牌 3 条岔路的左右位置，但新手首探第 1 层把「常规战斗」置首，呼应开屏「亲手打响第一战」预期
   for (let i = kinds.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rng.next() * (i + 1));
     [kinds[i], kinds[j]] = [kinds[j]!, kinds[i]!];
+  }
+  if (depth === 1 && resolvedCtx.maidenFree) {
+    const skirmIdx = kinds.indexOf('skirmish');
+    if (skirmIdx > 0) {
+      [kinds[0], kinds[skirmIdx]] = [kinds[skirmIdx]!, kinds[0]!];
+    }
   }
 
   return kinds.map((kind, lane) =>
@@ -1181,6 +1233,8 @@ export function startExpedition(
     ? rollTieredBlessings(createRng(seed ^ 0x6a09e667), openingOdds, 3, {}, {
         focusTag,
         maidenSafe: isFreshMaiden,
+        // 首探第 1 层开局封顶玄品，保护后续仙品/鸿蒙禁忌的稀有阶梯惊喜感
+        maxTier: isFreshMaiden ? 'mystic' : undefined,
       })
     : undefined;
   // 新手首探开局三选一保底至少包含 1 枚强力直伤/破盾秘宝，且无治疗阵容时避开纯溢疗牌「溢生雷矛」
@@ -1667,6 +1721,17 @@ function finalizeExpeditionPayout(
     ].slice(-16),
   };
 
+  // 接入寻访免费保底「历练赠帖 0/60」：满额出征或新手首探通关即计 10 点（深入 ≥3 层撤离计 5 点）
+  if (isEmpowered && (outcome === 'cleared' || (outcome === 'retreated' && run.depth >= 3))) {
+    const recruitPts = outcome === 'cleared' ? EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost : 5;
+    next = grantRecruitChallengeProgress(next, recruitPts).state;
+  }
+
+  // 通关/首探自动点亮洞府·摸鱼道场离线吐纳，彻底杜绝「步入洞府忘了点开启吐纳白挂半天」
+  if ((outcome === 'cleared' || outcome === 'retreated') && !next.gathering) {
+    next = { ...next, gathering: { since: Date.now(), hours: 0 } };
+  }
+
   // 初始化新档 daoOpen 标记，避免新档因秘境残魂/道韵掉落误触老档反推而锁死四枝主修！
   if (!next.daoOpen) {
     next = { ...next, daoOpen: normalizeDaoOpen(undefined) };
@@ -1699,26 +1764,37 @@ function executeExpeditionBattle(
   const shaTier = run.shaTier ?? 0;
   const shaSpec = getShaTierSpec(shaTier);
   const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
-  // 新手平滑梯级爬坡：确保首探及第 2 趟 0 煞盾鸣古廊即便是纯坦初伴（墨子/猪八戒）+ 非输出秘宝也 100% 稳过不超时
+  // 新手平滑梯级爬坡（0~5 胜连续过渡，彻底消除第 5 趟 0.64→1.00 + 隐藏劫气断崖！）
+  const isNoviceCorridor = run.realmId === 'realm_shield_corridor' && shaTier === 0;
+  const winsNow = player.wins ?? 0;
   const novicePressureMult = run.maidenFree
     ? isBoss
       ? 0.34
       : 0.42
-    : run.realmId === 'realm_shield_corridor' && shaTier === 0
-      ? (player.wins ?? 0) <= 2
+    : isNoviceCorridor
+      ? winsNow <= 2
         ? isBoss
-          ? 0.42
-          : 0.46
-        : (player.wins ?? 0) === 3
+          ? 0.44
+          : 0.48
+        : winsNow === 3
           ? isBoss
-            ? 0.64
-            : 0.68
-          : 1
+            ? 0.56
+            : 0.6
+          : winsNow === 4
+            ? isBoss
+              ? 0.7
+              : 0.74
+            : winsNow === 5
+              ? isBoss
+                ? 0.84
+                : 0.88
+              : 1
       : 1;
+  const effectiveKarmaPressure = isNoviceCorridor && winsNow < 6 ? 0 : karmaTier.enemyPressureBonus;
   const pressure =
     (realm.basePressure + (run.depth - 1) * realm.pressureStep) *
     novicePressureMult *
-    (1 + shaSpec.pressureBonus + karmaTier.enemyPressureBonus) *
+    (1 + shaSpec.pressureBonus + effectiveKarmaPressure) *
     (opts.anomalyActive ? 1.3 : isElite ? 1.22 : 1) *
     (isBoss ? 1.35 : 1) *
     (bossPreview ? bossPreview.pressureMultiplier : 1);
@@ -1726,21 +1802,55 @@ function executeExpeditionBattle(
   const partyPlayer: PlayerState = { ...player, formation: run.formation };
   const party = buildPlayerParty(partyPlayer).map((u): UnitRuntime => {
     const ratio = Math.max(0.1, Math.min(1, run.hpRatios[u.templateId] ?? 1));
+    const startBaseQi = Math.max(u.qi, 20 + (u.startQiBonus ?? 0));
     return {
       ...u,
       hp: Math.max(1, Math.floor(u.maxHp * ratio)),
-      qi: Math.min(u.maxQi, u.qi + run.nextBattleBonusQi),
+      qi: Math.min(u.maxQi, startBaseQi + run.nextBattleBonusQi),
     };
   });
 
   const battleSeed = (run.seed ^ Math.imul(run.depth, 0x45d9f3b) ^ Math.imul(node.lane + 1, 997)) >>> 0;
   const battle = createBattle(party, battleSeed, encIndex, {
     pressure,
+    preservePlayerVitals: true,
     encounterDisplayName:
       isBoss && bossPreview
         ? bossPreview.title
         : `${realm.name}${shaTier > 0 ? `·${shaSpec.label}` : ''}·第${run.depth}层·${node.title}`,
   });
+
+  // 按节点主题分化敌军称谓，避免「异兽巢穴/古修魔傀/迷雾游妖/守关魔主」清一色复用「铁壁恶徒」
+  if (isBoss && bossPreview) {
+    let guardIdx = 0;
+    for (const foe of battle.enemy.units) {
+      if (foe.rank === 'boss') foe.name = bossPreview.title;
+      else {
+        guardIdx += 1;
+        foe.name = `${realm.name.slice(0, 2)}护卫${guardIdx === 1 ? '·左' : '·右'}`;
+      }
+    }
+  } else if (node.title.includes('异兽巢穴')) {
+    const beastNames = ['玄甲岩兽', '裂脊妖狼', '赤鳞地龙'];
+    battle.enemy.units.forEach((foe, idx) => {
+      foe.name = foe.rank === 'boss' ? '巢穴妖王' : (beastNames[idx % beastNames.length] ?? foe.name);
+    });
+  } else if (node.title.includes('古修魔傀')) {
+    const puppetNames = ['玄铜战傀', '噬灵石俑', '残阵符傀'];
+    battle.enemy.units.forEach((foe, idx) => {
+      foe.name = foe.rank === 'boss' ? '古修镇傀' : (puppetNames[idx % puppetNames.length] ?? foe.name);
+    });
+  } else if (node.title.includes('迷雾游妖')) {
+    const mistNames = ['迷雾影煞', '幽廊游妖', '断魂斥候'];
+    battle.enemy.units.forEach((foe, idx) => {
+      foe.name = mistNames[idx % mistNames.length] ?? foe.name;
+    });
+  } else if (node.title.includes('镇碑强敌')) {
+    const guardNames = ['碑灵卫士', '石铭煞将', '古碑守卫'];
+    battle.enemy.units.forEach((foe, idx) => {
+      foe.name = foe.rank === 'boss' ? '古碑煞主' : (guardNames[idx % guardNames.length] ?? foe.name);
+    });
+  }
 
   // 煞阶词缀与天机劫盾：四煞起敌军开战附带递增护盾与高阶抗暴；七煞起先手蓄气
   const enemyShieldPct = (shaTier >= 4 ? 0.1 + (shaTier - 4) * 0.03 : 0) + karmaTier.enemyStartShieldPct;
@@ -1983,14 +2093,20 @@ function executeExpeditionBattle(
     nextState = grantSecretDiscovery(nextState, 'secret_aspect_destiny').state;
   }
 
-  // 累积暂存战利品
+  // 累积暂存战利品并记录单战掉落清单（供战后弹窗「收下战利品」直观展示）
   const rng = createRng(battleSeed ^ 0x517cc1b7);
+  const deltaGold = realm.baseGoldPerDepth * (isBoss ? 3 : isElite ? 2 : 1);
+  const deltaFragments = realm.baseFragmentsPerDepth * (isBoss ? 3 : isElite ? 2 : 1);
+  const deltaEnhanceStones = isBoss ? 4 : isElite ? 2 : 1;
+  const deltaHerbs = isBoss ? 3 : 1;
+  const droppedEquipThisBattle: Equipment[] = [];
+  const droppedTreasureNamesThisBattle: string[] = [];
   const nextBag: ExpeditionBagLoot = {
     ...run.bag,
-    gold: run.bag.gold + realm.baseGoldPerDepth * (isBoss ? 3 : isElite ? 2 : 1),
-    fragments: run.bag.fragments + realm.baseFragmentsPerDepth * (isBoss ? 3 : isElite ? 2 : 1),
-    enhanceStones: run.bag.enhanceStones + (isBoss ? 4 : isElite ? 2 : 1),
-    herbs: run.bag.herbs + (isBoss ? 3 : 1),
+    gold: run.bag.gold + deltaGold,
+    fragments: run.bag.fragments + deltaFragments,
+    enhanceStones: run.bag.enhanceStones + deltaEnhanceStones,
+    herbs: run.bag.herbs + deltaHerbs,
     spiritOre: run.bag.spiritOre + (isBoss && rng.next() < 0.35 ? 1 : 0),
     equipment: [...run.bag.equipment],
     treasures: [...(run.bag.treasures ?? [])],
@@ -2033,6 +2149,7 @@ function executeExpeditionBattle(
       rng.pick(CORE_EQUIP_SLOTS),
     );
     nextBag.equipment.push(eq);
+    droppedEquipThisBattle.push(eq);
   }
   if (isBoss && bossPreview && bossPreview.relicBonusChance > 0 && rng.next() < bossPreview.relicBonusChance) {
     const bonusEq = generateSourceDrop(
@@ -2043,6 +2160,7 @@ function executeExpeditionBattle(
       rng.pick(CORE_EQUIP_SLOTS),
     );
     nextBag.equipment.push(bonusEq);
+    droppedEquipThisBattle.push(bonusEq);
   }
 
   // 终层魔主掉落「天材地宝」（仅满额出征产出，杜绝0体力自由演武无限刷奇珍）
@@ -2062,8 +2180,21 @@ function executeExpeditionBattle(
         shaTier >= 4 || run.demonInfusions.length >= 2 || karmaTier.id === 'tribulation',
       );
       nextBag.treasures = [...(nextBag.treasures ?? []), rolled.id];
+      droppedTreasureNamesThisBattle.push(rolled.name);
     }
   }
+
+  const enrichedSummary = {
+    ...summary,
+    lootDelta: {
+      gold: deltaGold,
+      fragments: deltaFragments,
+      enhanceStones: deltaEnhanceStones,
+      herbs: deltaHerbs,
+      equipmentNames: droppedEquipThisBattle.map((e) => e.name),
+      ...(droppedTreasureNamesThisBattle.length ? { treasureNames: droppedTreasureNamesThisBattle } : {}),
+    },
+  };
 
   let nextBlessings = [...run.blessings];
   let nextStacks = ownedStacksFromRun(run);
@@ -2081,7 +2212,7 @@ function executeExpeditionBattle(
     blessings: nextBlessings,
     blessingStacks: nextStacks,
     bag: nextBag,
-    lastBattleSummary: summary,
+    lastBattleSummary: enrichedSummary,
   };
 
   if (isBoss) {
@@ -2299,19 +2430,36 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
   }
 
   if (opt.effect === 'gamble_blessing' && opt.blessingId) {
+    const gambleRng = createRng((run.seed ^ Math.imul(run.depth, 9973) ^ 0x5f3759df) >>> 0);
+    const jackpot = gambleRng.next() < 0.68;
+    const hpCost = jackpot ? 0.18 : 0.28;
     const hpRatios: Record<string, number> = { ...run.hpRatios };
     for (const id of Object.keys(hpRatios)) {
-      hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.12).toFixed(3)));
+      hpRatios[id] = Math.max(0.15, Number(((hpRatios[id] ?? 1) - hpCost).toFixed(3)));
     }
-    const granted = grantRunBlessing(run, opt.blessingId);
-    const riskMultiplier = Number((run.riskMultiplier + 0.3).toFixed(2));
-    const name = EXPEDITION_BLESSING_MAP.get(opt.blessingId)?.name ?? opt.blessingId;
+    const fallbackBless =
+      EXPEDITION_BLESSINGS.find((b) => b.poolTier === 'spirit' && !run.blessings.includes(b.id))?.id ?? opt.blessingId;
+    const wonBlessId = jackpot ? opt.blessingId : fallbackBless;
+    const granted = grantRunBlessing(run, wonBlessId);
+    const multDelta = jackpot ? 0.35 : 0.12;
+    const riskMultiplier = Number((run.riskMultiplier + multDelta).toFixed(2));
+    const name = EXPEDITION_BLESSING_MAP.get(wonBlessId)?.name ?? wonBlessId;
+    const note = jackpot
+      ? `✦ 残血豪赌大胜！倍率跃升至 ×${riskMultiplier.toFixed(2)}，夺得高阶秘宝【${name}】！`
+      : `⚠ 豪赌遭器灵反噬！全队失血 28%，勉强保住【${name}】与倍率 ×${riskMultiplier.toFixed(2)}。`;
     const advanced = advanceLayer(
       nextState,
-      { ...run, hpRatios, blessings: granted.blessings, blessingStacks: granted.blessingStacks, riskMultiplier },
-      `残血豪赌加码：倍率升至 ×${riskMultiplier.toFixed(2)}，习得【${name}】！`,
+      {
+        ...run,
+        hpRatios,
+        blessings: granted.blessings,
+        blessingStacks: granted.blessingStacks,
+        riskMultiplier,
+        lastSteleVariant: 3,
+      },
+      note,
     );
-    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: `豪赌加码成功！倍率 ×${riskMultiplier.toFixed(2)}，习得【${name}】！` };
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: note };
   }
 
   if (opt.effect === 'bounty_blessing' && opt.blessingId) {
@@ -2423,7 +2571,7 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
   return { ok: false, state: player, message: '未处理的事件选项。' };
 }
 
-/** 秘境行脚商：原子消耗灵石购入局内法则（重复购入可升重！）或秘境消耗品 */
+/** 秘境行脚商：支持优先消耗本趟暂存灵石、不足再用库藏灵石补足，彻底杜绝首趟手握暂存灵石却买不起的死路陷阱！ */
 export function buyExpeditionMerchantOffer(player: PlayerState, offerId: string): ExpeditionActionResult {
   const run = player.expeditionRun;
   if (!run || run.phase !== 'merchant' || !run.activeNode?.merchantOffers) {
@@ -2432,12 +2580,20 @@ export function buyExpeditionMerchantOffer(player: PlayerState, offerId: string)
   const offer = run.activeNode.merchantOffers.find((o) => o.id === offerId && !o.sold);
   if (!offer) return { ok: false, state: player, message: '该货物已售罄或不存在。' };
 
+  const bagGold = Math.max(0, run.bag.gold ?? 0);
+  const permGold = Math.max(0, player.gold ?? 0);
+  if (bagGold + permGold < offer.costGold) {
+    return { ok: false, state: player, message: `灵石不足（需 ${offer.costGold}，当前暂存+库藏共 ${bagGold + permGold}）。` };
+  }
+  const spendBag = Math.min(bagGold, offer.costGold);
+  const spendPerm = offer.costGold - spendBag;
+
   const gain =
     offer.kind === 'item'
       ? [{ itemId: offer.refId, count: offer.refId === RATIONS_ITEM_ID ? 2 : 1 }]
       : [];
   const tx = transactItems(player, {
-    cost: [{ itemId: 'gold', count: offer.costGold }],
+    cost: spendPerm > 0 ? [{ itemId: 'gold', count: spendPerm }] : [],
     gain,
   });
   if (!tx.ok) return { ok: false, state: player, message: `灵石不足（需 ${offer.costGold}）。` };
@@ -2445,15 +2601,21 @@ export function buyExpeditionMerchantOffer(player: PlayerState, offerId: string)
   const updatedOffers = run.activeNode.merchantOffers.map((o) => (o.id === offerId ? { ...o, sold: true } : o));
   const granted = offer.kind === 'blessing' ? grantRunBlessing(run, offer.refId) : null;
   const rankNote = granted && granted.newRank > 1 ? `（升至${['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][granted.newRank]}重）` : '';
+  const payNote = spendBag > 0 && spendPerm > 0
+    ? `暂存 -${spendBag} + 库藏 -${spendPerm}`
+    : spendBag > 0
+      ? `暂存 -${spendBag}`
+      : `-${spendPerm}`;
   const nextRun: ExpeditionRun = {
     ...run,
+    bag: { ...run.bag, gold: bagGold - spendBag },
     blessings: granted ? granted.blessings : run.blessings,
     blessingStacks: granted ? granted.blessingStacks : run.blessingStacks,
     charmActive: offer.refId === CHARM_ITEM_ID ? true : run.charmActive,
     activeNode: { ...run.activeNode, merchantOffers: updatedOffers },
-    history: [...run.history, `行脚商购入：${offer.label}${rankNote}（-${offer.costGold} 灵石）`].slice(-16),
+    history: [...run.history, `行脚商购入：${offer.label}${rankNote}（${payNote} 灵石）`].slice(-16),
   };
-  return { ok: true, state: { ...tx.state, expeditionRun: nextRun }, message: `已购入 ${offer.label}${rankNote}！` };
+  return { ok: true, state: { ...tx.state, expeditionRun: nextRun }, message: `已购入 ${offer.label}${rankNote}（${payNote} 灵石）！` };
 }
 
 export function leaveExpeditionMerchant(player: PlayerState): ExpeditionActionResult {

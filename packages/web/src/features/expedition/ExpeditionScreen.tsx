@@ -38,6 +38,7 @@ import {
   getRealmMechanisms,
   getShaTierSpec,
   getStaminaView,
+  getTemplate,
   isMaidenExpeditionEligible,
   leaveExpeditionMerchant,
   listIdleAspectsForAvatar,
@@ -54,7 +55,9 @@ import {
   rerollExpeditionBlessings,
   resolveExpeditionEvent,
   resolveWorldPreset,
+  roleLabel,
   setActiveSmuggledBlessing,
+  skillDisplayFor,
   SOUL_ASPECT_REGISTRY,
   startExpedition,
   swapExpeditionReserve,
@@ -125,10 +128,10 @@ const TIER_CARD_STYLE: Record<
     title: 'text-amber-100',
   },
   primordial: {
-    row: 'clickable-card bg-gradient-to-b from-[#2b1518]/95 via-[#1c1a22]/95 to-[#14171c]/95 ring-1 ring-amber-300/60 shadow-[0_0_22px_-6px_rgba(245,158,11,0.5)]',
-    stripe: 'bg-gradient-to-b from-amber-300 via-amber-400 to-[#c84b3e]',
-    badge: 'bg-[#a62b22]/45 text-amber-100 font-semibold ring-1 ring-amber-300/50',
-    title: 'text-amber-200',
+    row: 'clickable-card border-rose-400/75 bg-gradient-to-b from-[#32121f]/95 via-[#211322]/95 to-[#14141c]/95 ring-1 ring-rose-400/80 shadow-[0_0_26px_-4px_rgba(244,63,94,0.5)]',
+    stripe: 'bg-gradient-to-b from-rose-300 via-fuchsia-400 to-rose-600',
+    badge: 'bg-rose-600/45 text-rose-100 font-semibold ring-1 ring-rose-300/60',
+    title: 'text-rose-200',
   },
 };
 
@@ -224,8 +227,25 @@ export function ExpeditionScreen({
       onClearNotice?.();
     }
     if (res.battle) {
-      const title = res.state.expeditionRun?.lastBattleSummary?.title ?? '秘境战况';
-      setLastBattle({ battle: res.battle, title, lootSummary: res.message });
+      const summary = res.state.expeditionRun?.lastBattleSummary;
+      const title = summary?.title ?? '秘境战况';
+      const delta = summary?.lootDelta;
+      const lootParts: string[] = [];
+      if (delta) {
+        if (delta.gold > 0) lootParts.push(`灵石 +${delta.gold}`);
+        if (delta.fragments > 0) lootParts.push(`碎片 +${delta.fragments}`);
+        if (delta.enhanceStones > 0) lootParts.push(`淬灵石 +${delta.enhanceStones}`);
+        if (delta.herbs > 0) lootParts.push(`灵草 +${delta.herbs}`);
+        if (delta.equipmentNames.length > 0) lootParts.push(`装备【${delta.equipmentNames.join('、')}】`);
+        if (delta.treasureNames && delta.treasureNames.length > 0) {
+          lootParts.push(`奇珍【${delta.treasureNames.join('、')}】`);
+        }
+      }
+      const lootSummary =
+        lootParts.length > 0
+          ? `本战斩获：${lootParts.join(' · ')}`
+          : res.message;
+      setLastBattle({ battle: res.battle, title, lootSummary });
       if (liveWatchMode) setReplayOpen(true);
     }
     // 过场切换类提示（已直接翻到新节点/选秘宝界面）不再弹顶部冗余浮条
@@ -885,6 +905,7 @@ export function ExpeditionScreen({
             battle={lastBattle.battle}
             title={lastBattle.title}
             lootSummary={lastBattle.lootSummary}
+            heroName={unitDisplayName(player, 'hero')}
             continueLabel="收下没收神物 · 返回秘境 →"
             onClose={() => {
               const msg = lastBattle.deferredNotice;
@@ -974,7 +995,7 @@ export function ExpeditionScreen({
           </header>
 
           {/* 实得收获账簿（结构化筹码网格：过滤 +0 噪音，一眼看清收获） */}
-          <section className="space-y-3 border-t border-white/[0.08] pt-4 text-xs">
+          <section className="space-y-3 border-t border-white/[0.08] pb-20 pt-4 text-xs sm:pb-4">
             <div className="space-y-2">
               <div className="text-[11px] text-muted-foreground">本趟收获（已自动收入行囊）</div>
               {(() => {
@@ -1135,7 +1156,7 @@ export function ExpeditionScreen({
               if (bothLockedEarly) {
                 return (
                   <p className="border-l-2 border-amber-400 pl-2.5 text-xs font-medium text-amber-200">
-                    ✦ 天材地宝（{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}）与悟道印 +{run.earnedSeals} 已妥善存封，后续启封本命与灵枢即可启用
+                    ✦ 已收存秘宝（{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}）与悟道印 +{run.earnedSeals}，静候境界精进启封
                   </p>
                 );
               }
@@ -1143,10 +1164,10 @@ export function ExpeditionScreen({
                 <>
                   {keptTreasures.length > 0 ? (
                     <p className="border-l-2 border-amber-400 pl-2.5 text-xs font-semibold text-amber-200">
-                      ✦ 喜获天材地宝：{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}
+                      ✦ 喜获奇珍：{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}
                       {prog.features.natalArtifact
                         ? '（前往「洞府 · 本命法宝」三选一处置）'
-                        : '（已妥善存封，Lv.20 / 炼气 2 重启封本命法宝后可祭炼神通）'}
+                        : '（已妥善存封，静候境界精进启封）'}
                     </p>
                   ) : null}
 
@@ -1155,7 +1176,7 @@ export function ExpeditionScreen({
                       ✦ 永久获得：悟道印 +{run.earnedSeals}
                       {prog.features.expeditionTalents
                         ? '（可用于「秘境灵枢 / 悟道宝库」永久强化）'
-                        : '（已妥善存封，后续筑宝启市时可点亮永久灵枢）'}
+                        : '（已妥善存封，后续悟道可用）'}
                     </p>
                   ) : null}
                 </>
@@ -1282,7 +1303,8 @@ export function ExpeditionScreen({
             battle={lastBattle.battle}
             title={lastBattle.title}
             lootSummary={lastBattle.lootSummary}
-            continueLabel="查看最终收获 →"
+            heroName={unitDisplayName(player, 'hero')}
+            continueLabel={isCleared ? '查看最终收获 →' : '查看本趟结算 →'}
             onClose={() => setReplayOpen(false)}
           />
         ) : null}
@@ -1465,8 +1487,8 @@ export function ExpeditionScreen({
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 text-xs font-medium text-amber-300/90 sm:mt-3 sm:border-t sm:border-white/[0.08] sm:pt-2.5 sm:text-right">
-                      <span className="sm:hidden">→</span>
+                    <span className="shrink-0 whitespace-nowrap text-xs font-medium text-amber-300/90 sm:mt-3 sm:border-t sm:border-white/[0.08] sm:pt-2.5 sm:text-right">
+                      <span className="sm:hidden">{node.kind === 'boss' ? '决战魔主 →' : '→'}</span>
                       <span className="hidden sm:inline">{style.actionText}</span>
                     </span>
                   </div>
@@ -1531,20 +1553,24 @@ export function ExpeditionScreen({
         </div>
       )}
 
-      {run.phase === 'merchant' && run.activeNode && (
+      {run.phase === 'merchant' && run.activeNode && (() => {
+        const availableGold = player.gold + run.bag.gold;
+        return (
         <div className="xuan-scroll-panel rounded-xl border-amber-400/45 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="font-display text-base font-bold text-amber-200">
-              秘境行脚商 · 当前灵石 {player.gold}
+              秘境行脚商 · 可用灵石 {availableGold}
             </strong>
-            <span className="text-[11px] text-stone-400">挑完所需灵物后再启程深入</span>
+            <span className="text-[11px] text-stone-400">
+              优先花本趟暂存（{run.bag.gold}），不足再扣库藏（{player.gold}）
+            </span>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-3">
             {(run.activeNode.merchantOffers ?? []).map((offer) => (
               <button
                 key={offer.id}
                 type="button"
-                disabled={offer.sold || player.gold < offer.costGold}
+                disabled={offer.sold || availableGold < offer.costGold}
                 onClick={() => applyResult(buyExpeditionMerchantOffer(player, offer.id))}
                 className="omen-card rounded-lg border border-border bg-black/30 p-3.5 text-left disabled:opacity-45 hover:border-amber-400/65"
               >
@@ -1566,7 +1592,8 @@ export function ExpeditionScreen({
             </button>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {run.phase === 'retreat_choice' && (
         <div className="xuan-scroll-panel rounded-xl border-cyan-400/45 p-4 space-y-3">
@@ -1607,20 +1634,26 @@ export function ExpeditionScreen({
               {run.pendingPoolOdds ? (
                 <InfoTip
                   tone="stone"
-                  label="六阶气运池"
-                  title="六阶天道秘宝气运金字塔"
+                  label={run.maidenFree ? '秘宝品阶' : '六阶气运池'}
+                  title={run.maidenFree ? '初探秘宝品阶说明' : '六阶天道秘宝气运金字塔'}
                   body={
                     <div className="space-y-1.5">
                       <p className="text-stone-300">
-                        前层以凡/灵/玄筑底，随层数深入、煞阶、养魔与气运天赋抬升地/仙/鸿蒙出率；同名叠重（Ⅰ→Ⅲ），同系 2 条激活羁绊。
+                        {run.maidenFree
+                          ? '初探以凡/灵/玄三阶秘宝筑底，同名叠重（Ⅰ→Ⅲ），同系 2 条即可激活羁绊；后续深入更深秘境将解锁地/仙/鸿蒙神物。'
+                          : '前层以凡/灵/玄筑底，随层数深入、煞阶、养魔与气运天赋抬升地/仙/鸿蒙出率；同名叠重（Ⅰ→Ⅲ），同系 2 条激活羁绊。'}
                       </p>
                       <div className="grid grid-cols-3 gap-1.5 pt-1 font-mono text-[11px]">
                         <span>凡品 <b className="text-stone-300">{run.pendingPoolOdds.mortal}%</b></span>
                         <span>灵品 <b className="text-stone-100">{run.pendingPoolOdds.spirit}%</b></span>
                         <span>玄品 <b className="text-[#a8dec8]">{run.pendingPoolOdds.mystic ?? 0}%</b></span>
-                        <span>地品 <b className="text-amber-200">{run.pendingPoolOdds.earth ?? 0}%</b></span>
-                        <span>仙品 <b className="text-amber-300">{run.pendingPoolOdds.immortal}%</b></span>
-                        <span>鸿蒙 <b className="text-rose-300">{run.pendingPoolOdds.primordial}%</b></span>
+                        {!run.maidenFree ? (
+                          <>
+                            <span>地品 <b className="text-amber-200">{run.pendingPoolOdds.earth ?? 0}%</b></span>
+                            <span>仙品 <b className="text-amber-300">{run.pendingPoolOdds.immortal}%</b></span>
+                            <span>鸿蒙 <b className="text-rose-300">{run.pendingPoolOdds.primordial}%</b></span>
+                          </>
+                        ) : null}
                       </div>
                     </div>
                   }
@@ -1655,6 +1688,26 @@ export function ExpeditionScreen({
               );
             })()}
           </div>
+
+          {run.pendingDraftIsOpening && deployedIds.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.025] px-2.5 py-1.5 text-[11px] text-stone-300">
+              <span className="shrink-0 font-medium text-amber-200/90">当前出战：</span>
+              {deployedIds.map((uid) => {
+                const tmpl = getTemplate(uid);
+                const sk = skillDisplayFor(uid, player);
+                return (
+                  <span
+                    key={uid}
+                    className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-black/25 px-2 py-0.5 text-[10px]"
+                  >
+                    <b className="text-stone-100">{unitDisplayName(player, uid)}</b>
+                    {tmpl ? <span className="text-emerald-300/85">{roleLabel(tmpl.role)}</span> : null}
+                    {sk ? <span className="text-stone-400">· {sk.name}</span> : null}
+                  </span>
+                );
+              })}
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
             {run.pendingBlessingChoices.map((bid, idx) => {
@@ -1912,6 +1965,7 @@ export function ExpeditionScreen({
           battle={lastBattle.battle}
           title={lastBattle.title}
           lootSummary={lastBattle.lootSummary}
+          heroName={unitDisplayName(player, 'hero')}
           continueLabel={
             run.phase === 'blessing_pick'
               ? '收下战利品 · 择取秘宝 →'

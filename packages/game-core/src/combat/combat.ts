@@ -2124,6 +2124,8 @@ export type CreateBattleOpts = {
   mixed?: BattleState['mixed'];
   /** 敌人攻防血压力系数，默认 1。开战侧传 章档 × 本种压力。 */
   pressure?: number;
+  /** 秘境/云游等跨场玩法保留调用方传入的己方当前血量、灵气与开局护盾（不强制重置为满血/20气/0盾） */
+  preservePlayerVitals?: boolean;
   /** E1：本场遭遇词缀 id（0–1 条常见） */
   encounterModifierIds?: string[];
   /** 未传 ids 时用 seed 掷词缀（约 65% 无、35% 有 1 条） */
@@ -2181,21 +2183,27 @@ export function createBattle(
     attributeSeed: _seed,
     turn: 1,
     player: {
-      units: playerUnits.map((u) => ({
-        ...cloneUnit(u),
-        shield: 0,
-        qi: Math.min(u.maxQi, BATTLE_START_QI + (u.startQiBonus ?? 0)),
-        dead: false,
-        hp: u.maxHp,
-        statuses: [],
-        ccDr: {},
-        statusApplyCounts: {},
-        skillCastCount: 0,
-        rank: u.rank ?? 'normal',
-        focusStreak: 0,
-        lastSkillTargetUid: undefined,
-        recentDamageTaken: 0,
-      })),
+      units: playerUnits.map((u) => {
+        const cloned = cloneUnit(u);
+        const preserve = Boolean(opts.preservePlayerVitals);
+        return {
+          ...cloned,
+          shield: preserve ? Math.max(0, Math.round(cloned.shield ?? 0)) : 0,
+          qi: preserve
+            ? Math.max(0, Math.min(cloned.maxQi, cloned.qi))
+            : Math.min(cloned.maxQi, BATTLE_START_QI + (cloned.startQiBonus ?? 0)),
+          dead: false,
+          hp: preserve ? Math.max(1, Math.min(cloned.maxHp, Math.round(cloned.hp))) : cloned.maxHp,
+          statuses: [],
+          ccDr: {},
+          statusApplyCounts: {},
+          skillCastCount: 0,
+          rank: cloned.rank ?? 'normal',
+          focusStreak: 0,
+          lastSkillTargetUid: undefined,
+          recentDamageTaken: 0,
+        };
+      }),
     },
     enemy: { units: enemies },
     events: [],
@@ -2331,6 +2339,20 @@ export function stepBattle(state: BattleState, seed: number, options: StepOption
       chainFrom: '回合末',
       actions: buildBusActions(next, endRng),
     })) endFired = true;
+    if (next.tribulationOrder) {
+      const eLead =
+        next.enemy.units.find((u) => !u.shadeOf && isLiving(u) && u.rank === 'boss') ??
+        next.enemy.units.find((u) => !u.shadeOf && isLiving(u));
+      if (eLead && dispatchRuleBus({
+        state: next,
+        trigger: 'on_turn_end',
+        actor: eLead,
+        allies: next.enemy.units,
+        foes: next.player.units,
+        chainFrom: '破劫回合末',
+        actions: buildBusActions(next, createRng(seed + next.turn * 1559)),
+      })) endFired = true;
+    }
     if (endFired) refreshStatus(next);
     if (next.status !== 'ongoing') return next;
     if (next.turn >= next.maxTurns) {
@@ -2356,6 +2378,22 @@ export function stepBattle(state: BattleState, seed: number, options: StepOption
         chainFrom: '回合初',
         actions: buildBusActions(next, createRng(seed + next.turn * 1777)),
       });
+    }
+    if (next.tribulationOrder) {
+      const nextELead =
+        next.enemy.units.find((u) => !u.shadeOf && isLiving(u) && u.rank === 'boss') ??
+        next.enemy.units.find((u) => !u.shadeOf && isLiving(u));
+      if (nextELead) {
+        dispatchRuleBus({
+          state: next,
+          trigger: 'on_turn_start',
+          actor: nextELead,
+          allies: next.enemy.units,
+          foes: next.player.units,
+          chainFrom: '破劫回合初',
+          actions: buildBusActions(next, createRng(seed + next.turn * 1901)),
+        });
+      }
     }
     return next;
   }

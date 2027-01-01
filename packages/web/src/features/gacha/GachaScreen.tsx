@@ -186,15 +186,6 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               {label}
             </button>
           ))}
-          {tickets > 0 ? (
-            <button
-              type="button"
-              onClick={() => convertToFate('ticket', 1)}
-              className="ml-auto inline-flex items-center rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20"
-            >
-              兑换：1 {ticketName} → 100 命缘币
-            </button>
-          ) : null}
         </div>
 
         <main className="partner-recruit-layout min-w-0" key={lastItems.length ? `result-${player.gachaPity}-${lastItems.map(item => item.templateId).join('-')}` : 'start'}>
@@ -284,15 +275,35 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
         </main>
 
         <footer className="partner-recruit-actions relative before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-[#081318] before:to-transparent">
-          {!revealing && ticketFocus ? (
-            <button
-              type="button"
-              onClick={() => setRoutesOpen(true)}
-              className="flex w-full items-center justify-between text-left text-[11px] text-muted-foreground"
-            >
-              <span className="min-w-0 truncate">下一张{ticketName} · {ticketFocus.headline}</span>
-              <span className="shrink-0 text-primary">途径</span>
-            </button>
+          {!revealing && (ticketFocus || tickets > 0) ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              {ticketFocus ? (
+                <button
+                  type="button"
+                  onClick={() => setRoutesOpen(true)}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left hover:text-foreground"
+                >
+                  <span className="min-w-0 truncate">下一张{ticketName} · {ticketFocus.headline}</span>
+                  <span className="shrink-0 text-primary">途径</span>
+                </button>
+              ) : <span />}
+              {tickets > 0 ? (
+                <details className="shrink-0 text-right">
+                  <summary className="cursor-pointer list-none text-[10px] text-stone-500 hover:text-amber-300 [&::-webkit-details-marker]:hidden">
+                    拆帖换命缘币 ▾
+                  </summary>
+                  <div className="mt-1">
+                    <button
+                      type="button"
+                      onClick={() => convertToFate('ticket', 1)}
+                      className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200 hover:bg-amber-500/20"
+                    >
+                      确认拆 1 {ticketName} → 100 命缘币
+                    </button>
+                  </div>
+                </details>
+              ) : null}
+            </div>
           ) : null}
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -350,7 +361,17 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
       </div>
 
       {revealItems.length > 0 ? (
-        <GachaSimpleReveal items={revealItems} deployHint={deployHint} onDone={finishReveal} />
+        <GachaSimpleReveal
+          player={player}
+          items={revealItems}
+          deployHint={deployHint}
+          onDeployAndDone={(templateId, name) => {
+            setPlayer((current) => autoDeployCompanion(current, templateId));
+            pushNotice(`✦ ${name} 已立即列阵出战！`);
+            finishReveal();
+          }}
+          onDone={finishReveal}
+        />
       ) : null}
 
       {revealAspectItems.length > 0 ? (() => {

@@ -1,7 +1,8 @@
 import {
-  CORE_EQUIP_SLOTS, ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, displayStat, isScaledStatKey, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
+  CORE_EQUIP_SLOTS, ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, displayPartyPower, displayStat, formatPower, isScaledStatKey, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
   tItem, resolveWorldPreset, type PlayerState, type Rarity,
 } from '@moyu/game-core';
+import { playSfx } from '@/lib/sfx';
 import { useState } from 'react';
 import { EquipmentArt } from '@/components/game/EquipmentArt';
 import { ResourceArt } from '@/components/game/ItemArt';
@@ -37,10 +38,11 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
   const items = player.inventory
     .filter((item) => CORE_EQUIP_SLOTS.includes(item.slot))
     .sort((a, b) => {
-      const rarityDiff = (RARITY_ORDER[b.rarity] ?? 0) - (RARITY_ORDER[a.rarity] ?? 0);
-      if (rarityDiff !== 0) return rarityDiff;
+      // 优先置顶「当前已穿戴」器物，彻底杜绝默认选中未穿戴行囊装误花淬灵石却战力 +0！
       const wornDiff = Number(isItemWorn(player, b.id)) - Number(isItemWorn(player, a.id));
       if (wornDiff !== 0) return wornDiff;
+      const rarityDiff = (RARITY_ORDER[b.rarity] ?? 0) - (RARITY_ORDER[a.rarity] ?? 0);
+      if (rarityDiff !== 0) return rarityDiff;
       return (b.itemLevel ?? 1) - (a.itemLevel ?? 1) || b.enhanceLevel - a.enhanceLevel;
     });
   const selected = items.find(item => item.id === selectedId) ?? items[0];
@@ -57,8 +59,15 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
   const rows = (['atk', 'def', 'res', 'maxHp', 'spd'] as const).filter(key => before && after && (before[key] || after[key]));
   const labels = { atk: '攻击', def: '防御', res: '灵防', maxHp: '生命', spd: '速度' };
   const upgrade = (level: number) => setPlayer(state => {
+    const beforePwr = displayPartyPower(state);
     const result = tryEnhanceTo(state, selected.id, level);
-    pushNotice(result.message);
+    if (result.ok) {
+      playSfx('win');
+      const deltaPwr = Math.max(0, displayPartyPower(result.state) - beforePwr);
+      pushNotice(deltaPwr > 0 ? `✦ ${result.message} 全队战力 +${formatPower(deltaPwr)}！` : `✦ ${result.message}`);
+    } else {
+      pushNotice(result.message);
+    }
     return result.state;
   });
   const inheritReason = selected.enhanceLevel <= 0 ? '来源尚未强化。' : !target ? '没有强化更低的同槽位目标。' : player.gold < ENHANCE_INHERIT_GOLD ? `还缺继承费用：${goldName}${ENHANCE_INHERIT_GOLD}。` : '';
@@ -104,7 +113,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
           强化至 +{milestone} <small className="resource-with-label">{batch.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{batch.stones}{stoneName}</small></button>
         <button type="button" className={batch.ready ? 'stage-ghost' : 'stage-primary'} disabled={!once.ready} onClick={() => upgrade(selected.enhanceLevel + 1)}>
           强化一次 <small className="resource-with-label">{once.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{once.stones}{stoneName}</small></button>
-        {!once.ready ? <p role="status">{once.reason}</p> : <p>100%成功 · 每级仅基础属性+5% · 词缀保持不变</p>}
+        {!once.ready ? <p role="status">{once.reason}</p> : <p>100%成功 · 每级基础属性 +8%（+5 达 +40%）· 词缀保持不变</p>}
       </div> : <div className="enhance-actions">
         <button type="button" className="stage-primary" disabled={Boolean(inheritReason)} onClick={() => target && setPlayer(state => {
           const result = inheritEnhance(state, selected.id, target.id);

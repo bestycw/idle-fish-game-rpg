@@ -155,7 +155,7 @@ function CultivationOrbitSvg({
     <button
       type="button"
       onClick={onClick}
-      title="查看主角经脉与属性详情"
+      title={canAdvance ? '点击当场周天吐纳 / 破境' : '查看主角经脉与属性详情'}
       className="group relative flex h-28 w-28 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:scale-[1.03] sm:h-32 sm:w-32"
     >
       <svg viewBox="0 0 110 110" className="h-full w-full" aria-hidden="true">
@@ -549,7 +549,11 @@ export function HomeSanctuaryScreen({
             unlockedNodes={unlockedNodes}
             overLevels={overLevels}
             canAdvance={canBreak || canCultivateNode}
-            onClick={() => onOpenCharacter('hero')}
+            onClick={() => {
+              if (canBreak) onBreakthrough();
+              else if (canCultivateNode) onCultivateNode();
+              else onOpenCharacter('hero');
+            }}
           />
 
           <div className="min-w-0 flex-1 space-y-2.5 text-center sm:text-left">
@@ -834,19 +838,9 @@ export function HomeSanctuaryScreen({
             ) : curStep.target === 'home' &&
               (curStep.id === 'guide_3_grow' || curStep.id === 'guide_2_artifact' || curStep.id === 'guide_7_ascension') &&
               (canCultivateNode || pillStep.ready) ? (
-              <button
-                type="button"
-                onClick={() => {
-                  if (canCultivateNode) onCultivateNode();
-                  else onLevelUp();
-                  document.querySelector('.game-stage-main')?.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
-              >
-                {canCultivateNode
-                  ? `立刻周天吐纳冲${realmName}${nextLayerZh}重 →`
-                  : `立刻服丹升 ${upgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps} 级 →`}
-              </button>
+              <span className="inline-flex shrink-0 items-center rounded-full border border-amber-400/35 bg-amber-400/10 px-3.5 py-1.5 font-mono text-xs text-amber-200/90">
+                ↑ 点上方{canCultivateNode ? '周天吐纳' : '服丹升级'}主钮即可达成
+              </span>
             ) : (
               <button
                 type="button"
@@ -912,11 +906,16 @@ export function HomeSanctuaryScreen({
         </div>
       ) : null}
 
-      {/* 洞府灵脉仅在「确有可收时辰且未触发顶部满仓横幅」时露出一行极轻快捷收，绝不重复！ */}
-      {progression.features.idleDojo && dojo.active && dojo.readyHours > 0 && !showFullDojoBanner ? (
+      {/* 洞府灵脉回流快捷条：满 1 分钟即显实时离线收益与一键收取，上班碎片归来立享正反馈！ */}
+      {progression.features.idleDojo && dojo.active && dojo.canCollect && !showFullDojoBanner ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-amber-400/55 bg-white/[0.025] px-3.5 py-2 text-xs">
           <span className="text-stone-300">
-            洞府灵脉已蓄 <b className="font-mono text-amber-200">{dojo.readyHours}/{dojo.capHours}</b> 时辰
+            灵脉已蓄{' '}
+            <b className="font-mono text-amber-200">
+              {dojo.readyMinutes >= 60
+                ? `${Math.floor(dojo.readyMinutes / 60)}时辰${dojo.readyMinutes % 60 > 0 ? `${dojo.readyMinutes % 60}分` : ''}`
+                : `${dojo.readyMinutes}分钟`}
+            </b>
             <span className="ml-2 font-mono text-[11px] text-stone-400">
               灵石 +{dojo.pendingYield.gold} · 修为 +{dojo.pendingYield.xiuwei}
               {dojo.pendingYield.daoSeals > 0 ? ` · 印 +${dojo.pendingYield.daoSeals}` : ''}
@@ -1023,23 +1022,23 @@ export function HomeSanctuaryScreen({
       {realmMapOpen ? (
         <section className="xuan-scroll-panel reveal-up space-y-3 rounded-xl p-4 text-xs">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <strong className="font-display text-sm text-amber-100">仙途境界脉络</strong>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <strong className="whitespace-nowrap font-display text-sm text-amber-100">仙途境界脉络</strong>
               {progression.nextRealmUnlock ? (
                 <span className="text-[11px] text-stone-400">
                   下阶：<span className="text-stone-200">{progression.nextRealmUnlock.requirementLabel}</span> → {progression.nextRealmUnlock.unlockSummary}
                 </span>
               ) : null}
             </div>
-            <button type="button" onClick={() => setRealmMapOpen(false)} className="text-stone-400 hover:text-stone-200">
+            <button type="button" onClick={() => setRealmMapOpen(false)} className="shrink-0 whitespace-nowrap text-stone-400 hover:text-stone-200">
               收起 ×
             </button>
           </div>
 
-          <div className="no-scrollbar overflow-x-auto pb-1">
-            <div className="relative grid min-w-[440px] grid-cols-7 items-start pt-1 sm:min-w-0">
+          <div className="pt-1">
+            <div className="relative grid grid-cols-4 gap-x-1 gap-y-3 sm:grid-cols-7">
               <div
-                className="pointer-events-none absolute left-[7%] right-[7%] top-[13px] h-px bg-white/[0.1]"
+                className="pointer-events-none absolute left-[7%] right-[7%] top-[13px] hidden h-px bg-white/[0.1] sm:block"
                 aria-hidden="true"
               />
               {REALM_JOURNEY_MILESTONES.map((m) => {
