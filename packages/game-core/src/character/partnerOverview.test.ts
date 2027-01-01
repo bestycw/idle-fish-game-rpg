@@ -16,9 +16,9 @@ import { createRng } from '../shared/rng.js';
 
 test('training stat preview matches actual trained character with unchanged equipment', () => {
   const player = createInitialPlayer(7);
-  player.currencies.xiuwei = 200;
-  player.roster.hero = { ...player.roster.hero!, level: 9, cultivationNodes: 8 };
-  player.roster.zhangfei = { ...getProgress(player, 'zhangfei'), owned: true };
+  player.currencies.xiuwei = 500;
+  player.roster.hero = { ...player.roster.hero!, level: 120, breakthroughTier: 1 };
+  player.roster.zhangfei = { ...getProgress(player, 'zhangfei'), owned: true, level: 120, breakthroughTier: 0 };
   const before = structuredClone(player);
   const summary = partnerOverview(player, 'zhangfei')!;
   const trained = trainRecruit(player, 'zhangfei');

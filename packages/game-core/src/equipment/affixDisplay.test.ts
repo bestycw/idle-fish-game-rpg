@@ -40,13 +40,14 @@ describe('affixDisplay', () => {
     assert.equal(line.sentence, '暴击');
   });
 
-  it('shows enhance delta on base stats', () => {
+  it('shows enhance delta on base stats with 10x display scale while keeping spd unscaled', () => {
     const rows = listBaseStatLines({
-      baseStats: { atk: 20, maxHp: 40 },
+      baseStats: { atk: 20, maxHp: 40, spd: 5 },
       enhanceLevel: 2,
     });
-    assert.equal(rows[0]?.line, '攻击 22 (+2)');
-    assert.equal(rows[1]?.enhanceDelta, 4);
+    assert.equal(rows[0]?.line, '攻击 220 (+20)');
+    assert.equal(rows[1]?.enhanceDelta, 40);
+    assert.equal(rows[2]?.line, '身法 6 (+1)');
   });
 
   it('formats condition lines as percent sentences', () => {

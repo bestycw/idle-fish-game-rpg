@@ -16,7 +16,7 @@ import {
   summarizeBattle,
   twinReport, FIELDS,
   TWIN, huntEcho, isGearDungeonId, getGearDungeon, foldChange, toggleFoldStone, knowsTwin, WILD,
-  huntReceipt, staminaCostForDungeon, getStaminaView, equipHuntBatch, displayPartyPower, formatPower, canScavenge, canRehearseHunt,
+  huntReceipt, staminaCostForDungeon, getStaminaView, equipHuntBatch, displayPartyPower, formatPower, formatStat, canScavenge, canRehearseHunt,
   type BattleSettlement,
   type BattleState,
   type PlayerState,
@@ -254,7 +254,7 @@ export function ResultScreen({
   const report = <>
     <BattleLinkHighlight summary={summary} batch={Boolean(batch)} />
     {battle.events.filter(e => e.payload.source === 'return_arrow').map(({payload:p},i) =>
-      <p key={i} className="night-clue">{p.report ? String(p.report) : <>{String(p.owner)}盾破 · {String(p.actor)}应弦回射{String(p.target)} {Number(p.amount)}</>}</p>)}
+      <p key={i} className="night-clue">{p.report ? String(p.report) : <>{String(p.owner)}盾破 · {String(p.actor)}应弦回射{String(p.target)} {formatStat(Number(p.amount ?? 0))}</>}</p>)}
     {hunt && (!retryHint || hunt.notices.length > 0) && <section className="hunt-readout" aria-label="本场打法反馈">
       <strong>本场 · {hunt.label}</strong>
       {hunt.notices.map(message => <p key={message}>{message}</p>)}
@@ -330,15 +330,15 @@ export function ResultScreen({
           {compact && !batch && <BattleLinkHighlight summary={summary} batch={false} trialOnly />}
           {won && mutationResult && <p className="night-clue" aria-label={`${mutation?.name}战果`}>
             {batch ? '末战' : '本场'} · {mutationResult.target.slot}号主医 ·
-            {mutationResult.shields ? `转盾 ${mutationResult.shields} 次（${mutationResult.amount} 点）` : '未转盾'}
+            {mutationResult.shields ? `转盾 ${mutationResult.shields} 次（${formatStat(mutationResult.amount)} 点）` : '未转盾'}
             {mutationResult.denied > 0 && ` · ${mutationResult.denied} 次治疗被禁疗拦下`}
           </p>}
           {!!summary.shadow.count && <div className="shade-strip" data-ranked={summary.shadow.shattered > 0} aria-label="影阵战果">
             <b>{batch ? '末战 · ' : ''}{summary.shadow.shattered ? '夺盾阵' : `${summary.shadow.count} 影`}</b>
             <span>{[
               summary.shadow.shattered && `夺盾 ${summary.shadow.shattered}`,
-              summary.shadow.damage && `含盾伤害 ${Number(summary.shadow.damage.toFixed(1))}`,
-              summary.shadow.healing && `治疗 ${summary.shadow.healing}`,
+              summary.shadow.damage && `含盾伤害 ${formatStat(summary.shadow.damage)}`,
+              summary.shadow.healing && `治疗 ${formatStat(summary.shadow.healing)}`,
               summary.shadow.saves && `替死 ${summary.shadow.saves} 次`,
               summary.shadow.raised && `复影 ${summary.shadow.raised} 次`,
             ].filter(Boolean).join(' · ') || '未触发追击或治疗'}</span>
@@ -359,10 +359,10 @@ export function ResultScreen({
                       ? '地品 · 紫雷道基证成！'
                       : `破劫大捷 · 第 ${order} 重功成`;
               const echoText = MORTAL_ECHO_BY_ORDER[Math.min(MORTAL_ECHO_BY_ORDER.length - 1, Math.max(0, order))];
-              const edictTotalDamage = Math.round(summary.totalDamage);
+              const edictTotalDamage = formatStat(summary.totalDamage);
               const copyShare = async () => {
                 const code = encodeBuildShareCode(player);
-                const text = `【摸鱼修仙 · 破劫喜报】${heroName}渡过第 ${order} 重天劫（${marks}纹雷劫），${gradeTitle} ${telemetry.turns}回合总伤 ${edictTotalDamage.toLocaleString()}（因果 ${telemetry.ruleDamageSharePct}%）。「${echoText}」构筑码：${code}`;
+                const text = `【摸鱼修仙 · 破劫喜报】${heroName}渡过第 ${order} 重天劫（${marks}纹雷劫），${gradeTitle} ${telemetry.turns}回合总伤 ${edictTotalDamage}（因果 ${telemetry.ruleDamageSharePct}%）。「${echoText}」构筑码：${code}`;
                 try {
                   await navigator.clipboard.writeText(text);
                   setEdictCopied(true);
@@ -400,7 +400,7 @@ export function ResultScreen({
                       {telemetry.turns} 回合
                     </span>
                     <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-amber-200">
-                      总伤 {edictTotalDamage.toLocaleString()}
+                      总伤 {edictTotalDamage}
                     </span>
                     <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-emerald-200">
                       因果占比 {telemetry.ruleDamageSharePct}%

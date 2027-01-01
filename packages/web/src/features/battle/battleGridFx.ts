@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleState, GridSlot } from '@moyu/game-core';
+import { formatStat, type BattleEvent, type BattleState, type GridSlot } from '@moyu/game-core';
 
 export type BattleCellFxKind =
   | 'hit'
@@ -88,7 +88,7 @@ export function fxFromNewEvents(
             id: `${idBase}-dmg`,
             slot: loc.slot,
             side: loc.side,
-            text: `-${p.amount}`,
+            text: `-${formatStat(Number(p.amount ?? 0))}`,
             kind: 'damage',
           });
         }
@@ -107,7 +107,7 @@ export function fxFromNewEvents(
             id: `${idBase}-crit`,
             slot: loc.slot,
             side: loc.side,
-            text: `-${p.amount}`,
+            text: `-${formatStat(Number(p.amount ?? 0))}`,
             kind: 'crit',
           });
         }
@@ -126,7 +126,7 @@ export function fxFromNewEvents(
             id: `${idBase}-heal`,
             slot: loc.slot,
             side: loc.side,
-            text: `+${p.amount}`,
+            text: `+${formatStat(Number(p.amount ?? 0))}`,
             kind: 'heal',
           });
         }
@@ -142,7 +142,7 @@ export function fxFromNewEvents(
             id: `${idBase}-shield`,
             slot: loc.slot,
             side: loc.side,
-            text: `盾+${p.amount}`,
+            text: `盾+${formatStat(Number(p.amount ?? 0))}`,
             kind: 'heal',
           });
         }

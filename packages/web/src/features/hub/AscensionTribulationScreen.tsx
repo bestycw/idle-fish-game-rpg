@@ -6,6 +6,7 @@ import {
   chapterFirstClearReward,
   daoFoundationSummary,
   formatFirstClearRewardLine,
+  formatStat,
   getDailyTrialSpec,
   getDojoRealmTier,
   getEncounterModifier,
@@ -568,7 +569,7 @@ export function AscensionTribulationScreen({
             />
             {todayBest ? (
               <span className="font-mono text-[11px] text-stone-300">
-                {todayBest.won ? `${todayBest.bestTurns}回合破` : '待破'} · 因果 {todayBest.bestRuleDamage.toLocaleString()}
+                {todayBest.won ? `${todayBest.bestTurns}回合破` : '待破'} · 因果 {formatStat(todayBest.bestRuleDamage)}
               </span>
             ) : null}
           </div>

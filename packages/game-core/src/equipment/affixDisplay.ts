@@ -1,4 +1,5 @@
 import type { AffixInstance, ConditionAffix, Equipment, StatKey } from '../shared/types.js';
+import { displayStat, isScaledStatKey } from '../shared/statScale.js';
 import { PERCENT_RARE_STATS, getRandomAffixDef } from './catalog/index.js';
 import { getRareAffixDef, isPercentRare } from './catalog/rares.js';
 import { getConditionDef } from './catalog/conditions.js';
@@ -87,9 +88,10 @@ export function formatAffixLine(affix: AffixInstance): FormattedAffixLine {
     };
   }
 
-  const rolled = affix.value;
-  const min = affix.min ?? def?.min ?? rolled;
-  const max = affix.max ?? def?.max ?? rolled;
+  const scale = isScaledStatKey(affix.stat) ? displayStat : (n: number) => n;
+  const rolled = scale(affix.value);
+  const min = scale(affix.min ?? def?.min ?? affix.value);
+  const max = scale(affix.max ?? def?.max ?? affix.value);
   const valueText = `+${rolled}`;
   const rangeText = `[${min} - ${max}]`;
   return {
@@ -135,16 +137,19 @@ export function listBaseStatLines(
   const enhMult = 1 + (item.enhanceLevel ?? 0) * 0.05;
   const rows: FormattedBaseStatLine[] = [];
   for (const stat of BASE_STAT_ORDER) {
-    const raw = item.baseStats[stat];
-    if (raw == null || raw === 0) continue;
-    const displayed = Math.round(raw * enhMult);
-    const enhanceDelta = displayed - raw;
+    const rawBase = item.baseStats[stat];
+    if (rawBase == null || rawBase === 0) continue;
+    const rawScaled = isScaledStatKey(stat) ? displayStat(rawBase) : rawBase;
+    const displayed = isScaledStatKey(stat)
+      ? displayStat(Math.round(rawBase * enhMult))
+      : Math.round(rawBase * enhMult);
+    const enhanceDelta = displayed - rawScaled;
     const sentence = AFFIX_SENTENCE[stat];
     const line =
       enhanceDelta > 0
         ? `${sentence} ${displayed} (+${enhanceDelta})`
         : `${sentence} ${displayed}`;
-    rows.push({ stat, sentence, displayed, raw, enhanceDelta, line });
+    rows.push({ stat, sentence, displayed, raw: rawScaled, enhanceDelta, line });
   }
   return rows;
 }
@@ -156,7 +161,7 @@ export function formatGemLine(gemId: string): string | undefined {
   const isPercent = PERCENT_RARE_STATS.includes(gem.stat);
   const valueText = isPercent
     ? `+${formatPercent(Math.round(gem.value * 1000) / 10)}%`
-    : `+${gem.value}`;
+    : `+${isScaledStatKey(gem.stat) ? displayStat(gem.value) : gem.value}`;
   return `${gem.name}  ${valueText} ${sentence}`;
 }
 

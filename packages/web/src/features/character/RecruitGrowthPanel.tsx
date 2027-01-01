@@ -1,4 +1,4 @@
-import { breakthroughLabel, convertMaxStarShards, getProgress, getTemplate, partnerOverview, previewMaxStarConversion, previewRecruitTraining, recruitTrainingBatch, trainRecruit, RECRUIT_TRAINING_CULTIVATION_RATE, RECRUIT_TRAINING_EXP_RATE, type PlayerState } from '@moyu/game-core';
+import { breakthroughLabel, convertMaxStarShards, displayStat, formatStat, getProgress, getTemplate, isScaledStatKey, partnerOverview, previewMaxStarConversion, previewRecruitTraining, recruitTrainingBatch, trainRecruit, RECRUIT_TRAINING_CULTIVATION_RATE, type PlayerState } from '@moyu/game-core';
 import { useState } from 'react';
 
 export function RecruitGrowthPanel({ player, templateId, setPlayer, onNotice, onFormation: _onFormation }: {
@@ -22,7 +22,11 @@ export function RecruitGrowthPanel({ player, templateId, setPlayer, onNotice, on
     if (result.ok) {
       setPlayer(result.state);
       setFeedback(kind === 'train'
-        ? `训练完成 · ${overview.statRows.map(row => `${row.label} ${row.before}→${row.after}`).join(' · ')}`
+        ? `训练完成 · ${overview.statRows.map(row => {
+            const b = isScaledStatKey(row.key) ? formatStat(row.before) : String(row.before);
+            const a = isScaledStatKey(row.key) ? formatStat(row.after) : String(row.after);
+            return `${row.label} ${b}→${a}`;
+          }).join(' · ')}`
         : result.message);
     }
     onNotice(result.message);
@@ -33,7 +37,12 @@ export function RecruitGrowthPanel({ player, templateId, setPlayer, onNotice, on
       <button type="button" disabled={!training.ready} onClick={() => act('train')}>训练 · {training.cost}修为</button>
       <button type="button" className="partner-training-explain" aria-label="训练说明" aria-expanded={showRules} onClick={() => setShowRules(value => !value)}>{showRules ? '收起' : '说明'}</button>
     </div> : null}
-    {!template.isHero ? <div className="partner-training-stats" aria-label="训练属性预览">{overview.statRows.map(row => <div key={row.key}><span>{row.label}</span><strong>{row.before}<i>→</i>{row.after}</strong><small>{row.after > row.before ? `+${row.after - row.before}` : '不变'}</small></div>)}</div> : null}
+    {!template.isHero ? <div className="partner-training-stats" aria-label="训练属性预览">{overview.statRows.map(row => {
+      const scaled = isScaledStatKey(row.key);
+      const bVal = scaled ? displayStat(row.before) : row.before;
+      const aVal = scaled ? displayStat(row.after) : row.after;
+      return <div key={row.key}><span>{row.label}</span><strong>{bVal}<i>→</i>{aVal}</strong><small>{aVal > bVal ? `+${aVal - bVal}` : '不变'}</small></div>;
+    })}</div> : null}
     {batch && batch.steps > 1 ? <div className="recruit-growth-row batch-training">
       <small>连训 {batch.steps} 次 → Lv{batch.progress.level} · {breakthroughLabel(batch.progress.breakthroughTier)} {batch.progress.cultivationNodes}/10</small>
       <button type="button" onClick={() => {
@@ -44,7 +53,7 @@ export function RecruitGrowthPanel({ player, templateId, setPlayer, onNotice, on
       }}>连训 · {batch.cost}修为</button>
     </div> : null}
     {!template.isHero ? <p>{training.blockedReason ?? '属性预览为单次训练，含当前装备，不含连锁及战斗条件。'}</p> : null}
-    {!template.isHero && showRules ? <div className="partner-training-rules" role="region" aria-label="训练规则与费用"><p>经验差额按原需求的{Math.round(RECRUIT_TRAINING_EXP_RATE * 100)}%、修炼按原价的{Math.round(RECRUIT_TRAINING_CULTIVATION_RATE * 100)}%折算修为，合计向上取整。</p><p>每次最多三级、两步修炼。等级最多到主角等级减一，修炼落后主角至少两步；不复制星级、分支或装备。</p></div> : null}
+    {!template.isHero && showRules ? <div className="partner-training-rules" role="region" aria-label="训练规则与费用"><p>等级与本境重数已随道脉共鸣自动同步主角；当主角破入更高大境后，落后道友可按原破境修为的{Math.round(RECRUIT_TRAINING_CULTIVATION_RATE * 100)}%折价逐境追赶。</p><p>不复制星级、分支或装备，原溢出经验完整保留。</p></div> : null}
     {feedback ? <p className="partner-training-feedback" role="status">{feedback}</p> : null}
     {conversion.ready ? <div className="recruit-growth-row"><small>满星剩余 {conversion.shards} 碎片 → {conversion.amount} 命缘币</small><button type="button" onClick={() => act('convert')}>转换碎片</button></div> : null}
   </section>;

@@ -1,4 +1,5 @@
 import type { BattleState, PlayerState } from '../shared/types.js';
+import { displayStat } from '../shared/statScale.js';
 import { summarizeBattle } from '../combat/battleSummary.js';
 import { formationTacticalHints } from '../formation/tacticalHints.js';
 import { discipleDefeatHint } from '../traits/shadows.js';
@@ -56,7 +57,7 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
   const prioritized = [...units].sort((a, b) => Number(b.uid === firstDown?.uid) - Number(a.uid === firstDown?.uid));
   const actions: RecoveryAction[] = [];
   const deltaLine = (before: { atk: number; maxHp: number }, after: { atk: number; maxHp: number }) =>
-    `攻击 +${after.atk - before.atk} · 生命 +${after.maxHp - before.maxHp}`;
+    `攻击 +${displayStat(after.atk) - displayStat(before.atk)} · 生命 +${displayStat(after.maxHp) - displayStat(before.maxHp)}`;
   const catchUp = prioritized.map(unit => recruitCatchUpAction(player, unit.templateId)).find(action => action != null);
   if (catchUp) actions.push(catchUp);
   for (const unit of catchUp ? [] : prioritized) {
@@ -69,7 +70,7 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
       const hp = cultivation.stats.find(row => row.key === 'maxHp')!;
       actions.push({ kind: 'character', targetId: unit.templateId, title: `${unit.name} · 可${cultivation.action === 'breakthrough' ? '破境' : '修炼'}`,
         cost: cultivation.cost, button: '查看培养',
-        detail: `消耗 ${cultivation.cost} 修为 · 攻击 +${atk.after - atk.before} · 生命 +${hp.after - hp.before}` });
+        detail: `消耗 ${cultivation.cost} 修为 · 攻击 +${displayStat(atk.after) - displayStat(atk.before)} · 生命 +${displayStat(hp.after) - displayStat(hp.before)}` });
       break;
     }
     if (previewPillLevelUp(player, unit.templateId, 1).ready) {

@@ -6,7 +6,7 @@ import { awakenNatalArtifact, getTreasureCount, useHeavenlyTreasure } from '../e
 import { getDaoSealBalance } from '../economy/resourceSpine.js';
 import { getItemCount } from '../items/ledger.js';
 import { mountSoulAspect, unlockSoulAspect } from '../character/soulAspects.js';
-import { tryCultivateNode } from '../character/growth.js';
+import { getProgress, levelUpWithXiuwei, tryCultivateNode } from '../character/growth.js';
 import { levelUpWithExpPills } from '../reward/expPills.js';
 import { chooseDaoBranch } from './daoOpen.js';
 import {
@@ -72,13 +72,14 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     assert.equal(getGameProgression(p).tabs.codex, false);
     p = claimNoviceGuideStep(p, 'guide_1_dojo').state;
 
-    // 第4步：修炼至炼气 6 层解封 Stage 2（本命法宝 + 坊市货栈 + 破劫飞升），再铸就本命法宝
+    // 第4步：周天吐纳升至 Lv.20（炼气 2 重）解封 Stage 2（本命法宝 + 坊市货栈 + 破劫飞升），再铸就本命法宝
     assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_2_artifact');
-    while ((p.roster.hero?.cultivationNodes ?? 0) < 6) {
-      const r = tryCultivateNode(p, 'hero');
-      assert.equal(r.ok, true, r.message);
-      p = r.state;
-    }
+    p = { ...p, currencies: { ...p.currencies, xiuwei: (p.currencies.xiuwei ?? 0) + 12000 } };
+    const lv20 = levelUpWithXiuwei(p, 20);
+    assert.equal(lv20.ok, true, lv20.message);
+    p = lv20.state;
+    assert.ok(getProgress(p, 'hero').level >= 20);
+    assert.ok((getProgress(p, 'hero').cultivationNodes ?? 0) >= 2);
     const progStage2 = getGameProgression(p);
     assert.equal(progStage2.features.natalArtifact, true);
     assert.equal(progStage2.features.caveMarket, true);

@@ -15,6 +15,7 @@ import {
   maxStarForTemplate,
   isBranchStar,
   starShardCost,
+  previewXiuweiLevelUp,
   tryBreakthrough,
   tryCultivateNode,
   tryStarUp,
@@ -90,36 +91,20 @@ function levelTrack(): GrowthTrackDef {
 function cultivateTrack(): GrowthTrackDef {
   return {
     id: 'cultivate',
-    label: '修炼',
+    label: '吐纳',
     order: 15,
     enabled: true,
     canApply(state, templateId) {
-      return tryCultivateNode(state, templateId).ok;
+      return previewXiuweiLevelUp(state, 1, templateId).ready;
     },
     preview(state, templateId) {
-      const progress = getProgress(state, templateId);
-      const nodes = Math.max(
-        autoCultivationNodes(progress.level, progress.breakthroughTier),
-        progress.cultivationNodes ?? 0,
-      );
-      const xiuwei = state.currencies?.xiuwei ?? 0;
-      if (nodes >= CULTIVATION_NODES_PER_TIER) {
-        return {
-          costLine: isMaxRealm(progress.breakthroughTier) ? '已达当前最高境界' : '小节点已满',
-          effectLine: isMaxRealm(progress.breakthroughTier) ? breakthroughLabel(progress.breakthroughTier)
-            : `请破境 → ${nextBreakthroughLabel(progress.breakthroughTier) ?? '下一境'}`,
-          current: nodes,
-          need: CULTIVATION_NODES_PER_TIER,
-          ready: false,
-        };
-      }
-      const need = cultivationNodeCost(progress.breakthroughTier, nodes);
+      const xiu = previewXiuweiLevelUp(state, 1, templateId);
       return {
-        costLine: `修为 ${xiuwei}/${need}`,
-        effectLine: `${breakthroughLabel(progress.breakthroughTier)} 第 ${nodes + 1}/${CULTIVATION_NODES_PER_TIER} 层 · ${formatMainPct(cultivationNodeMainPct(progress.breakthroughTier))}`,
-        current: xiuwei,
-        need,
-        ready: isOwned(state, templateId) && xiuwei >= need,
+        costLine: xiu.costLine,
+        effectLine: `${xiu.effectLine} · 全队共鸣，每10级自动点亮1重`,
+        current: xiu.have,
+        need: Math.max(1, xiu.cost),
+        ready: xiu.ready,
       };
     },
     apply: tryCultivateNode,

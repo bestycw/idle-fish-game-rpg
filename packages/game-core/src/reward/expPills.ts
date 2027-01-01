@@ -24,9 +24,9 @@ export interface ExpPillDef {
 
 /** 低 → 特；伙伴页优先消耗低档（保底 + 当前级比例双轨制） */
 export const EXP_PILL_DEFS: readonly ExpPillDef[] = [
-  { id: 'exp_pill_1', tier: 1, exp: 25, levelRatio: 0.15 },
-  { id: 'exp_pill_2', tier: 2, exp: 80, levelRatio: 0.45 },
-  { id: 'exp_pill_3', tier: 3, exp: 220, levelRatio: 1.1 },
+  { id: 'exp_pill_1', tier: 1, exp: 25, levelRatio: 0.25 },
+  { id: 'exp_pill_2', tier: 2, exp: 80, levelRatio: 0.6 },
+  { id: 'exp_pill_3', tier: 3, exp: 220, levelRatio: 1.2 },
   { id: 'exp_pill_4', tier: 4, exp: 600, levelRatio: 3.1 },
 ] as const;
 
@@ -38,14 +38,12 @@ export function getExpPillDef(itemId: string): ExpPillDef | undefined {
 
 /**
  * V22.1 双轨培元丹效：max(保底经验, round(当前级所需经验 × 丹阶比例))
- * - Lv.1~15 自然落回保底 25/80/220/600，100% 守恒开荒手感
- * - Lv.100~6200+：小丹≈15%级、中丹≈45%级、大丹=1颗稳升1级、特级丹=1颗连升3级！
+ * - 全等级段生效，确保小培元丹恒定约 4 颗升 1 级（绝不在 Lv.4~15 贬值成 32 颗 1 级！）
+ * - 小丹≈25%级、中丹≈60%级、大丹=1颗稳升1.2级、特级丹=1颗连升3级！
  */
 export function effectivePillExp(itemId: string, level: number, breakthroughTier?: number): number {
   const def = getExpPillDef(itemId);
   if (!def) return 0;
-  // Lv.1..15 严格守恒前 3 章战术平衡锚点；Lv.16 起全面启用千级双轨比例丹效
-  if (Math.floor(level) <= 15) return def.exp;
   const stepExp = expToNextLevel(level, breakthroughTier);
   return Math.max(def.exp, Math.round(stepExp * def.levelRatio));
 }

@@ -123,9 +123,9 @@ export function WorkshopScreen({
             <span className="hidden shrink-0 items-center px-1.5 py-1 text-[11px] text-stone-500 sm:inline-flex">
               <InfoTip
                 tone="stone"
-                label="◦ 炼气六层 · 法宝与坊市"
+                label="◦ Lv.20 · 法宝与坊市"
                 title="下一阶洞府启封"
-                body="任意道友修炼至【炼气 6 层】或升至【Lv.45】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
+                body="周天吐纳升至【Lv.20 · 炼气 2 重】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
               />
             </span>
           ) : !progression.features.gearForge ? (
@@ -144,9 +144,9 @@ export function WorkshopScreen({
             {!progression.features.natalArtifact ? (
               <InfoTip
                 tone="stone"
-                label="◦ 炼气六层启封：法宝与坊市"
+                label="◦ Lv.20启封：法宝与坊市"
                 title="下一阶洞府启封"
-                body="任意道友修炼至【炼气 6 层】或升至【Lv.45】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
+                body="周天吐纳升至【Lv.20 · 炼气 2 重】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
               />
             ) : (
               <InfoTip

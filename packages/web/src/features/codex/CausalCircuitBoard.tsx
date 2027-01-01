@@ -11,6 +11,7 @@ import {
   TOPOLOGY_HAND_DEFS,
   buildCausalGraph,
   daoFoundationSummary,
+  formatStat,
   normalizeCustomLaws,
   recordWitnessedResonances,
   removeCustomLawAtSlot,
@@ -624,7 +625,7 @@ export function CausalCircuitBoard({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2">
               <div className="flex flex-wrap items-center gap-4 font-mono text-stone-400">
                 <span>
-                  总伤 <b className="text-base text-amber-200">{sparResult.telemetry.totalDamage.toLocaleString()}</b>
+                  总伤 <b className="text-base text-amber-200">{formatStat(sparResult.telemetry.totalDamage)}</b>
                   {prevSparDmg != null && prevSparDmg > 0 ? (
                     <span className="ml-1 text-[11px] text-stone-300">
                       {sparResult.telemetry.totalDamage >= prevSparDmg ? '↑' : '↓'}
@@ -658,7 +659,7 @@ export function CausalCircuitBoard({
                 {sparResult.telemetry.ruleTriggers.slice(0, 6).map((tr) => (
                   <span key={tr.name} className="meta-pill">
                     {tr.name} ×{tr.count}
-                    {tr.totalAmount > 0 ? ` (${tr.totalAmount})` : ''}
+                    {tr.totalAmount > 0 ? ` (${formatStat(tr.totalAmount)})` : ''}
                   </span>
                 ))}
               </div>

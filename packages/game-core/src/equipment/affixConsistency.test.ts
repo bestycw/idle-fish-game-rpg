@@ -6,6 +6,7 @@ import { getRandomAffixDef } from './catalog/randomAffixes.js';
 import { getRareAffixDef } from './catalog/rares.js';
 import { affixLevelScale } from './catalog/rarity.js';
 import { formatAffixLine } from './affixDisplay.js';
+import { displayStat, isScaledStatKey } from '../shared/statScale.js';
 import type { Equipment } from '../shared/types.js';
 
 function item(): Equipment {
@@ -43,7 +44,9 @@ it('generated affix displayed ranges contain the actual scaled roll', () => {
   for (const affix of generated.affixes) {
     const formatted = formatAffixLine(affix);
     const bounds = formatted.rangeText.match(/[\d.]+/g)!.map(Number);
-    assert.ok(affix.value >= bounds[0]! && affix.value <= bounds[1]!,
-      `${affix.value} outside ${formatted.rangeText}`);
+    const shown = isScaledStatKey(affix.stat) ? displayStat(affix.value) : affix.value;
+    assert.equal(formatted.valueText, `+${shown}`);
+    assert.ok(shown >= bounds[0]! && shown <= bounds[1]!,
+      `${shown} outside ${formatted.rangeText}`);
   }
 });

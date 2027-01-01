@@ -1,5 +1,5 @@
 import {
-  CORE_EQUIP_SLOTS, ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
+  CORE_EQUIP_SLOTS, ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, displayStat, isScaledStatKey, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
   tItem, resolveWorldPreset, type PlayerState, type Rarity,
 } from '@moyu/game-core';
 import { useState } from 'react';
@@ -91,8 +91,12 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
           : <p className="stage-help">{inheritReason}</p>}</div> : null}
       {before && after ? <section className="enhance-preview" aria-label="加工属性预览">
         <header><strong>{mode === 'inherit' ? '目标继承后' : `强化至 +${milestone} 后`}</strong><span>阶段目标 · 词缀不重掷</span></header>
-        <div>{rows.map(key => <p key={key} data-upgrade-stat={key}><span>{labels[key]}</span><b>{before[key]}</b><i>→</i>
-          <b>{after[key]}</b><small>{after[key] > before[key] ? `+${after[key] - before[key]}` : '取整后不变'}</small></p>)}</div>
+        <div>{rows.map(key => {
+          const bVal = isScaledStatKey(key) ? displayStat(before[key]) : before[key];
+          const aVal = isScaledStatKey(key) ? displayStat(after[key]) : after[key];
+          return <p key={key} data-upgrade-stat={key}><span>{labels[key]}</span><b>{bVal}</b><i>→</i>
+            <b>{aVal}</b><small>{aVal > bVal ? `+${aVal - bVal}` : '取整后不变'}</small></p>;
+        })}</div>
       </section> : null}
       {mode === 'enhance' ? <div className="enhance-actions">
         <button type="button" className={batch.ready ? 'stage-primary' : 'stage-ghost'} disabled={!batch.ready} onClick={() => upgrade(milestone)}>

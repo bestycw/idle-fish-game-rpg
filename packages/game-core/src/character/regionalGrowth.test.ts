@@ -4,6 +4,7 @@ import { createInitialPlayer } from '../save/player.js';
 import { normalizeWorldProgress } from '../chapter/world.js';
 import { getGearDungeon } from '../dungeon/gearDungeons.js';
 import { getProgress, deriveGrowthStats } from './growth.js';
+import { displayStat } from '../shared/statScale.js';
 import { trainRecruit, previewRecruitTraining } from './recruitTraining.js';
 import { getTemplate } from './templates.js';
 import { createUnitFromTemplate } from './factory.js';
@@ -17,10 +18,10 @@ function prepared() {
   const state = createInitialPlayer(7);
   state.chapterCleared = 2;
   state.worldProgress = normalizeWorldProgress(undefined, state);
-  state.roster.hero = { ...getProgress(state, 'hero'), level: 8, cultivationNodes: 5 };
-  state.roster.huatuo = { ...getProgress(state, 'huatuo'), owned: true, level: 1 };
+  state.roster.hero = { ...getProgress(state, 'hero'), level: 120, breakthroughTier: 1 };
+  state.roster.huatuo = { ...getProgress(state, 'huatuo'), owned: true, level: 120, breakthroughTier: 0 };
   state.formation = { hero: 2, huatuo: 8 };
-  state.currencies.xiuwei = 100;
+  state.currencies.xiuwei = 500;
   return state;
 }
 
@@ -55,8 +56,8 @@ test('catch-up action reports actual paid training level and stats without mutat
   assert.equal(action.cost, previewRecruitTraining(state, 'huatuo').cost);
   const prior = deriveGrowthStats(getTemplate('huatuo')!, getProgress(state, 'huatuo'));
   const after = deriveGrowthStats(getTemplate('huatuo')!, getProgress(actual.state, 'huatuo'));
-  assert.ok(action.detail.includes(`攻击 +${after.atk - prior.atk}`));
-  assert.ok(action.detail.includes(`生命 +${after.maxHp - prior.maxHp}`));
+  assert.ok(action.detail.includes(`攻击 +${displayStat(after.atk) - displayStat(prior.atk)}`));
+  assert.ok(action.detail.includes(`生命 +${displayStat(after.maxHp) - displayStat(prior.maxHp)}`));
   assert.ok(action.detail.includes(`道脉共鸣 Lv${getProgress(actual.state, 'huatuo').level}`));
   assert.equal(regionalGrowthPlan(state, 3)!.growth?.targetId, 'huatuo');
   assert.deepEqual(state, before);
@@ -70,8 +71,8 @@ test('hero, unowned, near-level and unaffordable partners do not claim available
   assert.equal(recruitCatchUpAction(state, 'missing'), null);
   state.currencies.xiuwei = 0;
   assert.equal(recruitCatchUpAction(state, 'huatuo'), null);
-  state.currencies.xiuwei = 100;
-  state.roster.huatuo = { ...getProgress(state, 'huatuo'), cultivationNodes: 4 };
+  state.currencies.xiuwei = 500;
+  state.roster.huatuo = { ...getProgress(state, 'huatuo'), breakthroughTier: 1 };
   assert.equal(recruitCatchUpAction(state, 'huatuo'), null);
 });
 

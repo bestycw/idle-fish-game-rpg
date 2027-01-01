@@ -49,6 +49,7 @@ import {
   prepareHuntTraits, supportsHuntTraits, wildTactics, WILD, activeField, FIELDS,
   prepareEnemyWeaponSpirit,
   MIRROR_BAIT_BONUS_DROP_CHANCE,
+  formatStat,
   runAutoBattle,
   summarizeBattle,
 } from '@moyu/game-core';
@@ -304,7 +305,7 @@ export function BattlePrepScreen({
             const unit = enemies.find(u => u.slot === n);
             return unit ? <div key={n} className="night-foe" data-slot={n} data-rule={unit.ruleId} data-pressure={pressure?.sources.includes(unit.slot) || undefined} data-rank={unit.shadeOf ? 'shade' : unit.rank}>
               <b><em>{n}</em><span>{unit.weaponSpiritOf ? unit.name : unit.shadeOf ? '影卫' : unit.name}</span></b>
-              <small>{unit.uid === lead?.uid ? '主医 · 溢疗转盾' : unit.weaponSpiritOf ? '剑灵·绑定者施技后补攻' : unit.shadeOf ? '替死' : unit.skill.name} · {unit.shield ? `盾 ${unit.shield}` : `血 ${unit.hp}`}</small>
+              <small>{unit.uid === lead?.uid ? '主医 · 溢疗转盾' : unit.weaponSpiritOf ? '剑灵·绑定者施技后补攻' : unit.shadeOf ? '替死' : unit.skill.name} · {unit.shield ? `盾 ${formatStat(unit.shield, { compact: true })}` : `血 ${formatStat(unit.hp, { compact: true })}`}</small>
             </div> : <div key={n}>{n}</div>;
           })}
         </div>
@@ -350,7 +351,7 @@ export function BattlePrepScreen({
           {tacticalHints.map(hint => <p key={hint}>{hint}</p>)}
           <section aria-label="当前队伍手段">{preview?.player.units.map(unit => <p key={unit.uid}>{unit.name}　{unitCombatTools(unit)
             .map(tool => tool.label + (tool.source === 'gear' ? '·装' : '')).join(' / ')}</p>)}</section>
-          {enemies.filter(u => !u.shadeOf).map(unit => <p key={unit.uid}>{unit.slot}号 {unit.name} · {unit.skill.name}　生命 {unit.hp}　护盾 {unit.shield}</p>)}
+          {enemies.filter(u => !u.shadeOf).map(unit => <p key={unit.uid}>{unit.slot}号 {unit.name} · {unit.skill.name}　生命 {formatStat(unit.hp)}　护盾 {formatStat(unit.shield)}</p>)}
         </details>
         {scavenge && <ScavengeInfo player={player} />}
       </div>

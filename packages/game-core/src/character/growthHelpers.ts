@@ -25,6 +25,7 @@ import type {
   SoftModeDef,
   UnitTemplate,
 } from '../shared/types.js';
+import { displayStat } from '../shared/statScale.js';
 import {
   cultivationNodeMainPct,
   deriveGrowthStats,
@@ -85,7 +86,7 @@ export interface StarUpPreview {
 function summarizeAttrDiff(before: DerivedGrowthStats, after: DerivedGrowthStats): string {
   const parts: string[] = [];
   const push = (label: string, a: number, b: number) => {
-    const d = b - a;
+    const d = displayStat(b) - displayStat(a);
     if (d !== 0) parts.push(`${label}+${d}`);
   };
   push('攻', before.atk, after.atk);
@@ -656,7 +657,7 @@ export function skillDisplayFor(templateId: string, state: PlayerState): SkillDi
   const atk = Math.max(1, derived.atk + equipBonus.atk);
   const previewKind = skillPreviewKind(skill);
   const previewLabel = previewLabelOf(previewKind);
-  const previewAmount = Math.max(1, Math.floor(atk * multiplier));
+  const previewAmount = displayStat(Math.max(1, Math.floor(atk * multiplier)));
   const statusCtx: StatusDisplayCtx = { role: template.role, masteryRating };
   const effectsLine =
     skill.effects && skill.effects.length > 0

@@ -1,4 +1,5 @@
 export * from './shared/types.js';
+export * from './shared/statScale.js';
 export * from './reality/growth.js';
 export * from './shared/rng.js';
 export * from './combat/index.js';

@@ -1,6 +1,7 @@
 import { MAX_PARTY_SIZE, type PlayerState } from '../shared/types.js';
+import { displayStat } from '../shared/statScale.js';
 import type { RecoveryAction } from './battleRecovery.js';
-import { getProgress, isOwned } from './growth.js';
+import { breakthroughLabel, getProgress, isOwned } from './growth.js';
 import { getTemplate } from './templates.js';
 import { normalizeFormation } from '../formation/formation.js';
 import { worldRegionOpen, WORLD_REGIONS } from '../chapter/world.js';
@@ -34,23 +35,21 @@ export function regionalGearRoute(state: PlayerState, order: number): RecoveryAc
     detail: `${tGearDungeonLootLine(source.id, resolveWorldPreset(state))} · ${stamina < cost ? `体力不足（${stamina}/${cost}）` : `体力 ${cost}`} · 随机掉落，不保证换装。` };
 }
 
-/** 显著落后且可支付时提示追赶；只读，费用与面板来自原训练预览。 */
+/** 大境落后主角且可支付时提示追赶破境；只读，费用与面板来自原训练预览。 */
 export function recruitCatchUpAction(state: PlayerState, templateId: string): RecoveryAction | null {
   const template = getTemplate(templateId);
   if (!template || template.isHero || !isOwned(state, templateId)) return null;
   const hero = getProgress(state, 'hero');
   const member = getProgress(state, templateId);
-  const heroRank = hero.breakthroughTier * 11 + (hero.cultivationNodes ?? 0);
-  const memberRank = member.breakthroughTier * 11 + (member.cultivationNodes ?? 0);
-  if (heroRank - memberRank < 2) return null;
+  if (hero.breakthroughTier <= member.breakthroughTier) return null;
   const preview = previewRecruitTraining(state, templateId);
   if (!preview.ready) return null;
   const overview = partnerOverview(state, templateId)!;
-  const progression = `道脉共鸣 Lv${overview.progress.level} · 修炼 ${overview.progress.breakthroughTier + 1}境${overview.progress.cultivationNodes ?? 0}/10 → ${preview.tier + 1}境${preview.nodes}/10`;
+  const progression = `道脉共鸣 Lv${overview.progress.level} · 修炼 ${breakthroughLabel(overview.progress.breakthroughTier)} → ${breakthroughLabel(preview.tier)}`;
   return { kind: 'character', targetId: templateId, title: `${template.name} · 可追赶训练`,
     button: '查看培养', cost: preview.cost,
     detail: `消耗 ${preview.cost} 修为 · ${progression} · ${overview.statRows.map(row =>
-      `${row.label} +${row.after - row.before}`).join(' · ')}` };
+      `${row.label} +${displayStat(row.after) - displayStat(row.before)}`).join(' · ')}` };
 }
 
 /** 当前地区与资产的行动摘要；不是最优配队、不预测胜率、不自动消费。 */
@@ -66,7 +65,7 @@ export function regionalGrowthPlan(state: PlayerState, order: number) {
       growth = { kind: 'character', targetId: member, title: `${getTemplate(member)!.name} · 可${preview.action === 'breakthrough' ? '破境' : '修炼'}`,
         button: '查看培养', cost: preview.cost,
         detail: `消耗 ${preview.cost} 修为 · ${preview.stats.filter(row => ['atk', 'maxHp'].includes(row.key))
-          .map(row => `${row.label} +${row.after - row.before}`).join(' · ')}` };
+          .map(row => `${row.label} +${displayStat(row.after) - displayStat(row.before)}`).join(' · ')}` };
     }
   }
   if (!growth && members.length < MAX_PARTY_SIZE) {

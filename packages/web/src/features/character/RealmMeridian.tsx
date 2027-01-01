@@ -3,8 +3,10 @@ import {
   cultivationNodeMainPct,
   CULTIVATION_NODES_PER_TIER,
   cultivationGainLine,
+  displayStat,
   formatMainPct,
   formatPower,
+  formatStat,
   previewBreakthroughStep,
   type CultivationStepPreview,
 } from '@moyu/game-core';
@@ -69,9 +71,9 @@ export function RealmMeridian({
   const layerGain = cultivationGainLine(currentTier);
   const stackedHere = filled > 0 ? formatMainPct(filled * cultivationNodeMainPct(currentTier)) : null;
   const nextBreak = previewBreakthroughStep(templateId, currentTier);
-  const canCultivate = owned && !nodesFull;
-  const canBreak = owned && nodesFull && !atMax;
-  const primaryReady = nodesFull ? breakthroughReady : cultivateReady;
+  const canBreak = owned && preview.action === 'breakthrough' && !atMax;
+  const canCultivate = owned && preview.action === 'cultivate';
+  const primaryReady = canBreak ? breakthroughReady : cultivateReady;
   const currentRef = useRef<HTMLLIElement | null>(null);
 
   useEffect(() => {
@@ -210,23 +212,28 @@ export function RealmMeridian({
         <div className="relative shrink-0 px-3 pb-3 pt-1">
           {owned && preview.stats.length ? (
             <section className="realm-preview" aria-label="修炼属性预览">
-              <header><strong>{nodesFull ? atMax ? '当前属性' : '本次破境收益' : '下一层收益'}</strong>
+              <header><strong>{canBreak ? '本次破境收益' : atMax && nodesFull ? '升 1 级收益' : '周天吐纳 · 升 1 级收益'}</strong>
                 <span>{powerDelta && powerDelta > 0 ? `仙道战力 +${formatPower(powerDelta)}` : '角色面板属性'}</span></header>
               <div className="realm-preview-stats">
-                {preview.stats.map(row => <div key={row.key} data-cultivation-stat={row.key}>
-                  <span>{row.label}</span>
-                  <p><b>{row.before}</b><i aria-hidden="true">→</i><b>{row.after}</b></p>
-                  <small className={row.after > row.before ? 'stage-positive' : ''}>
-                    {row.after > row.before ? `+${row.after - row.before}` : '本层不变'}
-                  </small>
-                </div>)}
+                {preview.stats.map(row => {
+                  const beforeDisp = displayStat(row.before);
+                  const afterDisp = displayStat(row.after);
+                  const diffDisp = afterDisp - beforeDisp;
+                  return <div key={row.key} data-cultivation-stat={row.key}>
+                    <span>{row.label}</span>
+                    <p><b>{formatStat(row.before)}</b><i aria-hidden="true">→</i><b>{formatStat(row.after)}</b></p>
+                    <small className={diffDisp > 0 ? 'stage-positive' : ''}>
+                      {diffDisp > 0 ? `+${diffDisp.toLocaleString('zh-CN')}` : '本级不变'}
+                    </small>
+                  </div>;
+                })}
               </div>
               <p className="realm-cost-line">消耗 <b>{preview.cost}</b> 修为 · 持有 <b>{xiuwei}</b>
                 {preview.ready ? ` · 余 ${preview.resourceAfter}` : preview.resourceAfter < 0 ? ` · 缺 ${-preview.resourceAfter}` : ''}</p>
               <p className="realm-preview-note">
-                {nodesFull && !atMax
+                {canBreak
                   ? '仙道战力已计入大境倍率、精通乘区与装备基础加成，故跃升显著高于单维白字增量。'
-                  : '含装备基础加成，不含强化连锁与战斗临时效果。'}
+                  : '每升本境 10% 等级自动点亮 1 重（含装备基础加成，不含强化连锁与战斗临时效果）。'}
               </p>
             </section>
           ) : null}
@@ -250,8 +257,8 @@ export function RealmMeridian({
           ) : (
             <button
               type="button"
-              disabled={!preview.ready || (nodesFull ? !canBreak : !canCultivate)}
-              onClick={() => (nodesFull ? onBreakthrough() : onCultivate())}
+              disabled={!preview.ready || (canBreak ? !breakthroughReady : !canCultivate)}
+              onClick={() => (canBreak ? onBreakthrough() : onCultivate())}
               className={cn(
                 'flex h-11 w-full flex-col items-center justify-center rounded-md border transition',
                 primaryReady
@@ -260,23 +267,21 @@ export function RealmMeridian({
               )}
             >
               <span className="font-display text-[16px] leading-none tracking-[0.22em]">
-                {nodesFull
-                  ? atMax
-                    ? `已至${lastRealm}`
-                    : `破境 · 入${nextRealm}`
-                  : `修炼 · ${nextLayer}层`}
+                {canBreak
+                  ? `破境 · 入${nextRealm}`
+                  : atMax && nodesFull
+                    ? '周天吐纳 · 极境升级'
+                    : '周天吐纳 · 升 1 级'}
               </span>
               <span className="mt-0.5 font-mono text-[10px] opacity-75">
-                {nodesFull && nextBreak
+                {canBreak && nextBreak
                   ? `${nextBreak.mainLine} · 下境门槛 Lv.${nextBreak.levelCap}（压境不封顶）`
-                  : !nodesFull
-                    ? `${layerGain} · 升级亦自动点脉`
-                    : hint}
+                  : `${realm}${nextLayer}重（${layerGain}）· 每 10% 等级自动点亮`}
               </span>
             </button>
           )}
           <p className="mt-1.5 text-center font-mono text-[10px] leading-snug tabular-nums text-muted-foreground">
-            {!preview.ready ? preview.reason : nodesFull ? hint : '每升本境 10% 等级自动亮 1 脉，也可耗修为提前吐纳'}
+            {!preview.ready ? preview.reason : canBreak ? hint : '修为直推全队等级，每升本境 10% 自动点亮 1 重经脉'}
           </p>
           {nextBreak && nextRealm ? (
             <p className="mt-1 text-center font-mono text-[10px] leading-snug text-primary/80">

@@ -12,7 +12,10 @@ import {
   computeActiveSynergies,
   decideExpeditionRetreat,
   displayPartyPower,
+  displayStat,
+  formatAffixLine,
   formatPower,
+  formatStat,
   dispatchAvatarRoam,
   fightRogueAvatar,
   HEAVENLY_TREASURE_MAP,
@@ -1046,12 +1049,13 @@ export function ExpeditionScreen({
                           .slice(0, 2)
                           .map(([k, v]) => {
                             const lbl = k === 'atk' ? '攻' : k === 'def' ? '防' : k === 'res' ? '灵防' : k === 'maxHp' ? '血' : '速';
-                            return `${lbl}+${Math.round(Number(v))}`;
+                            const val = k === 'spd' ? Math.round(Number(v)) : displayStat(Number(v));
+                            return `${lbl}+${val}`;
                           })
                           .join(' · ');
                         const affixPreview = eq.affixes
                           .slice(0, 2)
-                          .map((a) => `${a.name}+${Math.round(a.value)}`)
+                          .map((a) => `${a.name}${formatAffixLine(a).valueText}`)
                           .join(' · ');
                         return (
                           <div
@@ -1142,7 +1146,7 @@ export function ExpeditionScreen({
                       ✦ 喜获天材地宝：{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}
                       {prog.features.natalArtifact
                         ? '（前往「洞府 · 本命法宝」三选一处置）'
-                        : '（已妥善存封，炼气 6 层启封本命法宝后可祭炼神通）'}
+                        : '（已妥善存封，Lv.20 / 炼气 2 重启封本命法宝后可祭炼神通）'}
                     </p>
                   ) : null}
 
@@ -1192,7 +1196,7 @@ export function ExpeditionScreen({
                   </div>
                   <div className="font-mono text-[11px] text-muted-foreground">
                     {run.lastBattleSummary.turns}回合
-                    {run.lastBattleSummary.totalDamage != null ? ` · 总伤 ${run.lastBattleSummary.totalDamage.toLocaleString()}` : ''}
+                    {run.lastBattleSummary.totalDamage != null ? ` · 总伤 ${formatStat(run.lastBattleSummary.totalDamage)}` : ''}
                     {run.lastBattleSummary.ruleDamageSharePct != null ? ` · 因果 ${run.lastBattleSummary.ruleDamageSharePct}%` : ''}
                   </div>
                 </div>
@@ -1861,7 +1865,7 @@ export function ExpeditionScreen({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {run.lastBattleSummary.totalDamage != null ? (
-                    <span className="font-mono text-stone-300">总伤 {run.lastBattleSummary.totalDamage.toLocaleString()}</span>
+                    <span className="font-mono text-stone-300">总伤 {formatStat(run.lastBattleSummary.totalDamage)}</span>
                   ) : null}
                   {(run.lastBattleSummary.topTriggers ?? []).map((t) => (
                     <span

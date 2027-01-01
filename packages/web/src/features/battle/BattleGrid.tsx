@@ -1,6 +1,7 @@
 import {
   ALLY_BATTLE_ROWS,
   ENEMY_BATTLE_ROWS,
+  formatStat,
   isLiving,
   rowLabel,
   rowOf,
@@ -55,8 +56,8 @@ function HpBar({
       aria-valuemin={0}
       aria-valuemax={Math.max(0, unit.maxHp)}
       aria-valuenow={Math.max(0, Math.min(unit.maxHp, unit.hp))}
-      aria-valuetext={down ? '已倒下' : `${unit.hp}/${unit.maxHp}`}
-      title={`${unit.name} · 生命 ${unit.hp}/${unit.maxHp}`}
+      aria-valuetext={down ? '已倒下' : `${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
+      title={`${unit.name} · 生命 ${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
     >
       <div
         className={cn('absolute inset-y-0 left-0 transition-[width] duration-200', fillTone)}
@@ -66,7 +67,7 @@ function HpBar({
         <span className={cn('battle-health-name min-w-0 truncate text-xs font-semibold', down && 'line-through')}>
           {unit.name === '主角' ? '云行者' : unit.name.replace('主角·', '')}
         </span>
-        <span className="battle-health-value">{Math.max(0, Math.round(unit.hp))}/{Math.max(0, Math.round(unit.maxHp))}</span>
+        <span className="battle-health-value">{formatStat(Math.max(0, unit.hp), { compact: true })}/{formatStat(Math.max(0, unit.maxHp), { compact: true })}</span>
         <span className="battle-health-slot">{down ? '倒下' : slot}</span>
       </div>
     </div>
@@ -183,8 +184,8 @@ function GridCell({
           <span className="battle-rank-label">{unit.rank === 'boss' ? '首领' : '精锐'}</span>
         ) : null}
         {!down && unit.shield > 0 ? (
-          <span className={cn(specTone('shield'), 'shrink-0')} title="护盾">
-            盾{unit.shield}
+          <span className={cn(specTone('shield'), 'shrink-0')} title={`护盾 ${formatStat(unit.shield)}`}>
+            盾{formatStat(unit.shield, { compact: true })}
           </span>
         ) : null}
         {statuses.map((s) => (

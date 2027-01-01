@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  STAT_DISPLAY_SCALE,
+  displayStat,
+  formatStat,
+  isScaledStatKey,
+} from '../shared/statScale.js';
+import {
+  autoCultivationNodes,
   deriveGrowthStats,
+  getProgress,
+  levelUpWithXiuwei,
+  maxRealmTier,
   tryBreakthrough,
   tryLevelUp,
   tryStarUp,
@@ -153,13 +163,14 @@ describe('character growth', () => {
     }
   });
 
-  it('cultivate nodes spend xiuwei then unlock breakthrough', () => {
+  it('unified xiuwei leveling advances level (including 压境 beyond Lv.100) and unlocks breakthrough at Lv.100', () => {
     let state = createInitialPlayer(11);
     state = {
       ...state,
       currencies: { ...state.currencies, xiuwei: 0 },
       roster: {
         ...state.roster,
+        hero: { ...state.roster.hero!, level: 100, breakthroughTier: 0 },
         huatuo: {
           ...state.roster.huatuo!,
           owned: true,
@@ -169,12 +180,64 @@ describe('character growth', () => {
         },
       },
     };
+    // 修为为 0 时无法吐纳升级
     assert.equal(tryCultivateNode(state, 'huatuo').ok, false);
+    // Lv.100 自动点亮 10/10 经脉
+    assert.equal(getProgress(state, 'huatuo').cultivationNodes, 10);
+    assert.equal(autoCultivationNodes(100, 0), 10);
+
     state = grantCurrency(state, 'xiuwei', 900);
-    // Lv.100 自动点满 10 脉，直接允许破境
-    assert.equal(tryCultivateNode(state, 'huatuo').ok, false);
+    // 压境机制允许在 Lv.100 继续消耗修为升至 Lv.101
+    const over = tryCultivateNode(state, 'huatuo');
+    assert.equal(over.ok, true);
+    if (over.ok) {
+      assert.equal(getProgress(over.state, 'huatuo').level, 101);
+    }
+    // 也可以直接破境入筑基
     const bt = tryBreakthrough(state, 'huatuo');
     assert.equal(bt.ok, true);
+  });
+
+  it('pure constant 10x stat scale stays additive and prevents endgame inflation', () => {
+    assert.equal(STAT_DISPLAY_SCALE, 10);
+    assert.equal(isScaledStatKey('atk'), true);
+    assert.equal(isScaledStatKey('maxHp'), true);
+    assert.equal(isScaledStatKey('spd'), false);
+    assert.equal(isScaledStatKey('critRating'), false);
+
+    // 加法自洽：240 + 120 === 360
+    assert.equal(displayStat(24) + displayStat(12), displayStat(36));
+
+    // 开局到大罗 Lv.6200 始终可控在「百 → 数十万」，绝不失控通胀
+    const tpl = getTemplate('hero')!;
+    const lv1 = deriveGrowthStats(tpl, {
+      templateId: 'hero', level: 1, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0,
+    });
+    const dalo = deriveGrowthStats(tpl, {
+      templateId: 'hero', level: 6200, exp: 0, breakthroughTier: maxRealmTier(), cultivationNodes: 10, star: 6, owned: true, cardShards: 0,
+    });
+    assert.equal(displayStat(lv1.atk), 150);
+    assert.equal(displayStat(lv1.maxHp), 1000);
+    assert.ok(displayStat(dalo.atk) >= 10_000 && displayStat(dalo.atk) <= 500_000, `大罗攻应落在万级，实际 ${formatStat(dalo.atk)}`);
+    assert.ok(displayStat(dalo.maxHp) >= 100_000 && displayStat(dalo.maxHp) <= 3_000_000, `大罗血应落在数十万级，实际 ${formatStat(dalo.maxHp)}`);
+
+    // 每日吐纳软衰减：同级单日消耗超 300 / 900 修为后单价显著递增，杜绝无限白嫖膨胀
+    const day = Date.UTC(2026, 6, 1);
+    const todayStr = new Date(day).toISOString().slice(0, 10);
+    const baseLv20 = {
+      ...grantCurrency(createInitialPlayer(12), 'xiuwei', 5000),
+      roster: { ...createInitialPlayer(12).roster, hero: { ...createInitialPlayer(12).roster.hero!, level: 20 } },
+    };
+    const freshStep = levelUpWithXiuwei({ ...baseLv20, xiuweiChannelDay: todayStr, xiuweiChanneledToday: 0 }, 1, day);
+    const midStep = levelUpWithXiuwei({ ...baseLv20, xiuweiChannelDay: todayStr, xiuweiChanneledToday: 400 }, 1, day);
+    const highStep = levelUpWithXiuwei({ ...baseLv20, xiuweiChannelDay: todayStr, xiuweiChanneledToday: 1000 }, 1, day);
+    assert.equal(freshStep.ok, true);
+    assert.equal(midStep.ok, true);
+    assert.equal(highStep.ok, true);
+    const cost0 = baseLv20.currencies.xiuwei - freshStep.state.currencies.xiuwei;
+    const cost1 = baseLv20.currencies.xiuwei - midStep.state.currencies.xiuwei;
+    const cost2 = baseLv20.currencies.xiuwei - highStep.state.currencies.xiuwei;
+    assert.ok(cost1 > cost0 * 2 && cost2 > cost1 * 2, `单日连续吐纳成本应阶梯递增 (${cost0} → ${cost1} → ${cost2})`);
   });
 
   it('stack merges shared and override effects', () => {

@@ -348,20 +348,20 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     };
     assert.equal(getGameProgression(retreatedClearedRun).act, 2);
 
-    // 修炼至炼气 6 层（或铸就本命法宝后），顺势展开本命法宝/坊市/灵枢/破劫
-    const atQi6: PlayerState = {
+    // 周天吐纳升至 Lv.20（炼气 2 重，重数严格绑定等级），顺势展开本命法宝/坊市/灵枢/破劫
+    const atLv20: PlayerState = {
       ...finished,
       roster: {
         ...finished.roster,
-        hero: { ...finished.roster.hero!, cultivationNodes: 6 },
+        hero: { ...finished.roster.hero!, level: 20 },
       },
     };
-    assert.equal(getGameProgression(atQi6).features.natalArtifact, true);
-    assert.equal(getGameProgression(atQi6).features.caveMarket, true);
-    assert.equal(getGameProgression(atQi6).features.expeditionTalents, true);
-    assert.equal(getGameProgression(atQi6).features.ascension, true);
+    assert.equal(getGameProgression(atLv20).features.natalArtifact, true);
+    assert.equal(getGameProgression(atLv20).features.caveMarket, true);
+    assert.equal(getGameProgression(atLv20).features.expeditionTalents, true);
+    assert.equal(getGameProgression(atLv20).features.ascension, true);
 
-    const afterArtifact = awakenNatalArtifact(atQi6, 'hero', '青锋').state;
+    const afterArtifact = awakenNatalArtifact(atLv20, 'hero', '青锋').state;
     assert.equal(getGameProgression(afterArtifact).features.caveMarket, true);
     assert.equal(getGameProgression(afterArtifact).features.expeditionTalents, true);
   });

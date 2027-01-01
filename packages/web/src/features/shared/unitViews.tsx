@@ -1,4 +1,5 @@
 import {
+  formatStat,
   getStatusDef,
   isLiving,
   ratingToPct,
@@ -71,7 +72,9 @@ function ResourceBar({
         style={{ width: `${pct}%` }}
       />
       <span className="relative z-[1] flex h-full items-center justify-center text-[9px] font-medium text-foreground">
-        {current}/{max}
+        {kind === 'hp'
+          ? `${formatStat(current, { compact: true })}/${formatStat(max, { compact: true })}`
+          : `${Math.floor(current)}/${Math.round(max)}`}
       </span>
     </div>
   );

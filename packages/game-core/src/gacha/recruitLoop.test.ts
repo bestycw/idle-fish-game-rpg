@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createInitialPlayer, loadOrCreatePlayer, persistPlayer } from '../save/player.js';
-import { getProgress, maxStarForTemplate, expToNextLevel, cultivationNodeCost } from '../character/growth.js';
+import { breakthroughCost, getProgress, maxStarForTemplate } from '../character/growth.js';
 import { previewRecruitTraining, trainRecruit } from '../character/recruitTraining.js';
 import { MAX_STAR_DUPLICATE_DUST, convertMaxStarShards } from './duplicateConversion.js';
 import { pullGacha, gachaPoolIds } from './gacha.js';
@@ -17,18 +17,18 @@ import type { PlayerState } from '../shared/types.js';
 function fixture() {
   const player = createInitialPlayer(37);
   return { ...player, currencies: { ...player.currencies, xiuwei: 2000 },
-    roster: { ...player.roster, hero: { ...getProgress(player, 'hero'), level: 9, cultivationNodes: 8 },
-      zhangfei: { ...getProgress(player, 'zhangfei'), owned: true, cardShards: 2, star: 1 } } };
+    roster: { ...player.roster, hero: { ...getProgress(player, 'hero'), level: 220, breakthroughTier: 2 },
+      zhangfei: { ...getProgress(player, 'zhangfei'), owned: true, level: 220, breakthroughTier: 0, cardShards: 2, star: 1 } } };
 }
 
 test('training previews exact fees and protects star, shards, equipment and input state', () => {
   const player = fixture();
   const before = structuredClone(player);
   const preview = previewRecruitTraining(player, 'zhangfei');
-  // 1-① 道脉共鸣已自动同步主角等级，此处只收取修炼追赶折价修为
-  assert.equal(preview.cost, Math.ceil((cultivationNodeCost(0, 0) + cultivationNodeCost(0, 1)) * .35));
-  assert.equal(preview.level, 9);
-  assert.equal(preview.nodes, 2);
+  // 1-① 道脉共鸣已自动同步主角等级与本境重数，此处按 35% 折扣收取大境追赶破境费
+  assert.equal(preview.cost, Math.ceil(breakthroughCost(0) * .35));
+  assert.equal(preview.level, 220);
+  assert.equal(preview.tier, 1);
   const result = trainRecruit(player, 'zhangfei');
   assert.ok(result.ok);
   assert.equal(result.state.currencies.xiuwei, player.currencies.xiuwei - preview.cost);
@@ -38,15 +38,15 @@ test('training previews exact fees and protects star, shards, equipment and inpu
   assert.deepEqual(player, before);
 });
 
-test('training reaches but never exceeds hero-relative limits', () => {
+test('training reaches but never exceeds hero-relative realm limits', () => {
   let player: PlayerState = fixture();
   for (let i = 0; i < 10; i += 1) {
     const next = trainRecruit(player, 'zhangfei');
     if (!next.ok) break;
     player = next.state;
   }
-  assert.equal(player.roster.zhangfei!.level, 9);
-  assert.equal(player.roster.zhangfei!.cultivationNodes, 6);
+  assert.equal(player.roster.zhangfei!.level, 220);
+  assert.equal(player.roster.zhangfei!.breakthroughTier, 2);
   assert.equal(trainRecruit(player, 'zhangfei').ok, false);
 });
 
@@ -60,26 +60,25 @@ test('training rejects hero, unowned and insufficient currency without mutations
   assert.deepEqual(poor, before);
 });
 
-test('training crosses a paid breakthrough and unlocks level cap, without reducing carried exp', () => {
+test('training crosses a paid breakthrough and preserves carried exp', () => {
   const player = fixture();
-  player.roster.hero = { ...player.roster.hero!, level: 15, breakthroughTier: 1, cultivationNodes: 5 };
-  player.roster.zhangfei = { ...player.roster.zhangfei!, level: 10, exp: 500, cultivationNodes: 10 };
+  player.roster.hero = { ...player.roster.hero!, level: 150, breakthroughTier: 1 };
+  player.roster.zhangfei = { ...player.roster.zhangfei!, level: 100, exp: 500, breakthroughTier: 0 };
   const preview = previewRecruitTraining(player, 'zhangfei');
   assert.equal(preview.tier, 1);
-  assert.equal(preview.nodes, 1);
-  assert.ok(preview.level > 10);
+  assert.equal(preview.level, 150);
   assert.ok(preview.cost > 0);
   const result = trainRecruit(player, 'zhangfei');
   assert.ok(result.ok);
-  assert.equal(result.state.roster.zhangfei!.exp, preview.exp);
+  assert.equal(result.state.roster.zhangfei!.exp, 500);
 });
 
-test('surplus exp survives when training only cultivation', () => {
+test('surplus exp survives when training realm catch-up', () => {
   const player = fixture();
-  player.roster.zhangfei = { ...player.roster.zhangfei!, level: 9, exp: 999 };
+  player.roster.zhangfei = { ...player.roster.zhangfei!, level: 220, exp: 999, breakthroughTier: 0 };
   const result = trainRecruit(player, 'zhangfei');
   assert.ok(result.ok);
-  assert.equal(result.state.roster.zhangfei!.level, 9);
+  assert.equal(result.state.roster.zhangfei!.level, 220);
   assert.equal(result.state.roster.zhangfei!.exp, 999);
 });
 

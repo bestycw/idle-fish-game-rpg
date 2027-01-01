@@ -77,17 +77,18 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     const base = createInitialPlayer(1001);
     assert.equal(getGameProgression(base).act, 1);
 
-    // 仅将道友喂到炼气 3 层 → 开启 Stage 1（洞府摸鱼道场 + 强化 + 核心寻访）
-    const pStage1 = withCompanionGrowth(base, { cultivationNodes: 3 });
-    assert.equal(getCultivationMetrics(pStage1).maxSteps, 3);
+    // 仅将道友喂到 Lv.10（炼气 1 重）→ 开启 Stage 1（洞府摸鱼道场 + 强化 + 核心寻访）
+    const pStage1 = withCompanionGrowth(base, { level: 10 });
+    assert.equal(getCultivationMetrics(pStage1).maxSteps, 1);
+    assert.equal(getCultivationMetrics(pStage1).maxLevel, 10);
     const prog1 = getGameProgression(pStage1);
     assert.equal(prog1.act, 2);
     assert.equal(prog1.features.idleDojo, true);
     assert.equal(prog1.features.gearEnhance, true);
     assert.equal(prog1.features.natalArtifact, false);
 
-    // 仅将道友喂到 Lv.45 → 开启 Stage 2（本命法宝 + 坊市 + 秘境灵枢 + 破劫飞升）
-    const pStage2 = withCompanionGrowth(base, { level: 45 });
+    // 仅将道友喂到 Lv.20（炼气 2 重）→ 开启 Stage 2（本命法宝 + 坊市 + 秘境灵枢 + 破劫飞升）
+    const pStage2 = withCompanionGrowth(base, { level: 20 });
     const prog2 = getGameProgression(pStage2);
     assert.equal(prog2.features.natalArtifact, true);
     assert.equal(prog2.features.caveMarket, true);
@@ -204,12 +205,12 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
       { ...createInitialPlayer(1005), wins: 1, onboardingClaims: ['guide_4_expedition', 'guide_3_grow'] },
       { ...createInitialPlayer(1005), wins: 1, onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_1_dojo'] },
       {
-        ...withCompanionGrowth(createInitialPlayer(1005), { cultivationNodes: 6 }),
+        ...withCompanionGrowth(createInitialPlayer(1005), { level: 20 }),
         wins: 1,
         onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_1_dojo'],
       },
       {
-        ...withCompanionGrowth(createInitialPlayer(1005), { cultivationNodes: 6 }),
+        ...withCompanionGrowth(createInitialPlayer(1005), { level: 20 }),
         wins: 2,
         onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_1_dojo', 'guide_2_artifact'],
       },

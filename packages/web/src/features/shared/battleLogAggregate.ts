@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleState } from '@moyu/game-core';
+import { formatStat, type BattleEvent, type BattleState } from '@moyu/game-core';
 import { eventTone, formatEventLine } from './battleLog';
 
 export type AggregatedLogLine = {
@@ -25,17 +25,18 @@ function setupLinesFromLog(battle: BattleState): string[] {
 
 function detailFromEvent(ev: BattleEvent): string | null {
   const p = ev.payload;
+  const amt = () => formatStat(Number(p.amount ?? 0));
   switch (ev.code) {
     case 'hit':
-      return `${p.actor}→${p.target} ${p.amount}${p.knockdown ? ' 击倒' : ''}`;
+      return `${p.actor}→${p.target} ${amt()}${p.knockdown ? ' 击倒' : ''}`;
     case 'crit':
-      return `${p.actor}→${p.target} 暴击 ${p.amount}${p.knockdown ? ' 击倒' : ''}`;
+      return `${p.actor}→${p.target} 暴击 ${amt()}${p.knockdown ? ' 击倒' : ''}`;
     case 'follow_up':
-      return `连击→${p.target} ${p.amount}`;
+      return `连击→${p.target} ${amt()}`;
     case 'heal':
-      return `治疗 ${p.target} +${p.amount}`;
+      return `治疗 ${p.target} +${amt()}`;
     case 'shield_gain':
-      return `护盾 +${p.amount}`;
+      return `护盾 +${amt()}`;
     case 'status_apply':
       return `${p.target} ${p.status}（${p.duration}动）`;
     case 'status_remove':
@@ -45,7 +46,7 @@ function detailFromEvent(ev: BattleEvent): string | null {
     case 'resist':
       return `${p.target} 抵抗 ${p.status}`;
     case 'block':
-      return `${p.target} 格挡→${p.amount}`;
+      return `${p.target} 格挡→${amt()}`;
     case 'dodge':
       return `${p.target} 闪避`;
     case 'unit_down':

@@ -1,16 +1,20 @@
 import {
   characterPower,
   displayCharacterPower,
+  displayStat,
   equipmentFitPreview,
   formatPower,
   gearLinkPreview,
+  isScaledStatKey,
   type Equipment,
   type PlayerState,
 } from '@moyu/game-core';
 import { useMemo } from 'react';
 
-const value = (number: number, percent: boolean) => percent
-  ? `${Math.round(number * 10000) / 100}%` : `${Math.round(number * 100) / 100}`;
+const value = (number: number, percent: boolean, scaled = false) =>
+  percent
+    ? `${Math.round(number * 10000) / 100}%`
+    : `${scaled ? displayStat(number) : Math.round(number * 100) / 100}`;
 
 type FitProps = { player: PlayerState; item: Equipment; target: string };
 
@@ -33,13 +37,16 @@ export function EquipmentFitPanel({ player, item, target, linkShown }: FitProps 
   const deltaText = scaledDelta === 0 ? '±0' : `${deltaSign}${formatPower(Math.abs(scaledDelta))}`;
   const ordered = [...fit.rows].sort((a, b) => Number(b.wastedGain) - Number(a.wastedGain));
   const visible = ordered.slice(0, 3);
-  const row = (entry: typeof ordered[number]) => <div className="equipment-fit-stat" key={entry.key}>
-    <span>{entry.label}{entry.wastedGain ? <small>增量已溢出</small> : entry.capped ? <small>达到上限</small> : null}</span>
-    <span>{value(entry.effectiveBefore, entry.percent)}<i>→</i><b>{value(entry.effectiveAfter, entry.percent)}</b></span>
-    <em data-direction={entry.delta > 0 ? 'up' : entry.delta < 0 ? 'down' : 'flat'}>
-      {entry.wastedGain ? '不再增加' : `${entry.delta > 0 ? '+' : ''}${value(entry.delta, entry.percent)}`}
-    </em>
-  </div>;
+  const row = (entry: typeof ordered[number]) => {
+    const scaled = !entry.percent && isScaledStatKey(entry.key);
+    return <div className="equipment-fit-stat" key={entry.key}>
+      <span>{entry.label}{entry.wastedGain ? <small>增量已溢出</small> : entry.capped ? <small>达到上限</small> : null}</span>
+      <span>{value(entry.effectiveBefore, entry.percent, scaled)}<i>→</i><b>{value(entry.effectiveAfter, entry.percent, scaled)}</b></span>
+      <em data-direction={entry.delta > 0 ? 'up' : entry.delta < 0 ? 'down' : 'flat'}>
+        {entry.wastedGain ? '不再增加' : `${entry.delta > 0 ? '+' : ''}${value(entry.delta, entry.percent, scaled)}`}
+      </em>
+    </div>;
+  };
   return <section className="equipment-fit-panel" aria-label={`给${fit.name}后的装备变化`}>
     <header><strong>给{fit.name}后 <small>{fit.role}</small></strong>
       <span>仙道战力 {deltaText}</span></header>

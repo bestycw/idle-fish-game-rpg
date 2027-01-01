@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
-  ARTS, WILD, artOn, assignedArts, canPracticePoisonMedicine, foldChange, hasTrait, knowsArt,
+  ARTS, WILD, artOn, assignedArts, canPracticePoisonMedicine, displayStat, foldChange, hasTrait, knowsArt,
   previewUnitResonances, DAO_RESONANCES, normalizeDaoCodex, getDaoSealBalance,
   knowsTwin, previewPartyForTraits, setArt, toggleFoldStone, twinAssist, twinNeighbor, twinShield, rowOf,
   supportsArt, isTwist, twists, type Twist, type Art, type PlayerState, type Variant, type WildId,
@@ -112,7 +112,7 @@ export function TwinPanel({
               const art = ARTS[key];
               const on = selected.current===key;
               const combos = previewUnitResonances([...equipped.filter(k=>ARTS[k].slot!==selected.slot),key], unit, party);
-              const synergy = key==='protect' ? neighbor ? `护${unitDisplayName(player, neighbor.templateId)} +${twinShield(neighbor,unit)}盾` : '未配对'
+              const synergy = key==='protect' ? neighbor ? `护${unitDisplayName(player, neighbor.templateId)} +${displayStat(twinShield(neighbor,unit))}盾` : '未配对'
                 : key==='pursuit' ? helper ? `${unitDisplayName(player, helper.templateId)}合击` : '无合击'
                 : key==='flow' && !party.some(u=>u!==unit && rowOf(u.slot)===rowOf(unit.slot)) ? '同排暂无队友'
                 : key==='returnSoul' && !party.some(u=>u!==unit && u.skill.tags.includes('heal')) ? '缺治疗队友'

@@ -4,6 +4,7 @@ import { createInitialPlayer, loadOrCreatePlayer, persistPlayer } from '../save/
 import type { PlayerState } from '../shared/types.js';
 import { collectGathering, gatheringView, GATHER_HOUR, HERB_ID, startGathering, chooseGatheringRoute, GATHER_ROUTES } from './gathering.js';
 import { ADVANCED_PILL_ID, brewPills, brewPreview, takeAdvancedPill, takePillStep } from './alchemy.js';
+import { breakthroughCost } from '../character/growth.js';
 import { recruitTrainingBatch, trainRecruit } from '../character/recruitTraining.js';
 
 const start = Date.UTC(2026, 11, 15);
@@ -76,16 +77,19 @@ test('24 小时解锁历练丹，按方结算，快捷炼服不消耗高阶成�
   assert.equal(used.materials?.[ADVANCED_PILL_ID], 3);
 });
 
-test('连训按已有单次训练逐笔计价，预算不足停在可支付步骤，境界追平目标后不额外花修为', () => {
+test('连训按已有单次大境追赶逐笔计价，预算不足停在可支付步骤，追平主角大境后不额外花修为', () => {
   const player = fresh();
-  player.roster.hero = {...player.roster.hero!, level: 9, cultivationNodes: 8};
-  player.roster.zhangfei = {...player.roster.zhangfei!, owned: true};
-  player.currencies.xiuwei = 400;
+  player.roster.hero = { ...player.roster.hero!, level: 340, breakthroughTier: 3 };
+  player.roster.zhangfei = { ...player.roster.zhangfei!, owned: true, level: 340, breakthroughTier: 0 };
+  player.currencies.xiuwei = 2000;
+  const c0 = Math.ceil(breakthroughCost(0) * 0.35);
+  const c1 = Math.ceil(breakthroughCost(1) * 0.35);
+  const c2 = Math.ceil(breakthroughCost(2) * 0.35);
   const batch = recruitTrainingBatch(player, 'zhangfei')!;
   assert.equal(batch.steps, 3);
-  assert.equal(batch.cost, 54);
-  assert.equal(batch.progress.level, 9);
-  assert.equal(batch.progress.cultivationNodes, 6);
+  assert.equal(batch.cost, c0 + c1 + c2);
+  assert.equal(batch.progress.level, 340);
+  assert.equal(batch.progress.breakthroughTier, 3);
   let manual = player;
   for (let i = 0; i < 3; i++) {
     const next = trainRecruit(manual, 'zhangfei');
@@ -93,10 +97,10 @@ test('连训按已有单次训练逐笔计价，预算不足停在可支付步�
     manual = next.state;
   }
   assert.deepEqual(batch.state, manual);
-  assert.equal(recruitTrainingBatch(manual,'zhangfei'), null);
-  assert.equal(recruitTrainingBatch(player,'hero'), null);
-  assert.equal(player.currencies.xiuwei, 400);
-  assert.equal(recruitTrainingBatch({...player, currencies: {...player.currencies, xiuwei: 53}},'zhangfei')?.steps, 2);
+  assert.equal(recruitTrainingBatch(manual, 'zhangfei'), null);
+  assert.equal(recruitTrainingBatch(player, 'hero'), null);
+  assert.equal(player.currencies.xiuwei, 2000);
+  assert.equal(recruitTrainingBatch({ ...player, currencies: { ...player.currencies, xiuwei: c0 + c1 + c2 - 1 } }, 'zhangfei')?.steps, 2);
 });
 
 test('各采集路线分次领取与合并领取相同，有资源取舍且旧档保持巡采', () => {

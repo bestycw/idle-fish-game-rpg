@@ -1,4 +1,4 @@
-import { extractBattleTelemetry, type BattleEvent, type BattleState, type UnitRuntime } from '@moyu/game-core';
+import { extractBattleTelemetry, formatStat, type BattleEvent, type BattleState, type UnitRuntime } from '@moyu/game-core';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BattleGrid } from '@/features/battle/BattleGrid';
@@ -374,7 +374,7 @@ export function ExpeditionMiniBattleModal({
                     ? `✦ ${chainDepth >= 2 ? `${chainDepth}段连锁 · ` : ''}${chainName}`
                     : allySkillBanner
                       ? allySkillBanner
-                      : `✦ 会心暴击 · ${String(currentEv?.payload.actor ?? '')} 轰出 ${Number(currentEv?.payload.amount ?? 0)}`}
+                      : `✦ 会心暴击 · ${String(currentEv?.payload.actor ?? '')} 轰出 ${formatStat(Number(currentEv?.payload.amount ?? 0))}`}
                 </span>
               </div>
             ) : null}
@@ -432,7 +432,7 @@ export function ExpeditionMiniBattleModal({
                     {won ? '交锋大捷' : '暂避锋芒'}
                   </strong>
                   <span className="font-mono text-[11px] text-stone-400">
-                    {telemetry.turns}回合 · 总伤 {telemetry.totalDamage.toLocaleString()}
+                    {telemetry.turns}回合 · 总伤 {formatStat(telemetry.totalDamage)}
                     {telemetry.ruleDamageSharePct > 0 ? ` · 因果 ${telemetry.ruleDamageSharePct}%` : ''}
                   </span>
                 </div>

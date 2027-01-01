@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { BattleEvent, BattleState } from '@moyu/game-core';
+import { formatStat, type BattleEvent, type BattleState } from '@moyu/game-core';
 import { cn } from '@/lib/utils';
 import { logTone } from '@/lib/tones';
 import {
@@ -63,7 +63,7 @@ function fmtQiNum(v: unknown): string {
 function fmtAmt(v: unknown): string {
   const n = Number(v);
   if (!Number.isFinite(n)) return String(v ?? 0);
-  return String(Math.round(n));
+  return formatStat(n);
 }
 
 export function formatEventLine(ev: BattleEvent): string {
@@ -98,11 +98,11 @@ export function formatEventLine(ev: BattleEvent): string {
       if (typeof p.report === 'string') return p.report;
       if (typeof p.text === 'string') return p.text;
       if (p.source === 'shadow') return String(p.text);
-      if (p.source === 'twin_assist') return `${p.actor}【穿阵合击】接应${p.owner}，对${p.target}造成 ${p.amount} 伤害。`;
-      if (p.source === 'twin_guard') return `${p.actor}【双生护阵】替${p.target}挡下致命一击，承受 ${p.amount} 伤害。`;
+      if (p.source === 'twin_assist') return `${p.actor}【穿阵合击】接应${p.owner}，对${p.target}造成 ${fmtAmt(p.amount)} 伤害。`;
+      if (p.source === 'twin_guard') return `${p.actor}【双生护阵】替${p.target}挡下致命一击，承受 ${fmtAmt(p.amount)} 伤害。`;
       if (p.source === 'twin_stop_bleed') return `${p.actor}【双生护阵】压住本次行动的流血伤害。`;
-      if (p.source === 'twin') return `${p.actor}【双生】追击${p.target}，伤害 ${p.amount}。`;
-      return `${p.actor} 连击→${p.target}，伤害 ${p.amount}。`;
+      if (p.source === 'twin') return `${p.actor}【双生】追击${p.target}，伤害 ${fmtAmt(p.amount)}。`;
+      return `${p.actor} 连击→${p.target}，伤害 ${fmtAmt(p.amount)}。`;
     case 'effect_miss': {
       const actorText = p.actor ? `${String(p.actor)} ` : '';
       return `${actorText}${p.effect ?? '效果'}未触发。`;
@@ -110,7 +110,7 @@ export function formatEventLine(ev: BattleEvent): string {
     case 'equipment_proc':
       return `${p.actor}【${p.effectName ?? '装备特技'}】触发${p.target ? `→${p.target}` : ''}。`;
     case 'block':
-      return `${p.target} 格挡，伤害降至 ${p.amount}。`;
+      return `${p.target} 格挡，伤害降至 ${fmtAmt(p.amount)}。`;
     case 'dodge':
       return `${p.target} 闪避。`;
     case 'unit_down':
@@ -151,18 +151,19 @@ function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
         <span className="log-crit-pop rounded bg-amber-500/25 px-1.5 py-0.5 text-xs font-bold tracking-wide text-amber-300">
           暴击
         </span>
-        <span className="font-semibold tabular-nums text-amber-300">{String(p.amount)}</span>
+        <span className="font-semibold tabular-nums text-amber-300">{fmtAmt(p.amount)}</span>
         {p.knockdown ? <span className="text-rose-400">击倒</span> : null}
       </span>
     );
   }
   if (ev.code === 'hit' || ev.code === 'follow_up') {
-    const parts = text.split(String(p.amount));
+    const amtText = fmtAmt(p.amount);
+    const parts = text.split(amtText);
     if (parts.length === 2) {
       return (
         <>
           {parts[0]}
-          <span className="font-semibold tabular-nums text-orange-300">{String(p.amount)}</span>
+          <span className="font-semibold tabular-nums text-orange-300">{amtText}</span>
           {parts[1]}
         </>
       );
@@ -172,7 +173,7 @@ function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
     return (
       <>
         {String(p.actor)} 为 {String(p.target)} 回复{' '}
-        <span className="font-semibold tabular-nums text-emerald-300">{String(p.amount)}</span> 生命
+        <span className="font-semibold tabular-nums text-emerald-300">{fmtAmt(p.amount)}</span> 生命
       </>
     );
   }
