@@ -14,9 +14,7 @@ import {
   cultivationNodeCost,
   cultivationNodeMainPct,
   cultivationNodeMinLevel,
-  deriveGrowthStats,
   displayPartyPower,
-  displayStat,
   formatMainPct,
   formatPower,
   getGameProgression,
@@ -26,7 +24,6 @@ import {
   getProgress,
   getProgressionMilestoneView,
   getRealmGrade,
-  getTemplate,
   gradeLabelForOrder,
   grantCrossedMilestones,
   isMaxRealm,
@@ -40,10 +37,8 @@ import {
   normalizeNatalArtifact,
   overLevelCount,
   overLevelFoundationGain,
-  previewCultivationStep,
   previewPillLevelUp,
   resolveArtifactTemperament,
-  sumEquipmentBonuses,
   totalTreasureCount,
   tryBreakthrough,
   tryCultivateNode,
@@ -55,20 +50,6 @@ import {
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { NatalArtifactArt } from '@/components/game/InkArt';
 import { playSfx } from '@/lib/sfx';
-
-const MORTAL_ECHO_BY_CLEARED: readonly string[] = [
-  '工位没变，你有了另一种活法。',
-  '不再被无效会议牵着鼻子走，下班前第一次准点合上电脑。',
-  '面对甩锅需求一眼看穿症结，三句话定住全场节奏。',
-  '核心方案一次过审，开始真正掌握自己的时间主权。',
-  '副业与灵石双丰收，账户数字第一次带来踏实松弛感。',
-  '告别精神内耗，面对不合理加班拥有随时说“不”的底气。',
-  '看透职场博弈表象，把精力只留给真正值得的人与事。',
-  '工位不再是谋生牢笼，而是随手调度的日常试炼场。',
-  '作息与心境高度自洽，精力充沛到同事怀疑你偷偷换了人生。',
-  '彻底掌控生活节奏，在喧嚣城市里辟出一方安静道场。',
-  '工位没变，你已彻底活在另一层维度。',
-];
 
 const REALM_SCROLL_TIERS: readonly { order: number; name: string }[] = [
   { order: 1, name: '一重·炼气' },
@@ -277,6 +258,7 @@ export function HomeSanctuaryScreen({
   pushNotice: (msg: string) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
+  const [realmMapOpen, setRealmMapOpen] = useState(false);
   const [scrollOpen, setScrollOpen] = useState(false);
   const [secretsOpen, setSecretsOpen] = useState(false);
   const [inspectedTier, setInspectedTier] = useState<number | null>(null);
@@ -314,42 +296,21 @@ export function HomeSanctuaryScreen({
   const canBreak = meetsBreakLevel && xiuwei >= breakCost;
   const cultivateTakesFocus = canCultivateNode || canBreak;
   const maxAffordLevels = maxAffordablePillLevels(player, 'hero');
-  const wantSteps = upgradeMode === 'max' ? Math.max(1, maxAffordLevels) : upgradeMode;
+  const showBatchSelector = maxAffordLevels >= 2;
+  const effectiveUpgradeMode = showBatchSelector ? upgradeMode : 1;
+  const wantSteps = effectiveUpgradeMode === 'max' ? Math.max(1, maxAffordLevels) : effectiveUpgradeMode;
   const pillStep = previewPillLevelUp(player, 'hero', wantSteps);
-  const stepPreview = previewCultivationStep(player, 'hero');
   const power = displayPartyPower(player);
-  const nextLvDeltas = (() => {
-    const previewSteps = pillStep.ready ? Math.max(1, upgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps) : 1;
-    const tpl = getTemplate('hero');
-    if (!tpl) return { stats: [] as { label: string; delta: number }[], powerDelta: 0 };
-    const beforeStats = deriveGrowthStats(tpl, heroProg);
-    const nextProg = { ...heroProg, level: heroProg.level + previewSteps };
-    const afterStats = deriveGrowthStats(tpl, nextProg);
-    const bonus = sumEquipmentBonuses(player, 'hero');
-    const fields = [
-      ['atk', '攻击'],
-      ['def', '防御'],
-      ['res', '灵防'],
-      ['maxHp', '生命'],
-    ] as const;
-    const stats = fields
-      .map(([k, label]) => ({
-        label,
-        delta: displayStat(afterStats[k] + bonus[k]) - displayStat(beforeStats[k] + bonus[k]),
-      }))
-      .filter((d) => d.delta > 0);
+  const nextLvPowerDelta = (() => {
+    const previewSteps = pillStep.ready
+      ? Math.max(1, effectiveUpgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps)
+      : 1;
     const simPlayer: PlayerState = {
       ...player,
-      roster: { ...player.roster, hero: nextProg },
+      roster: { ...player.roster, hero: { ...heroProg, level: heroProg.level + previewSteps } },
     };
-    return { stats, powerDelta: Math.max(0, displayPartyPower(simPlayer) - power) };
+    return Math.max(0, displayPartyPower(simPlayer) - power);
   })();
-  const showingCultivatePreview = nodeLevelMet || meetsBreakLevel;
-  const statDeltas = showingCultivatePreview
-    ? stepPreview.stats
-        .map((s) => ({ label: s.label, delta: displayStat(s.after) - displayStat(s.before) }))
-        .filter((d) => d.delta > 0)
-    : nextLvDeltas.stats;
   const cultivatePowerDelta = (() => {
     if (meetsBreakLevel) {
       return Math.max(
@@ -384,8 +345,12 @@ export function HomeSanctuaryScreen({
     }
     return 0;
   })();
-  const nodePowerDelta = showingCultivatePreview ? cultivatePowerDelta : nextLvDeltas.powerDelta;
+  const nodePowerDelta = nodeLevelMet || meetsBreakLevel ? cultivatePowerDelta : nextLvPowerDelta;
   const nodePctHint = !nodesFull ? formatMainPct(cultivationNodeMainPct(heroProg.breakthroughTier)) : null;
+  const showDaoScroll =
+    progression.act >= 3 ||
+    progression.chosenBranches.length > 0 ||
+    (player.chapterCleared ?? 0) >= 1;
 
   useEffect(() => {
     if (prevPowerRef.current != null && power > prevPowerRef.current) {
@@ -416,9 +381,6 @@ export function HomeSanctuaryScreen({
     playSfx('win');
     pushNotice(`✦ 已为全队一键披挂 ${autoEquipCount} 件灵器，战力 +${formatPower(autoEquipDelta)}！`);
   };
-
-  const clearedIdx = Math.min(MORTAL_ECHO_BY_CLEARED.length - 1, Math.max(0, player.chapterCleared ?? 0));
-  const echoQuote = MORTAL_ECHO_BY_CLEARED[clearedIdx];
 
   const dojo = getIdleDojoView(player, now);
   const latestAnecdote = dojo.recentAnecdotes.length > 0 ? dojo.recentAnecdotes[dojo.recentAnecdotes.length - 1] : null;
@@ -577,7 +539,7 @@ export function HomeSanctuaryScreen({
         </div>
       ) : null}
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 一、周天修炼台（不复读顶栏姓名与等级，直给本步修炼收益与实时破境手感）
+       * 一、周天修炼台（极简三行：经脉圆盘 + 核心状态 + 双节拍操作；四维明细点圆盘入道友页查）
        * ═══════════════════════════════════════════════════════════════════════ */}
       <section className="folio-frame reveal-up px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
@@ -591,29 +553,24 @@ export function HomeSanctuaryScreen({
           />
 
           <div className="min-w-0 flex-1 space-y-2.5 text-center sm:text-left">
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between">
+            <div className="space-y-1">
               <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                <span className="seal-tag px-2 py-0.5 text-[10px]">
-                  {progression.actBadge} · {progression.actTitle}
-                </span>
-                <span className="font-mono text-[11px] text-stone-400">
+                <h2 className="font-display text-xl font-bold tracking-[0.1em] text-amber-100 sm:text-2xl">
                   {atMaxRealm
-                    ? `大罗无境 · Lv.${heroProg.level} → ∞`
+                    ? `${realmName}极境`
                     : overLevels > 0 && nextRealmName && nodesFull
-                      ? `压境夯基 +${overLevels} · 可随时破入${nextRealmName}`
+                      ? `${realmName}压境 · Lv.${heroProg.level}`
                       : meetsBreakLevel && nextRealmName
-                        ? `十脉圆满 · 已达 Lv.${minLv} 破境线`
+                        ? `破境在即 · 入${nextRealmName}`
                         : nodeLevelMet
-                          ? `✦ 已达 Lv.${nextNodeMinLv} 启脉线 · 可冲${realmName}${nextLayerZh}重（${nodePctHint}）`
-                          : !nodesFull
-                            ? `下一脉：Lv.${nextNodeMinLv} 启${realmName}${nextLayerZh}重（差 ${Math.max(0, nextNodeMinLv - heroProg.level)} 级）`
-                            : readyForFirstTribulation
-                              ? `十脉圆满 · 0体可渡一重问心劫（Lv.${minLv}破筑基）`
-                              : `十脉圆满 · 升至 Lv.${minLv} 破入${nextRealmName ?? '极境'}`}
-                </span>
+                          ? `冲破${realmName}${nextLayerZh}重`
+                          : nodesFull && nextRealmName
+                            ? `${realmName}十脉圆满`
+                            : `${realmName}${nodes > 0 ? `${nodes}重` : '初境'}`}
+                </h2>
                 {savedFoundationPct > 0 ? (
                   <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-200/90">
-                    道基底蕴 +{savedFoundationPct}%
+                    底蕴 +{savedFoundationPct}%
                   </span>
                 ) : null}
                 {powerGainFlash ? (
@@ -623,63 +580,47 @@ export function HomeSanctuaryScreen({
                 ) : null}
               </div>
 
-              <button
-                type="button"
-                onClick={onOpenFormation}
-                className="inline-flex min-h-[32px] items-center rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-stone-300 transition hover:border-amber-400/40 hover:text-amber-200"
-              >
-                出战 {deployedIds.length} 人 · 九宫阵盘 ›
-              </button>
-            </div>
-
-            <div>
-              <h2 className="font-display text-xl font-bold tracking-[0.1em] text-amber-100 sm:text-2xl">
-                {atMaxRealm
-                  ? `${realmName}极境 · 无限进境`
-                  : overLevels > 0 && nextRealmName && nodesFull
-                    ? `${realmName}压境 · Lv.${heroProg.level}`
-                    : meetsBreakLevel && nextRealmName
-                      ? `破境在即 · 踏入${nextRealmName}`
-                      : nodeLevelMet
-                        ? `气海圆满 · 冲破${realmName}${nextLayerZh}重`
-                        : nodesFull && nextRealmName
-                          ? `${realmName}十脉圆满 · 蓄势破${nextRealmName}`
-                          : `道脉精进 · ${realmName}${nodes > 0 ? `${nodes}重` : '初境'}`}
-              </h2>
-              <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 font-mono text-xs text-stone-300/90 sm:justify-start">
+              <p className="font-mono text-xs text-stone-300/90">
                 {overLevels > 0 && nextRealmName && nodesFull ? (
                   <span className="text-amber-200/90">
-                    破境保留 Lv.{heroProg.level} · 额外凝底蕴 +{pendingFoundationPct}%（亦可继续服丹压境）
+                    破境保留 Lv.{heroProg.level} · 额外凝底蕴 +{pendingFoundationPct}%
                   </span>
                 ) : meetsBreakLevel && nextRealmName ? (
                   <span className="text-amber-200/90">
-                    破入{nextRealmName}保留当前等级，也可先继续服丹压境无限升级
+                    破入{nextRealmName}保留当前等级
+                    {nodePowerDelta > 0 ? ` · 战力 +${formatPower(nodePowerDelta)}` : ''}
                   </span>
-                ) : statDeltas.length > 0 ? (
-                  <>
-                    <span className="font-sans text-[11px] text-amber-300/80">
-                      {nodeLevelMet ? `亮${nextLayerZh}重：` : '下步升级：'}
-                    </span>
-                    {statDeltas.map((d) => (
-                      <span key={d.label}>
-                        <span className="font-sans text-stone-400">{d.label}</span>{' '}
-                        <b className="text-stone-100">+{d.delta.toLocaleString('zh-CN')}</b>
-                      </span>
-                    ))}
+                ) : nodeLevelMet ? (
+                  <span>
+                    <span className="text-amber-200/95">{nodePctHint}</span>
                     {nodePowerDelta > 0 ? (
-                      <span className="text-amber-200">
-                        <span className="font-sans text-amber-300/80">仙道战力</span>{' '}
-                        <b>+{formatPower(nodePowerDelta)}</b>
-                      </span>
+                      <span className="ml-2 text-amber-200">战力 +{formatPower(nodePowerDelta)}</span>
                     ) : null}
-                  </>
+                  </span>
+                ) : !nodesFull ? (
+                  <span>
+                    <span className="text-stone-400">Lv.{nextNodeMinLv} 启{nextLayerZh}重</span>
+                    {nextLvPowerDelta > 0 ? (
+                      <span className="ml-2.5 text-amber-200/90">下级战力 +{formatPower(nextLvPowerDelta)}</span>
+                    ) : null}
+                  </span>
+                ) : nextRealmName ? (
+                  <span>
+                    <span className="text-stone-400">Lv.{minLv} 破入{nextRealmName}</span>
+                    {nextLvPowerDelta > 0 ? (
+                      <span className="ml-2.5 text-amber-200/90">下级战力 +{formatPower(nextLvPowerDelta)}</span>
+                    ) : null}
+                  </span>
                 ) : (
-                  <span className="font-sans italic text-stone-400">「{echoQuote}」</span>
+                  <span className="text-stone-400">
+                    大罗无境 · 等级无限递增
+                    {nextLvPowerDelta > 0 ? ` · 下级战力 +${formatPower(nextLvPowerDelta)}` : ''}
+                  </span>
                 )}
               </p>
             </div>
 
-            {/* 流派 1 双节拍操作栏：修为周天吐纳专司冲重与破境；培元丹专司全队共鸣升级（视觉焦点自动切换，绝不撞车） */}
+            {/* 流派 1 双节拍操作栏：吐纳冲重/破境 × 服丹升级（达标流金抢镜，平时清爽克制） */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:justify-start">
               {!nodesFull ? (
                 <button
@@ -696,8 +637,8 @@ export function HomeSanctuaryScreen({
                   }
                   title={
                     nodeLevelMet
-                      ? `消耗 ${nextNodeCost} 修为点亮${realmName}${nextLayerZh}重（${nodePctHint}）`
-                      : `需先升至 Lv.${nextNodeMinLv} 启脉（当前 Lv.${heroProg.level}）`
+                      ? `消耗 ${nextNodeCost} 修为点亮${realmName}${nextLayerZh}重（${nodePctHint} · 持有 ${xiuwei}）`
+                      : `需升至 Lv.${nextNodeMinLv} 启脉（当前 Lv.${heroProg.level}）`
                   }
                 >
                   {nodeLevelMet
@@ -715,6 +656,11 @@ export function HomeSanctuaryScreen({
                       ? 'btn-gilt px-4 py-1.5 text-xs font-semibold'
                       : 'btn-subtle px-3.5 py-1.5 text-xs text-stone-400'
                   }
+                  title={
+                    meetsBreakLevel
+                      ? `破入${nextRealmName}需 ${breakCost} 修为（持有 ${xiuwei}）`
+                      : `十脉已圆满 · 需升至 Lv.${minLv} 破入${nextRealmName}`
+                  }
                 >
                   {meetsBreakLevel
                     ? `✦ 破入${nextRealmName} (${breakCost}修为)`
@@ -722,7 +668,42 @@ export function HomeSanctuaryScreen({
                 </button>
               ) : null}
 
-              <div className="inline-flex items-center overflow-hidden rounded-full border border-emerald-400/30 bg-white/[0.03]">
+              {showBatchSelector ? (
+                <div className="inline-flex items-center overflow-hidden rounded-full border border-emerald-400/30 bg-white/[0.03]">
+                  <button
+                    type="button"
+                    data-guide-id="guide-char-level"
+                    disabled={!pillStep.ready}
+                    onClick={onLevelUp}
+                    className={
+                      pillStep.ready
+                        ? cultivateTakesFocus
+                          ? 'btn-jade rounded-none border-0 px-3.5 py-1.5 text-xs font-medium'
+                          : 'btn-jade btn-jade--gold rounded-none border-0 px-3.5 py-1.5 text-xs font-semibold'
+                        : 'cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-500'
+                    }
+                    title={pillStep.costLine}
+                  >
+                    服丹升 {effectiveUpgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps} 级
+                  </button>
+                  <div className="flex items-center border-l border-white/[0.1] px-1 text-[11px] font-mono">
+                    {([1, 10, 'max'] as const).map((mode) => (
+                      <button
+                        key={String(mode)}
+                        type="button"
+                        onClick={() => setUpgradeMode(mode)}
+                        className={`min-h-[30px] min-w-[28px] rounded px-2 py-1 transition ${
+                          effectiveUpgradeMode === mode
+                            ? 'bg-amber-400/20 font-semibold text-amber-200'
+                            : 'text-stone-400 hover:text-stone-200'
+                        }`}
+                      >
+                        {mode === 'max' ? '满' : `×${mode}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
                 <button
                   type="button"
                   data-guide-id="guide-char-level"
@@ -731,31 +712,15 @@ export function HomeSanctuaryScreen({
                   className={
                     pillStep.ready
                       ? cultivateTakesFocus
-                        ? 'btn-jade rounded-none border-0 px-3.5 py-1.5 text-xs font-medium'
-                        : 'btn-jade btn-jade--gold rounded-none border-0 px-3.5 py-1.5 text-xs font-semibold'
-                      : 'cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-500'
+                        ? 'btn-jade px-3.5 py-1.5 text-xs font-medium'
+                        : 'btn-jade btn-jade--gold px-3.5 py-1.5 text-xs font-semibold'
+                      : 'btn-subtle px-3.5 py-1.5 text-xs text-stone-500 opacity-75'
                   }
                   title={pillStep.costLine}
                 >
-                  服丹升 {upgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps} 级
+                  服丹升级
                 </button>
-                <div className="flex items-center border-l border-white/[0.1] px-1 text-[11px] font-mono">
-                  {([1, 10, 'max'] as const).map((mode) => (
-                    <button
-                      key={String(mode)}
-                      type="button"
-                      onClick={() => setUpgradeMode(mode)}
-                      className={`min-h-[30px] min-w-[28px] rounded px-2 py-1 transition ${
-                        upgradeMode === mode
-                          ? 'bg-amber-400/20 font-semibold text-amber-200'
-                          : 'text-stone-400 hover:text-stone-200'
-                      }`}
-                    >
-                      {mode === 'max' ? '满' : `×${mode}`}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
 
               {readyForFirstTribulation && !canBreak ? (
                 <button
@@ -780,23 +745,10 @@ export function HomeSanctuaryScreen({
                       : 'btn-jade px-3.5 py-1.5 text-xs'
                   }
                 >
-                  一键披挂 (+{formatPower(autoEquipDelta)}战力)
+                  一键披挂 (+{formatPower(autoEquipDelta)})
                 </button>
               ) : null}
             </div>
-            {!canCultivateNode && !canBreak && !pillStep.ready ? (
-              <p className="text-center font-mono text-[10px] text-stone-400 sm:text-left">
-                {!nodesFull && !nodeLevelMet
-                  ? `距${realmName}${nextLayerZh}重启脉还差 ${Math.max(1, nextNodeMinLv - heroProg.level)} 级（${pillStep.costLine}）· 探秘境或收洞府灵脉获取培元丹`
-                  : !nodesFull && nodeLevelMet
-                    ? `已达 Lv.${nextNodeMinLv} 启脉线 · 冲${realmName}${nextLayerZh}重需 ${nextNodeCost} 修为（持有 ${xiuwei}）`
-                    : nodesFull && nextRealmName && !meetsBreakLevel
-                      ? `十脉已圆满 · 距破入${nextRealmName}还差 ${Math.max(1, minLv - heroProg.level)} 级（${pillStep.costLine}）`
-                      : nextRealmName
-                        ? `破入${nextRealmName}需 ${breakCost} 修为（持有 ${xiuwei}）· 探秘境或收洞府灵脉获取`
-                        : `${pillStep.costLine} · 探秘境或收洞府灵脉获取培元丹`}
-              </p>
-            ) : null}
           </div>
         </div>
       </section>
@@ -980,169 +932,60 @@ export function HomeSanctuaryScreen({
         </div>
       ) : null}
 
-      {/* ═══════════════════════════════════════════════════════════════════════
-       * 三、仙途境界脉络 × 双界修仙手记（整合下阶天机 + 境界阶梯 + 东方文字手记）
-       * ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="space-y-3 border-t border-white/[0.08] pt-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
-          <div className="flex items-center gap-2">
-            <strong className="font-display text-sm text-stone-100">仙途境界脉络</strong>
-            <span className="font-mono text-[10px] text-amber-300/75 sm:hidden">← 横滑查七境 →</span>
-          </div>
-          {progression.nextRealmUnlock ? (
-            <span className="text-[11px] text-stone-400">
-              <span className="text-amber-300/85">下阶天机</span>{' '}
-              <span className="text-stone-200">{progression.nextRealmUnlock.requirementLabel}</span>
-              <span> → 启 {progression.nextRealmUnlock.unlockSummary}</span>
-              {progression.nextRealmUnlock.readyToBreak ? (
-                <span className="ml-1.5 text-amber-300">✦ 修为已足</span>
-              ) : null}
-            </span>
-          ) : (
-            <span className="text-[11px] text-stone-500">诸境天阶已尽数启封</span>
-          )}
-        </div>
-
-        {/* 水平连贯境界灵脉线（去方块去问号 · 移动端右缘渐隐提示可横滑 · 点任意境看解封与人间回响） */}
-        <div className="relative">
-          <div
-            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-8 bg-gradient-to-l from-[#0d171c] to-transparent sm:hidden"
-            aria-hidden="true"
-          />
-          <div className="no-scrollbar relative overflow-x-auto pb-1 pr-6 sm:overflow-visible sm:pr-0">
-          <div className="relative grid min-w-[460px] grid-cols-7 items-start pt-1 sm:min-w-0">
-            {/* 贯穿七境的细淡灵脉线 */}
-            <div
-              className="pointer-events-none absolute left-[7%] right-[7%] top-[13px] h-px bg-white/[0.1]"
-              aria-hidden="true"
-            />
-            {REALM_JOURNEY_MILESTONES.map((m) => {
-              const passed = maxTeamTier > m.tier;
-              const current = maxTeamTier === m.tier;
-              const isNext = maxTeamTier + 1 === m.tier;
-              const selected = inspectedTier === m.tier;
-              return (
-                <button
-                  key={m.tier}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setInspectedTier((cur) => (cur === m.tier ? null : m.tier))}
-                  className="group relative flex cursor-pointer flex-col items-center gap-1 px-1 text-center transition"
-                >
-                  <span
-                    className={`relative z-10 flex h-5 w-5 items-center justify-center rounded-full transition ${
-                      current
-                        ? 'bg-[#121f24] ring-2 ring-amber-400/80 shadow-[0_0_12px_rgba(251,191,36,0.35)]'
-                        : passed
-                          ? 'bg-[#121f24] ring-1 ring-amber-300/45'
-                          : isNext
-                            ? 'bg-[#121f24] ring-1 ring-amber-300/35 group-hover:ring-amber-300/70'
-                            : 'bg-[#121f24] ring-1 ring-white/15 group-hover:ring-white/35'
-                    }`}
-                  >
-                    <span
-                      className={`rounded-full ${
-                        current
-                          ? 'h-2 w-2 bg-amber-300'
-                          : passed
-                            ? 'h-1.5 w-1.5 bg-amber-300/70'
-                            : isNext
-                              ? 'h-1.5 w-1.5 bg-amber-200/40'
-                              : 'h-1 w-1 bg-stone-600'
-                      }`}
-                    />
-                  </span>
-                  <span
-                    className={`font-display text-xs transition ${
-                      current || selected
-                        ? 'font-bold text-amber-100'
-                        : passed
-                          ? 'text-stone-200 group-hover:text-amber-100'
-                          : isNext
-                            ? 'text-stone-300 group-hover:text-amber-100'
-                            : 'text-stone-500 group-hover:text-stone-300'
-                    }`}
-                  >
-                    {m.label}
-                  </span>
-                  <span className="font-mono text-[10px] leading-none text-stone-500">
-                    {passed
-                      ? '已越'
-                      : current
-                        ? `${progression.cultivation.maxNodes}/10`
-                        : isNext
-                          ? `≥Lv.${m.minLevel}`
-                          : `≥Lv.${m.minLevel}`}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          </div>
-        </div>
-
-        {/* 选中境界时的静谧玉简详注（不点时隐藏，零杂音） */}
-        {inspectedTier != null ? (() => {
-          const m = REALM_JOURNEY_MILESTONES.find((x) => x.tier === inspectedTier);
-          if (!m) return null;
-          return (
-            <div className="reveal-up flex flex-wrap items-baseline justify-between gap-2 border-l-2 border-amber-400/50 bg-white/[0.025] px-3 py-2 text-xs">
-              <div className="space-y-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong className="font-display text-amber-100">
-                    {m.label}境 · {m.unlockTitle}
-                  </strong>
-                  <span className="font-mono text-[10px] text-stone-400">
-                    {m.tier === 0 ? '起点境界 · Lv.100 可破筑基' : `入境门槛 Lv.${m.minLevel} · 压境不设上限`}
-                  </span>
-                </div>
-                <p className="text-[11px] text-stone-300/90">{m.unlockDetail}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInspectedTier(null)}
-                className="text-[11px] text-stone-500 hover:text-stone-200"
-              >
-                收起 ×
-              </button>
-            </div>
-          );
-        })() : null}
-
-        {/* 双界修仙手记（淡墨左竖线 · 保留文字修仙的呼吸与叙事余韵） */}
-        <div className="space-y-1 border-l border-amber-400/30 pl-3 text-xs leading-relaxed">
-          <p className="italic text-stone-300/90">「{echoQuote}」</p>
-          {latestAnecdote ? (
-            <p className="text-[11px] text-stone-400">近日手记 · {latestAnecdote}</p>
-          ) : null}
-        </div>
-      </section>
+      {/* 近日奇闻手记（仅在洞府实际刷出奇闻时轻显一行，不再复读开场语） */}
+      {latestAnecdote ? (
+        <p className="border-l border-amber-400/30 pl-3 text-[11px] leading-relaxed text-stone-400">
+          近日手记 · {latestAnecdote}
+        </p>
+      ) : null}
 
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 四、轻盈底栏：天道破境长卷 / 天机秘闻录 / 本命法宝快捷入口
+       * 三、极简底栏（九宫阵盘 / 境界脉络折叠抽屉 / 已解锁的天道长卷·秘闻·本命法宝）
        * ═══════════════════════════════════════════════════════════════════════ */}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3 text-[11px]">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={onOpenFormation}
+            className="btn-subtle px-2.5 py-1 text-[11px]"
+          >
+            九宫阵盘 ({deployedIds.length}人) ›
+          </button>
+          <button
+            type="button"
             onClick={() => {
-              setScrollOpen((v) => !v);
+              setRealmMapOpen((v) => !v);
+              setScrollOpen(false);
               setSecretsOpen(false);
             }}
             className="btn-subtle px-2.5 py-1 text-[11px]"
           >
-            天道破境长卷 ({progression.chosenBranches.length}/4) {scrollOpen ? '▴' : '▾'}
+            境界脉络 {realmMapOpen ? '▴' : '▾'}
           </button>
+          {showDaoScroll ? (
+            <button
+              type="button"
+              onClick={() => {
+                setScrollOpen((v) => !v);
+                setRealmMapOpen(false);
+                setSecretsOpen(false);
+              }}
+              className="btn-subtle px-2.5 py-1 text-[11px]"
+            >
+              天道长卷 ({progression.chosenBranches.length}/4) {scrollOpen ? '▴' : '▾'}
+            </button>
+          ) : null}
           {progression.discoveredSecrets.length > 0 ? (
             <button
               type="button"
               onClick={() => {
                 setSecretsOpen((v) => !v);
+                setRealmMapOpen(false);
                 setScrollOpen(false);
               }}
               className="btn-subtle px-2.5 py-1 text-[11px]"
             >
-              天机秘闻录 ({progression.discoveredSecrets.length}/{SECRET_DISCOVERIES.length}) {secretsOpen ? '▴' : '▾'}
+              天机秘闻 ({progression.discoveredSecrets.length}/{SECRET_DISCOVERIES.length}) {secretsOpen ? '▴' : '▾'}
             </button>
           ) : null}
           {progression.foundation.maxChainDepth > 3 ? (
@@ -1176,6 +1019,115 @@ export function HomeSanctuaryScreen({
           </button>
         ) : null}
       </footer>
+
+      {realmMapOpen ? (
+        <section className="xuan-scroll-panel reveal-up space-y-3 rounded-xl p-4 text-xs">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <strong className="font-display text-sm text-amber-100">仙途境界脉络</strong>
+              {progression.nextRealmUnlock ? (
+                <span className="text-[11px] text-stone-400">
+                  下阶：<span className="text-stone-200">{progression.nextRealmUnlock.requirementLabel}</span> → {progression.nextRealmUnlock.unlockSummary}
+                </span>
+              ) : null}
+            </div>
+            <button type="button" onClick={() => setRealmMapOpen(false)} className="text-stone-400 hover:text-stone-200">
+              收起 ×
+            </button>
+          </div>
+
+          <div className="no-scrollbar overflow-x-auto pb-1">
+            <div className="relative grid min-w-[440px] grid-cols-7 items-start pt-1 sm:min-w-0">
+              <div
+                className="pointer-events-none absolute left-[7%] right-[7%] top-[13px] h-px bg-white/[0.1]"
+                aria-hidden="true"
+              />
+              {REALM_JOURNEY_MILESTONES.map((m) => {
+                const passed = maxTeamTier > m.tier;
+                const current = maxTeamTier === m.tier;
+                const isNext = maxTeamTier + 1 === m.tier;
+                const selected = inspectedTier === m.tier;
+                return (
+                  <button
+                    key={m.tier}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setInspectedTier((cur) => (cur === m.tier ? null : m.tier))}
+                    className="group relative flex cursor-pointer flex-col items-center gap-1 px-1 text-center transition"
+                  >
+                    <span
+                      className={`relative z-10 flex h-5 w-5 items-center justify-center rounded-full transition ${
+                        current
+                          ? 'bg-[#121f24] ring-2 ring-amber-400/80 shadow-[0_0_12px_rgba(251,191,36,0.35)]'
+                          : passed
+                            ? 'bg-[#121f24] ring-1 ring-amber-300/45'
+                            : isNext
+                              ? 'bg-[#121f24] ring-1 ring-amber-300/35 group-hover:ring-amber-300/70'
+                              : 'bg-[#121f24] ring-1 ring-white/15 group-hover:ring-white/35'
+                      }`}
+                    >
+                      <span
+                        className={`rounded-full ${
+                          current
+                            ? 'h-2 w-2 bg-amber-300'
+                            : passed
+                              ? 'h-1.5 w-1.5 bg-amber-300/70'
+                              : isNext
+                                ? 'h-1.5 w-1.5 bg-amber-200/40'
+                                : 'h-1 w-1 bg-stone-600'
+                        }`}
+                      />
+                    </span>
+                    <span
+                      className={`font-display text-xs transition ${
+                        current || selected
+                          ? 'font-bold text-amber-100'
+                          : passed
+                            ? 'text-stone-200 group-hover:text-amber-100'
+                            : isNext
+                              ? 'text-stone-300 group-hover:text-amber-100'
+                              : 'text-stone-500 group-hover:text-stone-300'
+                      }`}
+                    >
+                      {m.label}
+                    </span>
+                    <span className="font-mono text-[10px] leading-none text-stone-500">
+                      {passed ? '已越' : current ? `${progression.cultivation.maxNodes}/10` : `≥Lv.${m.minLevel}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {inspectedTier != null ? (() => {
+            const m = REALM_JOURNEY_MILESTONES.find((x) => x.tier === inspectedTier);
+            if (!m) return null;
+            return (
+              <div className="reveal-up flex flex-wrap items-baseline justify-between gap-2 border-l-2 border-amber-400/50 bg-white/[0.025] px-3 py-2 text-xs">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="font-display text-amber-100">
+                      {m.label}境 · {m.unlockTitle}
+                    </strong>
+                    <span className="font-mono text-[10px] text-stone-400">
+                      {m.tier === 0 ? '起点境界 · Lv.100 可破筑基' : `入境门槛 Lv.${m.minLevel} · 压境不设上限`}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-stone-300/90">{m.unlockDetail}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectedTier(null)}
+                  className="text-[11px] text-stone-500 hover:text-stone-200"
+                >
+                  收起 ×
+                </button>
+              </div>
+            );
+          })() : null}
+        </section>
+      ) : null}
 
       {scrollOpen ? (
         <section className="xuan-scroll-panel reveal-up space-y-3 rounded-xl p-4 text-xs">
