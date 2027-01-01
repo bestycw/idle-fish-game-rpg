@@ -132,17 +132,18 @@ export function summarizeApplyStatus(s: ApplyStatusDef): string {
 }
 
 /** 魔兽/新的开始式：效果写进条件句，给技能正文和升星说明共用 */
-export function proseSkillEffect(e: SkillEffect): string {
+export function proseSkillEffect(e: SkillEffect, isHeal = false): string {
   const m = e.multiplier;
   const v = e.value;
   const name = effectKindLabel(e.kind);
+  const powerWord = isHeal ? '疗效' : '伤害';
   let clause: string;
   switch (e.kind) {
     case 'vs_shield':
       clause = `若目标有护盾，对盾增伤至${fmtTimes(m ?? 1.25)}`;
       break;
     case 'first_cast':
-      clause = `本场首次施放时，伤害提高至${fmtTimes(m ?? 1.3)}`;
+      clause = `本场首次施放时，${powerWord}提高至${fmtTimes(m ?? 1.3)}`;
       break;
     case 'execute':
       clause = `目标生命低于${fmtPct(v ?? 0.3)}时，斩杀至${fmtTimes(m ?? 1.4)}`;
@@ -151,10 +152,10 @@ export function proseSkillEffect(e: SkillEffect): string {
       clause = `目标生命低于${fmtPct(v ?? 0.4)}时，残血加疗至${fmtTimes(m ?? 1.4)}`;
       break;
     case 'self_low_hp':
-      clause = `自身生命低于${fmtPct(v ?? 0.4)}时，伤害提高至${fmtTimes(m ?? 1.3)}`;
+      clause = `自身生命低于${fmtPct(v ?? 0.4)}时，${powerWord}提高至${fmtTimes(m ?? 1.3)}`;
       break;
     case 'vs_high_hp':
-      clause = `目标生命高于${fmtPct(v ?? 0.65)}时，伤害提高至${fmtTimes(m ?? 1.25)}`;
+      clause = `目标生命高于${fmtPct(v ?? 0.65)}时，${powerWord}提高至${fmtTimes(m ?? 1.25)}`;
       break;
     case 'vs_cc':
       clause = `若目标已被硬控，伤害提高至${fmtTimes(m ?? 1.25)}`;
@@ -197,7 +198,7 @@ export function proseSkillEffect(e: SkillEffect): string {
       clause = `${name}（起身${fmtPct(v ?? 0.35)}）`;
       break;
     case 'refund_qi_on_kill':
-      clause = `${name}（返还耗能${fmtPct(v ?? 0.45)}）`;
+      clause = `${name}（返还耗气${fmtPct(v ?? 0.45)}）`;
       break;
     default:
       clause = summarizeSkillEffect(e);
@@ -305,7 +306,7 @@ function summarizeSkillEffectBody(
     case 'revive_ally':
       return `${name}（起身${fmtPct(v ?? 0.35)}）`;
     case 'refund_qi_on_kill':
-      return `${name}（返还耗能${fmtPct(v ?? 0.45)}）`;
+      return `${name}（返还耗气${fmtPct(v ?? 0.45)}）`;
     case 'ally_grant_qi':
       return `${name} +${v ?? 8}`;
     case 'grant_qi':
@@ -426,7 +427,7 @@ export function summarizeStarEffect(fx: StarNodeEffect, ctx?: StarEffectSpeakCtx
     return `伤害倍率${d}`;
   }
   if (fx.kind === 'qi_cost') {
-    return fx.delta < 0 ? `耗能减少${-fx.delta}` : `耗能增加${fx.delta}`;
+    return fx.delta < 0 ? `耗气减少${-fx.delta}` : `耗气增加${fx.delta}`;
   }
   if (fx.kind === 'status_boost') {
     const names = [...new Set(ctx?.statusIds ?? [])].map((id) => statusLabel(id));
@@ -449,7 +450,7 @@ export function summarizeStarEffect(fx: StarNodeEffect, ctx?: StarEffectSpeakCtx
     return `本场限一次，倒下后按${Math.round((fx.hpRatio ?? 0.3) * 100)}%生命起身`;
   }
   if (fx.kind === 'split_stat') {
-    const map = { hp: '生命', atk: '攻击', def: '防御', res: '抗性', spd: '身法' };
+    const map = { hp: '生命', atk: '攻击', def: '防御', res: '灵防', spd: '身法' };
     return `${map[fx.stat]}提高${Math.round(fx.pct * 100)}%`;
   }
   if (fx.kind === 'final_dmg') return `终伤提高${Math.round(fx.value * 100)}%`;

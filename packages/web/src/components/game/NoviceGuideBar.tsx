@@ -22,7 +22,7 @@ const STEP_BEACON_META: Record<
     anchorIds: ['guide-char-grow', 'guide-char-level', 'guide-char-first'],
     callouts: {
       'guide-char-grow': '点这里 · 耗修为修炼一层',
-      'guide-char-level': '点这里 · 服经验丹升 1 级',
+      'guide-char-level': '点这里 · 服培元丹升 1 级',
       'guide-char-first': '点主角进详情 · 顶部即可修炼/升级',
     },
     shortGoal: '在道友详情点「修炼」或「升 1 级」',
@@ -34,8 +34,8 @@ const STEP_BEACON_META: Record<
   },
   guide_1_dojo: {
     anchorIds: ['guide-dojo-rest'],
-    callouts: { 'guide-dojo-rest': '点这里 · 开启灵脉或带薪小憩' },
-    shortGoal: '点「带薪小憩」或「开启吐纳」',
+    callouts: { 'guide-dojo-rest': '点这里 · 开启吐纳或带薪摸鱼' },
+    shortGoal: '点「带薪摸鱼」或「开启吐纳」',
   },
   guide_5_causal: {
     anchorIds: ['guide-codex-law'],

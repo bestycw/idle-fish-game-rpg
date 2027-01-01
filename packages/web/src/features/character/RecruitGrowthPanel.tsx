@@ -46,6 +46,6 @@ export function RecruitGrowthPanel({ player, templateId, setPlayer, onNotice, on
     {!template.isHero ? <p>{training.blockedReason ?? '属性预览为单次训练，含当前装备，不含连锁及战斗条件。'}</p> : null}
     {!template.isHero && showRules ? <div className="partner-training-rules" role="region" aria-label="训练规则与费用"><p>经验差额按原需求的{Math.round(RECRUIT_TRAINING_EXP_RATE * 100)}%、修炼按原价的{Math.round(RECRUIT_TRAINING_CULTIVATION_RATE * 100)}%折算修为，合计向上取整。</p><p>每次最多三级、两步修炼。等级最多到主角等级减一，修炼落后主角至少两步；不复制星级、分支或装备。</p></div> : null}
     {feedback ? <p className="partner-training-feedback" role="status">{feedback}</p> : null}
-    {conversion.ready ? <div className="recruit-growth-row"><small>满星剩余 {conversion.shards} 碎片 → {conversion.amount} 星尘</small><button type="button" onClick={() => act('convert')}>转换碎片</button></div> : null}
+    {conversion.ready ? <div className="recruit-growth-row"><small>满星剩余 {conversion.shards} 碎片 → {conversion.amount} 命缘币</small><button type="button" onClick={() => act('convert')}>转换碎片</button></div> : null}
   </section>;
 }

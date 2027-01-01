@@ -337,7 +337,7 @@ body::before {
 
 @media (max-width: 740px) {
   .game-stage-main:has(> .stage-persistent-trials.is-active .night-trials) {
-    padding: 10px 10px 16px;
+    padding: 4px 8px 6px;
   }
 }
 
@@ -395,6 +395,11 @@ body::before {
  * 7) .jade-segment              : 凹槽分段滑轨（全站统一暖金滑块）
  * 8) .seal-tag / .meta-pill     : 纯静态信息标（无阴影、无红底、绝不伪装按钮！）
  * ═══════════════════════════════════════════════════════════════════════════ */
+
+button:focus:not(:focus-visible),
+[role="dialog"]:focus {
+  outline: none;
+}
 
 .btn-seal {
   position: relative;
@@ -1365,19 +1370,57 @@ textarea {
   cursor: not-allowed;
 }
 
-/* 手机端单屏九宫对峙优化：压缩行标与格高，一屏同时看全敌我双方 3×3 + 底部常驻战果 */
+/* 手机端单屏九宫对峙优化：严禁左右裁切出屏，一屏看全敌我 3×3 + 完整血量数字 + 底部常驻战果 */
 @media (max-width: 720px) {
+  .battle-tactical-screen .battle-tactical-scroll {
+    justify-content: flex-start !important;
+    padding-top: 6px;
+  }
+
   .expedition-battle-stage .battle-arena,
   .battle-tactical-screen .battle-arena {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
     gap: 5px;
     padding: 2px 0;
   }
 
+  .expedition-battle-stage .battle-side,
+  .battle-tactical-screen .battle-side {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
   .expedition-battle-stage .battle-side > p:first-child,
   .battle-tactical-screen .battle-side > p:first-child {
-    padding-bottom: 3px;
+    padding: 0 2px 3px;
     margin-bottom: 4px;
     font-size: 11px;
+    min-width: 0;
+  }
+
+  .expedition-battle-stage .battle-formation-row,
+  .battle-tactical-screen .battle-formation-row {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .expedition-battle-stage .battle-formation-slots,
+  .battle-tactical-screen .battle-formation-slots {
+    grid-column: 1 / -1 !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+    width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .expedition-battle-stage .battle-formation-row > p,
@@ -1393,21 +1436,51 @@ textarea {
   }
 
   .expedition-battle-stage .battle-unit-frame,
-  .expedition-battle-stage .battle-empty-slot,
-  .battle-tactical-screen .battle-unit-frame,
-  .battle-tactical-screen .battle-empty-slot {
+  .battle-tactical-screen .battle-unit-frame {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
     min-height: 44px !important;
     padding: 2px !important;
   }
 
+  .expedition-battle-stage .battle-empty-slot,
+  .battle-tactical-screen .battle-empty-slot {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    min-height: 44px !important;
+    padding: 2px !important;
+  }
+
+  .expedition-battle-stage .battle-side,
+  .battle-tactical-screen .battle-side {
+    padding-top: 10px;
+  }
+
+  .expedition-battle-stage .battle-unit-health > div:last-child,
+  .battle-tactical-screen .battle-unit-health > div:last-child {
+    padding: 0 3px;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
   .expedition-battle-stage .battle-health-name,
   .battle-tactical-screen .battle-health-name {
-    font-size: 10px;
+    font-size: 9.5px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .expedition-battle-stage .battle-health-value,
   .battle-tactical-screen .battle-health-value {
-    font-size: 8px;
+    font-size: 7.5px !important;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
   }
 
   .expedition-battle-stage .battle-unit-health,
@@ -1453,6 +1526,10 @@ textarea {
 }
 
 .battle-tactical-screen .battle-latest-action {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px !important;
   border: 0 !important;
   border-left: 2px solid rgba(226, 185, 108, 0.5) !important;
   background: rgba(255, 255, 255, 0.035) !important;
@@ -1491,4 +1568,62 @@ textarea {
 
 .guide-float-tip {
   animation: guide-float-bob 1.4s ease-in-out infinite;
+}
+
+/* ═══ 秘境/心魔高光暴击/连锁/击杀微震反馈 ═══ */
+@keyframes arena-impact-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(-4px, 1px, 0); }
+  48% { transform: translate3d(4px, -1px, 0); }
+  74% { transform: translate3d(-2px, 0, 0); }
+}
+
+.arena-impact-shake {
+  animation: arena-impact-shake 160ms ease-out;
+}
+
+/* ═══ 秘境凯旋出货品级发光胶囊（突破 .meta-pill 暗灰锁定） ═══ */
+.loot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.loot-pill--common {
+  color: #d2ddd9;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(180, 200, 194, 0.25);
+}
+
+.loot-pill--uncommon {
+  color: #8de5b5;
+  background: rgba(34, 140, 92, 0.18);
+  border: 1px solid rgba(76, 195, 134, 0.45);
+}
+
+.loot-pill--rare {
+  color: #8ccdf9;
+  background: rgba(45, 128, 205, 0.2);
+  border: 1px solid rgba(98, 178, 245, 0.52);
+  box-shadow: 0 0 10px -2px rgba(78, 165, 240, 0.35);
+}
+
+.loot-pill--epic {
+  color: #e4c2ff;
+  background: linear-gradient(135deg, rgba(145, 72, 215, 0.28), rgba(82, 42, 130, 0.24));
+  border: 1px solid rgba(196, 138, 250, 0.68);
+  box-shadow: 0 0 14px -2px rgba(178, 108, 245, 0.48);
+}
+
+.loot-pill--legendary {
+  color: #ffe39e;
+  background: linear-gradient(135deg, rgba(220, 152, 34, 0.32), rgba(142, 62, 22, 0.26));
+  border: 1px solid rgba(250, 202, 102, 0.85);
+  box-shadow: 0 0 18px -2px rgba(245, 182, 62, 0.6), inset 0 1px 0 rgba(255, 242, 200, 0.35);
 }

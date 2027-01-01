@@ -56,6 +56,7 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
 
       <div className="flex shrink-0 items-center gap-0.5" title={`体力 ${stamina.current}/${stamina.max}`}>
         <ResourceSymbol kind="stamina" size={11} className="text-amber-300/80" />
+        <span className="text-stone-400">体力</span>
         <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
           {stamina.current}
         </span>
@@ -137,15 +138,15 @@ export function StatusBar({
           className,
         )}
       >
-        <span className="tabular-nums">
+        <span className="truncate tabular-nums">
           战力 {powerText}
           <span className="text-border"> · </span>
-          修为 {xiuwei}
+          修为 {fmtCompact(xiuwei)}
           <span className="text-border"> · </span>
           体力 {stamina.current}/{stamina.max}
-          {chapterLabel ? ` · ${progressDisplay(chapterLabel)}` : ''}
+          {chapterLabel ? <span className="hidden sm:inline"> · {progressDisplay(chapterLabel)}</span> : null}
         </span>
-        <span className="tabular-nums text-foreground/80">胜 {player.wins ?? 0}</span>
+        <span className="hidden shrink-0 tabular-nums text-foreground/80 sm:inline">胜 {player.wins ?? 0}</span>
       </div>
     );
   }
@@ -241,10 +242,12 @@ export function StatusBar({
           <button
             type="button"
             onClick={onBossKey}
-            title="摸鱼老板键（快捷键 Alt+B）"
-            className="hidden rounded-md px-2 py-1 text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:inline-flex md:items-center"
+            aria-label="摸鱼老板键伪装"
+            title="摸鱼老板键（快捷键 Alt+B / Option+B）"
+            className="inline-flex h-8 items-center justify-center rounded-md px-2 py-1 text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:h-auto"
           >
-            伪装 <kbd className="ml-1 font-mono text-[9px] opacity-60">Alt+B</kbd>
+            <span className="text-[11px]">伪装</span>
+            <kbd className="ml-1 hidden font-mono text-[9px] opacity-60 md:inline">Alt+B</kbd>
           </button>
         ) : null}
         {onMail ? (

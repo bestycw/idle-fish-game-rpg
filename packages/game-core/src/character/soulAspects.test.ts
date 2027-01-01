@@ -115,7 +115,7 @@ describe('Phase 1c: 36 Core Bodies + 72 Soul Aspects + Bidirectional Bonds', () 
     let battle = createBattle(units, 888, 0);
     // Turn 1 imperial_edict should immediately shield front row
     assert.ok(
-      battle.log.some((l) => l.includes('李世民法相') && l.includes('敕令')),
+      battle.log.some((l) => l.includes('法相·李世民') && l.includes('敕令')),
       'imperial_edict should fire at battle start',
     );
     const zhangfei = battle.player.units.find((u) => u.templateId === 'zhangfei')!;
@@ -133,7 +133,7 @@ describe('Phase 1c: 36 Core Bodies + 72 Soul Aspects + Bidirectional Bonds', () 
     const aspectEvents = battle.events.filter((e) => e.payload?.source === 'soul_aspect');
     assert.ok(aspectEvents.length >= 2, `expected >= 2 soul_aspect CombatRuleBus procs, got ${aspectEvents.length}`);
     assert.ok(
-      battle.log.some((l) => l.includes('李白法相') || l.includes('回音击')),
+      battle.log.some((l) => l.includes('法相·李白') || l.includes('回音击')),
       'expected live sword_immortal or echo_strike log',
     );
   });

@@ -16,7 +16,6 @@ export * from './starTracks.js';
 export * from './breakthroughPerks.js';
 export * from './skillCompose.js';
 export * from './characterBundle.js';
-export * from './stardustExchange.js';
 export * from './termLexicon.js';
 export * from './soulAspects.js';
 export * from './signatureAspects.js';

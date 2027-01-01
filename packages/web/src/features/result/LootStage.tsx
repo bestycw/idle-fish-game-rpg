@@ -1,5 +1,5 @@
 import {
-  SLOT_NAMES, equipItem, placeUnit, getTemplate, toggleEquipmentFavorite, equipmentFitPreview, getT3Def, itemBonuses, medicWearerHint,
+  SLOT_NAMES, characterPower, displayCharacterPower, equipItem, placeUnit, getTemplate, toggleEquipmentFavorite, equipmentFitPreview, getT3Def, itemBonuses, medicWearerHint,
   settlementGrantRows, tItem, resolveWorldPreset, type BattleSettlement, type PlayerState,
   buildPlayerParty, canTriggerHuntEffect, huntPracticeTarget, isContentUnlocked, tGearDungeonName,
   equipmentSignatureRoll, listEffectAffixLines, formatAffixLine, wildAffix, type Equipment, tryRuleItem, listRuleItemTrials, compareRuleTrial, RETURN_ARROW, arrowName, ARROW_VARIANTS,
@@ -217,7 +217,11 @@ export function LootStage({ player, settlement, setPlayer, onTrySource, outfitAc
           </p>}
           {!(trial && item.ruleId) && <GearLinkLine player={player} item={item} target={target} />}
           <details key={item.id} className="loot-inspection"><summary>属性与换装详情</summary>
-            <EquipTooltip item={item} />
+            <EquipTooltip
+              item={item}
+              preset={preset}
+              powerScale={displayCharacterPower(player, target) / Math.max(1, characterPower(player, target))}
+            />
             <EquipmentFitPanel player={player} item={item} target={target} linkShown />
             <div>单件差值：{changes.map(row => <span key={row.key} className={row.delta > 0 ? 'stage-positive' : 'stage-negative'}>{row.label} {row.text}　</span>)}</div>
           </details>
@@ -236,7 +240,7 @@ export function LootStage({ player, settlement, setPlayer, onTrySource, outfitAc
             aria-label={`${tItem(grant.itemId, preset)} +${grant.amount} · 去寻访`}>{label} ›</button>
         : <span key={`${grant.itemId}-${i}`} className="resource-with-label">{label}</span>;
     })}</div>}
-    {settlement.firstClearChapter ? <p className="stage-action-result">区域首通 · {settlement.firstClearChapter.name.replace(/^第[一二三四五六七八九十\d]+章\s*[·・]\s*/, '')}</p> : null}
+    {settlement.firstClearChapter && !player.battleSession?.regionChallenge?.finale ? <p className="stage-action-result">区域首通 · {settlement.firstClearChapter.name.replace(/^第[一二三四五六七八九十\d]+章\s*[·・]\s*/, '')}</p> : null}
     {exp.length > 0 && <details className="loot-experience">
       <summary>{equalExp ? `每人经验 +${exp[0].expGained}` : '上阵经验'}
         {levels.map(row => <b key={row.templateId}>{row.name} ↑ Lv.{row.levelAfter}</b>)}
@@ -244,6 +248,5 @@ export function LootStage({ player, settlement, setPlayer, onTrySource, outfitAc
       {exp.map(row => <div key={row.templateId}><span>{row.name} Lv.{row.levelAfter}</span>
         <span>+{row.expGained}</span><span>{row.expToNext > 0 ? `${row.expAfter} / ${row.expToNext}` : '已满级'}</span></div>)}
     </details>}
-    {settlement.source !== 'dungeon' && settlement.lines.filter(line => /现实|生活进展|自主时间/.test(line)).map((line, i) => <p key={`${i}-${line}`} className="stage-loot-life">{line}</p>)}
   </section>;
 }

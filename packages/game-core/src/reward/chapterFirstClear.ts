@@ -5,23 +5,24 @@ import { grantFreeTicket } from './grantFreeTicket.js';
 
 export interface ChapterFirstClearReward {
   stardust: number;
+  fateToken?: number;
   gold: number;
   ticket?: number;
   enhanceStones?: number;
 }
 
-/** 卷一章节首通包（不进猎装掉落表） */
+/** 卷一破劫首通包（统一改发命缘币 + 随重数递增灵石/淬灵石，彻底告别废弃星尘） */
 export const CHAPTER_FIRST_CLEAR: Record<number, ChapterFirstClearReward> = {
-  1: { stardust: 6, gold: 25, ticket: 1 },
-  2: { stardust: 6, gold: 28, ticket: 1 },
-  3: { stardust: 7, gold: 30, ticket: 1 },
-  4: { stardust: 7, gold: 32 },
-  5: { stardust: 8, gold: 35 },
-  6: { stardust: 8, gold: 38, ticket: 1 },
-  7: { stardust: 9, gold: 40 },
-  8: { stardust: 9, gold: 42 },
-  9: { stardust: 10, gold: 45 },
-  10: { stardust: 12, gold: 50, ticket: 1, enhanceStones: 3 },
+  1: { stardust: 0, fateToken: 45, gold: 120, ticket: 1, enhanceStones: 4 },
+  2: { stardust: 0, fateToken: 60, gold: 200, ticket: 1, enhanceStones: 6 },
+  3: { stardust: 0, fateToken: 75, gold: 320, ticket: 1, enhanceStones: 8 },
+  4: { stardust: 0, fateToken: 90, gold: 480, enhanceStones: 10 },
+  5: { stardust: 0, fateToken: 105, gold: 680, enhanceStones: 12 },
+  6: { stardust: 0, fateToken: 120, gold: 960, ticket: 1, enhanceStones: 15 },
+  7: { stardust: 0, fateToken: 135, gold: 1300, enhanceStones: 18 },
+  8: { stardust: 0, fateToken: 150, gold: 1700, enhanceStones: 22 },
+  9: { stardust: 0, fateToken: 165, gold: 2200, enhanceStones: 26 },
+  10: { stardust: 0, fateToken: 180, gold: 3000, ticket: 2, enhanceStones: 35 },
 };
 
 export function chapterFirstClearReward(order: number): ChapterFirstClearReward | null {
@@ -32,7 +33,7 @@ export function hasClaimedChapterFirstClear(state: PlayerState, order: number): 
   return (state.chapterFirstClearClaimed ?? []).includes(order);
 }
 
-/** 章通关时发放首通包（幂等） */
+/** 章通关时发放首通包（幂等；改发命缘币，永不产生废弃星尘） */
 export function applyChapterFirstClear(
   state: PlayerState,
   chapter: ChapterDef,
@@ -48,7 +49,8 @@ export function applyChapterFirstClear(
 
   let next = state;
   if (pack.gold > 0) next = { ...next, gold: next.gold + pack.gold };
-  if (pack.stardust > 0) next = grantCurrency(next, 'stardust', pack.stardust);
+  const fateBonus = 30 + order * 15;
+  next = grantCurrency(next, 'fateToken', fateBonus);
   if (pack.ticket && pack.ticket > 0) {
     next = grantFreeTicket(next, pack.ticket, 'first_clear_chapter');
   }

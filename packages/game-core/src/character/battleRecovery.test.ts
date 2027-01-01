@@ -81,7 +81,7 @@ test('pill upgrade action reports actual level rather than a claimed level when 
   const actual = levelUpWithExpPills(player, action.targetId!, 1);
   assert.ok(actual.ok);
   assert.equal(action.cost, Object.values(actual.pillsUsed).reduce((sum, count) => sum + count, 0));
-  assert.match(action.detail, /消耗 .* 枚经验丹/);
+  assert.match(action.detail, /服用 /);
   for (const [id, count] of Object.entries(actual.pillsUsed)) assert.ok(action.detail.includes(`${tItem(id, resolveWorldPreset(player))}×${count}`));
   assert.match(action.detail, new RegExp(`Lv${getProgress(actual.state, action.targetId!).level}`));
   player.roster.hero = { ...player.roster.hero!, level: 3, exp: 0 };

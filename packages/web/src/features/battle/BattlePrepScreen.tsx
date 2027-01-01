@@ -271,7 +271,21 @@ export function BattlePrepScreen({
     const shadows = enemies.filter(u => u.shadeOf && !u.weaponSpiritOf).length;
     const enemySpirits = enemies.filter(u => u.weaponSpiritOf).length;
     return <section className="night-pass night-prep">
-      <header className="night-heading"><h2>{master ? discipleName(master) : '战前布阵'}</h2><span>{dungeonLabel} · {master ? '首领挑战' : GEAR_TIER_LABELS[gear.tier]}</span></header>
+      <header className="night-heading">
+        <h2>{master ? discipleName(master) : '战前布阵'}</h2>
+        <div className="flex items-center gap-2">
+          <span>{dungeonLabel} · {master ? '首领挑战' : GEAR_TIER_LABELS[gear.tier]}</span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
+            aria-label="摸鱼老板键伪装"
+            title="摸鱼老板键（快捷键 Alt+B / Option+B）"
+            className="btn-subtle px-2 py-0.5 text-[11px] text-stone-300"
+          >
+            伪装
+          </button>
+        </div>
+      </header>
       <div className="night-scroll">
         {mutation && lead ? <div className="night-pressure" aria-label="异变敌情">
           <b>{lead.slot}号主医 · {mutation.name}</b><span>{mutation.effect}<br />{mutation.counter}</span>
@@ -360,13 +374,24 @@ export function BattlePrepScreen({
         >
           ← 返回
         </button>
-        <span className="font-mono text-[10px] text-muted-foreground">
-          {dungeonLabel}
-          {waveBadge}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] text-muted-foreground">
+            {dungeonLabel}
+            {waveBadge}
+          </span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
+            aria-label="摸鱼老板键伪装"
+            title="摸鱼老板键（快捷键 Alt+B / Option+B）"
+            className="btn-subtle px-2 py-0.5 text-[11px] text-stone-300"
+          >
+            伪装
+          </button>
+        </div>
       </div>
 
-      <div className="battle-prep-scroll">
+      <div className="battle-prep-scroll pb-6">
         <div className="battle-prep-intel">
           {realityPrep ? <p className="reality-prepared">
             {realityPrep.kind === 'study'
@@ -448,7 +473,7 @@ export function BattlePrepScreen({
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-border/60 bg-background/95 pt-2 pb-1">
+      <div className="relative shrink-0 border-t border-border/60 bg-background/95 pt-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-[#081318] before:to-transparent">
         {scavenge && <ScavengeInfo player={player} />}
         <button
           type="button"

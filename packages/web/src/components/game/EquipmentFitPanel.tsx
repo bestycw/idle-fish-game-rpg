@@ -1,4 +1,12 @@
-import { equipmentFitPreview, gearLinkPreview, type Equipment, type PlayerState } from '@moyu/game-core';
+import {
+  characterPower,
+  displayCharacterPower,
+  equipmentFitPreview,
+  formatPower,
+  gearLinkPreview,
+  type Equipment,
+  type PlayerState,
+} from '@moyu/game-core';
 import { useMemo } from 'react';
 
 const value = (number: number, percent: boolean) => percent
@@ -15,7 +23,14 @@ export function GearLinkLine({ player, item, target, fallback }: FitProps & { fa
 
 export function EquipmentFitPanel({ player, item, target, linkShown }: FitProps & { linkShown?: boolean }) {
   const fit = useMemo(() => equipmentFitPreview(player, target, item.id), [player, target, item.id]);
+  const powerScale = useMemo(
+    () => displayCharacterPower(player, target) / Math.max(1, characterPower(player, target)),
+    [player, target],
+  );
   if (!fit || fit.blocked) return null;
+  const scaledDelta = Math.round(fit.powerDelta * powerScale);
+  const deltaSign = scaledDelta > 0 ? '+' : scaledDelta < 0 ? '-' : '';
+  const deltaText = scaledDelta === 0 ? '±0' : `${deltaSign}${formatPower(Math.abs(scaledDelta))}`;
   const ordered = [...fit.rows].sort((a, b) => Number(b.wastedGain) - Number(a.wastedGain));
   const visible = ordered.slice(0, 3);
   const row = (entry: typeof ordered[number]) => <div className="equipment-fit-stat" key={entry.key}>
@@ -27,7 +42,7 @@ export function EquipmentFitPanel({ player, item, target, linkShown }: FitProps 
   </div>;
   return <section className="equipment-fit-panel" aria-label={`给${fit.name}后的装备变化`}>
     <header><strong>给{fit.name}后 <small>{fit.role}</small></strong>
-      <span>参考分 {fit.powerDelta > 0 ? '+' : ''}{fit.powerDelta}</span></header>
+      <span>仙道战力 {deltaText}</span></header>
     {!linkShown && <GearLinkLine player={player} item={item} target={target} />}
     {visible.length ? <div>{visible.map(row)}</div> : <p>{fit.alreadyWorn ? '当前已穿戴此件。' : '常驻面板没有变化，请检查器纹和触发条件。'}</p>}
     {fit.gainedSets.length || fit.lostSets.length || fit.gainedEffects.length || fit.lostEffects.length ? <div className="equipment-fit-build" aria-label="套装与器纹变化">

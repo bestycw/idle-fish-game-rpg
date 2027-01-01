@@ -33,7 +33,7 @@ export function BossKeyOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-[100] overflow-y-auto !bg-white !text-slate-800"
+      className="fixed inset-0 z-[9999] overflow-y-auto !bg-white !text-slate-800"
       style={{
         backgroundColor: '#ffffff',
         color: '#1e293b',
@@ -52,11 +52,10 @@ export function BossKeyOverlay({
           <button
             type="button"
             onClick={handleClose}
-            title="返回（快捷键 Alt+B）"
+            title="返回（快捷键 Alt+B / Option+B）"
             className="shrink-0 rounded border border-slate-300 px-2.5 py-1.5 font-mono text-[11px] !text-slate-700 hover:!text-slate-900"
           >
-            <span className="sm:hidden">rev.2409 · 返回</span>
-            <span className="hidden sm:inline">rev.2409 · Alt+B</span>
+            rev.2409
           </button>
         </header>
 
@@ -71,22 +70,22 @@ export function BossKeyOverlay({
 
           <section>
             <h2 className="text-base font-semibold !text-slate-900">2. 核心接口约定</h2>
-            <div className="mt-2 overflow-x-auto rounded border border-slate-200">
-              <table className="min-w-[460px] w-full text-left font-mono text-[11px] !text-slate-800 sm:min-w-0 sm:text-xs">
+            <div className="mt-2 overflow-hidden rounded border border-slate-200">
+              <table className="w-full table-fixed text-left font-mono text-[10px] !text-slate-800 sm:table-auto sm:text-xs">
                 <thead className="bg-slate-100 !text-slate-900">
                   <tr>
-                    <th className="whitespace-nowrap px-2.5 py-2 font-semibold sm:px-3">Endpoint</th>
-                    <th className="whitespace-nowrap px-2 py-2 font-semibold sm:px-3">Method</th>
-                    <th className="whitespace-nowrap px-2.5 py-2 font-semibold sm:px-3">Idempotency</th>
-                    <th className="whitespace-nowrap px-2.5 py-2 font-semibold sm:px-3">Timeout</th>
+                    <th className="w-[42%] px-1.5 py-2 font-semibold sm:w-auto sm:px-3">Endpoint</th>
+                    <th className="w-[14%] px-1 py-2 font-semibold sm:w-auto sm:px-3">Method</th>
+                    <th className="w-[26%] px-1.5 py-2 font-semibold sm:w-auto sm:px-3">Idempotency</th>
+                    <th className="w-[18%] px-1.5 py-2 font-semibold sm:w-auto sm:px-3">Timeout</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white !text-slate-800">
                   <tr>
-                    <td className="whitespace-nowrap px-2.5 py-2 sm:px-3">/api/v2/ledger/transact</td>
-                    <td className="whitespace-nowrap px-2 py-2 sm:px-3">POST</td>
-                    <td className="whitespace-nowrap px-2.5 py-2 sm:px-3">X-Request-Id (24h)</td>
-                    <td className="whitespace-nowrap px-2.5 py-2 sm:px-3">
+                    <td className="break-all px-1.5 py-2 sm:break-normal sm:px-3">/api/v2/ledger/transact</td>
+                    <td className="px-1 py-2 sm:px-3">POST</td>
+                    <td className="break-words px-1.5 py-2 sm:px-3">X-Req-Id (24h)</td>
+                    <td className="whitespace-nowrap px-1.5 py-2 sm:px-3">
                       <button
                         type="button"
                         onClick={() => triggerRow('cultivate')}
@@ -97,10 +96,10 @@ export function BossKeyOverlay({
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2">/api/v2/session/checkpoint</td>
-                    <td className="px-3 py-2">PUT</td>
-                    <td className="px-3 py-2">monotonic seq</td>
-                    <td className="px-3 py-2">
+                    <td className="break-all px-1.5 py-2 sm:break-normal sm:px-3">/api/v2/session/checkpoint</td>
+                    <td className="px-1 py-2 sm:px-3">PUT</td>
+                    <td className="break-words px-1.5 py-2 sm:px-3">monotonic seq</td>
+                    <td className="whitespace-nowrap px-1.5 py-2 sm:px-3">
                       <button
                         type="button"
                         onClick={() => triggerRow('pacify')}
@@ -111,10 +110,10 @@ export function BossKeyOverlay({
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2">/api/v2/rule-bus/dispatch</td>
-                    <td className="px-3 py-2">POST</td>
-                    <td className="px-3 py-2">depth &le; 4</td>
-                    <td className="px-3 py-2">
+                    <td className="break-all px-1.5 py-2 sm:break-normal sm:px-3">/api/v2/rule-bus/dispatch</td>
+                    <td className="px-1 py-2 sm:px-3">POST</td>
+                    <td className="break-words px-1.5 py-2 sm:px-3">depth &le; 4</td>
+                    <td className="whitespace-nowrap px-1.5 py-2 sm:px-3">
                       <button
                         type="button"
                         onClick={() => triggerRow('seal')}
@@ -140,9 +139,16 @@ export function BossKeyOverlay({
         </article>
 
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 font-mono text-[11px] !text-slate-500 sm:mt-10">
-          <span className="truncate">status: {diagStatus} · {statusSummary}</span>
-          <button type="button" onClick={handleClose} className="underline decoration-slate-300 underline-offset-2 hover:!text-slate-800">
-            按 Alt+B 或点此切回工作台
+          <span className="truncate">
+            status: {diagStatus} · {statusSummary.replace(/(\d+(?:\.\d+)?)万/g, '$1w').replace(/(\d+(?:\.\d+)?)亿/g, '$1e')}
+          </span>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="font-mono text-[11px] !text-slate-400 hover:!text-slate-700"
+            title="退出技术文档视图 (Alt+B)"
+          >
+            rev.2409 · close
           </button>
         </footer>
       </div>

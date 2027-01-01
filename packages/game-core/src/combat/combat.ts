@@ -329,7 +329,7 @@ function formatEvent(event: BattleEvent): string | null {
   if ((event.code === 'heal' || event.code === 'status_apply') && typeof p.report === 'string') return p.report;
   switch (event.code) {
     case 'turn_start':
-      return `${p.actor} 行动开始，能量 +${p.qiGain}（${p.qi}/${p.maxQi}）。`;
+      return `${p.actor} 行动开始，灵气 +${p.qiGain}（${p.qi}/${p.maxQi}）。`;
     case 'action':
       return `${p.actor} 使用${p.action}。`;
     case 'hit':
@@ -371,7 +371,7 @@ function formatEvent(event: BattleEvent): string | null {
     case 'unit_revive':
       return `${p.actor ? `${p.actor}【${p.reason ?? '招魂'}】唤回 ${p.target}` : `${p.target}【${p.reason ?? '涅槃'}】浴火重生`}。`;
     case 'qi_gain':
-      return `${p.actor} 能量 +${p.qiGain}（${p.qi}/${p.maxQi}）。`;
+      return `${p.actor} 灵气 +${p.qiGain}（${p.qi}/${p.maxQi}）。`;
     default:
       return null;
   }
@@ -1280,12 +1280,16 @@ function tickStatusesOnAct(state: BattleState, unit: UnitRuntime, rng: Rng): voi
   for (const id of expired) onStatusExpire(state, unit, id, rng);
 }
 
+function roundQi(v: number): number {
+  return Math.round(v * 100) / 100;
+}
+
 function applyQiGain(state: BattleState, unit: UnitRuntime, amount: number, side: 'player' | 'enemy'): number {
   if (unitHasStatusFlag(unit, 'blocksQiGain')) return 0;
-  const scaled = Math.max(0, amount * encounterQiRegenMult(state, side));
+  const scaled = Math.max(0, roundQi(amount * encounterQiRegenMult(state, side)));
   const before = unit.qi;
-  unit.qi = Math.min(unit.maxQi, unit.qi + scaled);
-  return unit.qi - before;
+  unit.qi = Math.min(unit.maxQi, roundQi(unit.qi + scaled));
+  return roundQi(unit.qi - before);
 }
 
 function turnStart(state: BattleState, unit: UnitRuntime, side: 'player' | 'enemy', rng: Rng): void {
@@ -2130,6 +2134,8 @@ export type CreateBattleOpts = {
   enemySquadTier?: GearDungeonTier;
   enemySquadBudget?: number;
   enemySquadTempo?: GearDungeonDef['squadTempo'];
+  /** 自定义敌阵（如活体心魔 / 叛逃元婴镜像战）：在开战钩子前直接注入，杜绝幽灵遭遇兵吃首回合减益 */
+  customEnemies?: UnitRuntime[];
 };
 
 export function createBattle(
@@ -2144,12 +2150,14 @@ export function createBattle(
   const enemySpecs = opts.enemySquadTier && opts.mixed?.version !== 2
     ? expandEncounterToFive(encounter, resolved, ENCOUNTERS, opts.enemySquadTier, opts.enemySquadBudget)
     : resolved;
-  const enemies = enemySpecs.map((spec, i) => {
-    const unit = enemyFromSpec(spec, i, pressure);
-    const skin = !opts.mixed && opts.enemyDisplayNames?.[i];
-    if (skin) unit.name = skin;
-    return unit;
-  });
+  const enemies = opts.customEnemies
+    ? opts.customEnemies.map((u) => cloneUnit(u))
+    : enemySpecs.map((spec, i) => {
+        const unit = enemyFromSpec(spec, i, pressure);
+        const skin = !opts.mixed && opts.enemyDisplayNames?.[i];
+        if (skin) unit.name = skin;
+        return unit;
+      });
   const tempo = opts.enemySquadTempo;
   if (tempo) {
     // 在原阵、补位和压力结算后调整本场单位，保留各兵种的攻击占比，不改共享技能表。
@@ -2197,6 +2205,7 @@ export function createBattle(
     mixed: opts.mixed,
     enemySquad: opts.enemySquadTier ? { tier: opts.enemySquadTier, budget: opts.enemySquadBudget } : undefined,
     encounterId: encounter.id,
+    encounterDisplayName: opts.encounterDisplayName,
     maxTurns: encounter.maxTurns ?? DEFAULT_BATTLE_MAX_TURNS,
     defeatHint: null,
     encounterModifierIds:

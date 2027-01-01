@@ -115,11 +115,12 @@ test('danger starts charge once and a reloaded win grants first dust and recruit
   const result = settleBattleSession(running, final, 'danger-first');
   assert.ok(result.applied);
   assert.equal(worldView(result.state).dangerClears[1], 1);
-  assert.equal(result.state.currencies.stardust, player.currencies.stardust + 6);
+  assert.equal(result.state.currencies.stardust, player.currencies.stardust);
+  assert.equal(result.state.currencies.fateToken ?? 0, (player.currencies.fateToken ?? 0) + 30);
   assert.equal(result.state.currencies.xiuwei, player.currencies.xiuwei + 6);
   assert.equal(result.state.currencies.ticket, player.currencies.ticket + 1);
   assert.equal(result.state.recruitChallengeProgress, 7);
-  assert.equal(result.state.battleSession!.settlement!.stardust, 6);
+  assert.equal(result.state.battleSession!.settlement!.stardust, 0);
   const restored = roundTrip(result.state);
   assert.equal(settleBattleSession(restored, final, 'danger-first').state, restored);
 });

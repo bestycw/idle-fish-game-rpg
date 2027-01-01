@@ -32,7 +32,7 @@ export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
     name: '灵石',
     shortName: '灵',
     role: '通用软通货 · 日常润滑',
-    sources: '秘境行、双界摸鱼台、破劫飞升',
+    sources: '秘境行、摸鱼道场、破劫飞升',
     sinks: '坊市购货、装备强化洗练、秘境行脚商与洗签',
   },
   {
@@ -48,7 +48,7 @@ export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
     name: '修为',
     shortName: '修',
     role: '养人专线 · 等级与突破',
-    sources: '双界摸鱼台（主产）、秘境、破劫',
+    sources: '摸鱼道场（主产）、秘境、破劫',
     sinks: '道友升级、经脉突破（零冲突专款专用）',
   },
   {
@@ -56,7 +56,7 @@ export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
     name: '器魂材',
     shortName: '器',
     role: '养装专线 · 碎片与淬灵石',
-    sources: '秘境行、定向猎装、分解装备、摸鱼台',
+    sources: '秘境行、定向猎装、分解装备、摸鱼道场',
     sinks: '6 槽定向锻造、装备强化、词缀洗练',
   },
   {

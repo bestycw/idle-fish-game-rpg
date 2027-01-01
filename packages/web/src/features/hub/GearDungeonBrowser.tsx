@@ -10,7 +10,7 @@ import {
   getAdvancedGear, huntMutationReward,
   DISCOVERY, WILD, localWild, knowsTwin, rememberMirror, availableField, activeField, FIELDS,
   gearDungeonGrowthReadout,
-  getStaminaView, getTemplate, huntClue, tGearDungeonLootLine, tRarityEquip, TWIN,
+  getStaminaView, huntClue, tGearDungeonLootLine, tRarityEquip, TWIN,
 } from '@moyu/game-core';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Shield, BowArrow, Trees, Landmark, Flame, ShieldPlus, Wind, Swords, LockKeyhole, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -20,6 +20,7 @@ import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
 import { cn } from '@/lib/utils';
 import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
 import { equipmentRarityStyle } from '@/lib/equipmentRarity';
+import { unitDisplayName } from '@/lib/unitName';
 import { GearGrowthPanel } from './GearGrowthPanel';
 import { ScavengeInfo } from '@/components/game/ScavengeInfo';
 import { MirrorSwitch, FieldSwitch, HuntMutationSwitch } from '@/components/game/MirrorHunt';
@@ -44,7 +45,7 @@ type Props = {
   initialDungeonId?: string;
 };
 
-export function GearDungeonBrowser({ player, setPlayer, recommendedPower, deployedPower, onEnter, onHunt, children, className, initialDungeonId }: Props) {
+export function GearDungeonBrowser({ player, setPlayer, recommendedPower, deployedPower: _deployedPower, onEnter, onHunt, children, className, initialDungeonId }: Props) {
   const preset = resolveWorldPreset(player);
   const lines = useMemo(() => buildGearLineCatalog(player, preset), [player, preset]);
   const [lineId, setLineId] = useState(() => lines.find(line => line.tiers.some(tier => tier.dungeonId === initialDungeonId))?.lineId ?? '');
@@ -162,7 +163,7 @@ export function GearDungeonBrowser({ player, setPlayer, recommendedPower, deploy
         {!salvage && !mutation && <div><dt>本队手段</dt><dd>{choiceBrief.advice}</dd></div>}
       </dl>}
       <div className="night-crew">
-        <strong>出战</strong><div>{party.map(id => <span key={id}>{getTemplate(id)?.name} <small>Lv.{player.roster[id]?.level ?? 1}</small></span>)}</div>
+        <strong>出战</strong><div>{party.map(id => <span key={id}>{unitDisplayName(player, id)} <small>Lv.{player.roster[id]?.level ?? 1}</small></span>)}</div>
         <button type="button" disabled={!selected.unlocked} onClick={() => onEnter(slot.dungeonId, mirror, mutation)}>{salvage ? '拾遗布阵' : '布阵'} ›</button>
       </div>
       <details className="night-drops" key={slot.dungeonId}>
@@ -203,21 +204,62 @@ export function GearDungeonBrowser({ player, setPlayer, recommendedPower, deploy
       <p className="stage-loot-direction">来源倾向：{profile?.label ?? '全槽位随机'}。仍可能掉落其他槽位和套装。</p>
         </div>
       </details>
-      <p className="night-power">
-        战力 {formatPower(displayPartyPower(player))}
-        <span className="ml-2 rounded border border-white/15 bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-amber-200">
-          {deployedPower >= rec * 1.45
-            ? '碾压'
-            : deployedPower >= rec * 1.05
-              ? '稳妥'
-              : deployedPower >= rec * 0.85
-                ? '势均'
-                : deployedPower >= rec * 0.65
-                  ? '险峻'
-                  : '极危'}
-        </span>
-        <span>{index+1} / {visible.length} 处</span>
-      </p>
+      {(() => {
+        const displayPow = displayPartyPower(player);
+        // 锚定全17座猎装本真实战斗强度与玩家仙道战力通关阈值（严格静态映射，只由副本 rec 决定，且与难易判定完全同源）
+        const CURVE: readonly [number, number][] = [
+          [700, 1200],
+          [1250, 4000],
+          [3500, 18_000],
+          [5150, 42_000],
+          [8500, 110_000],
+          [12100, 210_000],
+          [17700, 320_000],
+          [26000, 680_000],
+        ];
+        const mapStaticDisplayPower = (raw: number): number => {
+          if (raw <= 0) return 0;
+          if (raw <= CURVE[0]![0]) return Math.round((raw / CURVE[0]![0]) * CURVE[0]![1]);
+          for (let i = 1; i < CURVE.length; i += 1) {
+            const [r0, d0] = CURVE[i - 1]!;
+            const [r1, d1] = CURVE[i]!;
+            if (raw <= r1) {
+              const t = (raw - r0) / (r1 - r0);
+              return Math.round(d0 * Math.pow(d1 / d0, t));
+            }
+          }
+          const [rl, dl] = CURVE[CURVE.length - 1]!;
+          return Math.round(dl * Math.pow(raw / rl, 1.4));
+        };
+        const staticRec = mapStaticDisplayPower(rec);
+        const ratio = staticRec > 0 ? displayPow / staticRec : 2;
+        const verdict =
+          ratio >= 1.15
+            ? { label: '碾压', cls: 'border-emerald-400/40 bg-emerald-950/50 text-emerald-200' }
+            : ratio >= 0.85
+              ? { label: '稳妥', cls: 'border-sky-400/40 bg-sky-950/50 text-sky-200' }
+              : ratio >= 0.55
+                ? { label: '势均', cls: 'border-amber-400/40 bg-amber-950/50 text-amber-200' }
+                : ratio >= 0.3
+                  ? { label: '险峻', cls: 'border-orange-400/45 bg-orange-950/50 text-orange-200' }
+                  : { label: '极危', cls: 'border-rose-400/45 bg-rose-950/50 text-rose-200' };
+        return (
+          <p className="night-power">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>战力 {formatPower(displayPow)}</span>
+              {staticRec > 0 ? (
+                <span className="font-mono text-[11px] text-stone-400">
+                  · 推荐 {formatPower(staticRec)}
+                </span>
+              ) : null}
+              <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${verdict.cls}`}>
+                {verdict.label}
+              </span>
+            </span>
+            <span className="shrink-0">{index + 1} / {visible.length} 处</span>
+          </p>
+        );
+      })()}
       {children}
     </section>}
     <div className="stage-directory-tools">
@@ -225,7 +267,7 @@ export function GearDungeonBrowser({ player, setPlayer, recommendedPower, deploy
       <select aria-label="副本开放筛选" value={filter} onChange={event => setFilter(event.target.value as 'all' | 'open')}><option value="all">全部</option><option value="open">已开放</option></select>
     </div>
     </div>
-    {selected && <footer className="night-actions">
+    {selected && <footer className="night-actions relative before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-[#081318] before:to-transparent">
       {!selected.unlocked ? <span>{selected.unlockHint}</span> : <>
         <button type="button" disabled={!count || !party.length} className={count === 1 ? 'night-primary' : ''}
           onClick={() => onHunt(selected.id, 1, salvage, mirror, undefined, mutation)}>

@@ -147,6 +147,20 @@ export function runDailyTrial(
   prepareTwin(player, battle);
   prepareShadows(player, battle);
   spec.applyModifier(battle);
+  // 中后期每日天劫按出战总攻设血量底线，让 Lv.500+ 高配队也能打出 4~6 回合完整因果连携
+  const heroLv = player.roster?.hero?.level ?? 1;
+  if (heroLv >= 160) {
+    const partyTotalAtk = battle.player.units.reduce((sum, u) => sum + (u.shadeOf ? 0 : u.atk), 0);
+    const desiredTotalHp = Math.round(partyTotalAtk * 11.5);
+    const currentTotalHp = battle.enemy.units.reduce((sum, u) => sum + u.maxHp, 0);
+    if (currentTotalHp > 0 && desiredTotalHp > currentTotalHp) {
+      const boost = desiredTotalHp / currentTotalHp;
+      for (const foe of battle.enemy.units) {
+        foe.maxHp = Math.round(foe.maxHp * boost);
+        foe.hp = foe.maxHp;
+      }
+    }
+  }
 
   const finished = runAutoBattle(battle, spec.seed);
   const telemetry = extractBattleTelemetry(finished);

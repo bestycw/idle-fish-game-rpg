@@ -1,4 +1,4 @@
-import { SLOT_SHORT_NAMES, itemPower, arrowName, ARROW_VARIANTS, type Equipment, type WorldPreset } from '@moyu/game-core';
+import { SLOT_SHORT_NAMES, itemPower, formatPower, arrowName, ARROW_VARIANTS, type Equipment, type WorldPreset } from '@moyu/game-core';
 import { cn } from '@/lib/utils';
 import { EquipmentArt } from '@/components/game/EquipmentArt';
 import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
@@ -24,9 +24,13 @@ type EquipBagCellProps = {
   selected?: boolean;
   unseen?: boolean;
   worn?: boolean;
+  /** 穿戴者简称（洗练页展示「赵云/华佗/旅人」替代单一「穿」字） */
+  wearerLabel?: string;
   blocked?: boolean;
   /** 相对当前槽位穿戴件战力更高 */
   showUpgradeArrow?: boolean;
+  /** 与角色六核玄器槽统一的仙道战力换算倍率（提供时显示仙道战力而非百位旧器评） */
+  powerScale?: number;
   onSelect?: () => void;
 };
 
@@ -36,8 +40,10 @@ export function EquipBagCell({
   selected,
   unseen,
   worn,
+  wearerLabel,
   blocked,
   showUpgradeArrow,
+  powerScale,
   onSelect,
 }: EquipBagCellProps) {
   if (!item) {
@@ -86,8 +92,8 @@ export function EquipBagCell({
           新
         </span>
       ) : worn ? (
-        <span className="equip-state-marker">
-          穿
+        <span className="equip-state-marker max-w-[3.2rem] truncate px-1" title={wearerLabel ? `穿戴中 · ${wearerLabel}` : '穿戴中'}>
+          {wearerLabel ? wearerLabel.slice(0, 2) : '穿'}
         </span>
       ) : selected ? (
         <span className="equip-state-marker" aria-hidden="true">
@@ -98,22 +104,24 @@ export function EquipBagCell({
         <EquipmentArt slot={item.slot} preset={preset} itemName={item.name} className="stage-equipment-cell-art equip-rarity-art" />
       </span>
       <span className="stage-equipment-cell-slot">{item.arrowVariant ? ARROW_VARIANTS[item.arrowVariant]?.name : SLOT_SHORT_NAMES[item.slot]}</span>
-      <span className="equip-cell-power">
-        {itemPower(item)}
-      </span>
+      {(() => {
+        const rawPow = itemPower(item);
+        const scaledPow = powerScale && powerScale > 1 ? Math.round(rawPow * powerScale) : rawPow;
+        const powLabel = powerScale && powerScale > 1 ? formatPower(scaledPow) : `评${rawPow}`;
+        return (
+          <span
+            className="equip-cell-power"
+            title={powerScale && powerScale > 1 ? `仙道战力 ${formatPower(scaledPow)}` : `装备器评 ${rawPow}`}
+          >
+            {powLabel}
+          </span>
+        );
+      })()}
       <span className="equip-cell-effect-dots absolute bottom-1 right-1 flex gap-0.5">
         {(item.conditions?.length ?? 0) > 0 ? (
           <i className="size-1.5 rotate-45 bg-violet-400/90" />
         ) : null}
         {item.effectAffixId ? <i className="size-1.5 rounded-full bg-teal-400/90" /> : null}
-        {item.socketCount > 0 ? (
-          <i
-            className={cn(
-              'size-1.5 rounded-full',
-              item.gemId ? 'bg-sky-400' : 'border border-sky-400/70',
-            )}
-          />
-        ) : null}
       </span>
     </button>
   );

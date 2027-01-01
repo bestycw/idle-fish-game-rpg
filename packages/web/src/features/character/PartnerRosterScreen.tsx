@@ -18,7 +18,7 @@ import {
 } from '@moyu/game-core';
 import { useMemo } from 'react';
 import { RoleSymbol } from '@/components/game/DaoSymbols';
-import { InkPortrait } from '@/components/game/InkArt';
+import { InkPortrait, hasInkPortrait } from '@/components/game/InkArt';
 import { rarityNameTone } from '@/lib/tones';
 import { PartyReadinessStrip } from './PartyReadinessStrip';
 
@@ -51,7 +51,10 @@ export function PartnerRosterScreen({
   setFilters: React.Dispatch<React.SetStateAction<PartnerRosterFilters>>;
 }) {
   const summaries = useMemo(
-    () => UNIT_TEMPLATES.map((template) => partnerOverview(player, template.id)!).filter(Boolean),
+    () =>
+      UNIT_TEMPLATES.filter((t) => hasInkPortrait(t.id) || Boolean(player.roster[t.id]?.owned))
+        .map((template) => partnerOverview(player, template.id)!)
+        .filter(Boolean),
     [player],
   );
   const visible = useMemo(
@@ -95,7 +98,7 @@ export function PartnerRosterScreen({
         <div className="flex items-baseline gap-2.5">
           <h2 className="font-display text-xl font-bold text-amber-100">道友名录</h2>
           <span className="font-mono text-xs text-muted-foreground">
-            {owned.length}/{UNIT_TEMPLATES.length} 已获 · 修为 {player.currencies.xiuwei}
+            {owned.length}/{summaries.length} 已获 · 修为 {player.currencies.xiuwei}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -121,8 +124,9 @@ export function PartnerRosterScreen({
       {/* 出战主力 + 附体法相（无套娃外框） */}
       <PartyReadinessStrip player={player} onOpen={onOpen} compact />
 
-      {/* 单行收拢筛选栏（把原来 4 层筛选条合并为清爽 1 行） */}
-      <section className="space-y-3" aria-label="伙伴名录">
+      {/* 单行收拢筛选栏（道友 ≤ 4 人时自动瘦身，避免前期出现企业级多筛选框噪音） */}
+      <section className="space-y-3" aria-label="道友名录">
+        {owned.length > 4 || hasCustomFilter ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
           <div className="flex flex-wrap items-center gap-1">
             {(
@@ -191,6 +195,18 @@ export function PartnerRosterScreen({
             ) : null}
           </div>
         </div>
+        ) : (
+          <div className="flex items-center justify-between border-b border-white/10 pb-2 text-xs">
+            <span className="font-display text-sm text-amber-100/90">随行道友 ({owned.length})</span>
+            <button
+              type="button"
+              onClick={() => change('owned', 'all')}
+              className="inline-flex min-h-[30px] items-center px-1.5 text-[11px] text-stone-400 hover:text-amber-200"
+            >
+              查看全部名录 ({summaries.length}) ›
+            </button>
+          </div>
+        )}
 
         {/* 线装人物花名册：去大灰盒子，改宣纸细线双列行表 */}
         <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
@@ -200,6 +216,9 @@ export function PartnerRosterScreen({
               mounted && isPluginInstalled(DESTINY_DUOS_PLUGIN.id)
                 ? DESTINY_DUOS.find((d) => d.bodyId === summary.template.id && d.aspectId === mounted.def.id)
                 : null;
+            const displayName = summary.template.isHero
+              ? (player.narrative?.heroName?.trim() || '云行者')
+              : summary.template.name;
             const power = summary.owned ? displayCharacterPower(player, summary.template.id) : 0;
             return (
               <button
@@ -207,7 +226,7 @@ export function PartnerRosterScreen({
                 key={summary.template.id}
                 data-guide-id={idx === 0 ? 'guide-char-first' : undefined}
                 onClick={() => onOpen(summary.template.id)}
-                aria-label={`查看${summary.template.name}详情`}
+                aria-label={`查看${displayName}详情`}
                 className={`group flex cursor-pointer items-center gap-3 border-b border-white/[0.07] px-2.5 py-3 text-left transition ${
                   summary.owned
                     ? 'hover:bg-white/[0.04]'
@@ -216,7 +235,7 @@ export function PartnerRosterScreen({
               >
                 <InkPortrait
                   id={summary.template.id}
-                  fallbackGlyph={summary.template.name.slice(0, 1)}
+                  fallbackGlyph={displayName.slice(0, 1)}
                   highlight={Boolean(duo)}
                   className="h-10 w-10 group-hover:border-amber-400/55"
                   glyphClassName={`text-base ${rarityNameTone(summary.template.rarity)}`}
@@ -225,7 +244,7 @@ export function PartnerRosterScreen({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <strong className={`truncate font-display text-sm ${summary.owned ? rarityNameTone(summary.template.rarity) : 'text-foreground'}`}>
-                      {summary.template.name}
+                      {displayName}
                     </strong>
                     {summary.onField ? (
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" title="出战中" />

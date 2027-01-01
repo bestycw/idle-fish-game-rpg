@@ -73,6 +73,8 @@ export function materialDropsBetween(before: PlayerState, after: PlayerState): {
   }
   const fragments = (after.equipmentFragments ?? 0) - (before.equipmentFragments ?? 0);
   if (fragments > 0) rows.push({ itemId: 'equipment_fragments', amount: fragments });
+  const fateDelta = (after.currencies?.fateToken ?? 0) - (before.currencies?.fateToken ?? 0);
+  if (fateDelta > 0) rows.push({ itemId: 'fate_token', amount: fateDelta });
   return rows;
 }
 
@@ -124,7 +126,7 @@ export function settlementHasLoot(s: BattleSettlement): boolean {
 
 export function formatFirstClearRewardLine(pack: ChapterFirstClearReward): string {
   const parts: string[] = [];
-  if (pack.stardust > 0) parts.push(`星尘 +${pack.stardust}`);
+  if (pack.fateToken && pack.fateToken > 0) parts.push(`命缘币 +${pack.fateToken}`);
   if (pack.gold > 0) parts.push(`${tItem('gold')} +${pack.gold}`);
   if (pack.ticket) parts.push(`${tItem('ticket')} +${pack.ticket}`);
   if (pack.enhanceStones) parts.push(`${tItem('enhance_stone')} +${pack.enhanceStones}`);

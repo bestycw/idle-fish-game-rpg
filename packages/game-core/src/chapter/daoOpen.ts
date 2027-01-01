@@ -66,9 +66,9 @@ export const DAO_BRANCHES: readonly DaoBranchDef[] = [
     name: '万物器灵道',
     shortLabel: '器灵',
     sealChar: '器',
-    tag: '万物赋予 · 猎装登仙',
+    tag: '万物赋予 · 秘境登仙',
     poeticLine: '万物皆可铭刻道韵，本命四态圆满、通天登仙验阵无阻。',
-    unlocksSummary: '开启万物赋予台与 20 项三才共鸣、定向猎装与修炼塔',
+    unlocksSummary: '开启万物赋予台与 20 项三才共鸣、山海秘境试炼与修炼塔',
     primaryBonus: '主修特权：本命法宝提前解锁第 1 神通槽，吞装塑灵收益 +25%',
     ctaTarget: 'workshop:artifact',
   },
@@ -127,7 +127,7 @@ export const THUNDER_MARK_SPECS: readonly ThunderMarkSpec[] = [
     gradeTitle: '天品·无暇道基',
     pressureMult: 1.52,
     ruleAffixCount: 3,
-    rewardSummary: '永久撬开规则总线【4段连携 · 第4段125%暴走】+ 顶级底蕴！',
+    rewardSummary: '永久撬开因果回路【4段连携 · 第4段125%暴走】+ 顶级底蕴！',
   },
 ] as const;
 
@@ -201,7 +201,7 @@ export const SECRET_DISCOVERIES: readonly SecretDiscoveryDef[] = [
     title: '∞ 双环过载',
     rumor: '有阵修疯子在同一副阵图内焊出两道独立闭环，天地法则竟为之松动……',
     discoveryText: '你在同一套构筑中构出双闭环，引动隐藏法则【∞ 双环过载】！',
-    rewardNote: '本场战斗规则总线连携深度额外 +1，极速突破天道封锁',
+    rewardNote: '本场战斗因果回路连携深度额外 +1，极速突破天道封锁',
   },
   {
     id: 'secret_topology_one_sword',
@@ -504,14 +504,38 @@ export function chooseDaoBranch(
   };
 }
 
+export function preserveLegacyDaoOpen(state: PlayerState): DaoOpenState {
+  if (state.daoOpen != null) return normalizeDaoOpen(state.daoOpen);
+  const inferred = effectiveChosenBranches(state);
+  if ((state.chapterCleared ?? 0) >= 4) {
+    return {
+      chosenBranches: inferred,
+      earlyUnlocks: [],
+      discoveredSecrets: [],
+    };
+  }
+  const preservedEarly: string[] = [];
+  for (const legacyBranch of inferred) {
+    if (legacyBranch === 'causal') preservedEarly.push('causal_slot');
+    else if (legacyBranch === 'aspect') preservedEarly.push('aspect_early');
+    else if (legacyBranch === 'demon') preservedEarly.push('karma_rift', 'demon_slot');
+    else if (legacyBranch === 'artifact') preservedEarly.push('twin_early');
+  }
+  return {
+    chosenBranches: [],
+    earlyUnlocks: [...new Set(preservedEarly)],
+    discoveredSecrets: [],
+  };
+}
+
 export function grantSecretDiscovery(
   state: PlayerState,
   secretId: SecretDiscoveryId,
   opts: { earlyUnlock?: string; bonusGold?: number; bonusFate?: number; bonusSeals?: number } = {},
 ): { state: PlayerState; newlyDiscovered: boolean; message?: string } {
-  const def = SECRET_DISCOVERY_MAP.get(secretId);
+  const def = SECRET_DISCOVERIES.find((s) => s.id === secretId);
   if (!def) return { state, newlyDiscovered: false };
-  const open = normalizeDaoOpen(state.daoOpen);
+  const open = preserveLegacyDaoOpen(state);
   const already = open.discoveredSecrets.includes(secretId);
   const nextEarly = opts.earlyUnlock
     ? [...new Set([...open.earlyUnlocks, opts.earlyUnlock])]
@@ -638,7 +662,7 @@ export function settleTribulationGrade(
     ...state,
     realmGrades: { ...grades, [order]: spec.grade },
   };
-  const open = normalizeDaoOpen(next.daoOpen);
+  const open = preserveLegacyDaoOpen(next);
   const needLawReward = spec.grade !== 'mortal' && (next.activeLaws?.length ?? 0) < 2;
   if (needLawReward) {
     next = { ...next, daoOpen: { ...open, pendingLawReward: true } };
@@ -661,7 +685,7 @@ export function settleTribulationGrade(
   const label = gradeLabelForOrder(order, spec.grade);
   const extra =
     spec.grade === 'heaven'
-      ? '【规则总线已撬开至 4 段暴走 · 125%】'
+      ? '【因果回路已撬开至 4 段暴走 · 125%】'
       : spec.grade === 'earth'
         ? '【已获雷纹超频印 & 破境逆天改命资格】'
         : '';
@@ -681,7 +705,7 @@ export function settleTribulationGrade(
 
 export function addSmuggledBlessing(state: PlayerState, blessingId: string): PlayerState {
   if (!EXPEDITION_BLESSING_MAP.has(blessingId)) return state;
-  const open = normalizeDaoOpen(state.daoOpen);
+  const open = preserveLegacyDaoOpen(state);
   const list = [...(open.smuggledBlessings ?? []), blessingId].slice(-3);
   const prevActive = open.activeSmuggledBlessing;
   const nextActive = prevActive && list.includes(prevActive) ? prevActive : list[0];
@@ -696,7 +720,7 @@ export function addSmuggledBlessing(state: PlayerState, blessingId: string): Pla
 }
 
 export function setActiveSmuggledBlessing(state: PlayerState, blessingId?: string): PlayerState {
-  const open = normalizeDaoOpen(state.daoOpen);
+  const open = preserveLegacyDaoOpen(state);
   const list = open.smuggledBlessings ?? [];
   const nextActive = blessingId && list.includes(blessingId) ? blessingId : undefined;
   return {
@@ -706,7 +730,7 @@ export function setActiveSmuggledBlessing(state: PlayerState, blessingId?: strin
 }
 
 export function consumeActiveSmuggledBlessing(state: PlayerState): { state: PlayerState; consumed?: string } {
-  const open = normalizeDaoOpen(state.daoOpen);
+  const open = preserveLegacyDaoOpen(state);
   const active = open.activeSmuggledBlessing;
   if (!active) return { state };
   const list = [...(open.smuggledBlessings ?? [])];

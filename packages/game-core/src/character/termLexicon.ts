@@ -317,7 +317,7 @@ export const TERM_LEXICON: TermEntry[] = [
     id: 'kill_refund',
     name: '击杀还元',
     family: 'aid',
-    blurb: '这招击杀后，按耗能比例返还气，最多计 2 个击杀。',
+    blurb: '这招击杀后，按耗气比例返还灵气，最多计 2 个击杀。',
   },
   {
     id: 'steal_qi',

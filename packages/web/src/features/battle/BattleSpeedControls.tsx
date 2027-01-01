@@ -17,7 +17,6 @@ export function BattleSpeedControls({
   speed,
   onSpeed,
   onSkip,
-  onDevInstantWin,
   disabled,
 }: BattleSpeedControlsProps) {
   return (
@@ -48,20 +47,6 @@ export function BattleSpeedControls({
         })}
       </div>
       <div className="flex items-center gap-1.5">
-        {onDevInstantWin ? (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={onDevInstantWin}
-            className={cn(
-              'rounded-md border border-amber-500/40 px-2 py-1 font-mono text-[11px] text-amber-700 transition',
-              'hover:bg-amber-500/15',
-              disabled && 'pointer-events-none opacity-45',
-            )}
-          >
-            秒杀
-          </button>
-        ) : null}
         <button
           type="button"
           disabled={disabled}

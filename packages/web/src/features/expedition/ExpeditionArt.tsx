@@ -110,13 +110,15 @@ export function DemonForgeAltarSvg({
           strokeWidth="1.1"
         />
 
-        {/* Pressure label inside cauldron & relic bonus below */}
+        {/* Pressure label inside cauldron & relic bonus below (hide +0% visual noise) */}
         <text x="80" y="88" textAnchor="middle" fill="#fef3c7" fontSize="13.5" fontFamily="var(--font-mono)" fontWeight="700">
           ×{pressureMultiplier.toFixed(2)}
         </text>
-        <text x="80" y="136" textAnchor="middle" fill={hot ? '#fda4af' : '#fcd34d'} fontSize="10" fontFamily="var(--font-mono)" fontWeight="600">
-          奇物掉率 +{Math.round(relicBonusChance * 100)}%
-        </text>
+        {relicBonusChance > 0 ? (
+          <text x="80" y="136" textAnchor="middle" fill={hot ? '#fda4af' : '#fcd34d'} fontSize="10" fontFamily="var(--font-mono)" fontWeight="600">
+            奇物掉率 +{Math.round(relicBonusChance * 100)}%
+          </text>
+        ) : null}
 
         {/* Orbiting infusion sockets */}
         {slots.map((idx) => {

@@ -64,7 +64,7 @@ function HpBar({
       />
       <div className="absolute inset-0 flex items-center justify-between gap-1 px-1.5">
         <span className={cn('battle-health-name min-w-0 truncate text-xs font-semibold', down && 'line-through')}>
-          {unit.name.replace('主角·', '')}
+          {unit.name === '主角' ? '云行者' : unit.name.replace('主角·', '')}
         </span>
         <span className="battle-health-value">{Math.max(0, Math.round(unit.hp))}/{Math.max(0, Math.round(unit.maxHp))}</span>
         <span className="battle-health-slot">{down ? '倒下' : slot}</span>
@@ -86,7 +86,7 @@ function QiBar({ unit }: { unit: UnitRuntime }) {
       aria-valuemax={Math.max(0, unit.maxQi)} aria-valuenow={current}
       title={`能量 ${current}/${unit.maxQi}`}>
       <span className="battle-unit-energy-fill" style={{ width: `${pct}%` }} />
-      <span className="battle-unit-energy-value">{Number(current.toFixed(1))}/{unit.maxQi}</span>
+      <span className="battle-unit-energy-value">{Math.floor(current)}/{Math.round(unit.maxQi)}</span>
     </div>
   );
 }
@@ -160,12 +160,12 @@ function GridCell({
         <span
           key={f.id}
           className={cn(
-            'battle-cell-float pointer-events-none absolute left-1/2 top-0.5 z-20 -translate-x-1/2 whitespace-nowrap font-mono font-extrabold tabular-nums drop-shadow-[0_2px_4px_rgba(0,0,0,0.98)]',
+            'battle-cell-float pointer-events-none absolute left-1/2 -top-1 z-30 -translate-x-1/2 whitespace-nowrap font-mono font-extrabold tabular-nums [text-shadow:0_1px_3px_rgba(0,0,0,0.98),0_0_8px_rgba(0,0,0,0.9)]',
             f.kind === 'crit'
-              ? 'text-[15px] text-amber-200 drop-shadow-[0_0_10px_rgba(245,158,11,0.95)]'
-              : 'text-[12px]',
+              ? 'text-[17px] text-amber-200 drop-shadow-[0_0_12px_rgba(245,158,11,0.95)]'
+              : 'text-[15px]',
             f.kind === 'heal' && 'text-emerald-300',
-            f.kind === 'damage' && 'text-orange-200',
+            f.kind === 'damage' && 'text-amber-50',
             f.kind === 'miss' && 'text-stone-300',
             f.kind === 'block' && 'text-sky-300',
           )}

@@ -1,6 +1,6 @@
 import { summarizeBattle, trialGearEffect } from '@moyu/game-core';
 
-const value = (number: number) => number.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+const value = (number: number) => Math.round(number).toLocaleString('zh-CN');
 
 function payoff(proc: ReturnType<typeof summarizeBattle>['equipmentProcs'][number]) {
   const amount = value(proc.amount);
@@ -53,6 +53,9 @@ export function BattleSummaryPanel({ summary }: SummaryProps) {
         <div>{summary.overhealFlows.map((flow, index) =>
           <span key={`${flow.actor}-${flow.target}-${index}`}>{flow.actor} · 溢疗 {value(flow.overflow)} 转灵伤 {value(flow.amount)} → {flow.target}</span>)}</div>
       </div> : null}
+      <p className="px-3 pt-1 text-right font-mono text-[10px] text-stone-400 sm:hidden">
+        ← 横滑查看完整战报列 →
+      </p>
       <div className="battle-summary-scroll">
         <table>
           <thead><tr><th>成员／阵位</th><th>伤害</th><th>承伤</th><th>有效治疗</th><th>技能</th><th>护盾／回气／净化</th></tr></thead>

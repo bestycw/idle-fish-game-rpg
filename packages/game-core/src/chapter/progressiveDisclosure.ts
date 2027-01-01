@@ -5,6 +5,7 @@ import {
   breakthroughCost,
   breakthroughLabel,
   CULTIVATION_NODES_PER_TIER,
+  cultivationNodeCost,
   getProgress,
   minBreakthroughLevel,
 } from '../character/growth.js';
@@ -189,7 +190,7 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
     title: '洞府初开',
     poeticLine: '首探归来灵气初聚，你的随身洞府已为你敞开摸鱼灵脉与淬灵强化台。',
     unlocks: [
-      { name: '洞府 · 摸鱼道场', tag: '离线灵脉吐纳 · 带薪小憩' },
+      { name: '洞府 · 摸鱼道场', tag: '离线灵脉吐纳 · 带薪摸鱼' },
       { name: '装备强化 & 核心寻访', tag: '淬炼首批灵器 · 扩充阵中道友' },
     ],
     ctaLabel: '步入洞府 · 开启灵脉 →',
@@ -261,11 +262,11 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   const hasBranch = (b: DaoBranchId) => chosenBranches.includes(b);
   const hasEarly = (k: string) => open.earlyUnlocks.includes(k);
 
-  // 隐藏食谱联动：喂出【天机器灵】哪怕未选阵道也提前开启 1 个器灵法阵槽！
+  // 隐藏食谱联动：破劫一重后喂出【天机器灵】，哪怕未选阵道也提前开启 1 个器灵法阵槽（绝不在首重天劫前剧透《道藏》！）
   const artTemp = state.natalArtifact
     ? resolveArtifactTemperament(normalizeAffinities(state.natalArtifact.affinities))
     : null;
-  const hasCelestialLoom = artTemp?.id === 'celestial_loom';
+  const hasCelestialLoom = cleared >= 1 && artTemp?.id === 'celestial_loom';
 
   // 首趟秘境进行中强制冻结在 Act 1（已通过升级/资产越过 Act 1 的除外），避免战斗半路弹窗打断
   const midFirstRunFreeze = Boolean(
@@ -741,10 +742,10 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     order: 1,
     act: 1,
     title: '初试锋芒',
-    actionHint: '完成第一趟「盾鸣古廊」秘境行（凯旋或平安撤离皆可），赢取首批装备、修为与经验丹',
+    actionHint: '完成第一趟「盾鸣古廊」秘境行（凯旋或平安撤离皆可），赢取首批装备、修为与培元丹',
     target: 'trials:expedition',
     targetLabel: '踏入秘境',
-    rewardLabel: '修为 +80 · 经验丹 ×4 · 悟道印 +12',
+    rewardLabel: '修为 +80 · 小培元丹 ×4 · 悟道印 +12',
     rewards: [
       { itemId: 'xiuwei', count: 80 },
       { itemId: 'exp_pill_1', count: 4 },
@@ -765,7 +766,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     order: 2,
     act: 1,
     title: '厉兵秣马',
-    actionHint: '携刚得修为与经验丹，在仙途主庭或道友页点 1 次「修炼」或「升 1 级」',
+    actionHint: '携刚得修为与培元丹，在仙途主庭或道友页点 1 次「修炼」或「升 1 级」',
     target: 'characters',
     targetLabel: '去修炼升级',
     rewardLabel: '淬灵石 ×6 · 灵石 +150 · 修为 +50',
@@ -787,7 +788,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     order: 3,
     act: 2,
     title: '双界吐纳',
-    actionHint: '步入刚揭幕的洞府·摸鱼道场，开启灵脉吐纳或点 1 次「带薪小憩」',
+    actionHint: '步入刚揭幕的洞府·摸鱼道场，开启灵脉吐纳或点 1 次「带薪摸鱼」',
     target: 'workshop:dojo',
     targetLabel: '开启灵脉',
     rewardLabel: '命缘币 ×100 · 灵石 +180 · 修为 +60',
@@ -968,16 +969,30 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
     }
     if (!claimed && !ready && !isGuideTargetUnlocked(prog, effectiveTarget)) {
       if (effectiveTarget === 'workshop:artifact' || effectiveTarget === 'trials:ascension') {
-        effectiveTarget = 'trials:expedition';
-        effectiveTargetLabel = '去秘境冲级';
-        effectiveActionHint =
-          step.target === 'workshop:artifact'
-            ? '先升至【Lv.45】（或再探 1 趟秘境）解封洞府·本命法宝，再前往滴血认主'
-            : '先升至【Lv.45】（或再探 1 趟秘境）解封破劫飞升，再 0 体力渡首重天劫';
+        const heroProg = getProgress(state, 'hero');
+        const curNodes = heroProg.cultivationNodes ?? 0;
+        const canCultNow =
+          curNodes < CULTIVATION_NODES_PER_TIER &&
+          getItemCount(state, 'xiuwei') >= cultivationNodeCost(heroProg.breakthroughTier, curNodes);
+        if (canCultNow) {
+          effectiveTarget = 'home';
+          effectiveTargetLabel = '先在仙途点脉';
+          effectiveActionHint =
+            step.target === 'workshop:artifact'
+              ? '手头修为充裕！直接点击上方「修炼点脉」至【炼气 6 层】，即可立刻解封洞府·本命法宝！'
+              : '手头修为充裕！直接点击上方「修炼点脉」至【炼气 6 层】，即可立刻解封破劫飞升！';
+        } else {
+          effectiveTarget = 'trials:expedition';
+          effectiveTargetLabel = '去秘境积修为';
+          effectiveActionHint =
+            step.target === 'workshop:artifact'
+              ? '在仙途点脉至【炼气 6 层】（或探秘境升至 Lv.45）解封洞府·本命法宝，再前往滴血认主'
+              : '在仙途点脉至【炼气 6 层】（或探秘境升至 Lv.45）解封破劫飞升，再 0 体力渡首重天劫';
+        }
       } else if (effectiveTarget === 'workshop:dojo') {
         effectiveTarget = 'trials:expedition';
         effectiveTargetLabel = '踏入秘境';
-        effectiveActionHint = '先完成首趟秘境（或升至 Lv.15）开启洞府灵脉，再点「带薪小憩」';
+        effectiveActionHint = '先完成首趟秘境（或升至 Lv.15）开启洞府灵脉，再点「带薪摸鱼」';
       } else {
         effectiveTarget = 'home';
         effectiveTargetLabel = '前往仙途';

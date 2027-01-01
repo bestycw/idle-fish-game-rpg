@@ -5,6 +5,7 @@ import { getLineForGearDungeonId } from '../dungeon/gearDungeonLines.js';
 import { gearDungeonScaleChapterCleared } from '../chapter/powerSpine.js';
 import { isContentUnlocked } from '../chapter/progress.js';
 import { generateEquipment, type GenerateEquipmentOptions } from './generate.js';
+import { equipmentDisplayName } from './displayName.js';
 import { getT3Def, listRandomT3ForSlot, listT3ForSlot } from './catalog/t3.js';
 import { CORE_EQUIP_SLOTS } from './coreSlots.js';
 import { wearBandFromRealm } from './wear.js';
@@ -16,7 +17,7 @@ import { findExclusiveGear, HARD_EXCLUSIVE_CHANCE, HARD_EXCLUSIVE_GEAR, hardExcl
 import { rollSignatureEffect, signatureEffectDescription } from './signatureRoll.js';
 
 export const SIGNATURE_GEAR = [
-  { id: 'shield_breath', name: '盾鸣·破盾息', dungeonId: 'gear_break_wall', slot: 'weapon', effectId: 'fx_shield_qi', hint: '破盾后回能，适合破盾伙伴；无盾敌人收益较低。' },
+  { id: 'shield_breath', name: '盾鸣·破盾息', dungeonId: 'gear_break_wall', slot: 'weapon', effectId: 'fx_shield_qi', hint: '破盾后回气，适合破盾伙伴；无盾敌人收益较低。' },
   { id: 'first_barrier', name: '盾鸣·先手结界', dungeonId: 'gear_break_wall', slot: 'chest', effectId: 'fx_start_shield', hint: '开场获得护盾，保护脆弱成员；不增加输出。' },
   { id: 'bleeding_edge', name: '落鸦·噬血锋', dungeonId: 'gear_arrow_lane', slot: 'weapon', effectId: 'fx_crit_bleed', hint: '暴击附加流血，需要暴击搭配。' },
   { id: 'splash_edge', name: '落鸦·震荡', dungeonId: 'gear_arrow_lane', slot: 'weapon', effectId: 'fx_splash', hint: '普攻或单体命中概率溅射上下左右邻格；孤立目标不会触发，群攻主击不触发。' },
@@ -137,12 +138,18 @@ export function generateSourceDrop(dungeonId: string, rng: Rng, opts: GenerateEq
   const pool = signatureGearForDungeon(dungeonId).filter(x=>!forcedSlot || x.slot===forcedSlot);
   const total = naturalSignatureChance(dungeonId);
   if (pool.length && rng.next() < total) {
-    // 保留原先“先入池、再选件”的两次抽取，基础来源的种子路径不变。
+    // 保留原先“先入池、再选件”的两次抽取，基础来源的种子路径不变；若调用方传入高品权重（如一煞以上魔主排除白/绿装），绝不强降绿装
     let roll = rng.next() * total;
     const selected = pool.find(def => { roll -= def.chance; return roll < 0; }) ?? pool[pool.length - 1]!;
+    const explicitHighWeights =
+      Boolean(opts.rarityWeights) &&
+      (opts.rarityWeights!.common ?? 0) === 0 &&
+      (opts.rarityWeights!.uncommon ?? 0) === 0;
+    const pureEpicOrHigher = explicitHighWeights && (opts.rarityWeights!.rare ?? 0) === 0;
+    const useHigherTier = gear.tier !== 'normal' || explicitHighWeights;
     return generateSignature(rng, selected.id, {
       ...opts, rarityWeights: opts.rarityWeights ?? resolveGearRarityWeights(gear),
-    }, gear.tier !== 'normal', selected.hardExclusive ? 'rare' : undefined, rollEffect);
+    }, useHigherTier, selected.hardExclusive && !pureEpicOrHigher ? 'rare' : undefined, rollEffect);
   }
   const profile = getSourceDropProfile(dungeonId);
   let setIdWeights = opts.setIdWeights;
@@ -234,9 +241,32 @@ export function forgeMasterEquipment(
   const base = generateEquipment(rng, slot, {
     rarity: cfg.rarity,
     itemLevel,
-    setIdChance: tier === 'legendary' ? 0.8 : 0.5,
+    setIdChance: tier === 'legendary' ? 0.9 : 0.55,
   });
-  const item: Equipment = chosenT3 ? { ...base, effectAffixId: chosenT3 } : base;
+  // 传说心愿神锻确保底子高于史诗精锻（主属性 +20%，副词缀保底 75% 高区间），匹配 3~4 倍造价
+  const polishedBaseStats =
+    tier === 'legendary'
+      ? Object.fromEntries(
+          Object.entries(base.baseStats).map(([k, v]) => [k, typeof v === 'number' ? Math.max(1, Math.round(v * 1.2)) : v]),
+        )
+      : base.baseStats;
+  const polishedAffixes =
+    tier === 'legendary'
+      ? base.affixes.map((a) => {
+          if (a.min != null && a.max != null && a.max > a.min) {
+            const floor = Math.round(a.min + (a.max - a.min) * 0.72);
+            return a.value < floor ? { ...a, value: floor } : a;
+          }
+          return a;
+        })
+      : base.affixes;
+  const item: Equipment = {
+    ...base,
+    baseStats: polishedBaseStats,
+    affixes: polishedAffixes,
+    socketCount: 0,
+    ...(chosenT3 ? { effectAffixId: chosenT3 } : {}),
+  };
   return {
     ok: true,
     state: {
@@ -247,6 +277,6 @@ export function forgeMasterEquipment(
       seed: state.seed + 1,
     },
     item,
-    message: `✦ ${cfg.label}成器：【${item.name}】（装等 ${item.itemLevel}${chosenT3 ? ` · 器纹「${getT3Def(chosenT3)?.name ?? chosenT3}」` : ''}）！`,
+    message: `✦ ${cfg.label}成器：【${equipmentDisplayName(item)}】（装等 ${item.itemLevel}${chosenT3 ? ` · 器纹「${getT3Def(chosenT3)?.name ?? chosenT3}」` : ''}）！`,
   };
 }

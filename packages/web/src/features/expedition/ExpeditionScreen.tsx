@@ -35,20 +35,24 @@ import {
   getRealmMechanisms,
   getShaTierSpec,
   getStaminaView,
-  getTemplate,
   isMaidenExpeditionEligible,
   leaveExpeditionMerchant,
   listIdleAspectsForAvatar,
   MAX_SHA_TIER,
   maxInfusionsForRealm,
+  NATAL_ARTIFACT_FORMS,
   normalizeDaoOpen,
   normalizeExpeditionMeta,
   normalizeFormation,
+  normalizeSoulAspects,
   pickExpeditionBlessing,
   previewDemonBoss,
   RATIONS_ITEM_ID,
   rerollExpeditionBlessings,
   resolveExpeditionEvent,
+  resolveWorldPreset,
+  setActiveSmuggledBlessing,
+  SOUL_ASPECT_REGISTRY,
   startExpedition,
   swapExpeditionReserve,
   talentUpgradeCost,
@@ -62,13 +66,16 @@ import {
   type ExpeditionMode,
   type ExpeditionNodeKind,
   type ExpeditionRealmId,
+  type NatalArtifactForm,
   type PlayerState,
 } from '@moyu/game-core';
 import { useState, type Dispatch, type SetStateAction } from 'react';
+import { EquipmentArt } from '@/components/game/EquipmentArt';
 import { InfoTip } from '@/components/game/InfoTip';
 import { RealmBackdropArt } from '@/components/game/InkArt';
+import { equipmentDisplayName } from '@/lib/equipmentRarity';
 import { playSfx } from '@/lib/sfx';
-import { rarityNameTone } from '@/lib/tones';
+import { unitDisplayName } from '@/lib/unitName';
 import { DemonForgeAltarSvg, NodeSigilSvg, RealmEmblemSvg } from './ExpeditionArt';
 import { ExpeditionMiniBattleModal } from './ExpeditionMiniBattleModal';
 import { ExpeditionStarMap } from './ExpeditionStarMap';
@@ -115,9 +122,9 @@ const TIER_CARD_STYLE: Record<
     title: 'text-amber-100',
   },
   primordial: {
-    row: 'clickable-card bg-[#1b1f24]/95',
+    row: 'clickable-card bg-gradient-to-b from-[#2b1518]/95 via-[#1c1a22]/95 to-[#14171c]/95 ring-1 ring-amber-300/60 shadow-[0_0_22px_-6px_rgba(245,158,11,0.5)]',
     stripe: 'bg-gradient-to-b from-amber-300 via-amber-400 to-[#c84b3e]',
-    badge: 'bg-[#a62b22]/35 text-amber-100 font-semibold ring-1 ring-amber-300/35',
+    badge: 'bg-[#a62b22]/45 text-amber-100 font-semibold ring-1 ring-amber-300/50',
     title: 'text-amber-200',
   },
 };
@@ -127,9 +134,9 @@ const NODE_STYLE: Record<
   { label: string; actionText: string; summaryTag: string; stripe: string; pill: string }
 > = {
   skirmish: { label: '常规战斗', actionText: '进入战斗 →', summaryTag: '灵石与碎片', stripe: 'bg-white/15', pill: 'meta-pill' },
-  elite: { label: '精英强敌', actionText: '迎战精英 →', summaryTag: '胜后三选一赐福', stripe: 'bg-amber-400/55', pill: 'meta-pill meta-pill--gold' },
+  elite: { label: '精英强敌', actionText: '迎战精英 →', summaryTag: '胜后三选一秘宝', stripe: 'bg-amber-400/55', pill: 'meta-pill meta-pill--gold' },
   stele: { label: '奇遇事件', actionText: '查看抉择 →', summaryTag: '二选一机缘', stripe: 'bg-amber-300/45', pill: 'meta-pill' },
-  anomaly: { label: '异象挑战', actionText: '踏入异象 →', summaryTag: '高倍率 + 赐福', stripe: 'bg-amber-400/75', pill: 'meta-pill meta-pill--gold' },
+  anomaly: { label: '异象挑战', actionText: '踏入异象 →', summaryTag: '高倍率 + 秘宝', stripe: 'bg-amber-400/75', pill: 'meta-pill meta-pill--gold' },
   campfire: { label: '营火休整', actionText: '进入休整 →', summaryTag: '回血或加气', stripe: 'bg-white/25', pill: 'meta-pill' },
   merchant: { label: '行脚商', actionText: '浏览商铺 →', summaryTag: '灵石购秘宝', stripe: 'bg-amber-300/40', pill: 'meta-pill' },
   retreat: { label: '古传送阵', actionText: '选择进退 →', summaryTag: '可撤离或加码', stripe: 'bg-white/30', pill: 'meta-pill' },
@@ -140,10 +147,12 @@ export function ExpeditionScreen({
   player,
   setPlayer,
   pushNotice,
+  onClearNotice,
 }: {
   player: PlayerState;
   setPlayer: Dispatch<SetStateAction<PlayerState>>;
   pushNotice: (msg: string) => void;
+  onClearNotice?: () => void;
 }) {
   const [selectedRealm, setSelectedRealm] = useState<ExpeditionRealmId>('realm_shield_corridor');
   const [shaTierByRealm, setShaTierByRealm] = useState<Partial<Record<ExpeditionRealmId, number>>>({});
@@ -151,6 +160,8 @@ export function ExpeditionScreen({
   const [mode, setMode] = useState<ExpeditionMode>('empowered');
   const [infusions, setInfusions] = useState<Art['key'][]>([]);
   const [useCharm, setUseCharm] = useState(false);
+  const [roamAspectId, setRoamAspectId] = useState<string>('');
+  const [roamOffForm, setRoamOffForm] = useState<NatalArtifactForm>('mirror');
   const [swapPick, setSwapPick] = useState<string | null>(null);
   const [formationOpen, setFormationOpen] = useState(false);
   const [talentOpen, setTalentOpen] = useState(false);
@@ -174,7 +185,13 @@ export function ExpeditionScreen({
       // 忽略存储限制
     }
   };
-  const [lastBattle, setLastBattle] = useState<{ battle: BattleState; title: string; lootSummary?: string } | null>(null);
+  const [lastBattle, setLastBattle] = useState<{
+    battle: BattleState;
+    title: string;
+    lootSummary?: string;
+    deferredNotice?: string;
+    pendingState?: PlayerState;
+  } | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
   const [retreatConfirmOpen, setRetreatConfirmOpen] = useState(false);
 
@@ -200,12 +217,26 @@ export function ExpeditionScreen({
       setPlayer(res.state);
       playSfx(res.state.expeditionRun?.outcome === 'cleared' ? 'win' : res.ok ? 'coin' : 'click');
     }
+    if (res.state.expeditionRun?.phase === 'finished') {
+      onClearNotice?.();
+    }
     if (res.battle) {
       const title = res.state.expeditionRun?.lastBattleSummary?.title ?? '秘境战况';
       setLastBattle({ battle: res.battle, title, lootSummary: res.message });
       if (liveWatchMode) setReplayOpen(true);
     }
-    if (res.message && !(res.battle && liveWatchMode)) pushNotice(res.message);
+    // 过场切换类提示（已直接翻到新节点/选秘宝界面）不再弹顶部冗余浮条
+    const isRedundantTransition =
+      res.ok &&
+      /^(已踏入【|抵达【|已遇行脚商|辞别行脚商|继续深入第|踏入古传送阵)/.test(res.message);
+    if (
+      res.message &&
+      !isRedundantTransition &&
+      !(res.battle && liveWatchMode) &&
+      res.state.expeditionRun?.phase !== 'finished'
+    ) {
+      pushNotice(res.message);
+    }
   };
 
   /* ═══════════════════════════════════════════════════════════════════════════
@@ -222,7 +253,9 @@ export function ExpeditionScreen({
     const activeRealmId = activeRealm.id;
     const realmLaw = getRealmLaw(activeRealmId);
     const maxUnlockedSha = unlockedShaTierForRealm(player, activeRealmId);
-    const selectedSha = Math.min(maxUnlockedSha, shaTierByRealm[activeRealmId] ?? maxUnlockedSha);
+    const selectedSha = progression.features.expeditionSha
+      ? Math.min(maxUnlockedSha, shaTierByRealm[activeRealmId] ?? maxUnlockedSha)
+      : 0;
     const shaSpec = getShaTierSpec(selectedSha);
     const clearedTierForSelected = meta.highestClearedTierByRealm[activeRealmId];
     const baseInfusionCap = maxInfusionsForRealm(activeRealmId);
@@ -246,7 +279,9 @@ export function ExpeditionScreen({
           : maxInfusionsForRealm(realmId);
       const capped = infusions.slice(0, capForRealm);
       const maxSha = unlockedShaTierForRealm(player, realmId);
-      const tier = Math.min(maxSha, shaTierByRealm[realmId] ?? maxSha);
+      const tier = progression.features.expeditionSha
+        ? Math.min(maxSha, shaTierByRealm[realmId] ?? maxSha)
+        : 0;
       applyResult(
         startExpedition(player, realmId, {
           mode,
@@ -269,6 +304,18 @@ export function ExpeditionScreen({
     const daoOpen = normalizeDaoOpen(player.daoOpen);
     const avatarReady = canDispatchAvatar(player, activeRealmId);
     const idleAspects = listIdleAspectsForAvatar(player);
+    const mountedHeroAspectId = normalizeSoulAspects(player).mounted.hero;
+    const mountedHeroAspectDef = mountedHeroAspectId
+      ? SOUL_ASPECT_REGISTRY.find((a) => a.id === mountedHeroAspectId)
+      : undefined;
+    const roamAspectOptions = [
+      ...(mountedHeroAspectDef ? [mountedHeroAspectDef] : []),
+      ...idleAspects.filter((a) => a.id !== mountedHeroAspectDef?.id),
+    ];
+    const effectiveRoamAspectId =
+      roamAspectOptions.some((a) => a.id === roamAspectId)
+        ? roamAspectId
+        : (mountedHeroAspectDef?.id ?? idleAspects[0]?.id ?? '');
     const realmMatchesBuild = getRealmMechanisms(activeRealmId).some((m) => targetMechanisms.includes(m));
     const selectRealm = (realmId: ExpeditionRealmId) => {
       setSelectedRealm(realmId);
@@ -282,7 +329,8 @@ export function ExpeditionScreen({
     const handleAvatarRoam = () => {
       const res = dispatchAvatarRoam(player, {
         realmId: activeRealm.id,
-        aspectId: idleAspects[0]?.id,
+        aspectId: effectiveRoamAspectId || undefined,
+        form: roamOffForm,
       });
       if (res.ok) {
         setPlayer(res.state);
@@ -295,12 +343,20 @@ export function ExpeditionScreen({
     const handleFightRogue = () => {
       const res = fightRogueAvatar(player);
       if (res.ok) {
-        setPlayer(res.state);
         playSfx(res.won ? 'win' : 'crit');
         if (res.battle) {
-          setLastBattle({ battle: res.battle, title: '⚡ 本体擒逆徒 · 叛逃元婴' });
+          onClearNotice?.();
+          setLastBattle({
+            battle: res.battle,
+            title: '✦ 本体擒逆徒 · 叛逃元婴',
+            lootSummary: res.message,
+            deferredNotice: res.message,
+            pendingState: res.state,
+          });
           setReplayOpen(true);
+          return;
         }
+        setPlayer(res.state);
       }
       pushNotice(res.message);
     };
@@ -437,7 +493,7 @@ export function ExpeditionScreen({
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/65 bg-rose-950/45 px-3.5 py-2.5 text-xs">
                 <div className="min-w-0 space-y-0.5">
                   <strong className="font-display text-rose-200">
-                    ⚡ 飞剑急报 · 你的元婴化身（{daoOpen.rogueAvatar.aspectName}）携宝叛逃！
+                    ✦ 飞剑急报 · 你的元婴化身（{daoOpen.rogueAvatar.aspectName}）携宝叛逃！
                   </strong>
                   <p className="text-[11px] italic text-rose-100/85">{daoOpen.rogueAvatar.tauntLine}</p>
                 </div>
@@ -446,7 +502,7 @@ export function ExpeditionScreen({
                   onClick={handleFightRogue}
                   className="btn-seal shrink-0 cursor-pointer px-4 py-1.5 text-xs"
                 >
-                  🔥 0体力本体擒逆徒 →
+                  ✦ 0体力本体擒逆徒 →
                 </button>
               </div>
             ) : null}
@@ -595,11 +651,11 @@ export function ExpeditionScreen({
                     每层 灵石 <b className="font-mono text-stone-100">{activeRealm.baseGoldPerDepth}+</b> · 碎片{' '}
                     <b className="font-mono text-stone-100">{activeRealm.baseFragmentsPerDepth}+</b>
                     {ascMult > 1 ? (
-                      <span className="ml-2 font-mono text-stone-300">破劫 ×{ascMult.toFixed(1)}</span>
+                      <span className="font-mono text-stone-300"> · 破劫 ×{ascMult.toFixed(1)}</span>
                     ) : null}
                     {karma.tier.lootBonus > 0 ? (
-                      <span className="ml-2 font-mono text-amber-300">
-                        劫势 +{Math.round(karma.tier.lootBonus * 100)}%
+                      <span className="font-mono text-amber-300">
+                        {' '}· 劫势 +{Math.round(karma.tier.lootBonus * 100)}%
                       </span>
                     ) : null}
                   </span>
@@ -611,6 +667,34 @@ export function ExpeditionScreen({
                   </label>
                 ) : null}
               </div>
+
+              {(daoOpen.smuggledBlessings?.length ?? 0) > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/[0.06] px-3 py-1.5 text-[11px]">
+                  <span className="font-medium text-amber-200">✦ 元婴走私残韵（破劫/心魔战显灵）：</span>
+                  {(daoOpen.smuggledBlessings ?? []).map((bid, idx) => {
+                    const def = EXPEDITION_BLESSING_MAP.get(bid);
+                    const picked = daoOpen.activeSmuggledBlessing === bid;
+                    return (
+                      <button
+                        key={`${bid}-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          setPlayer((p) => setActiveSmuggledBlessing(p, picked ? undefined : bid));
+                          playSfx('click');
+                        }}
+                        title={def?.blurb}
+                        className={`rounded border px-2 py-0.5 text-[10px] transition ${
+                          picked
+                            ? 'border-amber-400/75 bg-amber-500/20 font-medium text-amber-100'
+                            : 'border-white/15 bg-black/25 text-stone-300 hover:border-amber-400/45'
+                        }`}
+                      >
+                        {picked ? '✦ ' : ''}{def?.name ?? bid}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
 
               {progression.features.karmaTribulation && (karma.demonReady || karma.state.lucidRunsLeft > 0) ? (
                 <div className="hidden flex-wrap items-center justify-between gap-2 border-l-2 border-amber-400/55 bg-white/[0.03] px-3 py-2 text-[11px] sm:flex">
@@ -674,15 +758,43 @@ export function ExpeditionScreen({
                     </button>
                   ) : null}
                   {progression.features.avatarRoam && avatarReady && !daoOpen.rogueAvatar ? (
-                    <button
-                      type="button"
-                      disabled={stamina.current < 10}
-                      onClick={handleAvatarRoam}
-                      title="遣元婴携闲置法相云游已通秘境，10体秒结 85% 基础收益并偶携秘宝残韵！"
-                      className="btn-jade px-2.5 py-1.5 text-xs sm:px-3"
-                    >
-                      <span>元婴云游 (10体)</span>
-                    </button>
+                    <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-1">
+                      {roamAspectOptions.length > 0 ? (
+                        <select
+                          aria-label="元婴云游法相"
+                          value={effectiveRoamAspectId}
+                          onChange={(e) => setRoamAspectId(e.target.value)}
+                          className="rounded border border-white/10 bg-[#0d1920] px-1.5 py-1 text-[11px] text-amber-100 outline-none"
+                        >
+                          {roamAspectOptions.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.id === mountedHeroAspectId ? `★ ${a.name}（主挂载）` : a.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : null}
+                      <select
+                        aria-label="元婴云游副器型"
+                        value={roamOffForm}
+                        onChange={(e) => setRoamOffForm(e.target.value as NatalArtifactForm)}
+                        className="rounded border border-white/10 bg-[#0d1920] px-1.5 py-1 text-[11px] text-stone-200 outline-none"
+                      >
+                        {NATAL_ARTIFACT_FORMS.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            副器·{f.shortLabel}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={stamina.current < 10}
+                        onClick={handleAvatarRoam}
+                        title="遣元婴携所选法相与副器型云游已通秘境，10体真演算结算 85% 基础收益并定向带回奇珍残韵！"
+                        className="btn-jade btn-jade--gold px-2.5 py-1 text-xs"
+                      >
+                        <span>元婴云游 (10体)</span>
+                      </button>
+                    </div>
                   ) : null}
                 </div>
 
@@ -762,6 +874,22 @@ export function ExpeditionScreen({
             setPlayer={setPlayer}
             pushNotice={pushNotice}
             onClose={() => setKarmaOpen(false)}
+          />
+        ) : null}
+
+        {replayOpen && lastBattle ? (
+          <ExpeditionMiniBattleModal
+            battle={lastBattle.battle}
+            title={lastBattle.title}
+            lootSummary={lastBattle.lootSummary}
+            continueLabel="收下没收神物 · 返回秘境 →"
+            onClose={() => {
+              const msg = lastBattle.deferredNotice;
+              const nextState = lastBattle.pendingState;
+              setReplayOpen(false);
+              if (nextState) setPlayer(nextState);
+              if (msg) pushNotice(msg);
+            }}
           />
         ) : null}
       </>
@@ -863,9 +991,11 @@ export function ExpeditionScreen({
                     chips.push({
                       label: lbl,
                       value: m[2]!.replace(/\s+/g, ''),
-                      highlight: /命缘|悟道|培元丹|经验/.test(lbl),
+                      highlight:
+                        /命缘|悟道|培元丹|经验/.test(lbl) ||
+                        (lbl === '装备' && keptEquip.some((e) => e.rarity === 'legendary' || e.rarity === 'epic')),
                     });
-                  } else if (!/天机劫气|解锁【/.test(tok)) {
+                  } else if (!/天机劫气|解锁【|^天材地宝[：:]|^唤醒名宿法相/.test(tok)) {
                     extraNotes.push(tok);
                   }
                 }
@@ -903,18 +1033,77 @@ export function ExpeditionScreen({
             </div>
 
             {keptEquip.length > 0 ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="text-[11px] text-muted-foreground">所获器物（{keptEquip.length} 件）</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {keptEquip.map((eq) => (
-                    <span
-                      key={eq.id}
-                      className={`meta-pill font-medium ${rarityNameTone(eq.rarity)}`}
-                    >
-                      {eq.name}
-                    </span>
-                  ))}
-                </div>
+                {keptEquip.some((e) => e.rarity === 'legendary' || e.rarity === 'epic') ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {keptEquip
+                      .filter((e) => e.rarity === 'legendary' || e.rarity === 'epic')
+                      .map((eq) => {
+                        const isLeg = eq.rarity === 'legendary';
+                        const statPreview = Object.entries(eq.baseStats)
+                          .filter(([, v]) => Number(v) > 0)
+                          .slice(0, 2)
+                          .map(([k, v]) => {
+                            const lbl = k === 'atk' ? '攻' : k === 'def' ? '防' : k === 'res' ? '灵防' : k === 'maxHp' ? '血' : '速';
+                            return `${lbl}+${Math.round(Number(v))}`;
+                          })
+                          .join(' · ');
+                        const affixPreview = eq.affixes
+                          .slice(0, 2)
+                          .map((a) => `${a.name}+${Math.round(a.value)}`)
+                          .join(' · ');
+                        return (
+                          <div
+                            key={eq.id}
+                            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 ${
+                              isLeg
+                                ? 'border-amber-400/75 bg-gradient-to-r from-amber-500/20 via-[#1a150b]/90 to-[#0e171c]/95 shadow-[0_0_20px_rgba(245,158,11,0.28)]'
+                                : 'border-violet-400/55 bg-gradient-to-r from-violet-500/18 via-[#171222]/90 to-[#0e171c]/95 shadow-[0_0_16px_rgba(167,139,250,0.2)]'
+                            }`}
+                          >
+                            <EquipmentArt
+                              slot={eq.slot}
+                              preset={resolveWorldPreset(player)}
+                              itemName={eq.name}
+                              className="h-10 w-10 shrink-0"
+                            />
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`rounded px-1.5 py-px text-[10px] font-bold ${
+                                    isLeg ? 'bg-amber-500/30 text-amber-100' : 'bg-violet-500/30 text-violet-100'
+                                  }`}
+                                >
+                                  {isLeg ? '✦ 传说' : '◈ 史诗'}
+                                </span>
+                                <strong className={`truncate font-display text-sm ${isLeg ? 'text-amber-100' : 'text-violet-100'}`}>
+                                  {equipmentDisplayName(eq)}
+                                </strong>
+                              </div>
+                              <p className="truncate font-mono text-[10px] text-stone-300/90">
+                                {[statPreview, affixPreview].filter(Boolean).join(' | ') || `装等 Lv.${eq.itemLevel}`}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                ) : null}
+                {keptEquip.some((e) => e.rarity !== 'legendary' && e.rarity !== 'epic') ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {keptEquip
+                      .filter((e) => e.rarity !== 'legendary' && e.rarity !== 'epic')
+                      .map((eq) => (
+                        <span
+                          key={eq.id}
+                          className={`loot-pill loot-pill--${eq.rarity}`}
+                        >
+                          {equipmentDisplayName(eq)}
+                        </span>
+                      ))}
+                  </div>
+                ) : null}
                 {fittedCount > 0 && equipPowerDelta > 0 ? (
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/35 bg-amber-500/[0.08] px-3 py-2">
                     <span className="text-xs text-amber-100">
@@ -923,30 +1112,51 @@ export function ExpeditionScreen({
                     <button
                       type="button"
                       onClick={handleOneClickEquip}
-                      className="btn-gilt shrink-0 px-3.5 py-1 text-xs"
+                      className="btn-gilt min-h-[40px] w-full shrink-0 px-4 py-2 text-xs font-semibold sm:w-auto"
                     >
-                      一键全队披挂 ({fittedCount}件)
+                      ✦ 一键全队披挂 ({fittedCount}件 · +{formatPower(equipPowerDelta)})
                     </button>
                   </div>
                 ) : null}
               </div>
             ) : null}
 
-            {keptTreasures.length > 0 ? (
-              <p className="border-l-2 border-amber-400 pl-2.5 text-xs font-semibold text-amber-200">
-                ✦ 喜获天材地宝：{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}
-                （前往「洞府 · 本命法宝」三选一处置）
-              </p>
-            ) : null}
+            {(() => {
+              const prog = getGameProgression(player);
+              const bothLockedEarly =
+                keptTreasures.length > 0 &&
+                Boolean(run.earnedSeals) &&
+                !prog.features.natalArtifact &&
+                !prog.features.expeditionTalents;
+              if (bothLockedEarly) {
+                return (
+                  <p className="border-l-2 border-amber-400 pl-2.5 text-xs font-medium text-amber-200">
+                    ✦ 天材地宝（{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}）与悟道印 +{run.earnedSeals} 已妥善存封，后续启封本命与灵枢即可启用
+                  </p>
+                );
+              }
+              return (
+                <>
+                  {keptTreasures.length > 0 ? (
+                    <p className="border-l-2 border-amber-400 pl-2.5 text-xs font-semibold text-amber-200">
+                      ✦ 喜获天材地宝：{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}
+                      {prog.features.natalArtifact
+                        ? '（前往「洞府 · 本命法宝」三选一处置）'
+                        : '（已妥善存封，炼气 6 层启封本命法宝后可祭炼神通）'}
+                    </p>
+                  ) : null}
 
-            {run.earnedSeals ? (
-              <p className="border-l-2 border-amber-400/80 pl-2.5 text-xs font-medium text-amber-200">
-                ✦ 永久获得：悟道印 +{run.earnedSeals}
-                {getGameProgression(player).features.expeditionTalents
-                  ? '（可用于「秘境灵枢 / 悟道宝库」永久强化）'
-                  : '（已妥善存封，后续筑宝启市时可点亮永久灵枢）'}
-              </p>
-            ) : null}
+                  {run.earnedSeals ? (
+                    <p className="border-l-2 border-amber-400/80 pl-2.5 text-xs font-medium text-amber-200">
+                      ✦ 永久获得：悟道印 +{run.earnedSeals}
+                      {prog.features.expeditionTalents
+                        ? '（可用于「秘境灵枢 / 悟道宝库」永久强化）'
+                        : '（已妥善存封，后续筑宝启市时可点亮永久灵枢）'}
+                    </p>
+                  ) : null}
+                </>
+              );
+            })()}
 
             {run.karmaDelta && getGameProgression(player).features.karmaTribulation ? (
               <p className="border-l-2 border-rose-400/75 pl-2.5 text-xs font-medium text-rose-200">
@@ -955,15 +1165,15 @@ export function ExpeditionScreen({
               </p>
             ) : null}
 
-            {run.unlockedNextShaTier != null ? (
+            {run.unlockedNextShaTier != null && getGameProgression(player).features.expeditionSha ? (
               <p className="border-l-2 border-rose-400/80 pl-2.5 text-xs font-semibold text-rose-200">
-                🔥 解锁更高难度：{realm.name} · 【{getShaTierSpec(run.unlockedNextShaTier).label}】！
+                ✦ 解锁更高难度：{realm.name} · 【{getShaTierSpec(run.unlockedNextShaTier).label}】！
               </p>
             ) : null}
 
             {run.bag.discoveredResonances.length > 0 && getGameProgression(player).tabs.codex ? (
               <p className="border-l-2 border-amber-400/70 pl-2.5 text-xs font-medium text-amber-200">
-                ⚡ 新收录《道藏》三才共鸣 {run.bag.discoveredResonances.length} 项
+                ✦ 新收录《道藏》三才共鸣 {run.bag.discoveredResonances.length} 项
               </p>
             ) : null}
 
@@ -990,7 +1200,7 @@ export function ExpeditionScreen({
                   <button
                     type="button"
                     onClick={() => setReplayOpen(true)}
-                    className="btn-jade btn-jade--gold px-3 py-1 text-[11px]"
+                    className="btn-jade btn-jade--gold min-h-[34px] px-3.5 py-1.5 text-xs"
                   >
                     ▶ 回放终战
                   </button>
@@ -998,7 +1208,7 @@ export function ExpeditionScreen({
               </div>
             ) : null}
 
-            <details className="text-[11px] text-muted-foreground">
+            <details className="pb-6 text-[11px] text-muted-foreground sm:pb-2">
               <summary className="cursor-pointer py-1 hover:text-amber-200">
                 查看本趟秘境行程（{run.history.length} 步）
               </summary>
@@ -1010,7 +1220,7 @@ export function ExpeditionScreen({
             </details>
           </section>
 
-          {/* 卷尾：吸底锁定主印 + 灵枢入口（手机绝不掉出可视区） */}
+          {/* 卷尾：吸底锁定主印 + 1键再探此卷 + 灵枢入口（手机绝不掉出可视区） */}
           <footer className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-white/[0.1] bg-[#0e1c21]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:-mx-6 sm:flex-row sm:justify-end sm:px-6">
             {getGameProgression(player).features.expeditionTalents ? (
               <button
@@ -1023,7 +1233,35 @@ export function ExpeditionScreen({
             ) : null}
             <button
               type="button"
-              className="btn-seal w-full cursor-pointer px-6 py-2.5 text-sm sm:w-auto sm:min-w-[220px]"
+              className="btn-jade btn-jade--gold w-full cursor-pointer px-4 py-2.5 text-xs font-semibold sm:w-auto sm:shrink-0"
+              onClick={() => {
+                const cleared = clearFinishedExpedition(player);
+                const cost = EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost;
+                const nextMode: ExpeditionMode =
+                  getStaminaView(cleared).current >= cost ? 'empowered' : 'free_explore';
+                const nextSha = run.shaTier ?? 0;
+                const started = startExpedition(cleared, run.realmId, {
+                  mode: nextMode,
+                  shaTier: nextSha,
+                });
+                setLastBattle(null);
+                setReplayOpen(false);
+                if (started.ok) {
+                  setPlayer(started.state);
+                  playSfx('coin');
+                } else {
+                  setPlayer(cleared);
+                  pushNotice(started.message);
+                }
+              }}
+            >
+              {stamina.current >= EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost
+                ? `再探此卷 (${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体) →`
+                : '再探此卷 (0体探索) →'}
+            </button>
+            <button
+              type="button"
+              className="btn-seal w-full cursor-pointer px-6 py-2.5 text-sm sm:w-auto sm:min-w-[200px]"
               onClick={() => {
                 setLastBattle(null);
                 setReplayOpen(false);
@@ -1132,6 +1370,7 @@ export function ExpeditionScreen({
                 type="button"
                 aria-pressed={liveWatchMode}
                 onClick={() => setLiveWatchPref(true)}
+                className="min-h-[30px]"
               >
                 实况
               </button>
@@ -1139,6 +1378,7 @@ export function ExpeditionScreen({
                 type="button"
                 aria-pressed={!liveWatchMode}
                 onClick={() => setLiveWatchPref(false)}
+                className="min-h-[30px]"
               >
                 瞬算
               </button>
@@ -1146,7 +1386,7 @@ export function ExpeditionScreen({
             <button
               type="button"
               onClick={() => setFormationOpen(true)}
-              className="btn-jade px-2.5 py-1 text-[11px]"
+              className="btn-jade min-h-[30px] px-2.5 py-1 text-[11px]"
             >
               ❖ 阵盘
             </button>
@@ -1167,20 +1407,35 @@ export function ExpeditionScreen({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="font-display text-sm font-bold text-amber-100 sm:text-base">
-              第 {CN_NUM[run.depth] ?? run.depth} 层迷雾岔路 · 择签前行
+              {run.currentChoices.length === 1 && run.currentChoices[0]?.kind === 'boss'
+                ? `第 ${CN_NUM[run.depth] ?? run.depth} 层 · 守关魔主现身`
+                : `第 ${CN_NUM[run.depth] ?? run.depth} 层迷雾岔路 · 择签前行`}
             </strong>
-            <button
-              type="button"
-              disabled={teaCount < 1}
-              onClick={() => applyResult(useExpeditionConsumable(player, TEA_ITEM_ID))}
-              className="btn-jade btn-jade--gold px-3 py-1 text-[11px]"
-            >
-              饮悟道茶 · 重窥（余 {teaCount}）
-            </button>
+            {!(run.maidenFree && teaCount < 1) && run.currentChoices.length > 1 ? (
+              <button
+                type="button"
+                disabled={teaCount < 1}
+                onClick={() => applyResult(useExpeditionConsumable(player, TEA_ITEM_ID))}
+                className="btn-jade btn-jade--gold px-3 py-1 text-[11px]"
+              >
+                饮悟道茶 · 重窥（余 {teaCount}）
+              </button>
+            ) : null}
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+          <div
+            className={
+              run.currentChoices.length === 1
+                ? 'mx-auto grid max-w-md grid-cols-1 gap-2 sm:gap-3'
+                : 'grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3'
+            }
+          >
             {run.currentChoices.map((node, idx) => {
               const style = NODE_STYLE[node.kind];
+              const optCount = node.eventOptions?.length ?? 0;
+              const dynamicTag =
+                node.kind === 'stele' && optCount >= 2
+                  ? `${optCount === 2 ? '二' : optCount === 3 ? '三' : optCount}选一机缘`
+                  : style.summaryTag;
               return (
                 <button
                   key={node.id}
@@ -1199,7 +1454,7 @@ export function ExpeditionScreen({
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <strong className="font-display text-sm text-stone-100 sm:text-base">{node.title}</strong>
-                          <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-amber-200/85">{style.summaryTag}</span>
+                          <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-amber-200/85">{dynamicTag}</span>
                         </div>
                         <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground sm:line-clamp-3">
                           {node.hint}
@@ -1235,7 +1490,7 @@ export function ExpeditionScreen({
                   onClick={() => setCircuitOpen(true)}
                   className="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-100 ring-1 ring-amber-400/55 transition hover:bg-amber-500/30"
                 >
-                  ⚡ 临阵调法（改因果法阵）
+                  ✦ 临阵调法（改因果法阵）
                 </button>
               ) : (
                 <span className="text-[11px] text-stone-400">灵枢点亮「营火悟阵」可临阵改法阵</span>
@@ -1343,7 +1598,7 @@ export function ExpeditionScreen({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <strong className="font-display text-sm font-bold text-amber-100 sm:text-base">
-                {run.pendingDraftIsOpening ? '✦ 开局赐福 · 择一秘宝' : '✦ 胜战赐福 · 择一秘宝'}
+                {run.pendingDraftIsOpening ? '✦ 开局秘宝 · 择一' : '✦ 胜战秘宝 · 择一'}
               </strong>
               {run.pendingPoolOdds ? (
                 <InfoTip
@@ -1371,6 +1626,7 @@ export function ExpeditionScreen({
             {(() => {
               const reroll = getExpeditionRerollPreview(run);
               const disabled = reroll.exhausted || (reroll.freeLeft <= 0 && player.gold < reroll.nextGoldCost);
+              if (run.maidenFree && disabled) return null;
               return (
                 <button
                   type="button"
@@ -1465,13 +1721,17 @@ export function ExpeditionScreen({
       {(runSynergies.length > 0 || run.blessings.length > 0 || (run.chainFlags?.length ?? 0) > 0) && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {runSynergies.map((syn) => (
-            <InfoTip
+            <span
               key={syn.id}
-              label={`✦ ${syn.name}`}
-              title={`羁绊 · ${syn.name}`}
-              tone="emerald"
-              body={syn.blurb}
-            />
+              className="inline-flex items-center rounded-full border border-emerald-400/55 bg-emerald-950/65 px-2.5 py-0.5 shadow-[0_0_12px_rgba(16,185,129,0.22)]"
+            >
+              <InfoTip
+                label={<strong className="font-semibold text-emerald-200">✦ {syn.name}</strong>}
+                title={`已激活羁绊 · ${syn.name}`}
+                tone="emerald"
+                body={syn.blurb}
+              />
+            </span>
           ))}
           {run.blessings.map((bid) => {
             const def = EXPEDITION_BLESSING_MAP.get(bid);
@@ -1489,7 +1749,7 @@ export function ExpeditionScreen({
             return (
               <InfoTip
                 key={bid}
-                label={`⚡ ${def?.name ?? bid}${rank > 1 ? `·${RANK_NUM[rank] ?? rank}重` : ''}`}
+                label={`✦ ${def?.name ?? bid}${rank > 1 ? `·${RANK_NUM[rank] ?? rank}重` : ''}`}
                 title={`${def?.name ?? bid}${rank > 1 ? `（${RANK_NUM[rank] ?? rank}重）` : ''}`}
                 tone={tone}
                 body={def?.blurb ?? ''}
@@ -1512,13 +1772,13 @@ export function ExpeditionScreen({
       <div className="border-t border-white/8 pt-3 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-medium text-amber-100/90">
-            出战主力{swapPick ? '（点击下方候补换上）' : '（点主力可轮换候补）'}
+            出战主力{run.reserves.length > 0 ? (swapPick ? '（点击下方候补换上）' : '（点主力可轮换候补）') : ''}
           </span>
           <button
             type="button"
             disabled={rationsCount < 1}
             onClick={() => applyResult(useExpeditionConsumable(player, RATIONS_ITEM_ID))}
-            className="btn-jade px-3 py-1 text-[11px]"
+            className="btn-jade min-h-[30px] px-3 py-1 text-[11px]"
           >
             服调息丹 +35%血（余 {rationsCount}）
           </button>
@@ -1540,7 +1800,7 @@ export function ExpeditionScreen({
                 }`}
               >
                 <div className="flex justify-between">
-                  <b className="text-foreground">{getTemplate(id)?.name ?? id}</b>
+                  <b className="text-foreground">{unitDisplayName(player, id)}</b>
                   <span className={ratio < 40 ? 'font-mono font-bold text-rose-300' : 'font-mono font-semibold text-emerald-300'}>
                     {ratio}%
                   </span>
@@ -1579,7 +1839,7 @@ export function ExpeditionScreen({
                       : 'border-border bg-black/25 text-muted-foreground opacity-80'
                   }`}
                 >
-                  {getTemplate(rid)?.name ?? rid}（{ratio}%）{swapPick ? ' ← 换上' : ''}
+                  {unitDisplayName(player, rid)}（{ratio}%）{swapPick ? ' ← 换上' : ''}
                 </button>
               );
             })}
@@ -1595,7 +1855,7 @@ export function ExpeditionScreen({
               最近战况：{run.lastBattleSummary.title}（{run.lastBattleSummary.won ? '胜' : '败'} · {run.lastBattleSummary.turns}回合
               {run.lastBattleSummary.ruleDamageSharePct != null ? ` · 因果 ${run.lastBattleSummary.ruleDamageSharePct}%` : ''}
               {run.lastBattleSummary.maxChainDepth ? ` · ${run.lastBattleSummary.maxChainDepth}段连携` : ''}
-              {run.lastBattleSummary.resonances.length ? ` · ⚡${run.lastBattleSummary.resonances.join('/')}` : ''}）
+              {run.lastBattleSummary.resonances.length ? ` · ✦${run.lastBattleSummary.resonances.join('/')}` : ''}）
             </summary>
             <div className="mt-2 space-y-1.5 text-[11px] text-muted-foreground">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1650,7 +1910,7 @@ export function ExpeditionScreen({
           lootSummary={lastBattle.lootSummary}
           continueLabel={
             run.phase === 'blessing_pick'
-              ? '收下战利品 · 选天道赐福 →'
+              ? '收下战利品 · 择取秘宝 →'
               : '收下战利品 · 继续前行 →'
           }
           onClose={() => setReplayOpen(false)}

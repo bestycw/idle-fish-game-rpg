@@ -7,6 +7,7 @@ import {
   formatAffixLine,
   formatConditionLine,
   beginRerollChoice,
+  isItemWorn,
   resolveRerollChoice,
   sealCondition,
   sealPrintBlockedReason,
@@ -76,7 +77,8 @@ export function EquipCraftPanel({
   const printBlocked = stamp ? sealPrintBlockedReason(player, item) : '没有封存印';
   const canWash =
     item.affixes.length > 0 || (item.conditions?.length ?? 0) > 0 || (item.rareAffixes?.length ?? 0) > 0;
-  const canSeal = (item.conditions?.length ?? 0) > 0;
+  const worn = isItemWorn(player, item.id);
+  const canSeal = !worn && (item.conditions?.length ?? 0) > 0;
 
   if (!canWash && !canSeal && !stamp) return null;
 
@@ -140,7 +142,7 @@ export function EquipCraftPanel({
                 : 'border-primary/40 bg-primary/10 text-primary',
             )}
           >
-            洗练 ({REROLL_STONE_COST}石)
+            洗练 ({REROLL_STONE_COST}淬灵石)
           </button>
         ) : null}
         {canSeal ? (
@@ -155,7 +157,7 @@ export function EquipCraftPanel({
                 : 'border-violet-400/40 bg-violet-400/10 text-violet-300',
             )}
           >
-            封存 ({SEAL_STONE_COST}石{SEAL_GOLD_COST}金)
+            封存 ({SEAL_STONE_COST}淬灵石·{SEAL_GOLD_COST}灵石)
           </button>
         ) : null}
         {stamp ? (
@@ -165,8 +167,8 @@ export function EquipCraftPanel({
             className={cn(
               'rounded border px-2 py-1 text-[11px]',
               mode === 'print'
-                ? 'border-amber-400/60 bg-amber-400/20 text-amber-800'
-                : 'border-amber-400/40 bg-amber-400/10 text-amber-800',
+                ? 'border-amber-400/60 bg-amber-400/20 text-amber-200'
+                : 'border-amber-400/40 bg-amber-400/10 text-amber-200',
             )}
           >
             印上
@@ -177,7 +179,7 @@ export function EquipCraftPanel({
       {mode === 'reroll' ? (
         <div className="space-y-2 rounded border border-primary/25 bg-card/60 p-2">
           <p className="text-[10px] text-muted-foreground">
-            每层锁定一行。洗后可选保留原词条，两种选择均扣费。石 {stones} · 每次 {REROLL_STONE_COST} 石
+            每层锁定一行。洗后可选保留原词条，两种选择均扣费。淬灵石 {stones} · 每次 {REROLL_STONE_COST} 淬灵石
           </p>
           <WashLayer
             title="随机"
@@ -202,7 +204,7 @@ export function EquipCraftPanel({
           />
           <WashLayer
             title="稀有"
-            tone="text-amber-800/90"
+            tone="text-amber-200/95"
             lines={(item.rareAffixes ?? []).map((a, i) => ({
               key: `q-${a.defId}-${i}`,
               text: formatAffixLine(a).line,
@@ -217,7 +219,7 @@ export function EquipCraftPanel({
       {mode === 'seal' ? (
         <div className="space-y-2 rounded border border-violet-400/30 bg-card/60 p-2">
           <p className="text-[10px] leading-snug text-muted-foreground">
-            封存一条条件成印，源件销毁（宝石退回）。{stamp ? '已有封存印将被覆盖，无法撤销。' : ''}石 {stones} · 金 {player.gold}
+            封存一条条件成印，源件消耗销毁。{stamp ? '已有封存印将被覆盖，无法撤销。' : ''}石 {stones} · 灵石 {player.gold}
           </p>
           {(item.conditions ?? []).map((c, i) => {
             const line = formatConditionLine(c);
@@ -227,7 +229,7 @@ export function EquipCraftPanel({
                 <div className="flex items-start justify-between gap-2">
                   <p className="min-w-0 flex-1 text-[11px] leading-snug text-violet-200/90">
                     {line.line}
-                    {c.extreme ? <span className="ml-1 text-amber-800/80">极</span> : null}
+                    {c.extreme ? <span className="ml-1 text-amber-300">极</span> : null}
                   </p>
                   <button
                     type="button"
@@ -241,7 +243,7 @@ export function EquipCraftPanel({
                   <button
                     type="button"
                     onClick={() => onSeal(i)}
-                    className="w-full rounded border border-red-400/50 bg-red-500/15 py-1 text-[11px] text-red-800"
+                    className="w-full rounded border border-rose-400/55 bg-rose-950/60 py-1 text-[11px] text-rose-200"
                   >
                     {stamp ? '确认覆盖旧印并销毁源件' : '确认销毁并封存'}
                   </button>
@@ -267,7 +269,7 @@ export function EquipCraftPanel({
                   <button
                     type="button"
                     onClick={() => onPrint(i)}
-                    className="shrink-0 rounded border border-amber-400/40 bg-amber-400/10 px-1.5 py-0.5 text-[10px] text-amber-800"
+                    className="shrink-0 rounded border border-amber-400/40 bg-amber-400/10 px-1.5 py-0.5 text-[10px] text-amber-200"
                   >
                     印此行
                   </button>

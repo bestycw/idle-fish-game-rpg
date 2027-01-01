@@ -1,11 +1,11 @@
 import { Fragment, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ARTS, WILD, artOn, assignedArts, canPracticePoisonMedicine, foldChange, hasTrait, knowsArt,
-  previewUnitResonances, DAO_RESONANCES, ENLIGHTENMENT_TRIALS, normalizeDaoCodex, revealDaoClue,
-  CLUE_REVEAL_MINDSET_COST, knowsBase,
+  previewUnitResonances, DAO_RESONANCES, normalizeDaoCodex, getDaoSealBalance,
   knowsTwin, previewPartyForTraits, setArt, toggleFoldStone, twinAssist, twinNeighbor, twinShield, rowOf,
   supportsArt, isTwist, twists, type Twist, type Art, type PlayerState, type Variant, type WildId,
 } from '@moyu/game-core';
+import { unitDisplayName } from '@/lib/unitName';
 import './twin.css';
 
 type Props = {
@@ -37,10 +37,10 @@ export function TwinPanel({
   hideEmbeddedCodex = false,
 }: Props) {
   const [open, setOpen] = useState(defaultOpen);
-  const [codexOpen, setCodexOpen] = useState(false);
   const [focus, setFocus] = useState<string>();
   const party = useMemo(() => player.twin ? previewPartyForTraits(player) : [], [player]);
   const codex = useMemo(() => normalizeDaoCodex(player.daoCodex), [player.daoCodex]);
+  const daoSeals = useMemo(() => getDaoSealBalance(player), [player]);
   if (!player.twin || !hasTrait(player)) return null;
   const folded = player.twin.foldStone === 'active';
   const swap = foldChange(player);
@@ -65,7 +65,7 @@ export function TwinPanel({
   const paused = arts.length - active.length;
   const summary = arts.length ? `出战 ${active.length} 处${paused ? ` · 暂停 ${paused}` : ''}` : '人物、武器、胸甲';
   const lines = report?.split('\n') ?? [];
-  return <section className="twin-panel" aria-label="万物特性" data-new={newTwists.length || fresh.length || undefined}>
+  return <section className="twin-panel shrink-0" aria-label="万物特性" data-new={newTwists.length || fresh.length || undefined}>
     <button type="button" className="twin-head" aria-expanded={open} onClick={() => setOpen(v=>!v)}>
       <strong>{title}</strong>
       {!first && !fresh.length && <span>{summary}</span>}
@@ -86,6 +86,7 @@ export function TwinPanel({
       <p>每格一招 · 可随时换招 · 变招 {player.twin.twists?.length ?? 0}/{twists.length}</p>
       <div className="art-grid art-labels"><span>出战</span>{slots.map(s=><span key={s}>{labels[s]}</span>)}</div>
       {rows.map(({unit,cells})=>{
+        const unitName = unitDisplayName(player, unit.templateId);
         const selected = cells.find(c=>c.id && c.id===focus);
         const neighbor = twinNeighbor(party,unit,folded);
         const helper = twinAssist(party,unit,folded);
@@ -94,37 +95,37 @@ export function TwinPanel({
         const pairs = previewUnitResonances(equipped, unit, party);
         return <Fragment key={unit.uid}>
           <div className="art-grid">
-            <strong>{unit.name}{pairs.map(pair => <small key={pair.id} className="art-pair" data-paused={!!pair.missing}>
-              {pair.missing ?? `⚡${pair.name}`}</small>)}</strong>
+            <strong>{unitName}{pairs.map(pair => <small key={pair.id} className="art-pair" data-paused={!!pair.missing}>
+              {pair.missing ?? `✦${pair.name}`}</small>)}</strong>
             {cells.map(({id,slot,current,options})=>{
               const label = !id ? '未穿戴' : current ? ARTS[current].name : !options.length ? '未领悟' : '＋';
               const fallback = current==='poison' && !canPoison;
               return <button type="button" key={slot} disabled={!id || !options.length}
-                aria-label={`${unit.name}${labels[slot]} · ${label}`} aria-expanded={!!id && id===focus}
+                aria-label={`${unitName}${labels[slot]} · ${label}`} aria-expanded={!!id && id===focus}
                 data-assigned={current || undefined} onClick={()=>setFocus(id===focus ? undefined : id)}>
                 {label}{fallback && <small>暂用再生</small>}
               </button>;
             })}
           </div>
-          {selected?.id && <div className="art-picker" role="group" aria-label={`${unit.name}${labels[selected.slot]}招式`}>
+          {selected?.id && <div className="art-picker" role="group" aria-label={`${unitName}${labels[selected.slot]}招式`}>
             {selected.options.map(key=>{
               const art = ARTS[key];
               const on = selected.current===key;
               const combos = previewUnitResonances([...equipped.filter(k=>ARTS[k].slot!==selected.slot),key], unit, party);
-              const synergy = key==='protect' ? neighbor ? `护${neighbor.name} +${twinShield(neighbor,unit)}盾` : '未配对'
-                : key==='pursuit' ? helper ? `${helper.name}合击` : '无合击'
+              const synergy = key==='protect' ? neighbor ? `护${unitDisplayName(player, neighbor.templateId)} +${twinShield(neighbor,unit)}盾` : '未配对'
+                : key==='pursuit' ? helper ? `${unitDisplayName(player, helper.templateId)}合击` : '无合击'
                 : key==='flow' && !party.some(u=>u!==unit && rowOf(u.slot)===rowOf(unit.slot)) ? '同排暂无队友'
                 : key==='returnSoul' && !party.some(u=>u!==unit && u.skill.tags.includes('heal')) ? '缺治疗队友'
                 : key==='poison' && !canPoison ? '缺净疗，暂用再生' : '';
               return <button key={key} type="button" aria-pressed={on} data-twist={isTwist(key) || undefined}
-                aria-label={`${unit.name}${labels[selected.slot]}${on?'解除':'赋予'}${art.name}`}
+                aria-label={`${unitName}${labels[selected.slot]}${on?'解除':'赋予'}${art.name}`}
                 onClick={()=>{
                   setPlayer(p=>setArt(p,selected.id!,on ? undefined : key));
                   setFocus(undefined);
                 }}>
                 <b>{art.name}<small>{WILD[art.trait].name===art.name?'':WILD[art.trait].name}</small></b>
                 <span>{art.hint}{synergy && <em> {synergy}</em>}
-                  {combos.map(combo => <em key={combo.id} className="art-pair"> ⚡{combo.name} · {combo.hint}</em>)}
+                  {combos.map(combo => <em key={combo.id} className="art-pair"> ✦{combo.name} · {combo.hint}</em>)}
                 </span><strong>{on?'解除':'赋予'}</strong>
               </button>;
             })}
@@ -138,63 +139,14 @@ export function TwinPanel({
           <b>折阵 · {folded?'开':'关'}</b><span>追击与护邻 · {folded?'同列前后排':'上下左右'}</span>
         </button>}
       {!hideEmbeddedCodex && <div className="mt-2 border-t border-white/10 pt-2">
-        <button type="button" className="fold-control" aria-expanded={codexOpen} onClick={() => setCodexOpen(v => !v)}>
+        <button
+          type="button"
+          className="fold-control"
+          onClick={() => window.dispatchEvent(new CustomEvent('moyu:open-codex'))}
+        >
           <b>道藏 · 隐藏共鸣 {codex.discoveredResonances.length}/{DAO_RESONANCES.length}</b>
-          <span>心境值 {codex.mindset} · {codexOpen ? '收起' : '查看线索 ›'}</span>
+          <span>悟道印 {daoSeals} · 前往《道藏》查看 ›</span>
         </button>
-        {codexOpen && (
-          <div className="mt-2 space-y-2 text-xs">
-            <p className="text-muted-foreground">实战触发任意双槽/跨系组合即收录进《道藏》；消耗 {CLUE_REVEAL_MINDSET_COST} 心境值可展开直白配方。</p>
-            <div className="space-y-1">
-              <strong>战场证道线索</strong>
-              {ENLIGHTENMENT_TRIALS.map(trial => {
-                const done = trial.targetKind === 'base'
-                  ? knowsBase(player, trial.targetKey as 'twin' | Variant)
-                  : Boolean(player.twin?.twists?.includes(trial.targetKey as Twist));
-                const revealed = done || codex.revealedClues.includes(trial.id);
-                return (
-                  <div key={trial.id} className="rounded border border-white/10 bg-black/20 p-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <b>{done ? `✓ ${trial.title}` : `◇ ${trial.title}`}</b>
-                      {!revealed && (
-                        <button type="button" disabled={codex.mindset < CLUE_REVEAL_MINDSET_COST}
-                          className="rounded border border-amber-500/40 px-1.5 py-0.5 text-[11px] text-amber-300 disabled:opacity-40"
-                          onClick={() => setPlayer(p => revealDaoClue(p, trial.id).state)}>
-                          耗{CLUE_REVEAL_MINDSET_COST}心境看条件
-                        </button>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-muted-foreground">{trial.poeticClue.replace(/\*\*/g, '')}</p>
-                    {revealed && <p className="mt-0.5 text-amber-200/90">条件：{trial.plainHint}</p>}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="space-y-1">
-              <strong>道韵隐藏共鸣谱（{codex.discoveredResonances.length}/{DAO_RESONANCES.length}）</strong>
-              {DAO_RESONANCES.map(res => {
-                const known = codex.discoveredResonances.includes(res.id);
-                const revealed = known || codex.revealedClues.includes(res.id);
-                return (
-                  <div key={res.id} className="rounded border border-white/10 bg-black/20 p-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <b>{known ? `⚡ ${res.name}` : '???（未收录共鸣）'}</b>
-                      {!revealed && (
-                        <button type="button" disabled={codex.mindset < CLUE_REVEAL_MINDSET_COST}
-                          className="rounded border border-amber-500/40 px-1.5 py-0.5 text-[11px] text-amber-300 disabled:opacity-40"
-                          onClick={() => setPlayer(p => revealDaoClue(p, res.id).state)}>
-                          耗{CLUE_REVEAL_MINDSET_COST}心境揭秘
-                        </button>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-muted-foreground">{known ? res.blurb : res.clue.replace(/\*\*/g, '')}</p>
-                    {revealed && <p className="mt-0.5 text-amber-200/90">配方：{res.plainHint}</p>}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </div>}
     </div>}
   </section>;

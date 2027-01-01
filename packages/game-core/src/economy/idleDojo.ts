@@ -5,7 +5,7 @@ import { realmExpPillFor } from '../reward/expPills.js';
 import { GATHER_CAP, GATHER_HOUR, HERB_ID, normalizeGathering } from '../reward/gathering.js';
 import { ascensionTierCount, normalizeExpeditionMeta } from '../expedition/realms.js';
 import { daoHeartDojoMultiplier, normalizeKarmaState } from '../expedition/karmaTribulation.js';
-import { checkOverLevelSecrets, grantSecretDiscovery, hasDaoBranch, isPrimaryDaoBranch, normalizeDaoOpen } from '../chapter/daoOpen.js';
+import { checkOverLevelSecrets, grantSecretDiscovery, hasDaoBranch, isPrimaryDaoBranch, normalizeDaoOpen, preserveLegacyDaoOpen } from '../chapter/daoOpen.js';
 import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 import { grantHeavenlyTreasure, rollHeavenlyTreasure } from '../equipment/natalArtifact.js';
 import { createRng } from '../shared/rng.js';
@@ -32,6 +32,10 @@ export interface IdleDojoState {
   /** 老板键假文档每日静默热区限次追踪 */
   stealthDay?: string;
   stealthTapsToday?: number;
+  /** 零损耗小数累积器：确保 24×1h / 6×4h / 1×24h 丹药、悟道印与道脉经验严格守恒 */
+  carryPillHours?: number;
+  carrySealUnits?: number;
+  carryBonusExpFrac?: number;
 }
 
 export interface DojoRealmTier {
@@ -93,6 +97,18 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
     typeof raw.stealthTapsToday === 'number' && Number.isInteger(raw.stealthTapsToday) && raw.stealthTapsToday >= 0
       ? Math.min(3, raw.stealthTapsToday)
       : 0;
+  const carryPillHours =
+    typeof raw.carryPillHours === 'number' && Number.isFinite(raw.carryPillHours) && raw.carryPillHours >= 0
+      ? Math.min(8, Number(raw.carryPillHours.toFixed(4)))
+      : 0;
+  const carrySealUnits =
+    typeof raw.carrySealUnits === 'number' && Number.isFinite(raw.carrySealUnits) && raw.carrySealUnits >= 0
+      ? Math.min(4, Number(raw.carrySealUnits.toFixed(4)))
+      : 0;
+  const carryBonusExpFrac =
+    typeof raw.carryBonusExpFrac === 'number' && Number.isFinite(raw.carryBonusExpFrac) && raw.carryBonusExpFrac >= 0
+      ? Math.min(1, Number(raw.carryBonusExpFrac.toFixed(4)))
+      : 0;
   return {
     quickDay,
     quickCount,
@@ -100,6 +116,9 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
     ...(gambleStreak ? { gambleStreak } : {}),
     ...(gambleTreasureDay ? { gambleTreasureDay } : {}),
     ...(stealthDay ? { stealthDay, stealthTapsToday } : {}),
+    ...(carryPillHours > 0 ? { carryPillHours } : {}),
+    ...(carrySealUnits > 0 ? { carrySealUnits } : {}),
+    ...(carryBonusExpFrac > 0 ? { carryBonusExpFrac } : {}),
   };
 }
 
@@ -148,19 +167,36 @@ export interface IdleDojoYield {
   expPills: number;
 }
 
-export function computeIdleDojoYield(hours: number, multiplier: number): IdleDojoYield {
+export const DOJO_PILL_PERIOD_HOURS = 8;
+
+function sealRatePerHour(multiplier: number, causalPrimary: boolean): number {
+  const base = 0.5 + (multiplier >= 2 ? 0.25 : 0);
+  return causalPrimary ? base * 1.15 : base;
+}
+
+export function computeIdleDojoYield(
+  hours: number,
+  multiplier: number,
+  opts?: {
+    causalPrimary?: boolean;
+    carryPillHours?: number;
+    carrySealUnits?: number;
+  },
+): IdleDojoYield {
   const h = Math.max(0, Math.floor(hours));
   if (h <= 0) {
     return { xiuwei: 0, gold: 0, enhanceStones: 0, fragments: 0, herbs: 0, daoSeals: 0, expPills: 0 };
   }
+  const sealTotal = (opts?.carrySealUnits ?? 0) + h * sealRatePerHour(multiplier, Boolean(opts?.causalPrimary));
+  const pillHoursTotal = (opts?.carryPillHours ?? 0) + h;
   return {
-    xiuwei: Math.max(1, Math.round(h * 18 * multiplier)),
-    gold: Math.max(1, Math.round(h * 26 * multiplier)),
+    xiuwei: Math.max(1, Math.round(h * 8 * multiplier)),
+    gold: Math.max(1, Math.round(h * 22 * multiplier)),
     enhanceStones: Math.max(0, Math.round(h * 0.85 * multiplier)),
     fragments: Math.max(0, Math.round(h * 0.65 * multiplier)),
     herbs: Math.max(0, Math.round(h * 1.1)),
-    daoSeals: Math.floor(h / 2) + (multiplier >= 2 ? Math.floor(h / 4) : 0),
-    expPills: Math.max(1, Math.min(5, Math.round(h * 0.15 * Math.min(1.5, multiplier)))),
+    daoSeals: Math.floor(sealTotal + 1e-6),
+    expPills: Math.floor((pillHoursTotal + 1e-6) / DOJO_PILL_PERIOD_HOURS),
   };
 }
 
@@ -187,7 +223,8 @@ export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojo
   const nextTier = DOJO_REALM_TIERS[tier.order + 1];
   const demonClears = normalizeKarmaState(player.karma).demonClears;
   const daoHeartMultiplier = daoHeartDojoMultiplier(player);
-  const effectiveMultiplier = Number((tier.multiplier * daoHeartMultiplier).toFixed(2));
+  // 综合倍率软上限 4.50×，防止晚期化神 0 体力日增过百级
+  const effectiveMultiplier = Number(Math.min(4.5, tier.multiplier * daoHeartMultiplier).toFixed(2));
   const capHours = effectiveDojoCapHours(player);
   const job = normalizeGathering(player.gathering);
   const elapsed = job && now >= job.since ? now - job.since : 0;
@@ -195,6 +232,7 @@ export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojo
   const nextMs = !job || readyHours >= capHours ? 0 : GATHER_HOUR - (elapsed % GATHER_HOUR);
 
   const dojo = normalizeIdleDojo(player.idleDojo);
+  const causalPrimary = isPrimaryDaoBranch(player, 'causal');
   const day = todayKey(now);
   const usedToday = dojo.quickDay === day ? (dojo.quickCount ?? 0) : 0;
 
@@ -208,11 +246,18 @@ export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojo
     readyHours,
     capHours,
     nextMs,
-    hourlyYield: computeIdleDojoYield(1, effectiveMultiplier),
-    pendingYield: computeIdleDojoYield(readyHours, effectiveMultiplier),
+    hourlyYield: computeIdleDojoYield(1, effectiveMultiplier, { causalPrimary }),
+    pendingYield: computeIdleDojoYield(readyHours, effectiveMultiplier, {
+      causalPrimary,
+      carryPillHours: dojo.carryPillHours ?? 0,
+      carrySealUnits: dojo.carrySealUnits ?? 0,
+    }),
     quickLeft: Math.max(0, IDLE_DOJO_QUICK_LIMIT - usedToday),
     quickLimit: IDLE_DOJO_QUICK_LIMIT,
-    quickYield: computeIdleDojoYield(IDLE_DOJO_QUICK_HOURS, effectiveMultiplier),
+    quickYield: {
+      ...computeIdleDojoYield(IDLE_DOJO_QUICK_HOURS, effectiveMultiplier, { causalPrimary }),
+      expPills: 1,
+    },
     recentAnecdotes: dojo.recentAnecdotes ?? [],
   };
 }
@@ -223,10 +268,14 @@ function applyDojoPayout(
   anecdoteSeed: number,
   extraMeta?: Partial<IdleDojoState>,
   nextGathering?: PlayerState['gathering'],
+  overrideAnecdote?: string,
+  settledHours = 0,
+  pillTierCap?: number,
 ): { ok: boolean; state: PlayerState; message: string; anecdote: string } {
   const cult = getCultivationMetrics(player);
-  const pillRank = Math.max(cult.maxTier, ascensionTierCount(player));
-  const pill = realmExpPillFor(pillRank, cult.maxLevel);
+  const rawPillRank = Math.max(cult.maxTier, ascensionTierCount(player));
+  const pillRank = pillTierCap != null ? Math.min(rawPillRank, pillTierCap) : rawPillRank;
+  const pill = realmExpPillFor(pillRank, pillTierCap != null ? Math.min(cult.maxLevel, 600) : cult.maxLevel);
   const pillItemId = pill.id;
   const pillLabel = pill.label;
   const gains = [
@@ -241,11 +290,15 @@ function applyDojoPayout(
   if (!tx.ok) return { ok: false, state: player, message: tx.message, anecdote: '' };
 
   let next = tx.state;
-  // 摸鱼道场温和反哺主角道脉经验（不与培元丹重复倍增：24时辰离线连丹合共 ~12~18 级，彻底杜绝日涨300级）
+  // 摸鱼道场按连续小时比例反哺主角道脉经验（带小数累积器，勤收/整收严格守恒且控制在 ~18~23 级/日）
   const heroNow = getProgress(next, 'hero');
-  const directDojoExp = payout.expPills > 0
-    ? Math.max(30, Math.round(expToNextLevel(heroNow.level, heroNow.breakthroughTier) * Math.min(2, payout.expPills * 0.3)))
-    : 0;
+  const prevDojoRaw = normalizeIdleDojo(next.idleDojo);
+  const effHours = settledHours > 0 ? settledHours : Math.max(1, payout.expPills * 2);
+  const rawExpFrac = (prevDojoRaw.carryBonusExpFrac ?? 0) + effHours * 0.0125;
+  const stepExpNeed = expToNextLevel(heroNow.level, heroNow.breakthroughTier);
+  const directDojoExp = Math.floor(stepExpNeed * rawExpFrac);
+  const nextCarryExpFrac =
+    stepExpNeed > 0 ? Number(Math.max(0, rawExpFrac - directDojoExp / stepExpNeed).toFixed(4)) : 0;
   let dojoLevelsGained = 0;
   let milestoneNote = '';
   if (directDojoExp > 0) {
@@ -256,23 +309,24 @@ function applyDojoPayout(
     milestoneNote = ms.note;
     dojoLevelsGained = leveled.levelsGained;
   }
-  const extraCausalSeal = isPrimaryDaoBranch(player, 'causal') ? 1 : 0;
-  const totalSeals = payout.daoSeals + extraCausalSeal;
+  const totalSeals = payout.daoSeals;
   if (totalSeals > 0) {
     const meta = normalizeExpeditionMeta(next.expeditionMeta);
     next = { ...next, expeditionMeta: { ...meta, seals: meta.seals + totalSeals } };
   }
-  // 主修劫海魔修道：每次收菜暗聚 +8 天机劫气（上班摸鱼攒劫，下班直接斩心魔！）
-  if (isPrimaryDaoBranch(player, 'demon')) {
+  // 主修劫海魔修道：仅在带薪摸鱼或收取 ≥2 时辰时暗聚天机劫气（避免每小时连点刷劫）
+  if (isPrimaryDaoBranch(player, 'demon') && (settledHours === 0 || settledHours >= 2)) {
     const prevK = normalizeKarmaState(next.karma);
-    next = { ...next, karma: { ...prevK, heat: Math.min(100, prevK.heat + 8) } };
+    const heatGain = settledHours > 0 ? Math.min(12, Math.round(settledHours * 1.5)) : 8;
+    next = { ...next, karma: { ...prevK, heat: Math.min(100, prevK.heat + heatGain) } };
   }
 
   const isQiMonster = (player.roster?.hero?.breakthroughTier ?? 0) === 0 && (player.roster?.hero?.level ?? 1) >= 200;
   const anecdoteBase =
-    isQiMonster && Math.abs(anecdoteSeed) % 3 === 0
+    overrideAnecdote ??
+    (isQiMonster && Math.abs(anecdoteSeed) % 3 === 0
       ? '巡山金丹老祖路过茶水间，神念一扫竟没看透你这炼气老怪深浅，拱手称前辈。'
-      : MOYU_ANECDOTES[Math.abs(anecdoteSeed) % MOYU_ANECDOTES.length]!;
+      : MOYU_ANECDOTES[Math.abs(anecdoteSeed) % MOYU_ANECDOTES.length]!);
   const parts = [
     `修为 +${payout.xiuwei}`,
     `灵石 +${payout.gold}`,
@@ -287,6 +341,7 @@ function applyDojoPayout(
   const prevDojo = normalizeIdleDojo(next.idleDojo);
   const nextDojo: IdleDojoState = {
     ...prevDojo,
+    carryBonusExpFrac: nextCarryExpFrac,
     ...extraMeta,
     recentAnecdotes: [...(prevDojo.recentAnecdotes ?? []), anecdote].slice(-6),
   };
@@ -326,15 +381,29 @@ export function collectIdleDojo(
   }
   const view = getIdleDojoView(player, now);
   if (view.readyHours <= 0) {
-    return { ok: false, state: player, message: '灵气尚在聚敛中，可点「带薪小憩」立即结算 2 小时收益。' };
+    return { ok: false, state: player, message: '灵气尚在聚敛中，可点「带薪摸鱼」立即结算 2 小时收益。' };
   }
   const capHours = effectiveDojoCapHours(player);
+  const prevDojo = normalizeIdleDojo(player.idleDojo);
+  const causalPrimary = isPrimaryDaoBranch(player, 'causal');
+  const nextPillHoursTotal = (prevDojo.carryPillHours ?? 0) + view.readyHours;
+  const nextCarryPillHours = Number(Math.max(0, nextPillHoursTotal - view.pendingYield.expPills * DOJO_PILL_PERIOD_HOURS).toFixed(4));
+  const nextSealTotal = (prevDojo.carrySealUnits ?? 0) + view.readyHours * sealRatePerHour(view.effectiveMultiplier, causalPrimary);
+  const nextCarrySealUnits = Number(Math.max(0, nextSealTotal - view.pendingYield.daoSeals).toFixed(4));
   const nextGathering = {
     ...job,
     since: view.readyHours >= capHours ? now : job.since + view.readyHours * GATHER_HOUR,
     hours: job.hours + view.readyHours,
   };
-  const res = applyDojoPayout(player, view.pendingYield, player.seed + job.hours + view.readyHours, undefined, nextGathering);
+  const res = applyDojoPayout(
+    player,
+    view.pendingYield,
+    player.seed + job.hours + view.readyHours,
+    { carryPillHours: nextCarryPillHours, carrySealUnits: nextCarrySealUnits },
+    nextGathering,
+    undefined,
+    view.readyHours,
+  );
   const nudged = res.ok ? nudgeParallelAxes(res.state, { grit: 5, officeGrind: -3 }) : res.state;
   return { ok: res.ok, state: nudged, message: res.message };
 }
@@ -351,7 +420,7 @@ export function quickIdleDojo(
   const dojo = normalizeIdleDojo(player.idleDojo);
   const used = dojo.quickDay === day ? (dojo.quickCount ?? 0) : 0;
   if (used >= IDLE_DOJO_QUICK_LIMIT) {
-    return { ok: false, state: player, message: '今日 3 次「带薪小憩」已用完，明日零点刷新。' };
+    return { ok: false, state: player, message: '今日 3 次「带薪摸鱼」已用完，明日零点刷新。' };
   }
   const ensured = player.gathering ? player : startIdleDojo(player, now);
   const view = getIdleDojoView(ensured, now);
@@ -360,6 +429,10 @@ export function quickIdleDojo(
     view.quickYield,
     ensured.seed + used * 17 + Math.floor(now / 60000),
     { quickDay: day, quickCount: used + 1 },
+    undefined,
+    undefined,
+    0,
+    4,
   );
   const nudged = res.ok ? nudgeParallelAxes(res.state, { grit: 5, officeGrind: -3 }) : res.state;
   return { ok: res.ok, state: nudged, message: res.message };
@@ -373,7 +446,7 @@ function scaleDojoYield(base: IdleDojoYield, factor: number): IdleDojoYield {
     fragments: Math.round(base.fragments * factor),
     herbs: Math.round(base.herbs * factor),
     daoSeals: Math.max(0, Math.round(base.daoSeals * factor)),
-    expPills: Math.max(1, Math.round(base.expPills * factor)),
+    expPills: Math.min(2, Math.max(1, Math.round(base.expPills * factor))),
   };
 }
 
@@ -406,9 +479,9 @@ function nudgeParallelAxes(
 export function pushMoyuGamble(
   player: PlayerState,
   now = Date.now(),
-): { ok: boolean; state: PlayerState; message: string; bust?: boolean } {
+): { ok: boolean; state: PlayerState; message: string; bust?: boolean; climax?: boolean; streakAfter?: number } {
   if (player.battleSession) return { ok: false, state: player, message: '战斗中无法摸鱼。' };
-  // 筑基境 / 破劫一重前（且未择魔修道），不走加劫赌局，稳妥执行一次安全带薪小憩（无+20劫术语泄露与零风险白嫖漏洞）
+  // 筑基境 / 破劫一重前（且未择魔修道），不走加劫赌局，稳妥执行一次安全带薪摸鱼
   if (!canUseMoyuGamble(player)) {
     return quickIdleDojo(player, now);
   }
@@ -419,26 +492,55 @@ export function pushMoyuGamble(
   if (streak === 0) {
     const used = dojo.quickDay === day ? (dojo.quickCount ?? 0) : 0;
     if (used >= IDLE_DOJO_QUICK_LIMIT) {
-      return { ok: false, state: player, message: '今日 3 次「带薪小憩」已用完，明日零点刷新。' };
+      return { ok: false, state: player, message: '今日 3 次「带薪摸鱼」已用完，明日零点刷新。' };
     }
     const ensured = player.gathering ? player : startIdleDojo(player, now);
     const nextDojo: IdleDojoState = { ...dojo, quickDay: day, quickCount: used + 1, gambleStreak: 1 };
     return {
       ok: true,
+      streakAfter: 1,
       state: { ...ensured, idleDojo: nextDojo },
-      message: '✦ 第 1 轮【稳健摸鱼】已蓄势（×1.0）！可直接收手降压，或加码「再摸一轮」搏 ×1.8！',
+      message: '✦ 第 1 轮【稳健摸鱼】已蓄势（×1.0）！可直接收手降压，或加码「再摸一轮」搏 ×1.8（15% 临时加会风险）！',
     };
   }
 
   if (streak === 1) {
+    const rng2 = createRng((player.seed * 6131 + Math.floor(now / 1000) + 17) >>> 0);
+    const minorAmbush = rng2.next() < 0.15;
+    if (minorAmbush) {
+      const view = getIdleDojoView(player, now);
+      const prevK = normalizeKarmaState(player.karma);
+      const minorYield = scaleDojoYield(view.quickYield, 0.85);
+      const res = applyDojoPayout(
+        nudgeParallelAxes(
+          { ...player, karma: { ...prevK, heat: Math.min(100, prevK.heat + 15) } },
+          { officeGrind: 10 },
+        ),
+        minorYield,
+        player.seed + 53,
+        { gambleStreak: 0 },
+        undefined,
+        '临时被拉进 15 分钟快对群，匆忙收起心神保住大部分摸鱼灵气。',
+        0,
+        4,
+      );
+      return {
+        ok: true,
+        bust: true,
+        streakAfter: 0,
+        state: res.state,
+        message: `⚡ 【临时对齐快会】打断神游！劫气 +15，仓促收下 ×0.85 收益（${res.message}）`,
+      };
+    }
     const prevK = normalizeKarmaState(player.karma);
     const nextK = { ...prevK, heat: Math.min(100, prevK.heat + 20) };
     const nextDojo: IdleDojoState = { ...dojo, gambleStreak: 2 };
     const nudged = nudgeParallelAxes({ ...player, karma: nextK, idleDojo: nextDojo }, { officeGrind: 8 });
     return {
       ok: true,
+      streakAfter: 2,
       state: nudged,
-      message: '✦ 第 2 轮【开会神游】加码成功（×1.8 · 劫气 +20）！可立刻见好就收，或孤注一掷搏 ×3.0 + 奇珍！',
+      message: '✦ 第 2 轮【开会神游】加码成功（×1.8 · 劫气 +20）！可立刻见好就收，或孤注一掷搏终局大奖 + 奇珍！',
     };
   }
 
@@ -457,10 +559,15 @@ export function pushMoyuGamble(
       bustYield,
       player.seed + 91,
       { gambleStreak: 0 },
+      undefined,
+      '会议室门猛然推开，老板点名同步排期——仓皇收功，班味瞬间飙升。',
+      0,
+      4,
     );
     return {
       ok: true,
       bust: true,
+      streakAfter: 0,
       state: res.state,
       message: `⚡ 【突发需求评审会】惊动会议心魔！劫气 +30、班味飙升，狼狈跌回 ×0.45 残存收益（${res.message}）`,
     };
@@ -476,18 +583,26 @@ export function pushMoyuGamble(
     grandYield,
     player.seed + 777,
     { gambleStreak: 0, ...(canWinTreasureToday ? { gambleTreasureDay: day } : {}) },
+    undefined,
+    '在连轴会议间隙神游太虚三周天，竟无人察觉，反手牵回一道天材地宝！',
+    0,
+    4,
   );
   if (canWinTreasureToday) {
     const treasure = rollHeavenlyTreasure(rng, (player.chapterCleared ?? 0) >= 2);
     const withTreasure = grantHeavenlyTreasure(res.state, treasure.id, 1);
     return {
       ok: true,
+      climax: true,
+      streakAfter: 0,
       state: withTreasure,
       message: `✦ 【带薪渡劫大成 ×3.0！】神游天外顺手牵回天材地宝【${treasure.name}】！${res.message}`,
     };
   }
   return {
     ok: true,
+    climax: true,
+    streakAfter: 0,
     state: res.state,
     message: `✦ 【带薪渡劫大成 ×3.0！】今日奇珍已入匣，转赠额外悟道印 +4！${res.message}`,
   };
@@ -512,7 +627,7 @@ export function cashOutMoyuGamble(
   }
   const scaled = scaleDojoYield(view.quickYield, mult);
   if (streak === 2) scaled.daoSeals += 2;
-  const res = applyDojoPayout(basePlayer, scaled, player.seed + streak * 31, { gambleStreak: 0 });
+  const res = applyDojoPayout(basePlayer, scaled, player.seed + streak * 31, { gambleStreak: 0 }, undefined, undefined, 0, 4);
   const demonPrimary = isPrimaryDaoBranch(player, 'demon');
   return {
     ok: res.ok,
@@ -528,7 +643,7 @@ export function recordBossKeyStealth(
 ): { state: PlayerState; triggered: boolean; message?: string } {
   const sec = Math.max(0, Math.floor(elapsedSec));
   if (sec < 20) return { state: player, triggered: false };
-  const open = normalizeDaoOpen(player.daoOpen);
+  const open = preserveLegacyDaoOpen(player);
   let next: PlayerState = {
     ...player,
     daoOpen: {
@@ -576,7 +691,7 @@ export function performBossKeySilentAction(
     next = { ...next, expeditionMeta: { ...meta, seals: meta.seals + 2 } };
     tag = '200 OK · bus +2 seals';
   }
-  const open = normalizeDaoOpen(next.daoOpen);
+  const open = preserveLegacyDaoOpen(next);
   const totalTaps = (open.bossKeySilentTaps ?? 0) + 1;
   next = { ...next, daoOpen: { ...open, bossKeySilentTaps: totalTaps } };
   if (totalTaps >= 3) {

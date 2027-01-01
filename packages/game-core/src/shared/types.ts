@@ -25,13 +25,13 @@ export type Job =
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
-/** 伙伴稀有度中性显示名（故事皮可后换） */
+/** 伙伴与法相稀有度统一显示名（与装备五档普通/精良/稀有/史诗/传说保持一致） */
 export const RARITY_LABELS: Record<Rarity, string> = {
-  common: '凡品',
+  common: '普通',
   uncommon: '精良',
-  rare: '良品',
-  epic: '珍品',
-  legendary: '绝品',
+  rare: '稀有',
+  epic: '史诗',
+  legendary: '传说',
 };
 
 export type EquipSlot =
@@ -449,6 +449,8 @@ export interface BattleState {
   awaitingHeroAction: boolean;
   pendingHeroUid: string | null;
   encounterId: string;
+  /** 世界观/渡劫自定义遭遇显示名（供战盘标题优先展示） */
+  encounterDisplayName?: string;
   /** 本场允许的最大回合数（整轮） */
   maxTurns: number;
   defeatHint: string | null;

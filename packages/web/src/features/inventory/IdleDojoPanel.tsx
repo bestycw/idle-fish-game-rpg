@@ -3,8 +3,6 @@ import {
   canClaimDaily,
   cashOutMoyuGamble,
   collectIdleDojo,
-  consolidateLegacyResources,
-  getCoreResourceSnapshot,
   getGameProgression,
   getIdleDojoView,
   pushMoyuGamble,
@@ -31,11 +29,13 @@ export function IdleDojoPanel({
   player,
   setPlayer,
   pushNotice,
+  onClearNotice,
   onGear,
 }: {
   player: PlayerState;
   setPlayer: Dispatch<SetStateAction<PlayerState>>;
   pushNotice: (msg: string) => void;
+  onClearNotice?: () => void;
   onGear: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -49,9 +49,15 @@ export function IdleDojoPanel({
 
   const progression = getGameProgression(player);
   const view = getIdleDojoView(player, now);
-  const snap = getCoreResourceSnapshot(player);
   const ascMult = ascensionLootMultiplier(player);
   const dailyAvailable = canClaimDaily(player);
+  const rawProd = view.tier.multiplier * view.daoHeartMultiplier;
+  const isCapped = rawProd > view.effectiveMultiplier + 0.01;
+  const sealsPer24h = Math.floor(
+    ((view.effectiveMultiplier >= 2.2 ? 0.75 : 0.5) *
+      (progression.chosenBranches.slice(0, 2).includes('causal') ? 1.15 : 1)) *
+      24,
+  );
 
   const onClaimDaily = () => {
     const res = tryClaimDaily(player);
@@ -81,14 +87,19 @@ export function IdleDojoPanel({
     if (res.ok) {
       setPlayer(res.state);
       const isBust = 'bust' in res && Boolean(res.bust);
-      playSfx(isBust ? 'crit' : 'win');
+      const isClimax = 'climax' in res && Boolean(res.climax);
+      playSfx(isBust ? 'crit' : isClimax ? 'win' : 'coin');
       if (isBust) {
-        setGambleBanner({ kind: 'bust', text: res.message });
-      } else if (res.message.includes('×3.0')) {
-        setGambleBanner({ kind: 'jackpot', text: res.message });
-      } else {
-        setGambleBanner(null);
+        onClearNotice?.();
+        setGambleBanner({ kind: 'bust', text: res.message.replace(/^[^】]*】\s*/, '') });
+        return;
       }
+      if (isClimax) {
+        onClearNotice?.();
+        setGambleBanner({ kind: 'jackpot', text: res.message.replace(/^[^】]*】\s*/, '') });
+        return;
+      }
+      setGambleBanner(null);
     } else {
       playSfx('click');
     }
@@ -100,37 +111,33 @@ export function IdleDojoPanel({
     if (res.ok) {
       setPlayer(res.state);
       playSfx('coin');
-      setGambleBanner({ kind: 'cashout', text: res.message });
-    } else {
-      playSfx('click');
+      onClearNotice?.();
+      setGambleBanner({ kind: 'cashout', text: res.message.replace(/^[✦✓\s]*见好就收[！!：:·\s]*/, '') });
+      return;
     }
-    pushNotice(res.message);
-  };
-
-  const onConsolidate = () => {
-    const res = consolidateLegacyResources(player);
-    if (res.ok) {
-      setPlayer(res.state);
-      playSfx('coin');
-    }
+    playSfx('click');
     pushNotice(res.message);
   };
 
   return (
-    <div className="space-y-5">
-      {/* 1. 双界摸鱼台主卷宗（清爽留白，长说明收进浮窗） */}
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
+      {/* 1. 双界摸鱼台主卷宗（桌面端左主栏 + 右侧直显丹炉炼制快捷卡，彻底填满宽屏零空洞） */}
       <article className="folio-frame reveal-up space-y-4 px-4 py-4 sm:px-6 sm:py-5">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-amber-300/85">
               <InfoTip
-                label={`综合 ×${view.effectiveMultiplier.toFixed(2)}`}
+                label={`基础 ×${view.tier.multiplier.toFixed(2)}${view.demonClears > 0 ? ` · 道心 ×${view.daoHeartMultiplier.toFixed(2)}` : ''} → 综合 ×${view.effectiveMultiplier.toFixed(2)}`}
                 title="道场吐纳倍率"
                 body={
                   <>
-                    <p>破劫境界倍率：×{view.tier.multiplier.toFixed(2)}</p>
+                    <p>破劫境界基础倍率：×{view.tier.multiplier.toFixed(2)}</p>
                     <p>
                       永久道心加成：×{view.daoHeartMultiplier.toFixed(2)}（已斩 {view.demonClears} 重心魔）
+                    </p>
+                    <p>
+                      综合道场倍率：×{view.effectiveMultiplier.toFixed(2)}
+                      {isCapped ? '（已达道场稳态软顶 ×4.50）' : ''}
                     </p>
                     <p>同期秘境收益倍率：×{ascMult.toFixed(2)}</p>
                   </>
@@ -141,12 +148,9 @@ export function IdleDojoPanel({
                     : '已登双界极境'
                 }
               />
-              {view.demonClears > 0 ? (
-                <span className="font-mono text-stone-400">道心 ×{view.daoHeartMultiplier.toFixed(2)}</span>
-              ) : null}
               <span className="font-mono text-stone-400">秘境 ×{ascMult.toFixed(2)}</span>
             </div>
-            <h3 className="font-display text-xl font-bold tracking-wider text-stone-100 sm:text-2xl">
+            <h3 className="whitespace-nowrap font-display text-xl font-bold tracking-wider text-stone-100 sm:text-2xl">
               {view.tier.title}
             </h3>
             <p className="text-xs text-stone-400">「{view.tier.workstation}」</p>
@@ -168,16 +172,26 @@ export function IdleDojoPanel({
                 <button
                   type="button"
                   onClick={onCashOutMoyu}
-                  className="btn-jade btn-jade--gold whitespace-nowrap px-3.5 py-2 text-xs"
+                  className="btn-jade btn-jade--gold px-3 py-2 text-center text-xs leading-tight"
                 >
                   {gambleStreak === 2 ? '稳收 ×1.8 (+2印)' : '稳收 ×1.0 (-10劫)'}
                 </button>
                 <button
                   type="button"
                   onClick={onPushMoyu}
-                  className="btn-seal whitespace-nowrap px-3.5 py-2 text-xs"
+                  className="btn-seal flex flex-col items-center justify-center px-2.5 py-1.5 text-center leading-tight"
                 >
-                  {gambleStreak === 1 ? '再摸一轮 ×1.8 (+20劫)' : '孤注一掷 ×3.0+奇珍 (爆跌×0.45)'}
+                  {gambleStreak === 1 ? (
+                    <>
+                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">再摸一轮 ×1.8</span>
+                      <span className="whitespace-nowrap font-mono text-[10px] opacity-85">(+20劫)</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">孤注 ×3.0+奇珍</span>
+                      <span className="whitespace-nowrap font-mono text-[10px] opacity-85">(爆×0.45)</span>
+                    </>
+                  )}
                 </button>
               </>
             )}
@@ -211,13 +225,13 @@ export function IdleDojoPanel({
             role="status"
             className={
               gambleBanner.kind === 'bust'
-                ? 'reveal-up flex items-start justify-between gap-2 rounded-xl border border-rose-500/60 bg-gradient-to-r from-rose-950/75 via-rose-900/45 to-black/40 px-3.5 py-2.5 text-xs text-rose-100 shadow-[0_0_24px_rgba(225,29,72,0.28)]'
+                ? 'reveal-up flex items-start justify-between gap-3 rounded-xl border border-rose-500/60 bg-gradient-to-r from-rose-950/75 via-rose-900/45 to-black/40 px-3.5 py-2.5 text-xs text-rose-100 shadow-[0_0_24px_rgba(225,29,72,0.28)]'
                 : gambleBanner.kind === 'jackpot'
-                  ? 'reveal-up flex items-start justify-between gap-2 rounded-xl border border-amber-400/65 bg-gradient-to-r from-amber-500/20 via-amber-900/35 to-black/35 px-3.5 py-2.5 text-xs text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.28)]'
-                  : 'reveal-up flex items-start justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-950/35 px-3.5 py-2 text-xs text-emerald-100'
+                  ? 'reveal-up flex items-start justify-between gap-3 rounded-xl border border-amber-400/65 bg-gradient-to-r from-amber-500/20 via-amber-900/35 to-black/35 px-3.5 py-2.5 text-xs text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.28)]'
+                  : 'reveal-up flex items-start justify-between gap-3 rounded-xl border border-emerald-400/40 bg-emerald-950/35 px-3.5 py-2 text-xs text-emerald-100'
             }
           >
-            <div className="min-w-0 leading-relaxed">
+            <div className="min-w-0 flex-1 pr-1 leading-relaxed">
               <strong className="mr-1.5 font-display">
                 {gambleBanner.kind === 'bust'
                   ? '🚨 突发需求评审会！'
@@ -230,7 +244,7 @@ export function IdleDojoPanel({
             <button
               type="button"
               onClick={() => setGambleBanner(null)}
-              className="shrink-0 text-stone-400 hover:text-stone-100"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-stone-400 hover:bg-white/10 hover:text-stone-100"
               aria-label="收起提示"
             >
               ×
@@ -244,11 +258,10 @@ export function IdleDojoPanel({
             <div className="text-[11px] text-muted-foreground">每时辰吐纳</div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-stone-400">
               <span>修为 <b className="text-stone-100">+{view.hourlyYield.xiuwei}</b></span>
-              <span>经验丹 <b className="text-stone-100">×{view.hourlyYield.expPills}</b></span>
               <span>灵石 <b className="text-stone-100">+{view.hourlyYield.gold}</b></span>
               <span>淬灵石 <b className="text-stone-100">+{view.hourlyYield.enhanceStones}</b></span>
               <span>碎片 <b className="text-stone-100">+{view.hourlyYield.fragments}</b></span>
-              <span className="text-amber-200/90">2时辰 +1 印</span>
+              <span className="text-amber-200/90">满仓 +{sealsPer24h} 印 · 8时辰 +1 丹</span>
             </div>
           </div>
 
@@ -289,9 +302,9 @@ export function IdleDojoPanel({
         ) : null}
       </article>
 
-      {/* 2. 折叠丹炉 + 历史旧材归并（已移除与顶栏完全重复的五大资材行，仅在有旧材时展示归并按钮） */}
-      <section>
-        <div className="flex flex-wrap items-center gap-2">
+      {/* 2. 丹炉炼制快捷卡（桌面端常驻右侧零留白，手机端折叠省高度） */}
+      <section className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2 lg:hidden">
           <button
             type="button"
             onClick={() => setAlchemyOpen((v) => !v)}
@@ -299,23 +312,12 @@ export function IdleDojoPanel({
           >
             <span>{alchemyOpen ? '收起丹炉 ▲' : '丹炉炼制（秘境丹药）▼'}</span>
           </button>
-          {snap.legacyClutterCount > 0 ? (
-            <button
-              type="button"
-              onClick={onConsolidate}
-              className="btn-jade btn-jade--gold shrink-0 px-3 py-1.5 text-xs"
-            >
-              ✦ 归并旧材 ({snap.legacyClutterCount})
-            </button>
-          ) : null}
         </div>
-        {alchemyOpen ? (
-          <div className="mt-3">
-            <section className="stage-surface stage-workbench">
-              <AlchemyPanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} onGear={onGear} />
-            </section>
-          </div>
-        ) : null}
+        <div className={alchemyOpen ? 'mt-3 lg:mt-0' : 'hidden lg:block'}>
+          <section className="stage-surface stage-workbench">
+            <AlchemyPanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} onGear={onGear} />
+          </section>
+        </div>
       </section>
     </div>
   );

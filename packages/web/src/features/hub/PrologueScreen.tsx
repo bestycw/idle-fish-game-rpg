@@ -2,6 +2,7 @@ import {
   ARRIVAL_BY_PRESET,
   companionBindingBeat,
   completeNarrativeOnboarding,
+  defaultNarrativePreferences,
   PROLOGUE_BEATS,
   PROLOGUE_SKIP_DEFAULT_PRESET,
   resolveStarterCompanionId,
@@ -44,7 +45,7 @@ const STEP_PREFERENCES = 11;
 const STEP_GENERATING = 12;
 const STEP_DONE = 13;
 
-const PLOT_GEN_MS = 1100;
+const PLOT_GEN_MS = 650;
 
 type PrologueScreenProps = {
   player: PlayerState;
@@ -72,13 +73,16 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
   }, [step]);
 
   const progressLabel = useMemo(() => {
-    if (step < STEP_WORLD) return `序章 · ${step + 1} / ${STEP_WORLD}`;
-    if (step < STEP_P10) return '落地 · 绑定说明';
-    if (step === STEP_HERO_NAME) return '序章终幕 · 称呼';
+    const total = quickName.trim() ? 9 : 10;
+    if (step < STEP_WORLD) return `序章 · ${step + 1} / ${total}`;
+    if (step === STEP_WORLD + 1) return `序章 · 7 / ${total} · 道友绑定`;
+    if (step === STEP_ARRIVAL) return `序章 · 8 / ${total} · 初临异界`;
+    if (step === STEP_P10) return `序章 · 9 / ${total} · 宿命答疑`;
+    if (step === STEP_HERO_NAME) return `序章终幕 · 10 / 10`;
     if (step === STEP_PREFERENCES) return '序章终幕 · 定锚';
     if (step === STEP_GENERATING) return '编织卷一';
     return '';
-  }, [step]);
+  }, [step, quickName]);
 
   const advancePlain = useCallback(() => {
     setStep((s) => Math.min(s + 1, STEP_DONE));
@@ -86,6 +90,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
 
   const advanceFromBeat = useCallback(
     (beat: PrologueBeat) => {
+      if (transition) return;
       if (beat.transitionOut) {
         setTransition(beat.transitionOut);
         window.setTimeout(() => {
@@ -96,7 +101,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
       }
       advancePlain();
     },
-    [advancePlain],
+    [advancePlain, transition],
   );
 
   useEffect(() => {
@@ -117,13 +122,12 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
 
   const finalizeQuickStart = (): PlayerState => {
     const base = skipPrologueToMainline(player);
-    const trimmed = quickName.trim();
-    if (!trimmed) return base;
+    const resolvedName = quickName.trim() || '云行者';
     return {
       ...base,
       narrative: {
         ...(base.narrative ?? { phase: 'mainline' as const }),
-        heroName: trimmed,
+        heroName: resolvedName,
       },
     };
   };
@@ -138,8 +142,12 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
   if (!readFullPrologue) {
     return (
       <section className="mx-auto flex min-h-[72vh] w-full max-w-lg flex-col items-center justify-center px-4 py-8 text-center">
-        <div className="folio-frame reveal-up w-full space-y-6 px-6 py-8 sm:px-8 sm:py-10">
-          <div className="space-y-2.5">
+        <div className="folio-frame reveal-up relative w-full overflow-hidden space-y-6 px-6 py-8 sm:px-8 sm:py-10">
+          <div
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(226,185,108,0.14),transparent_62%),radial-gradient(ellipse_70%_50%_at_15%_100%,rgba(44,110,104,0.16),transparent_65%)]"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 space-y-2.5">
             <span className="vermilion-seal mx-auto h-10 w-10 rounded-lg text-lg" aria-hidden="true">
               仙
             </span>
@@ -149,27 +157,27 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
             <h2 className="font-display text-[18px] font-bold tracking-[0.06em] text-stone-100 sm:text-2xl">
               工位没变，你有了另一种活法。
             </h2>
-            <p className="text-xs leading-relaxed text-stone-400">
+            <p className="text-xs leading-relaxed text-stone-300/90">
               午夜电脑蓝屏的一瞬，玄铁古廊已在眼前展开。
               <br />
-              你与初始道友【{companionName}】握剑而立——择一道起手神通，亲手打响第一战。
+              你与初始道友【{companionName}】握剑而立——择一道开局秘宝，亲手打响第一战。
             </p>
           </div>
 
-          <div className="mx-auto flex max-w-xs items-center gap-2 border-b border-amber-400/30 pb-1.5">
+          <div className="relative z-10 mx-auto flex max-w-xs items-center gap-2 border-b border-amber-400/35 pb-1">
             <span className="shrink-0 text-xs text-stone-400">道号</span>
             <input
               type="text"
-              maxLength={8}
+              maxLength={12}
               value={quickName}
               onChange={(e) => setQuickName(e.target.value)}
-              placeholder="默认：云行者（可随时改）"
+              placeholder="默认：云行者（最多 12 字）"
               aria-label="修士道号"
-              className="w-full bg-transparent text-center font-display text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none"
+              className="min-h-[36px] w-full bg-transparent py-1.5 text-center font-display text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none"
             />
           </div>
 
-          <div className="space-y-2.5 pt-1">
+          <div className="relative z-10 space-y-2.5 pt-1">
             <button
               type="button"
               className="btn-seal w-full py-3 text-sm"
@@ -177,10 +185,10 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
             >
               提剑入界 · 开启首战 →
             </button>
-            <div className="flex items-center justify-center gap-4 pt-1 text-xs">
+            <div className="flex items-center justify-center gap-3 pt-1 text-xs">
               <button
                 type="button"
-                className="text-amber-200/85 hover:text-amber-100 hover:underline"
+                className="rounded-lg px-3 py-2 text-amber-200/90 transition hover:bg-white/[0.04] hover:text-amber-100"
                 onClick={skipAll}
               >
                 先入仙途主庭
@@ -188,7 +196,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
               <span className="text-white/20">·</span>
               <button
                 type="button"
-                className="text-muted-foreground hover:text-stone-200 hover:underline"
+                className="rounded-lg px-3 py-2 text-stone-400 transition hover:bg-white/[0.04] hover:text-stone-200"
                 onClick={() => setReadFullPrologue(true)}
               >
                 细读双界序章
@@ -227,7 +235,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
         beat={beat}
         stepKey={`beat-${beat.id}-${world}-${companionId}`}
         onSkip={skipAll}
-        continueLabel={beat.continueLabel ?? '继续'}
+        continueLabel="行，入队"
         onContinue={advancePlain}
       />
     );
@@ -247,7 +255,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
         }}
         stepKey={`arrival-${world}`}
         onSkip={skipAll}
-        continueLabel="行，入队"
+        continueLabel="继续"
         onContinue={advancePlain}
       />
     );
@@ -261,10 +269,18 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
         beat={beat}
         stepKey={`beat-${beat.id}-final-${companionId}`}
         onSkip={skipAll}
-        continueLabel={beat.continueLabel ?? '创建角色'}
-        onContinue={advancePlain}
+        continueLabel={beat.continueLabel ?? '提剑入界'}
+        onContinue={() => {
+          if (quickName.trim()) {
+            setHeroName(quickName.trim());
+            setNarrativeProfile({ preferences: defaultNarrativePreferences(world) });
+            setStep(STEP_GENERATING);
+          } else {
+            advancePlain();
+          }
+        }}
         footer={
-          <p className="mt-2 text-center font-mono text-[10px] text-muted-foreground">
+          <p className="mt-2 text-center font-mono text-[11px] text-stone-300/85">
             当前位面 · {WORLD_PICK_OPTIONS.find((o) => o.preset === world)?.title ?? world}
           </p>
         }
@@ -280,14 +296,16 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
           mood="void"
           progressLabel={progressLabel}
           onSkip={skipAll}
-          title="锚定称呼"
+          title=""
           hideContinue
+          hideSkip
         >
           <PrologueHeroNameStep
             initialName={quickName || heroName}
             onContinue={(name) => {
               setHeroName(name);
-              setStep(STEP_PREFERENCES);
+              setNarrativeProfile({ preferences: defaultNarrativePreferences(world) });
+              setStep(STEP_GENERATING);
             }}
           />
         </PrologueFrame>
@@ -423,6 +441,7 @@ function PrologueFrame({
   onContinue,
   onSkip,
   hideContinue,
+  hideSkip,
   onTapBody,
   tapHint,
 }: {
@@ -436,20 +455,23 @@ function PrologueFrame({
   onContinue?: () => void;
   onSkip: () => void;
   hideContinue?: boolean;
+  hideSkip?: boolean;
   onTapBody?: () => void;
   tapHint?: string;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="font-mono text-[10px] tracking-[0.14em] text-amber-800/85">{progressLabel}</p>
-        <button
-          type="button"
-          onClick={onSkip}
-          className="shrink-0 font-mono text-[10px] text-muted-foreground hover:text-foreground"
-        >
-          跳过序章
-        </button>
+        <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/85">{progressLabel}</p>
+        {!hideSkip ? (
+          <button
+            type="button"
+            onClick={onSkip}
+            className="min-h-[32px] shrink-0 rounded px-2.5 py-1 font-mono text-[11px] text-stone-300 hover:bg-white/[0.04] hover:text-foreground"
+          >
+            跳过序章
+          </button>
+        ) : null}
       </div>
 
       <article
@@ -473,14 +495,16 @@ function PrologueFrame({
             {hook}
           </p>
         ) : null}
-        <h2
-          className={cn(
-            'prologue-chapter-title relative z-[1] font-display text-xl tracking-wide text-foreground sm:text-2xl',
-            hook ? 'mt-3' : undefined,
-          )}
-        >
-          {title}
-        </h2>
+        {title ? (
+          <h2
+            className={cn(
+              'prologue-chapter-title relative z-[1] font-display text-xl tracking-wide text-foreground sm:text-2xl',
+              hook ? 'mt-3' : undefined,
+            )}
+          >
+            {title}
+          </h2>
+        ) : null}
 
         <div
           role={onTapBody ? 'button' : undefined}
@@ -496,7 +520,10 @@ function PrologueFrame({
                 }
               : undefined
           }
-          className="prologue-scroll mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain text-left outline-none"
+          className={cn(
+            'prologue-scroll relative z-[1] min-h-0 flex-1 overflow-y-auto overscroll-contain text-left outline-none',
+            title || hook ? 'mt-4' : 'flex flex-col justify-center',
+          )}
         >
           {children}
         </div>

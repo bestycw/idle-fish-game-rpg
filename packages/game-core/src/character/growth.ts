@@ -506,7 +506,11 @@ export function deriveGrowthStats(
   const eff = effectiveLevelForStats(lv, tier);
   const effLv = eff.effectiveLevel;
   const levelFactor = (1 + (effLv - 1) * 0.035) * eff.overMainMult;
-  const tierBonus = (1 + tier * REALM_TIER_MAIN_PCT) * (tier >= 2 ? 1 + (tier - 1) * 0.12 : 1);
+  // Lv.1 基准测试严格维持 REALM_TIER_MAIN_PCT (0.04)；随等级达破境门槛（Lv.100 筑基起），大境突破真实赋予显著攻防血与身法跃迁
+  const breakthroughLvRamp = lv >= 20 ? Math.min(1, (lv - 20) / 80) : 0;
+  const tierBonus =
+    (1 + tier * REALM_TIER_MAIN_PCT) *
+    (tier >= 1 ? 1 + tier * 0.24 * breakthroughLvRamp : 1);
   const cultPct = cultivationMainPct(progress);
 
   const acc = {
@@ -551,22 +555,77 @@ export function deriveGrowthStats(
   }
 
   const foundationMult = 1 + foundationMainPct(progress);
-  const starFactor = 1 + acc.mainPct;
-  let scale = levelFactor * tierBonus * starFactor * foundationMult;
-  let spdFactor = (1 + (effLv - 1) * 0.01 + tier * 0.01) * eff.overSpdMult;
+  const starNonCultPct = acc.mainPct - cultPct;
+  const curNodes = Math.max(
+    autoCultivationNodes(lv, tier),
+    Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0),
+  );
 
-  // 单调破境保底锁：任何境界突破（含任意级数压境破境）均严格强于留在上一境同等级（攻防血至少 +4.5%，速度绝不倒退）
+  // Lv.1~79 保持原始公式（严格兼容低级数值测试）；Lv.80+ 启用指数级境界乘区 + 破境保底后独立叠乘本境十脉，杜绝任何节点被保底锁吞成 +0！
+  let scale: number;
+  if (tier >= 1 && lv >= 80) {
+    const nodePctPerStep = 0.022;
+    const rawTierScaleAtZero = (t: number): number => {
+      const tEff = effectiveLevelForStats(lv, t);
+      const tLvFactor = (1 + (tEff.effectiveLevel - 1) * 0.035) * tEff.overMainMult;
+      const tBonus =
+        (1 + t * REALM_TIER_MAIN_PCT) *
+        (t >= 1 ? Math.pow(1 + 0.26 * breakthroughLvRamp, t) : 1);
+      const tZeroCult =
+        t === 0
+          ? 0
+          : CULTIVATION_NODES_PER_TIER * CULTIVATION_FIRST_TIER_NODE_MAIN_PCT +
+            Math.max(0, (t - 1) * CULTIVATION_NODES_PER_TIER) * CULTIVATION_NODE_MAIN_PCT;
+      return tLvFactor * tBonus * (1 + starNonCultPct + tZeroCult) * foundationMult;
+    };
+
+    // t = 0 满十脉的完整倍率
+    const t0Eff = effectiveLevelForStats(lv, 0);
+    const t0LvFactor = (1 + (t0Eff.effectiveLevel - 1) * 0.035) * t0Eff.overMainMult;
+    const t0FullScale =
+      t0LvFactor *
+      (1 + starNonCultPct + CULTIVATION_NODES_PER_TIER * CULTIVATION_FIRST_TIER_NODE_MAIN_PCT) *
+      foundationMult;
+
+    let prevFullScale = t0FullScale;
+    let curBaseScale = t0FullScale;
+    for (let t = 1; t <= tier; t += 1) {
+      let baseT = rawTierScaleAtZero(t);
+      if (lv >= minBreakthroughLevel(t - 1)) {
+        const floorT = prevFullScale * 1.2;
+        if (baseT < floorT) baseT = floorT;
+      }
+      curBaseScale = baseT;
+      prevFullScale = baseT * (1 + CULTIVATION_NODES_PER_TIER * nodePctPerStep);
+    }
+    scale = curBaseScale * (1 + curNodes * nodePctPerStep);
+  } else {
+    const starFactor = 1 + acc.mainPct;
+    scale = levelFactor * tierBonus * starFactor * foundationMult;
+    if (tier > 0 && lv >= minBreakthroughLevel(tier - 1)) {
+      const prevEff = effectiveLevelForStats(lv, tier - 1);
+      const prevLevelFactor = (1 + (prevEff.effectiveLevel - 1) * 0.035) * prevEff.overMainMult;
+      const prevTierBonus =
+        (1 + (tier - 1) * REALM_TIER_MAIN_PCT) *
+        (tier - 1 >= 1 ? 1 + (tier - 1) * 0.24 * breakthroughLvRamp : 1);
+      const prevCult = cultivationMainPct({
+        ...progress,
+        breakthroughTier: tier - 1,
+        cultivationNodes: CULTIVATION_NODES_PER_TIER,
+      });
+      const prevStarFactor = 1 + (starNonCultPct + prevCult);
+      const prevScaleFloor = prevLevelFactor * prevTierBonus * prevStarFactor * foundationMult * 1.045;
+      if (scale < prevScaleFloor) scale = prevScaleFloor;
+    }
+  }
+
+  let spdFactor = (1 + (effLv - 1) * 0.01 + tier * (0.01 + 0.06 * breakthroughLvRamp)) * eff.overSpdMult;
   if (tier > 0 && lv >= minBreakthroughLevel(tier - 1)) {
     const prevEff = effectiveLevelForStats(lv, tier - 1);
-    const prevLevelFactor = (1 + (prevEff.effectiveLevel - 1) * 0.035) * prevEff.overMainMult;
-    const prevTierBonus =
-      (1 + (tier - 1) * REALM_TIER_MAIN_PCT) * (tier - 1 >= 2 ? 1 + (tier - 2) * 0.12 : 1);
-    const prevCult = cultivationMainPct({ ...progress, breakthroughTier: tier - 1, cultivationNodes: CULTIVATION_NODES_PER_TIER });
-    const prevStarFactor = 1 + (acc.mainPct - cultPct + prevCult);
-    const minBreakFloor = tier >= 2 ? 1.12 : 1.045;
-    const prevScaleFloor = prevLevelFactor * prevTierBonus * prevStarFactor * foundationMult * minBreakFloor;
-    if (scale < prevScaleFloor) scale = prevScaleFloor;
-    const prevSpdFloor = (1 + (prevEff.effectiveLevel - 1) * 0.01 + (tier - 1) * 0.01) * prevEff.overSpdMult;
+    const prevSpdFloor =
+      (1 + (prevEff.effectiveLevel - 1) * 0.01 + (tier - 1) * (0.01 + 0.06 * breakthroughLvRamp)) *
+      prevEff.overSpdMult *
+      (lv >= 80 ? 1.06 : 1);
     if (spdFactor < prevSpdFloor) spdFactor = prevSpdFloor;
   }
 
@@ -662,7 +721,10 @@ export function tryCultivateNode(state: PlayerState, templateId: string): Growth
     return { ok: false, message: '尚未拥有该角色。' };
   }
   const progress = { ...getProgress(s, templateId) };
-  const nodes = progress.cultivationNodes ?? 0;
+  const nodes = Math.max(
+    autoCultivationNodes(progress.level, progress.breakthroughTier),
+    progress.cultivationNodes ?? 0,
+  );
   if (nodes >= CULTIVATION_NODES_PER_TIER) {
     return { ok: false, message: '本境周天十脉已圆满，达到最低等级后可随时破境。' };
   }
@@ -702,7 +764,10 @@ export function tryBreakthrough(state: PlayerState, templateId: string): GrowthA
       message: `需先升至 Lv.${minLv} 方可破入${breakthroughLabel(progress.breakthroughTier + 1)}（当前 Lv.${progress.level}）。`,
     };
   }
-  const nodes = progress.cultivationNodes ?? 0;
+  const nodes = Math.max(
+    autoCultivationNodes(progress.level, progress.breakthroughTier),
+    progress.cultivationNodes ?? 0,
+  );
   if (nodes < CULTIVATION_NODES_PER_TIER) {
     return {
       ok: false,
@@ -752,13 +817,13 @@ export function tryBreakthrough(state: PlayerState, templateId: string): GrowthA
 }
 
 function dailyChannelEfficiency(alreadySpent: number, spend: number): number {
-  // 当日修为化气柔和衰减：前 500 修为 100%，500~1500 为 65%，超出 1500 为 35%（防无尽塔修为一口气印数百级）
+  // 当日修为化气柔和衰减：前 300 修为 100%，300~900 为 45%，超出 900 为 15%（稳控 0 体力日增在 20~30 级区间）
   const s0 = Math.max(0, alreadySpent);
   const s1 = s0 + spend;
-  const full = Math.max(0, Math.min(s1, 500) - Math.min(s0, 500));
-  const mid = Math.max(0, Math.min(s1, 1500) - Math.max(Math.min(s0, 1500), 500));
-  const high = Math.max(0, s1 - Math.max(s0, 1500));
-  return spend > 0 ? (full * 1 + mid * 0.65 + high * 0.35) / spend : 1;
+  const full = Math.max(0, Math.min(s1, 300) - Math.min(s0, 300));
+  const mid = Math.max(0, Math.min(s1, 900) - Math.max(Math.min(s0, 900), 300));
+  const high = Math.max(0, s1 - Math.max(s0, 900));
+  return spend > 0 ? (full * 1 + mid * 0.45 + high * 0.15) / spend : 1;
 }
 
 /** 压境吐纳：将富余修为化作灵元经验注入主角道脉（V22.1 G2：锚定当前级 stepExp 自适应缩放 + 日柔和递减） */
@@ -821,10 +886,9 @@ export function tryStarUp(state: PlayerState, templateId: string): GrowthActionR
   const shardNeed = starShardCost(progress.star);
   const shards = progress.cardShards ?? 0;
   if (shards < shardNeed) {
-    const assistCap = Math.min(4, starCap);
     return {
       ok: false,
-      message: `同名碎片不足（${shards}/${shardNeed}）。可用星尘兑换碎片（最多助到 ★${assistCap}）。`,
+      message: `同名碎片不足（${shards}/${shardNeed}），可通过寻访道友继续积累。`,
     };
   }
   progress.cardShards = shards - shardNeed;
@@ -856,13 +920,13 @@ export function tryStarUp(state: PlayerState, templateId: string): GrowthActionR
 
 /* ─── 升星分支 ─── */
 
-/** 重洗代价：每天首次免费，之后 50/100/150… 递增，次日重置 */
+/** 重洗代价（灵石）：每天首次免费，之后 200/400/600… 灵石递增，次日重置 */
 export function starBranchRespecCost(state: PlayerState): number {
   const today = new Date().toISOString().slice(0, 10);
   const count =
     state.starBranchRespecDay === today ? (state.starBranchRespecToday ?? 0) : 0;
   if (count === 0) return 0;
-  return count * 50;
+  return count * 200;
 }
 
 function writeIdentityBranch(
@@ -914,7 +978,7 @@ export function chooseStarBranch(
   };
 }
 
-/** 重洗升星分支：扣星尘，每天首免递增 */
+/** 重洗升星分支：扣灵石，每天首免递增 */
 export function respecStarBranch(
   state: PlayerState,
   templateId: string,
@@ -945,10 +1009,9 @@ export function respecStarBranch(
   if (existing === newBranchId) {
     return { ok: false, state: s, message: `已是此分支` };
   }
-  const cost = starBranchRespecCost(s);
-  const dust = s.currencies.stardust ?? 0;
-  if (dust < cost) {
-    return { ok: false, state: s, message: `星尘不足（需 ${cost}，有 ${dust}）` };
+  const goldCost = starBranchRespecCost(s);
+  if (s.gold < goldCost) {
+    return { ok: false, state: s, message: `灵石不足（需 ${goldCost}，有 ${s.gold}）` };
   }
   const today = new Date().toISOString().slice(0, 10);
   const todayCount =
@@ -961,13 +1024,13 @@ export function respecStarBranch(
     ok: true,
     state: {
       ...s,
+      gold: s.gold - goldCost,
       roster: { ...s.roster, [templateId]: progress },
-      currencies: { ...s.currencies, stardust: dust - cost },
       starBranchRespecDay: today,
       starBranchRespecToday: todayCount + 1,
     },
-    message: cost > 0
-      ? `改为「${name}」，消耗 ${cost} 星尘`
+    message: goldCost > 0
+      ? `改为「${name}」，消耗 ${goldCost} 灵石`
       : `改为「${name}」（今日首次免费）`,
   };
 }

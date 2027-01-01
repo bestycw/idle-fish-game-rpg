@@ -78,8 +78,8 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
         const after = getProgress(upgraded.state, unit.templateId);
         const pills = Object.values(upgraded.pillsUsed).reduce((sum, count) => sum + count, 0);
         const costs = Object.entries(upgraded.pillsUsed).map(([id, count]) => `${tItem(id, resolveWorldPreset(player))}×${count}`).join('、');
-        actions.push({ kind: 'character', targetId: unit.templateId, title: `${unit.name} · 有经验丹可升级`, button: '查看培养',
-          cost: pills, detail: `消耗 ${pills} 枚经验丹（${costs}）· Lv${progress.level} → Lv${after.level} · ${deltaLine(deriveGrowthStats(template, progress), deriveGrowthStats(template, after))}` });
+        actions.push({ kind: 'character', targetId: unit.templateId, title: `${unit.name} · 有培元丹可升级`, button: '查看培养',
+          cost: pills, detail: `服用 ${costs} · Lv${progress.level} → Lv${after.level} · ${deltaLine(deriveGrowthStats(template, progress), deriveGrowthStats(template, after))}` });
         break;
       }
     }
@@ -106,7 +106,7 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
   const gearCost = gear ? getDungeon(gear.id).staminaCost : 0;
   const gearRoute: RecoveryAction | null = regionalGearRoute(player,
     player.battleSession?.regionChallenge?.regionOrder ?? worldView(player).selectedRegion) ?? (gear ? {
-    kind: 'gear', title: '刷装积累装备与经验', button: '查看刷装副本', cost: gearCost,
+    kind: 'gear', title: '探索积累灵器与经验', button: '前往秘境历练', cost: gearCost,
     dungeonId: gear.id,
     detail: `已开放来源 · ${stamina < gearCost ? `体力不足（${stamina}/${gearCost}）` : `体力 ${gearCost}`} · 装备随机，不保证替换当前装。`,
   } : null);

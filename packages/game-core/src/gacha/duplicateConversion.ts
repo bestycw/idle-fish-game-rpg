@@ -17,11 +17,14 @@ export function previewMaxStarConversion(state: PlayerState, templateId: string)
 export function convertMaxStarShards(state: PlayerState, templateId: string): GrowthActionResult {
   const s = ensureRoster(state);
   const preview = previewMaxStarConversion(s, templateId);
-  if (!preview.ready) return { ok: false, message: '仅满星伙伴的剩余同名碎片可转换' };
+  if (!preview.ready) return { ok: false, message: '仅满星道友的剩余同名碎片可转换' };
   return {
     ok: true,
-    state: { ...s, roster: { ...s.roster, [templateId]: { ...getProgress(s, templateId), cardShards: 0 } },
-      currencies: { ...s.currencies, stardust: s.currencies.stardust + preview.amount } },
-    message: `${preview.shards}枚剩余碎片转为${preview.amount}星尘。`,
+    state: {
+      ...s,
+      roster: { ...s.roster, [templateId]: { ...getProgress(s, templateId), cardShards: 0 } },
+      currencies: { ...s.currencies, fateToken: (s.currencies.fateToken ?? 0) + preview.amount },
+    },
+    message: `${preview.shards}枚剩余碎片转为${preview.amount}命缘币。`,
   };
 }

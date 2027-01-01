@@ -12,6 +12,7 @@ import {
   buildCausalGraph,
   daoFoundationSummary,
   normalizeCustomLaws,
+  recordWitnessedResonances,
   removeCustomLawAtSlot,
   runDummySparring,
   setCustomLawAtSlot,
@@ -95,16 +96,64 @@ export function CausalCircuitBoard({
     pushNotice('已点亮启蒙回路【暴击→全队回血 ══▶ 溢疗→十字叠流血】，点任意符文可随手改写！');
   };
 
-  const handleSpar = (targetId: DummyTargetId = dummyId) => {
+  const unmountedDemonPart = useMemo(() => {
+    const usedCauses = new Set(customLaws.map((l) => l.cause));
+    const usedMods = new Set(customLaws.map((l) => l.modifier));
+    const unmountedCause = unlockedCorruptedCauses.find((c) => !usedCauses.has(c.id));
+    if (unmountedCause) return { kind: 'cause' as const, id: unmountedCause.id, name: unmountedCause.name, blurb: unmountedCause.blurb };
+    const unmountedMod = unlockedCorruptedMods.find((m) => !usedMods.has(m.id));
+    if (unmountedMod) return { kind: 'modifier' as const, id: unmountedMod.id, name: unmountedMod.name, blurb: unmountedMod.blurb };
+    return null;
+  }, [customLaws, unlockedCorruptedCauses, unlockedCorruptedMods]);
+
+  const handleSparWithState = (targetPlayer: PlayerState, targetId: DummyTargetId = dummyId) => {
     setDummyId(targetId);
     if (sparResult && sparResult.dummy.id === targetId) {
       setPrevSparDmg(sparResult.telemetry.totalDamage);
     } else {
       setPrevSparDmg(null);
     }
-    const res = runDummySparring(player, targetId);
+    const res = runDummySparring(targetPlayer, targetId);
     setSparResult(res);
+    const witnessed = recordWitnessedResonances(targetPlayer, res.battle);
+    if (witnessed.newlyDiscovered.length > 0) {
+      setPlayer(witnessed.state);
+      pushNotice(`✦ 演武实证收录《道藏》共鸣 ×${witnessed.newlyDiscovered.length}！`);
+    }
     playSfx(res.telemetry.won ? 'win' : 'crit');
+  };
+
+  const handleSpar = (targetId: DummyTargetId = dummyId) => {
+    handleSparWithState(player, targetId);
+  };
+
+  const handleQuickMountDemonPart = () => {
+    if (!unmountedDemonPart) return;
+    const targetSlot = customLaws.length < slotCap ? customLaws.length : 0;
+    const existing = customLaws[targetSlot];
+    const nextSpec =
+      unmountedDemonPart.kind === 'cause'
+        ? {
+            cause: unmountedDemonPart.id as CausalCauseId,
+            effect: existing?.effect ?? ('strike_spirit' as CausalEffectId),
+            modifier: existing?.modifier ?? ('none' as CausalModifierId),
+            enabled: true,
+          }
+        : {
+            cause: existing?.cause ?? ('on_crit' as CausalCauseId),
+            effect: existing?.effect ?? ('strike_spirit' as CausalEffectId),
+            modifier: unmountedDemonPart.id as CausalModifierId,
+            enabled: true,
+          };
+    const res = setCustomLawAtSlot(player, targetSlot, nextSpec);
+    if (res.ok) {
+      setPlayer(res.state);
+      pushNotice(`✦ 已将魔化破格零件【${unmountedDemonPart.name}】一键装入第 ${targetSlot + 1} 号管道并即刻演武验刀！`);
+      handleSparWithState(res.state, dummyId);
+      document.getElementById('codex-sparring-bench')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      pushNotice(res.message);
+    }
   };
 
   // 找出每个法阵槽向外连出的因果边（用于在两条管道之间绘制流光接力桥）
@@ -129,6 +178,26 @@ export function CausalCircuitBoard({
        * 上半：可视化 SVG 发光符文电路（去外层套娃框，管道直接浮在画布上）
        * ═══════════════════════════════════════════════════════════════════════════ */}
       <section className="space-y-3">
+        {unmountedDemonPart ? (
+          <div className="reveal-up flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-rose-400/55 bg-gradient-to-r from-rose-950/65 via-[#1d1216]/90 to-amber-950/40 px-3.5 py-2.5 text-xs shadow-[0_0_20px_rgba(225,29,72,0.2)]">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded bg-rose-500/25 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-200">
+                  待装配魔化零件
+                </span>
+                <strong className="font-display text-sm text-amber-100">【{unmountedDemonPart.name}】</strong>
+              </div>
+              <p className="text-[11px] text-stone-300/90">{unmountedDemonPart.blurb}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleQuickMountDemonPart}
+              className="btn-gilt shrink-0 px-3.5 py-1.5 text-xs font-semibold"
+            >
+              ✦ 一键装入管道并试剑 →
+            </button>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-display text-base font-bold text-stone-100">因果符文电路</h3>
@@ -221,10 +290,27 @@ export function CausalCircuitBoard({
                       <span className="font-mono text-stone-400">回路 0{idx + 1} · 空置管道</span>
                       <button
                         type="button"
-                        onClick={() => applyPart(idx, { cause: 'on_crit', effect: 'strike_spirit', modifier: 'none' })}
+                        onClick={() =>
+                          applyPart(
+                            idx,
+                            unmountedDemonPart
+                              ? unmountedDemonPart.kind === 'cause'
+                                ? {
+                                    cause: unmountedDemonPart.id as CausalCauseId,
+                                    effect: 'strike_spirit',
+                                    modifier: 'none',
+                                  }
+                                : {
+                                    cause: 'on_crit',
+                                    effect: 'strike_spirit',
+                                    modifier: unmountedDemonPart.id as CausalModifierId,
+                                  }
+                              : { cause: 'on_crit', effect: 'strike_spirit', modifier: 'none' },
+                          )
+                        }
                         className="btn-jade px-3 py-1 text-xs"
                       >
-                        + 接入新符文管道
+                        {unmountedDemonPart ? `+ 接入管道（预装${unmountedDemonPart.name}）` : '+ 接入新符文管道'}
                       </button>
                     </div>
                   ) : (
@@ -467,7 +553,7 @@ export function CausalCircuitBoard({
       <section id="codex-sparring-bench" className="xuan-scroll-panel scroll-mt-3 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <strong className="font-display text-base text-amber-100">⚡ 演武试剑木桩</strong>
+            <strong className="font-display text-base text-amber-100">✦ 演武试剑木桩</strong>
             <InfoTip
               iconOnly
               title="演武试剑木桩"

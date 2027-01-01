@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils';
 import { TicketObtainRoutesModal } from '@/components/game/TicketObtainRoutesModal';
 import { ResourceArt } from '@/components/game/ItemArt';
 import { InfoTip } from '@/components/game/InfoTip';
+import { InkPortrait } from '@/components/game/InkArt';
 import { GachaPoolPreviewModal } from './GachaPoolPreviewModal';
 import { GachaSimpleReveal } from './GachaSimpleReveal';
 import { GachaReceiptPanel } from './GachaReceiptPanel';
@@ -56,10 +57,12 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
   const progression = getGameProgression(player);
   const canAspectBanner = progression.features.gachaAspect;
   const teachPull = shouldForceCh1TeachRare(player);
-  const [rawBanner, setBanner] = useState<'classic' | 'core' | 'aspect'>(teachPull ? 'classic' : 'core');
-  const banner: 'classic' | 'core' | 'aspect' = rawBanner === 'aspect' && !canAspectBanner ? 'core' : rawBanner;
+  const [rawBanner, setBanner] = useState<'core' | 'aspect'>('core');
+  const banner: 'core' | 'aspect' = rawBanner === 'aspect' && !canAspectBanner ? 'core' : rawBanner;
   const [revealItems, setRevealItems] = useState<GachaPullItem[]>([]);
+  const [revealAspectItems, setRevealAspectItems] = useState<AspectPullItem[]>([]);
   const [lastAspectItems, setLastAspectItems] = useState<AspectPullItem[]>([]);
+  const [mobilePartyOpen, setMobilePartyOpen] = useState(false);
   const [deployHint, setDeployHint] = useState<string | undefined>();
   const [routesOpen, setRoutesOpen] = useState(false);
   const [poolOpen, setPoolOpen] = useState(false);
@@ -68,9 +71,8 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
   const ticketName = tItem('ticket', preset);
   const tickets = player.currencies?.ticket ?? 0;
   const fateTokens = getItemCount(player, 'fate_token');
-  const stardust = player.currencies?.stardust ?? 0;
   const ownedAspectCount = Object.keys(normalizeSoulAspects(player).owned).length;
-  const revealing = revealItems.length > 0;
+  const revealing = revealItems.length > 0 || revealAspectItems.length > 0;
   const ticketFocus = primaryFreeTicketFocus(player, ticketName);
   const pityLeft = Math.max(
     0,
@@ -80,7 +82,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
 
   const startPull = (times: number) => {
     if (revealing) return;
-    if (banner === 'classic' || teachPull) {
+    if (teachPull) {
       const result = pullGacha(player, times);
       if (!result.ok) {
         pushNotice(result.message);
@@ -92,7 +94,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
       return;
     }
     if (banner === 'core') {
-      const payWith = fateTokens >= CORE_PULL_FATE_COST * times ? 'fate_token' : 'ticket';
+      const payWith = tickets >= times ? 'ticket' : 'fate_token';
       const result = pullCoreBodies(player, times, payWith);
       if (!result.ok) {
         pushNotice(result.message);
@@ -102,7 +104,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
       setRevealItems(result.items);
       return;
     }
-    const payWith = fateTokens >= ASPECT_PULL_FATE_COST * times ? 'fate_token' : 'ticket';
+    const payWith = tickets >= times ? 'ticket' : 'fate_token';
     const result = pullSoulAspects(player, times, payWith);
     if (!result.ok) {
       pushNotice(result.message);
@@ -110,7 +112,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
     }
     setPlayer(result.state);
     setLastAspectItems(result.items);
-    pushNotice(result.message);
+    setRevealAspectItems(result.items);
   };
 
   const convertToFate = (source: 'ticket' | 'stardust', amount: number) => {
@@ -143,15 +145,15 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               title="寻访卡池说明"
               body={
                 canAspectBanner
-                  ? '「核心本体」35 位深做角色零白板；「名宿法相」72 尊古圣英灵零养成随时附体并激活绝品羁绊；重复自动升星，满星转星尘/命缘币。'
-                  : '「核心本体」35 位深做道友零白板，重复自动升星，满星转星尘/命缘币。破境择选【诸圣法相道】后将再启名宿法相池。'
+                  ? '「核心本体」35 位各具独门机制的历代名宿道友；「名宿法相」72 尊古圣英灵零养成随时附体并激活传说羁绊；重复自动升星，满星化作命缘币。'
+                  : '「核心本体」35 位各具独门机制的历代名宿道友，重复自动升星，满星化作命缘币。破境择选【诸圣法相道】后将再启名宿法相池。'
               }
             />
           </div>
           <div className="partner-recruit-wallet">
             <span className="resource-with-label"><ResourceArt itemId="ticket" preset={preset} />{ticketName} <b>{tickets}</b></span>
             <span className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-xs">命缘币 <b>{fateTokens}</b></span>
-            <span>{banner === 'aspect' ? `法相 ${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length}` : banner === 'core' ? `绝品3.5% · 保底${pityLeft}` : `绝品1% · 保底${pityLeft}`}</span>
+            <span>{banner === 'aspect' ? `法相 ${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length}` : banner === 'core' ? `传说3.5% · 保底${pityLeft}` : `传说1% · 保底${pityLeft}`}</span>
           </div>
           <button
             type="button"
@@ -166,7 +168,6 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
           {([
             ['core', '核心本体', true],
             ['aspect', '名宿法相', canAspectBanner],
-            ['classic', '经典全池', true],
           ] as const)
             .filter(([, , visible]) => visible)
             .map(([key, label]) => (
@@ -189,18 +190,9 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
             <button
               type="button"
               onClick={() => convertToFate('ticket', 1)}
-              className="ml-auto rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+              className="ml-auto inline-flex items-center rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20"
             >
-              1 {ticketName} → 100 命缘币
-            </button>
-          ) : null}
-          {stardust >= 20 ? (
-            <button
-              type="button"
-              onClick={() => convertToFate('stardust', 20)}
-              className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
-            >
-              20 星尘 → 20 命缘币
+              兑换：1 {ticketName} → 100 命缘币
             </button>
           ) : null}
         </div>
@@ -209,23 +201,51 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
           <aside className="partner-recruit-strategy min-w-0 w-full">
           <section className="recruit-challenge-panel !space-y-2">
             <header className="flex items-center justify-between gap-2 text-xs">
-              <strong>挑战招募</strong>
+              <strong>历练赠帖</strong>
               <span className="font-mono font-semibold text-amber-200">
                 {recruitProgress(player)}/{RECRUIT_PROGRESS_PER_TICKET}
               </span>
             </header>
-            <div role="progressbar" aria-label="挑战招募进度" aria-valuemin={0} aria-valuemax={RECRUIT_PROGRESS_PER_TICKET} aria-valuenow={recruitProgress(player)} className="recruit-challenge-bar"><span style={{ width: `${recruitProgress(player) / RECRUIT_PROGRESS_PER_TICKET * 100}%` }} /></div>
+            <div role="progressbar" aria-label="历练赠帖进度" aria-valuemin={0} aria-valuemax={RECRUIT_PROGRESS_PER_TICKET} aria-valuenow={recruitProgress(player)} className="recruit-challenge-bar"><span style={{ width: `${recruitProgress(player) / RECRUIT_PROGRESS_PER_TICKET * 100}%` }} /></div>
             <div className="recruit-growth-row flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <small className="text-stone-400">付体力胜场积累 · 满60点得1帖</small>
+              <small className="text-stone-400">秘境胜场积累 · 满60点赠1帖</small>
               <button type="button" onClick={onTrials} className="btn-subtle !min-h-0 shrink-0 px-2.5 py-1 text-[11px] !text-amber-200">
-                去历练 →
+                去秘境 →
               </button>
             </div>
           </section>
-          <PartyReadinessStrip player={player} onOpen={onOpenCharacter} onFormation={onFormation} narrow />
+          <div className="hidden sm:block">
+            <PartyReadinessStrip player={player} onOpen={onOpenCharacter} onFormation={onFormation} narrow />
+          </div>
+          <div className="sm:hidden">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-white/[0.025] px-3 py-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setMobilePartyOpen((v) => !v)}
+                className="flex min-w-0 items-center gap-1.5 text-left font-medium text-stone-200"
+              >
+                <span>出战主力 {Object.keys(player.formation).length}/5</span>
+                <span className="font-mono text-[10px] text-amber-300/85">
+                  {mobilePartyOpen ? '收起 ▲' : '展开 ▼'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onFormation}
+                className="btn-subtle shrink-0 px-2.5 py-1 text-[11px] text-amber-200"
+              >
+                调整阵容 →
+              </button>
+            </div>
+            {mobilePartyOpen ? (
+              <div className="mt-2">
+                <PartyReadinessStrip player={player} onOpen={onOpenCharacter} onFormation={onFormation} narrow hideHeader />
+              </div>
+            ) : null}
+          </div>
           {teachPull && !revealing ? (
-            <span className="rounded-md border border-teal-500/40 bg-teal-100/40 px-2 py-0.5 text-[11px] text-teal-800">
-              教学必出良品
+            <span className="inline-block rounded-md border border-emerald-400/45 bg-emerald-950/55 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200">
+              教学必出稀有道友
             </span>
           ) : null}
           </aside>
@@ -252,8 +272,8 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               setPlayer={setPlayer} pushNotice={pushNotice}
               onDeploy={id => setPlayer(current => autoDeployCompanion(current, id))} />
           ) : (
-            <section className="partner-receipt-panel" aria-label="已有伙伴培养">
-              <header><div><h3>已有伙伴</h3></div><small>{ownedPartners.length} 名</small></header>
+            <section className="partner-receipt-panel" aria-label="已有道友培养">
+              <header><div><h3>已有道友</h3></div><small>{ownedPartners.length} 名</small></header>
               <div className="partner-owned-preview">{ownedPartners.map(template => {
                 const summary = partnerOverview(player, template.id)!;
                 return <button type="button" key={template.id} onClick={() => onOpenCharacter(template.id)}><strong>{template.name}<small>Lv{summary.progress.level} · {summary.skill.name}</small></strong><span>{summary.canStarUp ? '可升星' : summary.training.ready ? '可训练' : '配装'} →</span></button>;
@@ -263,7 +283,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
           </div>
         </main>
 
-        <footer className="partner-recruit-actions">
+        <footer className="partner-recruit-actions relative before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-[#081318] before:to-transparent">
           {!revealing && ticketFocus ? (
             <button
               type="button"
@@ -279,7 +299,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               type="button"
               disabled={
                 revealing ||
-                (banner === 'classic' || teachPull
+                (teachPull
                   ? tickets < 1
                   : banner === 'core'
                     ? fateTokens < CORE_PULL_FATE_COST && tickets < 1
@@ -291,20 +311,20 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                 teachPull && 'border-teal-400/50',
               )}
             >
-              {teachPull ? '教学寻访' : banner === 'aspect' ? '唤醒法相 ×1' : banner === 'core' ? '核心寻访 ×1' : '寻访 ×1'}
+              {teachPull ? '教学寻访' : banner === 'aspect' ? '唤醒法相 ×1' : '核心寻访 ×1'}
               <span className="mt-0.5 block text-[10px] font-normal opacity-80">
-                {banner === 'classic' || teachPull
+                {teachPull
                   ? `${GACHA_TICKET_COST} ${ticketName}`
                   : banner === 'core'
-                    ? `${CORE_PULL_FATE_COST} 命缘币 / 1 ${ticketName}`
-                    : `${ASPECT_PULL_FATE_COST} 命缘币 / 1 ${ticketName}`}
+                    ? `1 ${ticketName} / ${CORE_PULL_FATE_COST} 命缘币`
+                    : `1 ${ticketName} / ${ASPECT_PULL_FATE_COST} 命缘币`}
               </span>
             </button>
             <button
               type="button"
               disabled={
                 revealing ||
-                (banner === 'classic' || teachPull
+                (teachPull
                   ? tickets < 10
                   : banner === 'core'
                     ? fateTokens < CORE_PULL_FATE_COST * 10 && tickets < 10
@@ -315,11 +335,11 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
             >
               十连
               <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
-                {banner === 'classic' || teachPull
+                {teachPull
                   ? `${GACHA_TICKET_COST * 10} ${ticketName}`
                   : banner === 'core'
-                    ? `${CORE_PULL_FATE_COST * 10} 命缘币 / 10 ${ticketName}`
-                    : `${ASPECT_PULL_FATE_COST * 10} 命缘币 / 10 ${ticketName}`}
+                    ? `10 ${ticketName} / ${CORE_PULL_FATE_COST * 10} 命缘币`
+                    : `10 ${ticketName} / ${ASPECT_PULL_FATE_COST * 10} 命缘币`}
               </span>
             </button>
           </div>
@@ -329,9 +349,128 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
         <GachaPoolPreviewModal player={player} open={poolOpen} onClose={() => setPoolOpen(false)} />
       </div>
 
-      {revealing ? (
+      {revealItems.length > 0 ? (
         <GachaSimpleReveal items={revealItems} deployHint={deployHint} onDone={finishReveal} />
       ) : null}
+
+      {revealAspectItems.length > 0 ? (() => {
+        const hasLegendary = revealAspectItems.some(
+          (it) => SOUL_ASPECT_REGISTRY.find((a) => a.id === it.aspectId)?.rarity === 'legendary',
+        );
+        const canRepeatAspectTen = tickets >= 10 || fateTokens >= ASPECT_PULL_FATE_COST * 10;
+        const handleRepeatAspectTen = () => {
+          const payWith = tickets >= 10 ? 'ticket' : 'fate_token';
+          const result = pullSoulAspects(player, 10, payWith);
+          if (!result.ok) {
+            pushNotice(result.message);
+            return;
+          }
+          setPlayer(result.state);
+          setLastAspectItems(result.items);
+          setRevealAspectItems(result.items);
+        };
+        return (
+          <div
+            className="fixed inset-0 z-[60] flex flex-col bg-[#081217]/95 backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-label="名宿法相唤醒结果"
+          >
+            <header className="shrink-0 border-b border-amber-400/20 px-4 py-3 text-center">
+              <p className="font-mono text-[10px] tracking-[0.26em] text-amber-300/85">
+                {hasLegendary ? '✦ 金光破霄 · 传说名宿降世 ✦' : '✦ 诸圣法相 · 唤醒揭晓 ✦'}
+              </p>
+              <h2 className="mt-0.5 font-display text-lg font-bold text-amber-100">
+                共唤醒 {revealAspectItems.length} 道法相残韵
+              </h2>
+            </header>
+            <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-3 py-4">
+              <div
+                key={`aspect-batch-${revealAspectItems.map((i) => i.aspectId).join('-')}`}
+                className={
+                  revealAspectItems.length === 1
+                    ? 'mx-auto my-auto w-full max-w-[200px]'
+                    : 'mx-auto my-auto grid w-full max-w-4xl grid-cols-2 gap-2.5 sm:grid-cols-5'
+                }
+              >
+                {revealAspectItems.map((it, idx) => {
+                  const def = SOUL_ASPECT_REGISTRY.find((a) => a.id === it.aspectId);
+                  const isGold = def?.rarity === 'legendary';
+                  const isPurple = def?.rarity === 'epic';
+                  return (
+                    <div
+                      key={`${it.aspectId}-${idx}`}
+                      style={{
+                        animationDelay: `${idx * 65 + (isGold ? 90 : 0)}ms`,
+                        animationFillMode: 'both',
+                      }}
+                      className={cn(
+                        'reveal-up flex flex-col items-center rounded-xl border bg-[#0e1b22]/92 p-2.5 text-center',
+                        isGold
+                          ? 'border-amber-300/85 ring-1 ring-amber-400/50 shadow-[0_0_28px_rgba(245,158,11,0.42)]'
+                          : isPurple
+                            ? 'border-violet-400/55 shadow-[0_0_16px_rgba(167,139,250,0.2)]'
+                            : 'border-white/15',
+                      )}
+                    >
+                      <div className="mb-1.5 flex w-full items-center justify-between text-[10px]">
+                        <span
+                          className={cn(
+                            'rounded px-1.5 py-px font-medium',
+                            isGold
+                              ? 'bg-amber-500/25 text-amber-200'
+                              : isPurple
+                                ? 'bg-violet-500/25 text-violet-200'
+                                : 'bg-sky-500/20 text-sky-200',
+                          )}
+                        >
+                          {isGold ? '✦ 传说' : isPurple ? '史诗' : '稀有'}
+                        </span>
+                        <span className="font-mono text-amber-300/90">
+                          {it.kind === 'new' ? '新唤醒' : it.kind === 'max_refund' ? `+${it.fateTokenGained}币` : '残魂+1'}
+                        </span>
+                      </div>
+                      <InkPortrait
+                        id={it.aspectId}
+                        fallbackGlyph={it.name.replace(/^古器·/, '').slice(0, 1)}
+                        alt={it.name}
+                        highlight={Boolean(isGold)}
+                        transparentFallback
+                        className="h-24 w-24 sm:h-28 sm:w-28"
+                      />
+                      <strong className="mt-2 line-clamp-1 font-display text-xs font-bold text-amber-100">
+                        {it.name}
+                      </strong>
+                      <span className="mt-0.5 line-clamp-1 text-[10px] text-stone-400">
+                        {it.archetypeLabel}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <footer className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 border-t border-white/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              {revealAspectItems.length === 10 ? (
+                <button
+                  type="button"
+                  disabled={!canRepeatAspectTen}
+                  onClick={handleRepeatAspectTen}
+                  className="btn-jade btn-jade--gold px-5 py-2.5 text-sm font-semibold disabled:opacity-40"
+                >
+                  再来十连
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setRevealAspectItems([])}
+                className="btn-gilt w-full max-w-xs py-2.5 text-sm font-semibold"
+              >
+                收下法相
+              </button>
+            </footer>
+          </div>
+        );
+      })() : null}
     </>
   );
 }

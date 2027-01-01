@@ -282,7 +282,9 @@ export function generateEquipment(
     }
   }
 
-  const socketCount: 0 | 1 = table.socket >= 1 ? 1 : table.socket > 0 && rng.next() < table.socket ? 1 : 0;
+  // 废弃宝石孔位：保留原 rng 步进以维持老种子确定性，新装备统一 socketCount = 0
+  if (table.socket > 0 && table.socket < 1) rng.next();
+  const socketCount: 0 | 1 = 0;
 
   const setIdChance = opts?.setIdChance ?? 0.25;
   const setIdWeights = opts?.setIdWeights ?? [

@@ -459,10 +459,14 @@ export function setCustomLawAtSlot(
   if (!causeDef || !effectDef || !modDef) {
     return { ok: false, state: player, message: '法阵零件无效。' };
   }
-  if (!causeDef.isUnlocked(player) || !effectDef.isUnlocked(player) || !modDef.isUnlocked(player)) {
+  const cur = normalizeCustomLaws(player.customLaws);
+  const existingRule = cur[slotIndex];
+  const causeOk = causeDef.isUnlocked(player) || existingRule?.cause === patch.cause;
+  const effectOk = effectDef.isUnlocked(player) || existingRule?.effect === patch.effect;
+  const modOk = modDef.isUnlocked(player) || existingRule?.modifier === patch.modifier;
+  if (!causeOk || !effectOk || !modOk) {
     return { ok: false, state: player, message: '所选零件尚未解锁。' };
   }
-  const cur = normalizeCustomLaws(player.customLaws);
   const next = [...cur];
   const rule: CustomLawRule = {
     id: `law_slot_${slotIndex + 1}`,
@@ -546,7 +550,7 @@ export const TOPOLOGY_HAND_DEFS: Record<TopologyHandId, TopologyHandDef> = {
     id: 'infinity_loops',
     name: '∞ 双环过载',
     tag: '双独立闭环',
-    blurb: '同时焊出两道独立闭环，本场战斗规则总线连携深度上限额外撬开至 4 段！',
+    blurb: '同时焊出两道独立闭环，本场战斗因果回路连携深度上限额外撬开至 4 段！',
   },
   one_sword: {
     id: 'one_sword',

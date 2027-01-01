@@ -3,7 +3,6 @@ import {
   DESTINY_DUOS_PLUGIN,
   getSoulAspectDef,
   getTemplate,
-  inspectPluginDiagnostics,
   isPluginInstalled,
   registerPlugin,
   unregisterPlugin,
@@ -115,53 +114,34 @@ registerUiPlugin({
   settingsSections: [
     {
       id: 'sec_plugin_diagnostics',
-      title: '插件与扩展钩子诊断',
+      title: '扩展玩法开关',
       order: 80,
       render({ pushNotice, refreshUi }) {
-        const diag = inspectPluginDiagnostics();
         const duoEnabled = isPluginInstalled(DESTINY_DUOS_PLUGIN.id);
         return (
-          <details className="rounded-lg border border-border/60 px-2.5 py-2 text-xs">
-            <summary className="flex cursor-pointer items-center justify-between gap-2 font-medium text-stone-300 hover:text-amber-200">
-              <span>扩展插件与诊断</span>
-              <span className="font-mono text-[10px] text-muted-foreground">
-                规则 {diag.registries.busRules} · 法相 {diag.registries.soulAspects} · {duoEnabled ? '合击已启' : '合击停用'}
-              </span>
-            </summary>
-            <div className="mt-2.5 space-y-2 border-t border-white/[0.06] pt-2">
-              <div className="flex flex-wrap gap-1.5 font-mono text-[10px] text-muted-foreground">
-                <span className="rounded bg-muted px-1.5 py-0.5">开战钩子 {diag.hooks.battleCreate}</span>
-                <span className="rounded bg-muted px-1.5 py-0.5">存档迁移 {diag.hooks.saveMigrate}</span>
-                <span className="rounded bg-muted px-1.5 py-0.5">经济审计 {diag.hooks.economyTransact}</span>
-                <span className="rounded bg-muted px-1.5 py-0.5">坊市货源 {diag.hooks.caveMarketProviders}</span>
-              </div>
-              <div className="flex items-center justify-between rounded border border-border/60 bg-background/60 px-2 py-1.5">
-                <div>
-                  <span className="font-medium">{DESTINY_DUOS_PLUGIN.name}</span>
-                  <span className="ml-1.5 font-mono text-[10px] text-muted-foreground">
-                    v{DESTINY_DUOS_PLUGIN.version}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const res = duoEnabled
-                      ? unregisterPlugin(DESTINY_DUOS_PLUGIN.id)
-                      : registerPlugin(DESTINY_DUOS_PLUGIN);
-                    refreshUi();
-                    pushNotice(res.message);
-                  }}
-                  className={`rounded border px-2 py-0.5 text-[10px] font-medium ${
-                    duoEnabled
-                      ? 'border-emerald-400/45 bg-emerald-500/20 text-emerald-200'
-                      : 'border-border text-muted-foreground'
-                  }`}
-                >
-                  {duoEnabled ? '已启用' : '已停用'}
-                </button>
-              </div>
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5 text-xs">
+            <div className="flex items-center gap-1.5">
+              <strong>{DESTINY_DUOS_PLUGIN.name}</strong>
+              <span className="text-[11px] text-muted-foreground">名宿宿命连携</span>
             </div>
-          </details>
+            <button
+              type="button"
+              onClick={() => {
+                const res = duoEnabled
+                  ? unregisterPlugin(DESTINY_DUOS_PLUGIN.id)
+                  : registerPlugin(DESTINY_DUOS_PLUGIN);
+                refreshUi();
+                pushNotice(res.message);
+              }}
+              className={`rounded border px-3 py-1 font-medium ${
+                duoEnabled
+                  ? 'border-primary bg-primary/15 text-primary'
+                  : 'border-border text-muted-foreground'
+              }`}
+            >
+              {duoEnabled ? '已开启' : '已关闭'}
+            </button>
+          </div>
         );
       },
     },

@@ -3,14 +3,11 @@ import {
   MECHANISM_TAGS,
   buyCaveMarketOffer,
   caveMarketRefreshCost,
-  consolidateGearToCoreSixSlots,
   getCaveMarketStock,
   getGameProgression,
   isAspectAlignedWithMechanisms,
-  isCoreEquipSlot,
   normalizeWishlistMechanisms,
   refreshCaveMarket,
-  salvageLegacyNoise,
   toggleWishlistMechanism,
   type CaveMarketOffer,
   type MechanismTagId,
@@ -64,14 +61,6 @@ export function CaveMarketPanel({
   );
   const showWishlist = progression.features.causalForge || progression.features.soulAspects;
   const wishlist = useMemo(() => normalizeWishlistMechanisms(player.wishlistMechanisms), [player.wishlistMechanisms]);
-  const legacySlotCount = useMemo(
-    () => player.inventory.filter((e) => !isCoreEquipSlot(e.slot) && !e.id.startsWith('kit_')).length,
-    [player.inventory],
-  );
-  const legacyNoiseCount =
-    (player.gems ?? []).reduce((s, g) => s + g.count, 0) +
-    (player.rerollDust ?? 0) +
-    (player.sealStamp ? 1 : 0);
 
   const { featuredOffers, dailyOffers } = useMemo(() => {
     const featured: typeof offers = [];
@@ -98,18 +87,6 @@ export function CaveMarketPanel({
       setPlayer(res.state);
       playSfx('click');
     }
-    pushNotice(res.message);
-  };
-
-  const handleConsolidateSlots = () => {
-    const res = consolidateGearToCoreSixSlots(player);
-    if (res.ok) setPlayer(res.state);
-    pushNotice(res.message);
-  };
-
-  const handleSalvageNoise = () => {
-    const res = salvageLegacyNoise(player);
-    if (res.ok) setPlayer(res.state);
     pushNotice(res.message);
   };
 
@@ -284,24 +261,6 @@ export function CaveMarketPanel({
           })}
         </div>
       </section>
-
-      {legacySlotCount > 0 || legacyNoiseCount > 0 ? (
-        <section className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-amber-400/70 bg-amber-500/[0.06] px-3.5 py-2 text-xs">
-          <span className="text-amber-200">旧版冗余材料可无损折算</span>
-          <div className="flex flex-wrap gap-2">
-            {legacySlotCount > 0 ? (
-              <button type="button" onClick={handleConsolidateSlots} className="btn-jade btn-jade--gold px-2.5 py-1 text-[11px]">
-                归并旧槽 ({legacySlotCount})
-              </button>
-            ) : null}
-            {legacyNoiseCount > 0 ? (
-              <button type="button" onClick={handleSalvageNoise} className="btn-jade px-2.5 py-1 text-[11px]">
-                清退旧材
-              </button>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
     </div>
   );
 }

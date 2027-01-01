@@ -140,7 +140,7 @@ export const PROLOGUE_BEATS: PrologueBeat[] = [
       {
         kind: 'system',
         speaker: '隐藏条款 · 双向同步',
-        text: '原时间线肉身不迁移；副本中的意志与名分锚点将回填平行肉身。那边仍在加班——你越强，那边的「你」越不易被一句话击穿（章末《原世界同步简报》）。',
+        text: '原时间线肉身不迁移；副本中的意志与名分锚点将回填平行肉身。那边仍在加班——你越强，那边的「你」越不易被一句话击穿。',
       },
       { kind: 'system', speaker: '免责声明', text: '最终解释权归裂隙所有。与现公司 HR 及老板语音无关。' },
       { kind: 'inner', text: '……我在做梦。一定是冰美式还没凉透。' },
@@ -151,7 +151,7 @@ export const PROLOGUE_BEATS: PrologueBeat[] = [
   },
   {
     id: 'p06',
-    title: '坠落 · 选服前夜',
+    title: '坠落 · 灵墟裂隙',
     hook: '你终于离职了。离的是整个时间线。',
     mood: 'void',
     revealMs: 620,
@@ -159,7 +159,7 @@ export const PROLOGUE_BEATS: PrologueBeat[] = [
       { kind: 'narration', text: '椅子消失了。不是摔下来——是工位从你身下被抽走。' },
       { kind: 'narration', text: '楼层数字在视野里乱跳：17 → 404 → ∞。' },
       { kind: 'emphasis', text: '失重。' },
-      { kind: 'narration', text: '风里有 PPT 转圈声、老板语音的尾音、收藏夹里三片还没关的标签页。' },
+      { kind: 'narration', text: '风里有 PPT 转圈声、老板语音的尾音，还有一缕清冽的山海剑意。' },
       { kind: 'system', speaker: '打卡机', text: '叮——本时间线今日额度已用尽。感谢您的燃烧。' },
       { kind: 'inner', text: '至少不用回那个「。」了。' },
       {
@@ -168,72 +168,69 @@ export const PROLOGUE_BEATS: PrologueBeat[] = [
         text: '显示器还亮着。另一个你趴在桌上，像只是小憩。',
       },
       { kind: 'divider', text: '' },
-      { kind: 'narration', text: '黑暗深处，有什么东西一扇一扇亮起来。' },
-      { kind: 'narration', text: '三扇门。三种规则。门楣同一行小字：' },
-      { kind: 'emphasis', text: '选服后不可回档。' },
+      { kind: 'narration', text: '黑暗深处，一道暗金水墨门扉缓缓洞开。' },
+      { kind: 'emphasis', text: '欢迎步入「劫域山海」：御剑通勤，天劫比 KPI 好懂。' },
     ],
-    continueLabel: '靠近那三扇门',
+    continueLabel: '迈入山海裂隙',
     transitionOut: 'fade-void',
   },
 ];
 
-/** 序章绑定：点名开局随机珍品伙伴 */
+/** 序章绑定：点名开局随机道友 */
 export function companionBindingBeat(companionName: string): PrologueBeat {
   return {
     id: 'p08',
-    title: '【绑定】协作单位',
+    title: '【绑定】首名同行道友',
     mood: 'world',
     lines: [
-      { kind: 'narration', text: '手里一沉——名册 / 玉符 / 芯片，随你选的世界自动变形。' },
+      { kind: 'narration', text: '掌心一沉——一卷暗金水墨《劫域命格册》浮现眼前。' },
       {
         kind: 'system',
-        speaker: '说明书',
-        text: `首批锚定完成：【${companionName}】·珍品投影。`,
+        speaker: '命格册',
+        text: `首批同行锚定完成：【${companionName}】已应召入阵。`,
       },
       {
         kind: 'system',
-        speaker: '说明书',
-        text: '上阵上限：5。眼下只有你与这位投影——其余席位之后用抽卡补。',
+        speaker: '命格册',
+        text: '九宫阵上限：5 席。眼下你与这位道友先行开局，其余席位后续可用寻访帖与命缘币邀约。',
       },
-      { kind: 'system', speaker: '说明书', text: '投影不享五险一金。不报销打车。' },
-      { kind: 'dialogue', speaker: '你', text: `${companionName}？比工位上那群人靠谱。` },
+      { kind: 'system', speaker: '命格册', text: '道友不享五险一金，不报销打车，也不催你写周报。' },
+      { kind: 'dialogue', speaker: '你', text: `${companionName}？比工位上那群人靠谱多了。` },
     ],
     continueLabel: '继续',
   };
 }
 
-/** 序章答疑：用开局伙伴举例「你给投影派活」 */
+/** 序章答疑：用开局伙伴举例「你给道友派活」 */
 export function whyHistoryBeat(companionName: string): PrologueBeat {
   return {
     id: 'p10',
-    title: '【答疑】为何是历史人物？',
+    title: '【答疑】为何是历代名宿？',
     mood: 'world',
     lines: [
-      { kind: 'narration', text: '说明书第二页，终于说人话了：' },
+      { kind: 'narration', text: '命格册第二页，终于说人话了：' },
       {
         kind: 'system',
-        speaker: '系统',
-        text: '历史与传说中的强意念，可在裂隙中编译为战斗投影。',
+        speaker: '命格册',
+        text: '古今传说中的强执念，皆可在山海裂隙中凝为随行道友与名宿法相。',
       },
       {
         kind: 'system',
-        speaker: '系统',
-        text: '你付锚定代价（体力、券、星尘…）。他们付一刀。',
+        speaker: '命格册',
+        text: '你出灵石、体力与命缘币，他们替你出剑破劫。',
       },
       {
         kind: 'dialogue',
         speaker: '你',
         text: `所以不是老板给我派活，是我给${companionName}派活？`,
       },
-      { kind: 'system', speaker: '系统', text: '概念正确。' },
+      { kind: 'system', speaker: '命格册', text: '概念完全正确。' },
       {
-        kind: 'system',
-        speaker: '同步说明',
-        text: '每通一章，裂隙会向原世界发送一次状态评定——战力与名册，都会算数。',
+        kind: 'emphasis',
+        text: '——工位没变，你有了另一种活法。',
       },
-      { kind: 'emphasis', text: '——欢迎来到：不用写周报的异世界。' },
     ],
-    continueLabel: '开整',
+    continueLabel: '启程入界',
   };
 }
 

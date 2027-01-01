@@ -324,18 +324,24 @@
 }
 @media(max-width:740px){
  .night-pass{font-size:14px}
+ .night-trials{flex:1;min-height:0;height:100%;max-height:100%;overflow:hidden}
+ .night-trials .night-browser{flex:1;min-height:0;height:100%;max-height:100%;overflow:hidden}
  .night-browser{height:100%;border-left:0;border-right:0;border-radius:0}
- .night-browser .night-view{min-height:134px;padding:13px 13px 12px}
- .night-browser .night-route{grid-template-columns:28px minmax(0,1fr) 28px;gap:3px;padding:7px 5px 9px}
- .night-route>button{min-width:28px;min-height:44px}
+ .night-browser .night-view{min-height:84px;padding:8px 12px 7px}
+ .night-browser .night-route{grid-template-columns:28px minmax(0,1fr) 28px;gap:3px;padding:5px 5px 6px}
+ .night-route>button{min-width:28px;min-height:40px}
  .night-route nav{gap:6px}
- .night-route nav>button{flex-basis:76px;min-height:74px;font-size:12px}
- .night-trials .stage-subnav button{padding-inline:4px}
- .night-browser .stage-dungeon-detail{gap:5px;padding:7px 10px 9px}
+ .night-route nav>button{flex-basis:74px;min-height:58px;font-size:12px}
+ .night-trials .stage-subnav button{padding-inline:4px;min-height:38px}
+ .night-browser .stage-dungeon-detail{gap:4px;padding:6px 10px 8px}
+ .night-browser .night-drops:not([open]) .night-preview{display:none}
  .night-browser .mirror-switch{margin:0}
- .night-trials .night-actions{padding-bottom:8px}
- .night-crew>button{min-height:44px}
- .night-crew{padding:0}
+ .night-trials .night-actions{flex:none;padding:6px 8px 6px}
+ .night-crew{flex-wrap:wrap;gap:6px;padding:6px 0}
+ .night-crew>strong{order:1}
+ .night-crew>button{order:2;margin-left:auto;min-height:34px;flex-shrink:0}
+ .night-crew>div{order:3;flex:1 1 100%;flex-wrap:wrap;overflow-x:visible;gap:4px}
+ .night-crew>div span{padding:3px 6px;font-size:11px}
  .night-actions{gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
  .night-actions>button{font-size:13px;padding-inline:6px}
  .night-prep{border:0;border-radius:0}
@@ -349,15 +355,15 @@
  .night-result .pass-loot-grid>button:only-child{grid-column:1/-1}
 }
 @media(max-width:740px) and (max-height:720px){
- .night-browser .night-view{min-height:96px;padding:8px 12px}
- .night-view h2{font-size:24px}
- .night-view p{margin-top:2px;font-size:13px}
- .night-browser .night-route{padding-block:5px}
- .night-route nav>button{min-height:60px;gap:3px;padding-block:4px}
- .night-route .night-mark{width:30px;height:30px}
- .night-browser .stage-difficulty-tabs button{min-height:40px}
+ .night-browser .night-view{min-height:76px;padding:6px 12px}
+ .night-view h2{font-size:21px}
+ .night-view p{margin-top:2px;font-size:12px}
+ .night-browser .night-route{padding-block:4px}
+ .night-route nav>button{min-height:54px;gap:2px;padding-block:3px}
+ .night-route .night-mark{width:28px;height:28px}
+ .night-browser .stage-difficulty-tabs button{min-height:36px}
  .night-browser .night-drops:not([open]) .night-preview{display:none}
- .night-browser .night-drops>summary{padding:9px 0}
+ .night-browser .night-drops>summary{padding:7px 0}
 }
 @media(max-width:370px){
  .night-result .hunt-receipt .stage-result-scroll,.night-result .hunt-receipt .pass-footer{padding-inline:8px}

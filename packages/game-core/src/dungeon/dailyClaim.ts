@@ -9,8 +9,6 @@ export const DAILY_CLAIM_STAMINA = 20;
 export const DAILY_CLAIM_TICKET = 1;
 /** 摸鱼补给 · 命缘币（替代旧版星尘，保持五大核心资源纯净） */
 export const DAILY_CLAIM_FATE_TOKENS = 30;
-/** @deprecated 兼容导出；新补给改发统一命缘币 */
-export const DAILY_CLAIM_STARDUST = 0;
 
 export function localDayKey(now = Date.now()): string {
   const d = new Date(now);
@@ -50,9 +48,10 @@ export function tryClaimDaily(state: PlayerState, now = Date.now()): DailyClaimR
   next = grantFreeTicket(next, DAILY_CLAIM_TICKET, 'daily_moyu');
   next = grantCurrency(next, 'fateToken', DAILY_CLAIM_FATE_TOKENS);
   const staminaGot = (next.stamina ?? 0) - before;
+  const staminaPart = staminaGot > 0 ? `体力 +${staminaGot} · ` : '体力已满 · ';
   return {
     ok: true,
     state: next,
-    message: `摸鱼补给：体力 +${staminaGot} · 寻访帖 +${DAILY_CLAIM_TICKET} · 命缘币 +${DAILY_CLAIM_FATE_TOKENS}`,
+    message: `摸鱼补给：${staminaPart}寻访帖 +${DAILY_CLAIM_TICKET} · 命缘币 +${DAILY_CLAIM_FATE_TOKENS}`,
   };
 }

@@ -27,6 +27,7 @@ type Props = {
   onCharacter: (id: string) => void;
   onReality?: () => void;
   pushNotice: (message: string) => void;
+  onClearNotice?: () => void;
   pushObtain: (before: PlayerState, after: PlayerState) => void;
   category: TrialsCategory;
   onCategory: (value: TrialsCategory) => void;
@@ -44,6 +45,7 @@ export function TrialsScreen({
   onCharacter,
   onReality,
   pushNotice,
+  onClearNotice,
   pushObtain,
   category,
   onCategory,
@@ -125,7 +127,7 @@ export function TrialsScreen({
         </div>
       ) : null}
 
-      <div className={fullWidthStage ? 'min-w-0' : 'stage-trials-layout'}>
+      <div className={fullWidthStage ? 'min-w-0 flex flex-1 min-h-0 flex-col' : 'stage-trials-layout'}>
         <div className="stage-trials-content">
           <div hidden={effectiveCategory !== 'dungeons'}>
             <GearDungeonBrowser
@@ -163,7 +165,7 @@ export function TrialsScreen({
           </div>
           {effectiveCategory === 'expedition' ? (
             <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在展开秘境图卷…</div>}>
-              <ExpeditionScreen player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
+              <ExpeditionScreen player={player} setPlayer={setPlayer} pushNotice={pushNotice} onClearNotice={onClearNotice} />
             </Suspense>
           ) : null}
           {effectiveCategory === 'ascension' ? (

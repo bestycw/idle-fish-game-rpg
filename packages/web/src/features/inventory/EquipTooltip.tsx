@@ -6,6 +6,7 @@ import {
   formatAffixLine,
   formatConditionLine,
   formatGemLine,
+  formatPower,
   itemPower,
   getT3Def,
   listBaseStatLines,
@@ -26,6 +27,8 @@ type EquipTooltipProps = {
   setPieceCount?: number;
   className?: string;
   preset?: WorldPreset;
+  /** 与角色六核玄器位统一的仙道战力换算倍率 */
+  powerScale?: number;
 };
 
 function DiamondMark() {
@@ -82,6 +85,7 @@ export function EquipTooltip({
   setPieceCount,
   className,
   preset,
+  powerScale,
 }: EquipTooltipProps) {
   const baseRows = listBaseStatLines(item);
   const effects = listEffectAffixLines(item);
@@ -115,7 +119,17 @@ export function EquipTooltip({
         <span>装等 {item.itemLevel ?? 1}</span>
       </div>
         </div>
-        <div className="equip-inspect-power"><b>{itemPower(item)}</b><span>物品参考</span></div>
+        {(() => {
+          const rawPow = itemPower(item);
+          const scaled = powerScale && powerScale > 1 ? Math.round(rawPow * powerScale) : rawPow;
+          const label = powerScale && powerScale > 1 ? formatPower(scaled) : String(rawPow);
+          return (
+            <div className="equip-inspect-power">
+              <b>{label}</b>
+              <span>{powerScale && powerScale > 1 ? '仙道战力' : '战力'}</span>
+            </div>
+          );
+        })()}
       </header>
       <div className="equip-inspect-marks">
         {item.firstNamedDrop ? <span className="loot-chase-tag">首次寻得</span> : null}
@@ -127,8 +141,8 @@ export function EquipTooltip({
         <section className="equip-inspect-section" aria-label="基础属性">
           <h4>基础属性</h4>
           <dl className="equip-inspect-stats">
-            {baseRows.map((row) => (
-              <div key={row.stat}>
+            {baseRows.map((row, idx) => (
+              <div key={`${row.stat}-${idx}`}>
                 <dt>{row.sentence}</dt>
                 <dd>{row.displayed}
                 {row.enhanceDelta > 0 ? (
@@ -153,8 +167,8 @@ export function EquipTooltip({
       {effects.length > 0 ? (
         <section className="equip-inspect-section equip-inspect-feature" aria-label="器纹效果">
           <h4>器纹</h4>
-          {effects.map((fx) => (
-            <div key={fx.name}>
+          {effects.map((fx, idx) => (
+            <div key={`${fx.name}-${idx}`}>
               <strong>{fx.name}</strong>
               <p className="equip-effect-description">{fx.description}</p>
               {signatureRoll?.rolled ? <small className="loot-roll-range">
@@ -168,8 +182,8 @@ export function EquipTooltip({
         <section className="equip-inspect-section" aria-label="随机词缀">
           <h4>随机词缀</h4>
           <div className="space-y-0.5">
-            {item.affixes.map((a) => (
-              <AffixRow key={a.defId} affix={a} compact={compact} />
+            {item.affixes.map((a, idx) => (
+              <AffixRow key={`${a.defId}-${idx}`} affix={a} compact={compact} />
             ))}
           </div>
         </section>
@@ -179,11 +193,11 @@ export function EquipTooltip({
         <section className="equip-inspect-section" aria-label="条件词缀">
           <h4>条件词缀</h4>
           <div className="space-y-0.5">
-            {(item.conditions ?? []).map((c) => {
+            {(item.conditions ?? []).map((c, idx) => {
               const formatted = formatConditionLine(c);
               return (
                 <div
-                  key={c.defId}
+                  key={`${c.defId}-${idx}`}
                   className={cn(
                     'equip-condition-row flex items-start gap-1.5 leading-snug text-violet-300/95',
                     compact ? 'text-[10px]' : 'text-[11px]',
@@ -214,9 +228,9 @@ export function EquipTooltip({
         <section className="equip-inspect-section equip-inspect-rare" aria-label="稀有词缀">
           <h4>稀有词缀</h4>
           <div className="space-y-0.5">
-            {rareAffixes.map((a) => (
+            {rareAffixes.map((a, idx) => (
               <AffixRow
-                key={`rare-${a.defId}`}
+                key={`rare-${a.defId}-${idx}`}
                 affix={a}
                 compact={compact}
                 tone="text-amber-300/95"
@@ -260,9 +274,9 @@ export function EquipTooltip({
             {!compact ? (
               <p className="text-[10px] text-muted-foreground">{setInfo.blurb}</p>
             ) : null}
-            {setInfo.bonuses.map((b) => (
+            {setInfo.bonuses.map((b, idx) => (
               <p
-                key={b.pieces}
+                key={`${b.pieces}-${idx}`}
                 className={cn(
                   compact ? 'text-[10px]' : 'text-[11px]',
                   b.active ? 'text-primary/90' : 'text-muted-foreground/70',

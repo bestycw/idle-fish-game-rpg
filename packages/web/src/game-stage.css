@@ -109,7 +109,7 @@ body { background: #d5d9d2; font-family: var(--font-body); }
 .stage-dungeon-row { display: flex; align-items: center; gap: 8px; padding: 9px 9px; text-align: left; width: 100%; border-bottom: 1px solid #d9dccb; border-left: 3px solid transparent; }
 .stage-dungeon-row:last-child { border-bottom: 0; }
 .stage-dungeon-row[aria-pressed="true"] { border-left-color: #647b50; background: #e3e9d6; }
-.stage-dungeon-row:hover { background: #e9eddf; }
+.stage-dungeon-row:hover { background: rgba(214, 178, 114, 0.14); border-color: rgba(214, 178, 114, 0.55); color: #fff4da; }
 .stage-dungeon-row.locked { color: #66735e; }
 .stage-dungeon-mark { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 29px; height: 33px; border: 1px solid #bbc6ab; background: #e5eadb; font: 17px var(--font-display); color: #5b785b; }
 .stage-dungeon-row-copy { min-width: 0; flex: 1; }
@@ -317,10 +317,19 @@ body { background: #d5d9d2; font-family: var(--font-body); }
   .tower-current-stage { padding: 12px; }
   .tower-current-stage h3 { font-size: 23px; }
   .enhance-directory { border-right: 0; padding-right: 0; }
-  .enhance-directory > div { display: grid; grid-template-columns: 1fr 1fr; max-height: 150px; gap: 3px; }
-  .enhance-art { padding: 10px; }
-  .enhance-art > .equipment-art { height: 60px; width: 45px; }
-  .enhance-actions button { min-height: 44px; }
+  .enhance-directory > header { padding-bottom: 4px; }
+  .enhance-directory > div { display: grid; grid-template-columns: 1fr 1fr; max-height: 76px; gap: 3px; }
+  .enhance-directory button { padding: 5px 4px; }
+  .enhance-anvil > .stage-subnav { padding-bottom: 6px; }
+  .enhance-art { padding: 7px 10px; gap: 10px; }
+  .enhance-art > .equipment-art { height: 42px; width: 32px; }
+  .enhance-art h3 { font-size: 16px; margin: 2px 0; }
+  .enhance-milestones { margin: 7px 0; padding-bottom: 4px; }
+  .enhance-preview { padding: 7px 9px; }
+  .enhance-preview header { margin-bottom: 4px; }
+  .enhance-preview p { padding: 2px 0; }
+  .enhance-actions { margin-top: 7px; gap: 6px; }
+  .enhance-actions button { min-height: 40px; padding: 6px 8px; }
 }
 .stage-character-candidates { margin-top: 10px; border: 1px solid var(--border); border-radius: 3px; background: var(--card); min-height: 0; overflow-y: auto; }
 .stage-character-candidates header { display: flex; justify-content: space-between; gap: 9px; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 10px; color: #65765a; }

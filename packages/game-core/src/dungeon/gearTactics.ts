@@ -76,15 +76,18 @@ export function gearDungeonChoiceBrief(state: PlayerState, id: string) {
   const blocker = party.find(unit => (skillAction(unit.skill) === 'hit' &&
     unit.skill.applyStatus.some(status => status.statusId === 'heal_block')) ||
     (skillAction(unit.skill) === 'hit' && unit.effectAffixIds?.includes('fx_skill_heal_block')));
+  const heroAlias = state.narrative?.heroName?.trim() || '云行者';
+  const displayUnitName = (unit: { templateId: string; name: string }) =>
+    unit.templateId === 'hero' ? heroAlias : unit.name;
   let advice: string;
   if (!party.length) advice = '请先上阵伙伴。';
   else if (line.id === 'line_wall') advice = purifier
-    ? `${purifier.name}可拆盾，千影追射仍需同列队友。`
+    ? `${displayUnitName(purifier)}可拆盾，千影追射仍需同列队友。`
     : '本队缺拆盾手段，可用持续输出。应弦回射还需同列队友盾破。';
   else if (line.id === 'line_archer') advice = '先看下场弓手扫排还是贯穿，再决定分排或分列。同列联动也有承伤风险。';
-  else advice = blocker ? `${blocker.name}可禁疗，对位医士可减少治疗。`
-    : mender ? `${flowHealers.find(healer => colOf(healer.slot) === colOf(mender.slot))!.name}与渡生同列，可转溢疗。禁疗会阻断。`
-    : healers.length ? `${healers.map(unit => unit.name).join('、')}可续航，本队暂无同列渡生逆流。`
+  else advice = blocker ? `${displayUnitName(blocker)}可禁疗，对位医士可减少治疗。`
+    : mender ? `${displayUnitName(flowHealers.find(healer => colOf(healer.slot) === colOf(mender.slot))!)}与渡生同列，可转溢疗。禁疗会阻断。`
+    : healers.length ? `${healers.map(displayUnitName).join('、')}可续航，本队暂无同列渡生逆流。`
     : '本队没有主动治疗，可先对位医士点杀，无需等待治疗伙伴。';
   return { reward, advice };
 }

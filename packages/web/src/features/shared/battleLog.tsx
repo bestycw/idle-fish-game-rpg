@@ -54,25 +54,37 @@ export function eventTone(ev: BattleEvent): string {
   return '';
 }
 
+function fmtQiNum(v: unknown): string {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v ?? 0);
+  return String(Math.round(n));
+}
+
+function fmtAmt(v: unknown): string {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v ?? 0);
+  return String(Math.round(n));
+}
+
 export function formatEventLine(ev: BattleEvent): string {
   const p = ev.payload;
   if ((ev.code === 'heal' || ev.code === 'status_apply') && typeof p.report === 'string') return p.report;
   switch (ev.code) {
     case 'turn_start':
-      return `${p.actor} 行动开始，能量 +${p.qiGain}（${p.qi}/${p.maxQi}）。`;
+      return `${p.actor} 行动开始，灵气 +${fmtQiNum(p.qiGain)}（${fmtQiNum(p.qi)}/${fmtQiNum(p.maxQi)}）。`;
     case 'action':
       return `${p.actor} 使用${p.action}。`;
     case 'hit':
-      if (p.source === 'medic_poison') return `${p.actor}【毒医】毒雾使${p.target}损失 ${p.amount} 生命。`;
-      return `${p.actor}→${p.target}，伤害 ${p.amount}${p.knockdown ? '，击倒' : ''}。`;
+      if (p.source === 'medic_poison') return `${p.actor}【毒医】毒雾使${p.target}损失 ${fmtAmt(p.amount)} 生命。`;
+      return `${p.actor}→${p.target}，伤害 ${fmtAmt(p.amount)}${p.knockdown ? '，击倒' : ''}。`;
     case 'crit':
-      return `${p.actor}→${p.target}【暴击】，伤害 ${p.amount}${p.knockdown ? '，击倒' : ''}。`;
+      return `${p.actor}→${p.target}【暴击】，伤害 ${fmtAmt(p.amount)}${p.knockdown ? '，击倒' : ''}。`;
     case 'heal':
-      return `${p.actor} 为 ${p.target} 回复 ${p.amount} 点生命。`;
+      return `${p.actor} 为 ${p.target} 回复 ${fmtAmt(p.amount)} 点生命。`;
     case 'shield_gain':
       if (typeof p.artReport === 'string') return p.artReport;
-      if (p.source === 'twin') return `${p.actor}【护邻】为${p.target}施加 ${p.amount} 护盾。`;
-      return `${p.actor} 获得 ${p.amount} 点护盾。`;
+      if (p.source === 'twin') return `${p.actor}【护邻】为${p.target}施加 ${fmtAmt(p.amount)} 护盾。`;
+      return `${p.actor} 获得 ${fmtAmt(p.amount)} 点护盾。`;
     case 'resist':
       return `${p.target} 抵抗了 ${p.status}。`;
     case 'status_apply':
@@ -91,8 +103,10 @@ export function formatEventLine(ev: BattleEvent): string {
       if (p.source === 'twin_stop_bleed') return `${p.actor}【双生护阵】压住本次行动的流血伤害。`;
       if (p.source === 'twin') return `${p.actor}【双生】追击${p.target}，伤害 ${p.amount}。`;
       return `${p.actor} 连击→${p.target}，伤害 ${p.amount}。`;
-    case 'effect_miss':
-      return `${p.actor} ${p.effect ?? '效果'}未触发。`;
+    case 'effect_miss': {
+      const actorText = p.actor ? `${String(p.actor)} ` : '';
+      return `${actorText}${p.effect ?? '效果'}未触发。`;
+    }
     case 'equipment_proc':
       return `${p.actor}【${p.effectName ?? '装备特技'}】触发${p.target ? `→${p.target}` : ''}。`;
     case 'block':
@@ -102,7 +116,7 @@ export function formatEventLine(ev: BattleEvent): string {
     case 'unit_down':
       return `${p.target} 倒下。`;
     case 'qi_gain':
-      return `${p.actor} 能量 +${p.qiGain}（${p.qi}/${p.maxQi}）。`;
+      return `${p.actor} 灵气 +${fmtQiNum(p.qiGain ?? p.amount)}（${fmtQiNum(p.qi)}/${fmtQiNum(p.maxQi)}）。`;
     case 'battle_end':
       return p.result === 'won' ? '战斗胜利。' : '队伍溃败。';
     default:
@@ -122,7 +136,7 @@ function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
     return (
       <span className="inline-flex flex-wrap items-baseline gap-1">
         <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-amber-300">
-          ⚡ {chainDepth >= 2 ? `${chainDepth}段连携·` : '共鸣·'}{resonanceName}
+          ✦ {chainDepth >= 2 ? `${chainDepth}段连携·` : '共鸣·'}{resonanceName}
         </span>
         <span>{text}</span>
       </span>
@@ -134,11 +148,11 @@ function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
         <span>
           {String(p.actor)}→{String(p.target)}
         </span>
-        <span className="log-crit-pop rounded bg-amber-500/25 px-1.5 py-0.5 text-xs font-bold tracking-wide text-amber-800">
+        <span className="log-crit-pop rounded bg-amber-500/25 px-1.5 py-0.5 text-xs font-bold tracking-wide text-amber-300">
           暴击
         </span>
-        <span className="font-semibold tabular-nums text-amber-800">{String(p.amount)}</span>
-        {p.knockdown ? <span className="text-destructive">击倒</span> : null}
+        <span className="font-semibold tabular-nums text-amber-300">{String(p.amount)}</span>
+        {p.knockdown ? <span className="text-rose-400">击倒</span> : null}
       </span>
     );
   }
@@ -148,7 +162,7 @@ function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
       return (
         <>
           {parts[0]}
-          <span className="font-semibold tabular-nums text-orange-800/95">{String(p.amount)}</span>
+          <span className="font-semibold tabular-nums text-orange-300">{String(p.amount)}</span>
           {parts[1]}
         </>
       );
@@ -158,7 +172,7 @@ function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
     return (
       <>
         {String(p.actor)} 为 {String(p.target)} 回复{' '}
-        <span className="font-semibold tabular-nums text-emerald-800">{String(p.amount)}</span> 生命
+        <span className="font-semibold tabular-nums text-emerald-300">{String(p.amount)}</span> 生命
       </>
     );
   }
@@ -167,7 +181,7 @@ function EventLineBody({ ev, text }: { ev: BattleEvent; text: string }) {
     return (
       <>
         {a}
-        <span className="log-crit-pop font-bold text-amber-800">【暴击】</span>
+        <span className="log-crit-pop font-bold text-amber-300">【暴击】</span>
         {b}
       </>
     );
@@ -330,22 +344,37 @@ export function BattleLog({
   tall?: boolean;
   compact?: boolean;
 }) {
-  const [verbose, setVerbose] = useState(false);
+  const [verbose, setVerbose] = useState(!compact);
+  const [chainOnly, setChainOnly] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickBottomRef = useRef(true);
 
   const throttled = useThrottledBattleForLog(battle, Boolean(compact && !verbose));
   const source = compact && !verbose ? throttled : battle;
 
-  const lines = useMemo(() => buildLines(source, verbose), [source, verbose]);
+  const rawLines = useMemo(() => buildLines(source, verbose), [source, verbose]);
+  const lines = useMemo(
+    () =>
+      chainOnly
+        ? rawLines.filter(
+            (l) =>
+              Boolean(l.ev?.payload.resonanceName) ||
+              Number(l.ev?.payload.chainDepth ?? 0) >= 2 ||
+              l.ev?.code === 'follow_up' ||
+              l.ev?.code === 'equipment_proc' ||
+              /连携|法相|共鸣|因果|宿命/.test(l.text),
+          )
+        : rawLines,
+    [rawLines, chainOnly],
+  );
   const scrollRows = useMemo(() => {
-    if (verbose) return null;
+    if (verbose || chainOnly) return null;
     const aggregated = buildAggregatedLines(source, false);
     if (aggregated.length === 0) return null;
     return aggregatedForScroll(aggregated);
-  }, [source, verbose]);
+  }, [source, verbose, chainOnly]);
 
-  const useAggregatedScroll = compact && !verbose && scrollRows && scrollRows.length > 0;
+  const useAggregatedScroll = compact && !verbose && !chainOnly && scrollRows && scrollRows.length > 0;
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -362,14 +391,30 @@ export function BattleLog({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center justify-between gap-2 px-0.5 pb-1">
-        <p className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground">战报</p>
-        <button
-          type="button"
-          onClick={() => setVerbose((v) => !v)}
-          className="font-mono text-[10px] text-primary/85 hover:text-primary"
-        >
-          {verbose ? '收起细节' : '详细日志'}
-        </button>
+        <p className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground">
+          战报 · {lines.length} 条
+        </p>
+        <div className="flex items-center gap-2.5">
+          {!compact ? (
+            <button
+              type="button"
+              onClick={() => setChainOnly((v) => !v)}
+              className={cn(
+                'font-mono text-[10px] transition',
+                chainOnly ? 'text-amber-300 font-semibold' : 'text-stone-400 hover:text-amber-200',
+              )}
+            >
+              {chainOnly ? '✦ 仅看因果/连携' : '筛选因果/连携'}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setVerbose((v) => !v)}
+            className="font-mono text-[10px] text-primary/85 hover:text-primary"
+          >
+            {verbose ? '精简战报' : '含回气明细'}
+          </button>
+        </div>
       </div>
 
       <div
@@ -377,8 +422,8 @@ export function BattleLog({
         onScroll={onScroll}
         className={cn(
           'formation-scroll min-h-0 flex-1 rounded-md border border-border/80 bg-card/50 font-mono',
-          tall && !compact && 'max-h-[min(48vh,420px)]',
-          !tall && !compact && 'max-h-[min(32vh,240px)]',
+          tall && !compact && 'max-h-[min(56vh,460px)]',
+          !tall && !compact && 'max-h-[min(36vh,260px)]',
           compact && 'min-h-[5rem] max-h-[12rem]',
         )}
       >
@@ -386,21 +431,23 @@ export function BattleLog({
           {useAggregatedScroll ? (
             scrollRows!.map((row) => <AggregatedScrollRow key={row.key} line={row} />)
           ) : lines.length === 0 ? (
-            <p className="text-[12px] text-muted-foreground">等待首回合…</p>
+            <p className="text-[12px] text-muted-foreground">
+              {chainOnly ? '本场尚未触发因果/连携事件。' : '等待首回合…'}
+            </p>
           ) : (
-            lines.map((line, idx) => (
+            lines.map((line) => (
               <p
                 key={line.key}
-                style={compact ? undefined : { animationDelay: `${Math.min(idx, 8) * 20}ms` }}
                 className={cn(
-                  'text-[12px] leading-relaxed sm:text-[13px]',
-                  !compact && 'log-line-enter',
+                  'flex items-baseline gap-1.5 text-[12px] leading-relaxed text-stone-200 sm:text-[13px]',
                   logTone(line.tone),
-                  line.ev?.code === 'crit' && !compact && 'log-crit-pop',
+                  line.ev?.code === 'crit' && !compact && battle.status !== 'ongoing' && 'log-crit-pop',
                 )}
               >
-                <span className="mr-1.5 text-muted-foreground/45">›</span>
-                {line.ev ? <EventLineBody ev={line.ev} text={line.text} /> : line.text}
+                <span className="shrink-0 text-muted-foreground/45">›</span>
+                <span className="min-w-0 flex-1">
+                  {line.ev ? <EventLineBody ev={line.ev} text={line.text} /> : line.text}
+                </span>
               </p>
             ))
           )}

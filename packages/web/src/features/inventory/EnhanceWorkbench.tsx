@@ -1,5 +1,5 @@
 import {
-  CORE_EQUIP_SLOTS, ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, getTemplate, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
+  CORE_EQUIP_SLOTS, ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
   tItem, resolveWorldPreset, type PlayerState, type Rarity,
 } from '@moyu/game-core';
 import { useState } from 'react';
@@ -7,6 +7,7 @@ import { EquipmentArt } from '@/components/game/EquipmentArt';
 import { ResourceArt } from '@/components/game/ItemArt';
 import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
 import { equipmentDisplayName, equipmentRarityStyle } from '@/lib/equipmentRarity';
+import { unitDisplayName } from '@/lib/unitName';
 
 const RARITY_ORDER: Record<Rarity, number> = {
   legendary: 5,
@@ -19,7 +20,7 @@ const RARITY_ORDER: Record<Rarity, number> = {
 function wearerNameForItem(player: PlayerState, itemId: string): string | null {
   for (const [tid, slots] of Object.entries(player.characterEquip ?? {})) {
     if (Object.values(slots ?? {}).includes(itemId)) {
-      return getTemplate(tid)?.name ?? tid;
+      return unitDisplayName(player, tid);
     }
   }
   return null;
@@ -33,15 +34,15 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
   const [selectedId, setSelectedId] = useState('');
   const [mode, setMode] = useState<'enhance' | 'inherit'>('enhance');
   const [targetId, setTargetId] = useState('');
-  const items = [...player.inventory].sort((a, b) => {
-    const coreDiff = Number(CORE_EQUIP_SLOTS.includes(b.slot)) - Number(CORE_EQUIP_SLOTS.includes(a.slot));
-    if (coreDiff !== 0) return coreDiff;
-    const rarityDiff = (RARITY_ORDER[b.rarity] ?? 0) - (RARITY_ORDER[a.rarity] ?? 0);
-    if (rarityDiff !== 0) return rarityDiff;
-    const wornDiff = Number(isItemWorn(player, b.id)) - Number(isItemWorn(player, a.id));
-    if (wornDiff !== 0) return wornDiff;
-    return (b.itemLevel ?? 1) - (a.itemLevel ?? 1) || b.enhanceLevel - a.enhanceLevel;
-  });
+  const items = player.inventory
+    .filter((item) => CORE_EQUIP_SLOTS.includes(item.slot))
+    .sort((a, b) => {
+      const rarityDiff = (RARITY_ORDER[b.rarity] ?? 0) - (RARITY_ORDER[a.rarity] ?? 0);
+      if (rarityDiff !== 0) return rarityDiff;
+      const wornDiff = Number(isItemWorn(player, b.id)) - Number(isItemWorn(player, a.id));
+      if (wornDiff !== 0) return wornDiff;
+      return (b.itemLevel ?? 1) - (a.itemLevel ?? 1) || b.enhanceLevel - a.enhanceLevel;
+    });
   const selected = items.find(item => item.id === selectedId) ?? items[0];
   if (!selected) return <p className="stage-empty">暂无装备。先去副本收获第一件器物。</p>;
   const targets = items.filter(item => item.slot === selected.slot && item.id !== selected.id && item.enhanceLevel < selected.enhanceLevel);
@@ -104,7 +105,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
           const result = inheritEnhance(state, selected.id, target.id);
           pushNotice(result.message); return result.state;
         })}>继承强化 <small>{goldName}{ENHANCE_INHERIT_GOLD} · 不销毁装备</small></button>
-        <p role="status">{inheritReason || `来源回到+0，目标变为+${selected.enhanceLevel}。不覆盖更高强化，宝石和词缀不转移。`}</p>
+        <p role="status">{inheritReason || `来源回到+0，目标变为+${selected.enhanceLevel}。不覆盖更高强化，仅转移强化等级，词缀保持不变。`}</p>
       </div>}
     </div>
   </section>;

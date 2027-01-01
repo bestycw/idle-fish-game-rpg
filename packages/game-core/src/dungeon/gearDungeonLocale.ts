@@ -77,7 +77,7 @@ const NEUTRAL: GearDungeonLocaleTable = {
     lootLine: '器纹：深破甲、灵伤',
   },
   gear_oil_well: {
-    name: '油火井',
+    name: '油火丹窟',
     blurb: '油火首领续命阵，练禁疗与点杀后排医士。',
     lootLine: '器纹：禁疗、穿透',
   },
@@ -114,7 +114,7 @@ const LINE_XIANXIA: Record<string, string> = {
   line_archer: '落鸦矢道',
   line_raider: '乱阵林蹊',
   line_spirit: '铁壁灵障',
-  line_oil: '油火井',
+  line_oil: '油火丹窟',
   line_shield: '叠盾秘库',
   line_chaos: '乱心祠',
   line_warden: '镇守灵阙',
@@ -150,7 +150,7 @@ const LINE_PRESETS: Record<WorldPreset, Record<string, string>> = {
 
 const XIANXIA: GearDungeonLocaleTable = {
   gear_break_wall: {
-    name: '青石关·盾鸣廊',
+    name: '盾鸣古廊',
     blurb: '关隘盾廊精锐巡逻，试你破甲诀与磨盾招。第一本不打满配首领；专淬破盾器纹。',
     lootLine: '器纹：破甲、破盾类（配破甲诀）',
   },
@@ -215,7 +215,7 @@ const XIANXIA: GearDungeonLocaleTable = {
     lootLine: '器纹：深破甲、灵伤',
   },
   gear_oil_well: {
-    name: '油火井',
+    name: '油火丹窟',
     blurb: '油火首领续命，练禁疗与点杀医士。',
     lootLine: '器纹：禁疗、穿透',
   },
@@ -310,22 +310,22 @@ const PRESET_TABLES: Record<WorldPreset, GearDungeonLocaleTable> = {
 
 export const GEAR_DUNGEON_UNLOCK_HINT: Record<string, string> = {
   gear_break_wall: '开局开放',
-  gear_arrow_lane: '通关第二章',
-  gear_raider_trail: '击败首个区域首领',
+  gear_arrow_lane: '破劫二重开放',
+  gear_raider_trail: '破劫一重开放',
   gear_oil_well: '开局开放',
-  gear_spirit_gate: '通关第二章',
-  gear_shield_vault: '通关第二章',
-  gear_wall_hard: '通关第三章',
-  gear_arrow_hard: '通关第三章',
-  gear_raider_hard: '通关第三章',
-  gear_oil_furnace: '通关第四章',
-  gear_shield_bastion: '通关第四章',
-  gear_spirit_array: '通关第四章',
-  gear_chaos_shrine: '通关第四章',
-  gear_wall_hell: '通关第五章',
-  gear_chaos_hell: '通关第五章',
-  gear_warden_trial: '通关第六章',
-  gear_warden_rift: '通关第七章',
+  gear_spirit_gate: '破劫二重开放',
+  gear_shield_vault: '破劫二重开放',
+  gear_wall_hard: '破劫三重开放',
+  gear_arrow_hard: '破劫三重开放',
+  gear_raider_hard: '破劫三重开放',
+  gear_oil_furnace: '破劫四重开放',
+  gear_shield_bastion: '破劫四重开放',
+  gear_spirit_array: '破劫四重开放',
+  gear_chaos_shrine: '破劫四重开放',
+  gear_wall_hell: '破劫五重开放',
+  gear_chaos_hell: '破劫五重开放',
+  gear_warden_trial: '破劫六重开放',
+  gear_warden_rift: '破劫七重开放',
 };
 
 function entry(id: string, preset: WorldPreset): GearDungeonLocaleEntry {

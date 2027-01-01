@@ -169,11 +169,11 @@ export const KIT_PATCHES: Record<KitId, KitPatch> = {
     tags: ['pierce', 'damage'],
     focusPolicy: 'backline',
     effects: [{ kind: 'vs_back', multiplier: 1.22 }],
-    blurb: '点后排；打中后排时本招伤害×袭后倍率。',
+    blurb: '直取敌方后排，命中后排时伤害额外提升 22%。',
   },
   high_hp: {
     effects: [{ kind: 'vs_high_hp', value: 0.7, multiplier: 1.25 }],
-    blurb: '目标生命≥门槛时，本招伤害×撼岳倍率。',
+    blurb: '目标气血 ≥ 70% 时，本招威力额外提升 25%。',
   },
   first_strike: {
     effects: [{ kind: 'first_cast', multiplier: 1.28 }],

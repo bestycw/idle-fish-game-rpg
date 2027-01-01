@@ -28,8 +28,9 @@ export function ActUnlockCeremonyModal({
         role="dialog"
         aria-modal="true"
         aria-label={`${spec.badge} · ${spec.title} 开启`}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="reveal-up w-full max-w-md rounded-2xl bg-[#0e151a]/96 p-6 text-center shadow-[0_32px_96px_rgba(0,0,0,0.86)] ring-1 ring-white/[0.06] space-y-5"
+        className="reveal-up w-full max-w-md rounded-2xl bg-[#0e151a]/96 p-6 text-center shadow-[0_32px_96px_rgba(0,0,0,0.86)] ring-1 ring-white/[0.06] outline-none space-y-5"
       >
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2">
@@ -67,7 +68,7 @@ export function ActUnlockCeremonyModal({
               playSfx('unlock');
               onGo(spec.ctaTarget);
             }}
-            className="btn-seal flex-1 cursor-pointer px-5 py-2.5 text-sm"
+            className="btn-seal w-full cursor-pointer px-5 py-2.5 text-sm sm:flex-1"
           >
             {spec.ctaLabel}
           </button>

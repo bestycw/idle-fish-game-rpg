@@ -18,7 +18,7 @@ const REALM_INK_SLUGS: Record<ExpeditionRealmId, string> = {
   realm_void_abyss: 'realm-void-abyss',
 };
 
-/** 首批玄墨鎏金古籍水墨人物/名宿肖像映射（无图角色自动平滑回退古典篆印字格） */
+/** 全核心池玄墨鎏金古籍水墨人物/名宿肖像映射（36 位核心道友 100% 全覆盖，其余名宿自动平滑回退古典篆印字格） */
 const PORTRAIT_INK_SLUGS: Record<string, string> = {
   hero: 'portrait-hero',
   quyuan: 'portrait-quyuan',
@@ -26,12 +26,62 @@ const PORTRAIT_INK_SLUGS: Record<string, string> = {
   zhaoyun: 'portrait-zhaoyun',
   huatuo: 'portrait-huatuo',
   guanyu: 'portrait-guanyu',
+  machao: 'portrait-machao',
+  huangzhong: 'portrait-huangzhong',
+  xushu: 'portrait-xushu',
+  zhouyu: 'portrait-zhouyu',
+  xuchu: 'portrait-xuchu',
+  honghaier: 'portrait-honghaier',
+  bajie: 'portrait-bajie',
+  hexiangu: 'portrait-hexiangu',
+  mozi: 'portrait-mozi',
+  wukong: 'portrait-wukong',
+  lvbu: 'portrait-lvbu',
+  zhuge: 'portrait-zhuge',
+  liubei: 'portrait-liubei',
+  nezha: 'portrait-nezha',
+  daji: 'portrait-daji',
+  yuefei: 'portrait-yuefei',
+  xiangyu: 'portrait-xiangyu',
+  houyi: 'portrait-houyi',
+  yangjian: 'portrait-yangjian',
+  change: 'portrait-change',
+  xishi: 'portrait-xishi',
+  sunbin: 'portrait-sunbin',
+  pangtong: 'portrait-pangtong',
+  dianwei: 'portrait-dianwei',
+  baigujing: 'portrait-baigujing',
+  niumowang: 'portrait-niumowang',
+  tangseng: 'portrait-tangseng',
+  tieshan: 'portrait-tieshan',
+  jiangziya: 'portrait-jiangziya',
+  nuwa: 'portrait-nuwa',
+  // 名宿法相与同源人物联动映射
   aspect_libai: 'portrait-libai',
   libai: 'portrait-libai',
   aspect_hanxin: 'portrait-hanxin',
   hanxin: 'portrait-hanxin',
   aspect_caocao: 'portrait-caocao',
   caocao: 'portrait-caocao',
+  aspect_wukong: 'portrait-wukong',
+  aspect_lvbu: 'portrait-lvbu',
+  aspect_zhuge: 'portrait-zhuge',
+  aspect_xiangyu: 'portrait-xiangyu',
+  aspect_yuefei: 'portrait-yuefei',
+  aspect_jiangziya: 'portrait-jiangziya',
+  aspect_sunbin: 'portrait-sunbin',
+  aspect_nuwa: 'portrait-nuwa',
+  aspect_yangjian: 'portrait-yangjian',
+  aspect_nezha: 'portrait-nezha',
+  aspect_houyi: 'portrait-houyi',
+  aspect_daji: 'portrait-daji',
+  aspect_mozi: 'portrait-mozi',
+  aspect_zhouyu: 'portrait-zhouyu',
+  aspect_change: 'portrait-change',
+  aspect_guanyu: 'portrait-guanyu',
+  aspect_zhaoyun: 'portrait-zhaoyun',
+  aspect_huatuo: 'portrait-huatuo',
+  aspect_quyuan: 'portrait-quyuan',
 };
 
 export function hasInkPortrait(id: string | undefined): boolean {
@@ -50,6 +100,7 @@ export function InkPortrait({
   className = 'h-9 w-9',
   glyphClassName = 'text-base',
   highlight = false,
+  transparentFallback = false,
 }: {
   id?: string;
   fallbackGlyph: string;
@@ -57,11 +108,88 @@ export function InkPortrait({
   className?: string;
   glyphClassName?: string;
   highlight?: boolean;
+  transparentFallback?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const slug = id ? PORTRAIT_INK_SLUGS[id] : undefined;
 
   if (!slug || failed) {
+    if (transparentFallback) {
+      return (
+        <span
+          className={cn(
+            'relative flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-transparent font-display transition',
+            glyphClassName,
+            className,
+          )}
+          aria-hidden={alt ? undefined : 'true'}
+        >
+          {/* 玄墨古籍祥云八角纹章底纹（无独立立绘角色亦具藏品仪式感） */}
+          <svg
+            viewBox="0 0 120 120"
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-80"
+            aria-hidden="true"
+          >
+            <defs>
+              <radialGradient id={highlight ? 'ink-med-gold' : 'ink-med-jade'} cx="50%" cy="46%" r="52%">
+                <stop
+                  offset="0%"
+                  stopColor={highlight ? 'rgba(251,191,36,0.34)' : 'rgba(148,197,188,0.22)'}
+                />
+                <stop offset="68%" stopColor="rgba(16,28,34,0.18)" />
+                <stop offset="100%" stopColor="transparent" />
+              </radialGradient>
+            </defs>
+            <rect width="120" height="120" fill={`url(#${highlight ? 'ink-med-gold' : 'ink-med-jade'})`} />
+            <circle
+              cx="60"
+              cy="60"
+              r="43"
+              fill="none"
+              stroke={highlight ? 'rgba(252,211,77,0.48)' : 'rgba(226,232,240,0.24)'}
+              strokeWidth="1"
+              strokeDasharray="4 3"
+            />
+            <polygon
+              points="60,12 94,26 108,60 94,94 60,108 26,94 12,60 26,26"
+              fill="none"
+              stroke={highlight ? 'rgba(245,158,11,0.36)' : 'rgba(226,232,240,0.16)'}
+              strokeWidth="0.9"
+            />
+            <path
+              d="M14 24 V14 H24 M96 14 H106 V24 M14 96 V106 H24 M96 106 H106 V96"
+              fill="none"
+              stroke={highlight ? 'rgba(251,191,36,0.68)' : 'rgba(226,232,240,0.32)'}
+              strokeWidth="1.4"
+            />
+          </svg>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none relative z-10 flex h-12 w-12 items-center justify-center rounded-full border bg-[#0e1920]/75 backdrop-blur-[1px]',
+              highlight
+                ? 'border-amber-300/85 text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.48),inset_0_0_14px_rgba(251,191,36,0.25)]'
+                : 'border-white/30 text-stone-100 shadow-[inset_0_0_14px_rgba(255,244,214,0.12)]',
+            )}
+          >
+            <span className="font-display text-2xl font-bold tracking-wider drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
+              {fallbackGlyph}
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute bottom-1.5 right-1.5 z-10 rounded-[2px] border px-1 py-px font-serif text-[8px] font-bold leading-none',
+              highlight
+                ? 'border-amber-300/65 bg-rose-900/85 text-amber-100'
+                : 'border-rose-400/45 bg-rose-950/75 text-rose-200/90',
+            )}
+          >
+            印
+          </span>
+        </span>
+      );
+    }
     return (
       <span
         className={cn(

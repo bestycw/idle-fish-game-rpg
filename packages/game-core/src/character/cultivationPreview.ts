@@ -27,11 +27,15 @@ export interface CultivationStepPreview {
 /** 角色面板口径：含装备基础加成，不含强化连锁与战斗临时效果。资源不足仍展示理论收益，不改状态。 */
 export function previewCultivationStep(state: PlayerState, templateId: string): CultivationStepPreview {
   const progress = getProgress(state, templateId);
-  const full = (progress.cultivationNodes ?? 0) >= CULTIVATION_NODES_PER_TIER;
+  const effectiveNodes = Math.max(
+    autoCultivationNodes(progress.level, progress.breakthroughTier),
+    progress.cultivationNodes ?? 0,
+  );
+  const full = effectiveNodes >= CULTIVATION_NODES_PER_TIER;
   const action = full ? 'breakthrough' : 'cultivate';
   const finished = full && isMaxRealm(progress.breakthroughTier);
   const cost = finished ? 0 : full ? breakthroughCost(progress.breakthroughTier)
-    : cultivationNodeCost(progress.breakthroughTier, progress.cultivationNodes ?? 0);
+    : cultivationNodeCost(progress.breakthroughTier, effectiveNodes);
   const result = full ? tryBreakthrough(state, templateId) : tryCultivateNode(state, templateId);
   const template = getTemplate(templateId);
   const nextTier = progress.breakthroughTier + 1;
@@ -46,7 +50,7 @@ export function previewCultivationStep(state: PlayerState, templateId: string): 
           cultivationNodes: autoCultivationNodes(progress.level, nextTier),
           ...(nextFoundation > 0 ? { foundationPct: nextFoundation } : {}),
         }
-      : { ...progress, cultivationNodes: (progress.cultivationNodes ?? 0) + 1 };
+      : { ...progress, cultivationNodes: effectiveNodes + 1 };
   const before = template ? deriveGrowthStats(template, progress) : null;
   const after = template ? deriveGrowthStats(template, previewProgress) : null;
   const bonus = sumEquipmentBonuses(state, templateId);

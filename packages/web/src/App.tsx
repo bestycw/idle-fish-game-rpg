@@ -13,6 +13,7 @@ import {
   formatChapterBattleWaveProgress,
   getDungeon,
   getGameProgression,
+  getIdleDojoView,
   getNoviceGuideView,
   getProgress,
   isContentUnlocked,
@@ -43,7 +44,8 @@ import type { PartnerRosterFilters } from './features/character/PartnerRosterScr
 import { HomeSanctuaryScreen } from './features/home/HomeSanctuaryScreen';
 import { TrialsScreen, type TrialsCategory } from './features/hub/TrialsScreen';
 import { webPlatformAdapter } from './adapters/platform';
-import { playSfx } from './lib/sfx';
+import { playSfx, setSfxSuppressed } from './lib/sfx';
+import { unitDisplayName } from './lib/unitName';
 import { useToastNotifications } from './hooks/useToastNotifications';
 import { bootstrapSession, usePlayerPersistence } from './hooks/usePlayerPersistence';
 import { useBattleController } from './hooks/useBattleController';
@@ -138,6 +140,22 @@ function writeSeenAct(act: GameAct): void {
   }
 }
 
+function TabLoadingSkeleton({ label }: { label: string }) {
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-3 p-2 animate-pulse" aria-busy="true">
+      <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <div className="h-6 w-36 rounded bg-white/[0.06]" />
+        <span className="font-mono text-[11px] text-stone-400">{label}</span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="h-28 rounded-xl border border-white/[0.06] bg-white/[0.03]" />
+        <div className="h-28 rounded-xl border border-white/[0.06] bg-white/[0.03]" />
+      </div>
+      <div className="h-44 rounded-xl border border-white/[0.05] bg-white/[0.02]" />
+    </div>
+  );
+}
+
 const sessionBoot = bootstrapSession();
 
 export default function App() {
@@ -171,6 +189,7 @@ export default function App() {
   const [bossKeyActive, setBossKeyActive] = useState(false);
   const bossKeyActiveRef = useRef(false);
   const bossKeyOpenedAtRef = useRef(0);
+  const savedFaviconHrefRef = useRef<string | null>(null);
   const [ceremonyAct, setCeremonyAct] = useState<GameAct | null>(null);
   const seenActRef = useRef<GameAct>(readInitialSeenAct(getGameProgression(sessionBoot.player).act));
   const stopPlaybackRef = useRef<() => void>(() => undefined);
@@ -229,7 +248,26 @@ export default function App() {
   stopPlaybackRef.current = battleCtrl.stopPlayback;
   resetBattleRef.current = battleCtrl.resetBattleRuntime;
 
+  // 立即静默预热主要分页 chunk，消除首次切页的短暂 Suspense 停顿
+  useEffect(() => {
+    void Promise.allSettled([
+      import('./features/expedition/ExpeditionScreen'),
+      import('./features/character/PartnerRosterScreen'),
+      import('./features/character/CharacterStage'),
+      import('./features/character/FormationScreen'),
+      import('./features/inventory/WorkshopScreen'),
+      import('./features/codex/DaoCodexScreen'),
+      import('./features/inventory/InventoryPanel'),
+      import('./features/gacha/GachaScreen'),
+    ]);
+  }, []);
+
   const progression = useMemo(() => getGameProgression(player), [player]);
+  const dojoNavBadge = useMemo(() => {
+    if (!progression.tabs.workshop) return false;
+    const view = getIdleDojoView(player);
+    return view.active && view.readyHours >= view.capHours;
+  }, [player, progression.tabs.workshop]);
   const visiblePrimaryTabs = useMemo<PrimaryNavTab[]>(() => {
     const order: PrimaryNavTab[] = ['home', 'trials', 'characters', 'workshop', 'codex'];
     return order.filter((t) => progression.tabs[t]);
@@ -275,6 +313,21 @@ export default function App() {
   const openBossKey = () => {
     bossKeyOpenedAtRef.current = Date.now();
     bossKeyActiveRef.current = true;
+    setSfxSuppressed(true);
+    battleCtrl.stopPlayback();
+    if (typeof document !== 'undefined') {
+      document.title = 'Q4 服务网关幂等性与状态同步设计评审 v2.4 - Docs';
+      const iconEl = document.querySelector<HTMLLinkElement>('link[rel*="icon"]');
+      if (iconEl) {
+        if (savedFaviconHrefRef.current == null) savedFaviconHrefRef.current = iconEl.href;
+        iconEl.href =
+          'data:image/svg+xml,' +
+          encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#475569"/><path d="M9 9h14v3H9zm0 6h14v2.5H9zm0 5.5h9V23H9z" fill="#f8fafc"/></svg>',
+          );
+      }
+    }
+    window.dispatchEvent(new CustomEvent('moyu:boss-key-state', { detail: { active: true } }));
     setBossKeyActive(true);
   };
 
@@ -285,6 +338,15 @@ export default function App() {
         : 0;
     bossKeyOpenedAtRef.current = 0;
     bossKeyActiveRef.current = false;
+    setSfxSuppressed(false);
+    if (typeof document !== 'undefined') {
+      document.title = '摸鱼修仙';
+      const iconEl = document.querySelector<HTMLLinkElement>('link[rel*="icon"]');
+      if (iconEl && savedFaviconHrefRef.current) {
+        iconEl.href = savedFaviconHrefRef.current;
+      }
+    }
+    window.dispatchEvent(new CustomEvent('moyu:boss-key-state', { detail: { active: false } }));
     setBossKeyActive(false);
     const res = recordBossKeyStealth(playerRef.current, elapsedSec);
     if (res.triggered) {
@@ -294,8 +356,37 @@ export default function App() {
   };
 
   useEffect(() => {
+    const onGlobalBossKey = () => {
+      if (bossKeyActiveRef.current) closeBossKey();
+      else openBossKey();
+    };
+    const onOpenCharEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ templateId?: string }>).detail;
+      if (detail?.templateId) {
+        setSelectedId(detail.templateId);
+        setCharacterBack('trials');
+        setScreen('character');
+      }
+    };
+    const onOpenCodexEvent = () => {
+      const prog = getGameProgression(playerRef.current);
+      if (prog.tabs.codex) setScreen('codex');
+      else setScreen('home');
+    };
+    window.addEventListener('moyu:boss-key', onGlobalBossKey);
+    window.addEventListener('moyu:open-character', onOpenCharEvent);
+    window.addEventListener('moyu:open-codex', onOpenCodexEvent);
+    return () => {
+      window.removeEventListener('moyu:boss-key', onGlobalBossKey);
+      window.removeEventListener('moyu:open-character', onOpenCharEvent);
+      window.removeEventListener('moyu:open-codex', onOpenCodexEvent);
+    };
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.altKey && (e.key === 'b' || e.key === 'B')) {
+      // 兼容 Windows/Linux Alt+B 以及 macOS Option+B（macOS 会输出 e.key === '∫'，e.code 恒为 'KeyB'）
+      if (e.altKey && (e.code === 'KeyB' || e.key === 'b' || e.key === 'B' || e.key === '∫')) {
         e.preventDefault();
         if (bossKeyActiveRef.current) closeBossKey();
         else openBossKey();
@@ -590,6 +681,7 @@ export default function App() {
             active={screenToTab(screen)}
             onChange={onNav}
             unlockedTabs={progression.tabs}
+            badges={{ workshop: dojoNavBadge }}
           />
         ) : undefined
       }
@@ -658,25 +750,27 @@ export default function App() {
               const next = chooseOpeningTechnique(playerRef.current, key);
               if (!next || !savePlayerNow(next)) return;
               setSourceRequest((prev) => ({ id: OPENING_TECHNIQUES[key].target, sequence: prev.sequence + 1 }));
-              pushNotice(`主角已装备${OPENING_TECHNIQUES[key].name}，可在当前副本试招。`);
+              pushNotice(`${unitDisplayName(playerRef.current, 'hero')}已装备${OPENING_TECHNIQUES[key].name}，可在当前副本试招。`);
             }}
             onFormation={() => openFormation('trials')}
             onCharacter={(id) => openCharacter(id, 'trials')}
             onReality={openDojo}
             pushNotice={pushNotice}
+            onClearNotice={dismissNotice}
             pushObtain={pushObtain}
           />
         </div>
       ) : null}
 
       {screen === 'workshop' ? (
-        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在开启洞府…</div>}>
+        <Suspense fallback={<TabLoadingSkeleton label="正在开启洞府…" />}>
           <WorkshopScreen
             player={player}
             setPlayer={setPlayer}
             tab={workshopTab}
             onTab={setWorkshopTab}
             pushNotice={pushNotice}
+            onClearNotice={dismissNotice}
             onGear={openGearDungeons}
             onBag={() => setScreen('bag')}
           />
@@ -684,7 +778,7 @@ export default function App() {
       ) : null}
 
       {screen === 'codex' ? (
-        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在翻阅《道藏》…</div>}>
+        <Suspense fallback={<TabLoadingSkeleton label="正在翻阅《道藏》…" />}>
           <DaoCodexScreen
             player={player}
             setPlayer={setPlayer}
@@ -729,7 +823,6 @@ export default function App() {
             onStopBatch={battleCtrl.stopBatch}
             onSkip={() => battleCtrl.skipBattleToResult()}
             onSkipBatch={() => battleCtrl.skipBattleToResult(true)}
-            onDevInstantWin={import.meta.env.DEV ? battleCtrl.devInstantWinBattle : undefined}
           />
         </Suspense>
       )}
@@ -784,7 +877,7 @@ export default function App() {
 
       {screen === 'gacha' && (
         <div className="flex min-h-0 flex-1 flex-col">
-          <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在开启寻访…</div>}>
+          <Suspense fallback={<TabLoadingSkeleton label="正在开启寻访…" />}>
             <GachaScreen
               player={player}
               setPlayer={setPlayer}
@@ -804,7 +897,7 @@ export default function App() {
       )}
 
       {screen === 'bag' && (
-        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在打开行囊…</div>}>
+        <Suspense fallback={<TabLoadingSkeleton label="正在打开行囊…" />}>
           <InventoryPanel
             player={player}
             onOpenGear={openGearDungeons}
@@ -818,7 +911,7 @@ export default function App() {
       )}
 
       {screen === 'characters' && (
-        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在展开名册…</div>}>
+        <Suspense fallback={<TabLoadingSkeleton label="正在展开名册…" />}>
           <PartnerRosterScreen
             player={player}
             onOpen={(id) => openCharacter(id, 'characters')}
@@ -831,7 +924,7 @@ export default function App() {
       )}
 
       {screen === 'formation' && (
-        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在展开布阵…</div>}>
+        <Suspense fallback={<TabLoadingSkeleton label="正在展开布阵…" />}>
           <FormationScreen
             player={player}
             setPlayer={setPlayer}
@@ -851,7 +944,7 @@ export default function App() {
       )}
 
       {screen === 'character' && selectedId && (
-        <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在加载角色详情…</div>}>
+        <Suspense fallback={<TabLoadingSkeleton label="正在加载角色详情…" />}>
           <CharacterStage
             player={player}
             templateId={selectedId}
@@ -893,7 +986,9 @@ export default function App() {
           onClose={() => setCeremonyAct(null)}
         />
       ) : null}
-      {obtainLines?.length ? <ObtainOverlay lines={obtainLines} /> : null}
+      {obtainLines?.length && !(screen === 'result' && battleCtrl.battleSourceRef.current === 'chapter' && Boolean(player.battleSession?.regionChallenge?.finale)) ? (
+        <ObtainOverlay lines={obtainLines} />
+      ) : null}
       {settingsOpen ? (
         <Suspense fallback={null}>
           <SettingsModal

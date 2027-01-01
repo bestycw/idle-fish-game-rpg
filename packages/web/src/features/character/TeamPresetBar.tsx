@@ -7,6 +7,7 @@ export function TeamPresetBar({ player, setPlayer, pushNotice }: {
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   pushNotice: (message: string) => void;
 }) {
+  const [activeSlot, setActiveSlot] = useState<1 | 2 | 3>(1);
   const [pending, setPending] = useState<1 | 2 | 3 | null>(null);
   useDialogKeyboard(pending != null, () => setPending(null));
   const save = (id: 1 | 2 | 3) => {
@@ -14,22 +15,41 @@ export function TeamPresetBar({ player, setPlayer, pushNotice }: {
     pushNotice(`已保存方案 ${id}；不包含技能分支与形态石。`);
     setPending(null);
   };
-  return <><section className="team-preset-bar" aria-label="阵容装备方案">
-    <span>阵容＋装备方案</span>
-    {([1, 2, 3] as const).map(id => {
-      const existing = player.teamPresets?.find(row => row.id === id);
-      return <div key={id}>
-        <button type="button" disabled={!existing} onClick={() => {
-          const result = applyTeamPreset(player, id);
-          if (result.ok) setPlayer(result.state);
-          pushNotice(result.message);
-        }}>{existing?.name ?? `方案 ${id}`}</button>
-        <button type="button" onClick={() => {
-          if (existing) setPending(id);
-          else save(id);
-        }}>{existing ? '覆盖' : '保存'}</button>
-      </div>;
-    })}
+  const activeExisting = player.teamPresets?.find(row => row.id === activeSlot);
+  return <><section className="team-preset-bar !flex !flex-nowrap !items-center !justify-between !gap-1.5 !py-1.5" aria-label="阵容装备方案">
+    <div className="flex min-w-0 flex-1 items-center gap-1">
+      {([1, 2, 3] as const).map(id => {
+        const existing = player.teamPresets?.find(row => row.id === id);
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={activeSlot === id}
+            onClick={() => {
+              setActiveSlot(id);
+              if (existing) {
+                const result = applyTeamPreset(player, id);
+                if (result.ok) setPlayer(result.state);
+                pushNotice(result.message);
+              }
+            }}
+            className={activeSlot === id ? '!border-amber-400/60 !bg-amber-500/15 !text-amber-100' : ''}
+          >
+            {existing?.name ?? `方案${id}`}{existing ? '·✓' : ''}
+          </button>
+        );
+      })}
+    </div>
+    <button
+      type="button"
+      className="shrink-0 !border-amber-400/45 !text-amber-200"
+      onClick={() => {
+        if (activeExisting) setPending(activeSlot);
+        else save(activeSlot);
+      }}
+    >
+      {activeExisting ? `覆盖方案${activeSlot}` : `存方案${activeSlot}`}
+    </button>
   </section>
     {pending != null ? <div className="battle-log-backdrop">
       <section className="disassemble-confirmation" role="alertdialog" aria-modal="true" aria-label="覆盖阵容方案">

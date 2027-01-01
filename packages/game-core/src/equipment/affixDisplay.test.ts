@@ -11,10 +11,10 @@ describe('affixDisplay', () => {
       value: 10,
     });
     assert.equal(line.valueText, '+10');
-    assert.equal(line.sentence, '技能与状态效果');
+    assert.equal(line.sentence, '精通');
     assert.equal(line.rangeText, '[4 - 10]');
     assert.equal(line.rollQuality, 'max');
-    assert.equal(line.line, '+10 技能与状态效果 [4 - 10]');
+    assert.equal(line.line, '+10 精通 [4 - 10]');
   });
 
   it('formats rare percent affixes with one decimal and percent range', () => {
@@ -37,7 +37,7 @@ describe('affixDisplay', () => {
       value: 4,
     });
     assert.equal(line.rollQuality, 'min');
-    assert.equal(line.sentence, '暴击几率');
+    assert.equal(line.sentence, '暴击');
   });
 
   it('shows enhance delta on base stats', () => {
@@ -45,7 +45,7 @@ describe('affixDisplay', () => {
       baseStats: { atk: 20, maxHp: 40 },
       enhanceLevel: 2,
     });
-    assert.equal(rows[0]?.line, '攻击力 22 (+2)');
+    assert.equal(rows[0]?.line, '攻击 22 (+2)');
     assert.equal(rows[1]?.enhanceDelta, 4);
   });
 

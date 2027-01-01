@@ -1,6 +1,8 @@
 import {
   EMPTY_SETTLEMENT,
   battleRecovery,
+  encodeBuildShareCode,
+  extractBattleTelemetry,
   getGameProgression,
   realityView,
   hasOwnedRareCompanion,
@@ -39,6 +41,20 @@ import { TwinPanel } from '@/components/game/TwinPanel';
 import { MedicChoice } from '@/components/game/MedicChoice';
 import { MirrorLoot } from '@/components/game/MirrorHunt';
 import { LEGACIES, ARTS } from '@moyu/game-core';
+
+const MORTAL_ECHO_BY_ORDER: readonly string[] = [
+  '工位没变，你有了另一种活法。',
+  '不再被无效会议牵着鼻子走，下班前第一次准点合上电脑。',
+  '面对甩锅需求一眼看穿症结，三句话定住全场节奏。',
+  '核心方案一次过审，开始真正掌握自己的时间主权。',
+  '副业与灵石双丰收，账户数字第一次带来踏实松弛感。',
+  '告别精神内耗，面对不合理加班拥有随时说“不”的底气。',
+  '看透职场博弈表象，把精力只留给真正值得的人与事。',
+  '工位不再是谋生牢笼，而是随手调度的日常试炼场。',
+  '作息与心境高度自洽，精力充沛到同事怀疑你偷偷换了人生。',
+  '彻底掌控生活节奏，在喧嚣城市里辟出一方安静道场。',
+  '工位没变，你已彻底活在另一层维度。',
+];
 
 type ResultScreenProps = {
   player: PlayerState;
@@ -88,6 +104,8 @@ export function ResultScreen({
   const won = battle.status === 'won';
   const progression = getGameProgression(player);
   const summary = useMemo(() => summarizeBattle(battle), [battle]);
+  const telemetry = useMemo(() => extractBattleTelemetry(battle), [battle]);
+  const [edictCopied, setEdictCopied] = useState(false);
   const rawRecovery = onRecoverAction ? battleRecovery(player, battle) : null;
   const isRecoveryActionAllowed = (action: RecoveryAction) => {
     if (action.kind === 'tower') return progression.features.tower || progression.features.dungeonsTower;
@@ -191,7 +209,20 @@ export function ResultScreen({
 
   useDialogKeyboard(logOpen, () => setLogOpen(false));
 
-  const showSecondaryRestart = chapterMidWave || !won || dungeonCleared || Boolean(player.battleSession?.regionChallenge);
+  const isAscensionFinale = battleSource === 'chapter' && Boolean(player.battleSession?.regionChallenge?.finale);
+  const isAscensionVictory = isAscensionFinale && won;
+  const hideAscensionRepeatNoise =
+    isAscensionVictory &&
+    !settlement.firstClearChapter &&
+    !rewards.ticket &&
+    !rewards.equipment &&
+    rewards.bonusEquipment.length === 0 &&
+    rewards.materialDrops.length === 0;
+  const showSecondaryRestart =
+    chapterMidWave ||
+    !won ||
+    dungeonCleared ||
+    (Boolean(player.battleSession?.regionChallenge) && !isAscensionFinale);
 
   if (autoContinuing && repeatRemaining > 0) {
     return <div className="result-stage hunt-intermission" role="status">
@@ -267,7 +298,18 @@ export function ResultScreen({
       />
 
       <div className={cn('relative z-[1] flex min-h-0 flex-1 flex-col px-1 sm:px-2', (compact || retryHint) && 'hunt-receipt')}>
-        <div className="stage-result-scroll">
+        <div className="flex shrink-0 items-center justify-end gap-2 px-1 pb-1">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
+            aria-label="摸鱼老板键伪装"
+            title="摸鱼老板键（快捷键 Alt+B / Option+B）"
+            className="btn-subtle px-2 py-0.5 text-[11px] text-stone-300"
+          >
+            伪装
+          </button>
+        </div>
+        <div className={cn('stage-result-scroll', isAscensionVictory && 'space-y-3 py-2')}>
           {retryHint && recovery ? <section className="night-setback">
             <header><h2>惜败</h2><span>{battle.mixed ? `${dungeonName} · ${battle.mixed.name}` : mutation ? `${dungeonName} · ${mutation.name}` : dungeonName}</span></header>
             <p>第 {recovery.turns} 回合 · 敌方剩余血量 {recovery.enemyHpPercent}%</p>
@@ -301,27 +343,79 @@ export function ResultScreen({
               summary.shadow.raised && `复影 ${summary.shadow.raised} 次`,
             ].filter(Boolean).join(' · ') || '未触发追击或治疗'}</span>
           </div>}
-          {/* 卷首：破劫飞升专属证道颁旨（彻底告别旧版「区域挑战·战利品入袋」） */}
+          {/* 卷首：破劫飞升专属金旨天书（居中收束无空洞 + 朱砂印 + 人间回响金句 + 渡劫喜报一键复制） */}
           {!retryHint && (!night || !won) && <div className="result-victory-seal">
-            {won && battleSource === 'chapter' && player.battleSession?.regionChallenge?.finale ? (
-              <div className="mx-auto my-2 max-w-xl rounded-2xl border border-amber-400/55 bg-gradient-to-b from-amber-500/20 via-[#15242b]/95 to-[#0c161b]/95 px-5 py-4 text-center shadow-[0_0_32px_rgba(245,158,11,0.2)]">
-                <p className="font-mono text-[11px] tracking-[0.22em] text-amber-300/90">
-                  ✦ 破劫证道 · 颁旨 ✦
-                </p>
-                <p className="mt-1 font-display text-2xl font-bold tracking-[0.14em] text-amber-100">
-                  {player.battleSession.regionChallenge.thunderMarks === 3
-                    ? '天品 · 无暇道基证成！'
-                    : player.battleSession.regionChallenge.thunderMarks === 2
-                      ? '地品 · 真元道基证成！'
-                      : `破劫大捷 · 第 ${player.battleSession.regionChallenge.regionOrder} 重功成`}
-                </p>
-                <p className="mt-1.5 text-xs text-stone-300">
-                  {player.battleSession.regionChallenge.thunderMarks === 3
-                    ? '三纹九霄天雷渡尽，永久加持《道藏》四段因果暴走与双界道场收益！'
-                    : '天劫已破，洞府摸鱼道场倍率与秘境收益同步攀升！'}
-                </p>
-              </div>
-            ) : won ? (
+            {won && battleSource === 'chapter' && player.battleSession?.regionChallenge?.finale ? (() => {
+              const rc = player.battleSession.regionChallenge;
+              const order = rc.regionOrder;
+              const marks = rc.thunderMarks ?? 0;
+              const heroName = player.narrative?.heroName?.trim() || '云行者';
+              const gradeTitle =
+                marks === 3
+                  ? '天品 · 无暇道基证成！'
+                  : marks === 2
+                    ? '地品 · 真元道基证成！'
+                    : marks === 1
+                      ? '地品 · 紫雷道基证成！'
+                      : `破劫大捷 · 第 ${order} 重功成`;
+              const echoText = MORTAL_ECHO_BY_ORDER[Math.min(MORTAL_ECHO_BY_ORDER.length - 1, Math.max(0, order))];
+              const edictTotalDamage = Math.round(summary.totalDamage);
+              const copyShare = async () => {
+                const code = encodeBuildShareCode(player);
+                const text = `【摸鱼修仙 · 破劫喜报】${heroName}渡过第 ${order} 重天劫（${marks}纹雷劫），${gradeTitle} ${telemetry.turns}回合总伤 ${edictTotalDamage.toLocaleString()}（因果 ${telemetry.ruleDamageSharePct}%）。「${echoText}」构筑码：${code}`;
+                try {
+                  await navigator.clipboard.writeText(text);
+                  setEdictCopied(true);
+                  window.setTimeout(() => setEdictCopied(false), 2400);
+                } catch {
+                  setEdictCopied(false);
+                }
+              };
+              return (
+                <div className="mx-auto my-2 w-full max-w-2xl rounded-2xl border border-amber-400/60 bg-gradient-to-b from-amber-500/20 via-[#14232a]/96 to-[#0b151a]/98 px-5 py-5 text-center shadow-[0_0_40px_rgba(245,158,11,0.22)] sm:px-7 sm:py-6">
+                  <div className="mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-lg border border-amber-300/65 bg-gradient-to-b from-rose-800/90 to-rose-950/95 font-display text-lg font-bold text-amber-100 shadow-[0_0_18px_rgba(245,158,11,0.3)]">
+                    证
+                  </div>
+                  <p className="font-mono text-[11px] tracking-[0.26em] text-amber-300/95">
+                    ✦ 破劫证道 · 颁旨 ✦
+                  </p>
+                  <h2 className="mt-1.5 font-display text-2xl font-bold tracking-[0.14em] text-amber-100 sm:text-3xl">
+                    {gradeTitle}
+                  </h2>
+                  <p className="mt-2 text-xs leading-relaxed text-stone-300">
+                    {marks === 3
+                      ? '三纹九霄天雷渡尽，永久加持《道藏》四段因果暴走与双界道场收益！'
+                      : '天劫已破，洞府摸鱼道场倍率与秘境收益同步攀升！'}
+                  </p>
+                  <blockquote className="mx-auto mt-4 max-w-lg rounded-xl border border-amber-400/25 bg-black/30 px-4 py-3 text-left">
+                    <span className="block font-mono text-[10px] tracking-[0.18em] text-amber-300/80">
+                      人间回响 · 第 {order} 重
+                    </span>
+                    <p className="mt-1 font-display text-sm italic leading-relaxed text-amber-50/95">
+                      「{echoText}」
+                    </p>
+                  </blockquote>
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2 font-mono text-[11px]">
+                    <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-stone-200">
+                      {telemetry.turns} 回合
+                    </span>
+                    <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-amber-200">
+                      总伤 {edictTotalDamage.toLocaleString()}
+                    </span>
+                    <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-emerald-200">
+                      因果占比 {telemetry.ruleDamageSharePct}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={copyShare}
+                      className="rounded-full border border-amber-400/45 bg-amber-500/15 px-3 py-0.5 font-sans text-[11px] font-medium text-amber-100 transition hover:bg-amber-500/25"
+                    >
+                      {edictCopied ? '✓ 已复制渡劫喜报' : '✦ 复制渡劫喜报'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })() : won ? (
               <>
                 <p className="stage-result-title">
                   {receipt ? `${wasFree ? '拾遗' : '连刷'} ${batch!.wins} 胜 · ${batch!.itemIds.length} 件入袋`
@@ -380,7 +474,7 @@ export function ResultScreen({
           </div>}
           {night && getGearDungeon(sourceId)?.tier === 'normal' && !repeatRemaining && !wasFree && !player.battleSession?.mirror &&
             <MedicChoice key={`medic-${player.battleSession?.id ?? 'none'}`} player={player} setPlayer={setPlayer} />}
-          {!repeatRemaining && (rewards.learnedTwin || rewards.learnedVariant || !!rewards.learnedTwists?.length || twin) && <TwinPanel key={`twin-${player.battleSession?.id ?? 'none'}`}
+          {!repeatRemaining && progression.features.twinForge && (rewards.learnedTwin || rewards.learnedVariant || !!rewards.learnedTwists?.length || twin) && <TwinPanel key={`twin-${player.battleSession?.id ?? 'none'}`}
             player={player} setPlayer={setPlayer} learned={rewards.learnedTwin}
             discovery={rewards.learnedVariant}
             discoveries={rewards.learnedTraits}
@@ -399,7 +493,7 @@ export function ResultScreen({
               <p>{won ? '下一层开放；已通层可以复修补给。' : '层数保留。可调整布阵，或复修已通层取得修为。'}</p></div>
             {onCultivate ? <button type="button" className="stage-ghost" onClick={onCultivate}>查看伙伴培养 ›</button> : null}
           </section> : null}
-          {won && settlement.firstClearChapter ? <RegionUnlockPanel player={player}
+          {won && settlement.firstClearChapter && !isAscensionFinale ? <RegionUnlockPanel player={player}
             order={settlement.firstClearChapter.order}
             onView={onGoGear ? () => onGoGear() : undefined} /> : null}
 
@@ -414,7 +508,7 @@ export function ResultScreen({
             </p>
           ) : null}
 
-          {!night && !huntClear ? loot : null}
+          {!night && !huntClear && !hideAscensionRepeatNoise ? loot : null}
         </div>
 
         <footer className="pass-footer shrink-0 space-y-2 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">
@@ -438,7 +532,7 @@ export function ResultScreen({
               onClick={() => onGoGacha?.()}
               className="w-full rounded-2xl bg-teal-600/90 py-4 text-sm font-medium text-white shadow-[0_8px_28px_rgba(13,148,136,0.28)] transition hover:brightness-110"
             >
-              {`去召唤（教学${ticketName}已到账）`}
+              {`去寻访（教学${ticketName}已到账）`}
             </button>
           ) : null}
           {showGearCta && !recovery ? (
@@ -453,7 +547,13 @@ export function ResultScreen({
           <div
             className={cn(
               'grid gap-3',
-              compact && !repeatRemaining && batchButton ? 'grid-cols-3' : showSecondaryRestart ? 'grid-cols-2' : 'grid-cols-1',
+              isAscensionVictory
+                ? '!flex !justify-center'
+                : compact && !repeatRemaining && batchButton
+                  ? 'grid-cols-3'
+                  : showSecondaryRestart
+                    ? 'grid-cols-2'
+                    : 'grid-cols-1',
             )}
           >
             {showSecondaryRestart ? (
@@ -473,17 +573,21 @@ export function ResultScreen({
               aria-label={compact && !fromHub ? '收下 · 返回副本' : undefined}
               className={cn(
                 'rounded-2xl py-4 text-sm font-medium transition',
-                showSecondaryRestart
-                  ? 'bg-primary text-primary-foreground hover:brightness-110'
-                  : 'bg-primary py-[1.125rem] text-base text-primary-foreground shadow-[0_8px_32px_rgba(226,160,74,0.22)] hover:brightness-110',
+                isAscensionFinale && won
+                  ? 'gold w-full max-w-md py-3.5 text-base font-bold tracking-wider shadow-[0_8px_32px_rgba(226,160,74,0.34)]'
+                  : showSecondaryRestart
+                    ? 'bg-primary text-primary-foreground hover:brightness-110'
+                    : 'bg-primary py-[1.125rem] text-base text-primary-foreground shadow-[0_8px_32px_rgba(226,160,74,0.22)] hover:brightness-110',
               )}
             >
               {towerRun
                 ? '返回修炼塔'
                 : chapterMidWave
                   ? '稍后继续'
-                  : battleSource === 'chapter' && player.battleSession?.regionChallenge?.finale
-                    ? '收下证道奖 · 归入仙途'
+                  : isAscensionFinale
+                    ? won
+                      ? '✦ 收下证道奖 · 归入仙途'
+                      : '暂避锋芒 · 归去整备'
                     : battleSource === 'dungeon' && !fromHub
                       ? compact || retryHint
                         ? '返回副本'

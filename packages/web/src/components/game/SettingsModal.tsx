@@ -106,15 +106,15 @@ export function SettingsModal({
                 onSubmit={(e) => {
                   e.preventDefault();
                   onRenameHero(heroNameDraft);
-                  pushNotice(`道号已更新为【${heroNameDraft.trim() || '散修'}】`);
+                  pushNotice(`道号已更新为【${heroNameDraft.trim() || '云行者'}】`);
                 }}
               >
                 <input
                   type="text"
-                  maxLength={8}
+                  maxLength={12}
                   value={heroNameDraft}
                   onChange={(e) => setHeroNameDraft(e.target.value)}
-                  placeholder="道号（≤8字）"
+                  placeholder="道号（≤12字）"
                   className="w-32 rounded border border-border bg-black/35 px-2 py-1 text-xs text-amber-100"
                 />
                 <button
@@ -190,7 +190,7 @@ export function SettingsModal({
                 onClick={() => setShowImport((v) => !v)}
                 className="rounded border border-border px-2.5 py-1 hover:bg-muted"
               >
-                导入存档 JSON
+                导入天机玉简（存档码）
               </button>
               <button
                 type="button"

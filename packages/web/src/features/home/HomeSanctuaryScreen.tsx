@@ -64,15 +64,15 @@ const MORTAL_ECHO_BY_CLEARED: readonly string[] = [
 ];
 
 const REALM_SCROLL_TIERS: readonly { order: number; name: string }[] = [
-  { order: 1, name: '一重·问心' },
-  { order: 2, name: '二重·破障' },
-  { order: 3, name: '三重·试锋' },
-  { order: 4, name: '四重·金丹' },
-  { order: 5, name: '五重·元婴' },
-  { order: 6, name: '六重·化神' },
-  { order: 7, name: '七重·炼虚' },
-  { order: 8, name: '八重·合体' },
-  { order: 9, name: '九重·大乘' },
+  { order: 1, name: '一重·炼气' },
+  { order: 2, name: '二重·筑基' },
+  { order: 3, name: '三重·开光' },
+  { order: 4, name: '四重·辟谷' },
+  { order: 5, name: '五重·金丹' },
+  { order: 6, name: '六重·元婴' },
+  { order: 7, name: '七重·化神' },
+  { order: 8, name: '八重·炼虚' },
+  { order: 9, name: '九重·合体' },
   { order: 10, name: '十重·飞升' },
 ];
 
@@ -285,6 +285,17 @@ export function HomeSanctuaryScreen({
   const wantSteps = upgradeMode === 'max' ? Math.max(1, maxAffordLevels) : upgradeMode;
   const pillStep = previewPillLevelUp(player, 'hero', wantSteps);
   const power = displayPartyPower(player);
+  const nodePowerDelta = (() => {
+    if (nodesFull) return 0;
+    const simPlayer: PlayerState = {
+      ...player,
+      roster: {
+        ...player.roster,
+        hero: { ...heroProg, cultivationNodes: nodes + 1 },
+      },
+    };
+    return Math.max(0, displayPartyPower(simPlayer) - power);
+  })();
 
   useEffect(() => {
     if (prevPowerRef.current != null && power > prevPowerRef.current) {
@@ -444,16 +455,39 @@ export function HomeSanctuaryScreen({
     return {
       eyebrow: '0 体力验构筑',
       title: `破劫飞升 · 第 ${frontier} 重天劫待破`,
-      sub: '不耗体力随时迎战，破劫永久抬升摸鱼台与秘境产出倍率',
+      sub: '不耗体力随时迎战，破劫永久抬升摸鱼道场与秘境产出倍率',
       cta: '前往破劫飞升 →',
       target: 'trials:ascension' as NoviceGuideTarget,
     };
   })();
 
   const curStep = guide.currentStep;
+  const showFullDojoBanner = progression.tabs.workshop && dojo.active && dojo.readyHours >= dojo.capHours;
+  const readyForFirstTribulation =
+    heroProg.breakthroughTier === 0 &&
+    nodesFull &&
+    (player.chapterCleared ?? 0) === 0 &&
+    progression.features.ascension;
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 py-0.5 sm:space-y-6">
+      {showFullDojoBanner ? (
+        <div className="reveal-up flex items-center justify-between gap-2 rounded-xl border border-amber-400/55 bg-gradient-to-r from-amber-500/18 via-[#192018]/90 to-[#0e1a20]/90 px-3 py-2 text-xs shadow-[0_0_18px_rgba(245,158,11,0.2)]">
+          <div className="min-w-0 flex-1 whitespace-nowrap overflow-hidden text-ellipsis text-amber-100">
+            <strong className="font-display text-amber-200">✦ 灵脉满仓</strong>
+            <span className="ml-1.5 font-mono text-[11px] text-amber-100/90">
+              {dojo.readyHours}h · 丹×{dojo.pendingYield.expPills} 印+{dojo.pendingYield.daoSeals}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onQuickCollectDojo}
+            className="btn-gilt shrink-0 px-3 py-1 text-xs font-semibold"
+          >
+            一键收取
+          </button>
+        </div>
+      ) : null}
       {/* ═══════════════════════════════════════════════════════════════════════
        * 一、周天修炼台（不复读顶栏姓名与等级，直给本步修炼收益与实时破境手感）
        * ═══════════════════════════════════════════════════════════════════════ */}
@@ -480,7 +514,9 @@ export function HomeSanctuaryScreen({
                       ? `压境夯基 +${overLevels} · 可随时破入${nextRealmName}`
                       : meetsBreakLevel && nextRealmName
                         ? `已达 Lv.${minLv} 门槛 · 可破入${nextRealmName}`
-                        : `破境门槛 Lv.${minLv} · 全队道脉共鸣`}
+                        : readyForFirstTribulation
+                          ? `炼气十脉圆满 · 0体可渡一重问心劫（Lv.${minLv}破筑基）`
+                          : `破境门槛 Lv.${minLv} · 全队道脉共鸣`}
                 </span>
                 {savedFoundationPct > 0 ? (
                   <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-200/90">
@@ -497,7 +533,7 @@ export function HomeSanctuaryScreen({
               <button
                 type="button"
                 onClick={onOpenFormation}
-                className="text-[11px] text-stone-400 transition hover:text-amber-200"
+                className="inline-flex min-h-[32px] items-center rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-stone-300 transition hover:border-amber-400/40 hover:text-amber-200"
               >
                 出战 {deployedIds.length} 人 · 九宫阵盘 ›
               </button>
@@ -523,12 +559,20 @@ export function HomeSanctuaryScreen({
                     破入{nextRealmName}保留当前等级，也可不破继续无限升级
                   </span>
                 ) : statDeltas.length > 0 ? (
-                  statDeltas.map((d) => (
-                    <span key={d.label}>
-                      <span className="font-sans text-stone-400">{d.label}</span>{' '}
-                      <b className="text-stone-100">+{d.delta}</b>
-                    </span>
-                  ))
+                  <>
+                    {statDeltas.map((d) => (
+                      <span key={d.label}>
+                        <span className="font-sans text-stone-400">{d.label}</span>{' '}
+                        <b className="text-stone-100">+{d.delta}</b>
+                      </span>
+                    ))}
+                    {nodePowerDelta > 0 ? (
+                      <span className="text-amber-200">
+                        <span className="font-sans text-amber-300/80">仙道战力</span>{' '}
+                        <b>+{formatPower(nodePowerDelta)}</b>
+                      </span>
+                    ) : null}
+                  </>
                 ) : (
                   <span className="font-sans italic text-stone-400">「{echoQuote}」</span>
                 )}
@@ -552,13 +596,13 @@ export function HomeSanctuaryScreen({
                 >
                   ↑ 升 {upgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps} 级
                 </button>
-                <div className="flex items-center border-l border-white/[0.1] px-1 text-[10px] font-mono">
+                <div className="flex items-center border-l border-white/[0.1] px-1 text-[11px] font-mono">
                   {([1, 10, 'max'] as const).map((mode) => (
                     <button
                       key={String(mode)}
                       type="button"
                       onClick={() => setUpgradeMode(mode)}
-                      className={`rounded px-1.5 py-0.5 transition ${
+                      className={`min-h-[30px] min-w-[28px] rounded px-2 py-1 transition ${
                         upgradeMode === mode
                           ? 'bg-amber-400/20 font-semibold text-amber-200'
                           : 'text-stone-400 hover:text-stone-200'
@@ -584,6 +628,18 @@ export function HomeSanctuaryScreen({
                 >
                   ✦ 破入{nextRealmName} ({breakCost}修为)
                 </button>
+              ) : readyForFirstTribulation ? (
+                <button
+                  type="button"
+                  data-guide-id="guide-char-grow"
+                  onClick={() => {
+                    playSfx('click');
+                    onNavigate('trials:ascension');
+                  }}
+                  className="btn-seal px-4 py-1.5 text-xs font-semibold"
+                >
+                  ✦ 渡一重 · 问心劫 →
+                </button>
               ) : !nodesFull ? (
                 <button
                   type="button"
@@ -596,7 +652,7 @@ export function HomeSanctuaryScreen({
                       : 'btn-subtle px-4 py-1.5 text-xs'
                   }
                 >
-                  吐纳点脉 ({nodeCost}修为)
+                  修炼点脉 ({nodeCost}修为)
                 </button>
               ) : null}
 
@@ -614,7 +670,7 @@ export function HomeSanctuaryScreen({
                 >
                   {canChannelXiuwei
                     ? `修为化气 (${channelSpend}→经验)`
-                    : `修为化气 (${xiuwei}/${channelSpend}修为)`}
+                    : `修为化气 (${xiuwei}/20修为)`}
                 </button>
               ) : null}
 
@@ -719,11 +775,25 @@ export function HomeSanctuaryScreen({
               >
                 收下机缘礼赏 →
               </button>
+            ) : curStep.target === 'home' && !nodesFull && canCultNode ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onCultivateOrBreak();
+                  document.querySelector('.game-stage-main')?.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
+              >
+                立刻修炼点脉 ({nodeCost}修为) →
+              </button>
             ) : (
               <button
                 type="button"
                 onClick={() => {
                   playSfx('click');
+                  if (curStep.target === 'home') {
+                    document.querySelector('.game-stage-main')?.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
                   onNavigate(curStep.target);
                 }}
                 className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
@@ -781,8 +851,8 @@ export function HomeSanctuaryScreen({
         </div>
       ) : null}
 
-      {/* 洞府灵脉仅在「确有可收时辰」时露出一行极轻快捷收，绝不与洞府重复铺大块！ */}
-      {progression.features.idleDojo && dojo.active && dojo.readyHours > 0 ? (
+      {/* 洞府灵脉仅在「确有可收时辰且未触发顶部满仓横幅」时露出一行极轻快捷收，绝不重复！ */}
+      {progression.features.idleDojo && dojo.active && dojo.readyHours > 0 && !showFullDojoBanner ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-amber-400/55 bg-white/[0.025] px-3.5 py-2 text-xs">
           <span className="text-stone-300">
             洞府灵脉已蓄 <b className="font-mono text-amber-200">{dojo.readyHours}/{dojo.capHours}</b> 时辰
@@ -806,7 +876,10 @@ export function HomeSanctuaryScreen({
        * ═══════════════════════════════════════════════════════════════════════ */}
       <section className="space-y-3 border-t border-white/[0.08] pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
-          <strong className="font-display text-sm text-stone-100">仙途境界脉络</strong>
+          <div className="flex items-center gap-2">
+            <strong className="font-display text-sm text-stone-100">仙途境界脉络</strong>
+            <span className="font-mono text-[10px] text-amber-300/75 sm:hidden">← 横滑查七境 →</span>
+          </div>
           {progression.nextRealmUnlock ? (
             <span className="text-[11px] text-stone-400">
               <span className="text-amber-300/85">下阶天机</span>{' '}
@@ -821,8 +894,13 @@ export function HomeSanctuaryScreen({
           )}
         </div>
 
-        {/* 水平连贯境界灵脉线（去方块去问号 · 点任意境看解封与人间回响） */}
-        <div className="no-scrollbar relative overflow-x-auto pb-1 sm:overflow-visible">
+        {/* 水平连贯境界灵脉线（去方块去问号 · 移动端右缘渐隐提示可横滑 · 点任意境看解封与人间回响） */}
+        <div className="relative">
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-8 bg-gradient-to-l from-[#0d171c] to-transparent sm:hidden"
+            aria-hidden="true"
+          />
+          <div className="no-scrollbar relative overflow-x-auto pb-1 pr-6 sm:overflow-visible sm:pr-0">
           <div className="relative grid min-w-[460px] grid-cols-7 items-start pt-1 sm:min-w-0">
             {/* 贯穿七境的细淡灵脉线 */}
             <div
@@ -890,6 +968,7 @@ export function HomeSanctuaryScreen({
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
 

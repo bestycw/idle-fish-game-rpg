@@ -2,11 +2,15 @@ import {
   ARTS,
   DAO_RESONANCES,
   ENLIGHTENMENT_TRIALS,
+  LAW_CONVERTERS,
   MECHANISM_TAG_MAP,
   MECHANISM_TAGS,
   SOUL_ASPECT_RANK_LABELS,
   SOUL_ASPECT_REGISTRY,
+  applyBuildShareCode,
+  artOn,
   buildCausalGraph,
+  daoFoundationSummary,
   decodeBuildShareCode,
   encodeBuildShareCode,
   getDaoSealBalance,
@@ -15,12 +19,16 @@ import {
   getSignatureAspectOverdrive,
   hasTrait,
   isAspectAlignedWithMechanisms,
+  isEnlightenmentLearned,
   listBuildingBlocks,
   normalizeCustomLaws,
   normalizeDaoCodex,
   normalizeSoulAspects,
   normalizeWishlistMechanisms,
+  previewPartyForTraits,
+  previewUnitResonances,
   revealDaoClue,
+  toggleActiveLaw,
   toggleWishlistMechanism,
   unlockedLawSlotCount,
   type Art,
@@ -29,9 +37,11 @@ import {
   type LegendTagId,
   type MechanismTagId,
   type PlayerState,
+  type SharedBuildPayload,
   type TraitFamily,
 } from '@moyu/game-core';
 import { Fragment, useMemo, useState } from 'react';
+import { playSfx } from '@/lib/sfx';
 import { MechanismSymbol, type MechanismSymbolKind } from '@/components/game/DaoSymbols';
 import { TwinPanel } from '@/components/game/TwinPanel';
 import { InfoTip } from '@/components/game/InfoTip';
@@ -111,6 +121,7 @@ export function DaoCodexScreen({
   const [aspectSearch, setAspectSearch] = useState('');
   const [importCode, setImportCode] = useState('');
   const [parsedPreview, setParsedPreview] = useState<string | null>(null);
+  const [parsedPayload, setParsedPayload] = useState<SharedBuildPayload | null>(null);
   const uiPlugins = useUiPlugins();
 
   const codex = useMemo(() => normalizeDaoCodex(player.daoCodex), [player.daoCodex]);
@@ -119,12 +130,33 @@ export function DaoCodexScreen({
   const progression = useMemo(() => getGameProgression(player), [player]);
   const shareCode = useMemo(() => encodeBuildShareCode(player), [player]);
   const customLaws = useMemo(() => normalizeCustomLaws(player.customLaws), [player.customLaws]);
+  const foundation = useMemo(() => daoFoundationSummary(player), [player]);
+  const activeLaws = player.activeLaws ?? [];
   const slotCap = useMemo(() => unlockedLawSlotCount(player), [player]);
   const causalGraph = useMemo(() => buildCausalGraph(player), [player]);
   const wishlist = useMemo(() => normalizeWishlistMechanisms(player.wishlistMechanisms), [player.wishlistMechanisms]);
   const canAssignArts = useMemo(() => hasTrait(player), [player]);
 
   const discoveredSet = useMemo(() => new Set(codex.discoveredResonances), [codex.discoveredResonances]);
+  const activeResonanceIds = useMemo(() => {
+    const set = new Set<string>();
+    const party = previewPartyForTraits(player);
+    for (const unit of party) {
+      const equipped: Art['key'][] = [];
+      const uArt = artOn(player, unit.templateId);
+      if (uArt) equipped.push(uArt);
+      const gearSlots = player.characterEquip?.[unit.templateId];
+      for (const s of ['weapon', 'chest'] as const) {
+        const eqId = gearSlots?.[s];
+        const eqArt = eqId ? artOn(player, eqId) : undefined;
+        if (eqArt) equipped.push(eqArt);
+      }
+      for (const r of previewUnitResonances(equipped, unit, party)) {
+        if (!r.missing) set.add(r.id);
+      }
+    }
+    return set;
+  }, [player]);
   const revealedSet = useMemo(() => new Set(codex.revealedClues), [codex.revealedClues]);
   const ownedAspectCount = Object.keys(aspects.owned).length;
   const signatureTotal = useMemo(
@@ -186,6 +218,19 @@ export function DaoCodexScreen({
   const handleDecode = () => {
     const res = decodeBuildShareCode(importCode);
     setParsedPreview(res.ok ? res.summary ?? res.message : null);
+    setParsedPayload(res.ok && res.payload ? res.payload : null);
+    pushNotice(res.message);
+  };
+
+  const handleApplyDecodedBuild = () => {
+    if (!parsedPayload) return;
+    const res = applyBuildShareCode(player, parsedPayload);
+    if (res.ok) {
+      setPlayer(res.state);
+      playSfx('win');
+    } else {
+      playSfx('click');
+    }
     pushNotice(res.message);
   };
 
@@ -210,7 +255,15 @@ export function DaoCodexScreen({
           <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
             <span>法阵 <b className="text-stone-100">{customLaws.length}/{slotCap}</b></span>
             <span>连锁边 <b className="text-stone-100">{causalGraph.edges.length}</b></span>
-            <span>共鸣 <b className="text-stone-100">{codex.discoveredResonances.length}/{DAO_RESONANCES.length}</b></span>
+            <span>
+              共鸣{' '}
+              <b className="text-stone-100">
+                {codex.discoveredResonances.length}/{DAO_RESONANCES.length}
+              </b>
+              {activeResonanceIds.size > 0 ? (
+                <span className="ml-1 text-emerald-300">（阵上激活 {activeResonanceIds.size}）</span>
+              ) : null}
+            </span>
           </div>
         </div>
 
@@ -250,6 +303,58 @@ export function DaoCodexScreen({
        * ═══════════════════════════════════════════════════════════════════════════ */}
       {tab === 'forge' ? (
         <div className="space-y-5">
+          {foundation.hasOverclockSeal || activeLaws.length > 0 ? (
+            <section className="space-y-2 rounded-xl border border-amber-400/25 bg-amber-500/[0.04] px-3.5 py-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <strong className="font-display text-sm text-amber-100">✦ 破境 · 逆天改命</strong>
+                  <span className="font-mono text-[11px] text-amber-300/90">
+                    已铭刻 {activeLaws.length}/2
+                  </span>
+                  <InfoTip
+                    iconOnly
+                    title="破境逆天改命（规则改写器）"
+                    body="任选最多 2 条逆天改写器随时免费切换，与下方自编因果法阵同享一条因果回路，切换后可直接在木桩 0 体力演武验威力。"
+                  />
+                </div>
+                {foundation.maxChainDepth > 3 ? (
+                  <span className="meta-pill meta-pill--gold">天品破限 · 4段 125%</span>
+                ) : (
+                  <span className="meta-pill">地品超频印生效</span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {LAW_CONVERTERS.map((law) => {
+                  const picked = activeLaws.includes(law.id);
+                  return (
+                    <button
+                      key={law.id}
+                      type="button"
+                      aria-pressed={picked}
+                      onClick={() => {
+                        const res = toggleActiveLaw(player, law.id);
+                        if (res.ok) {
+                          setPlayer({
+                            ...res.state,
+                            daoOpen: res.state.daoOpen
+                              ? { ...res.state.daoOpen, pendingLawReward: false }
+                              : res.state.daoOpen,
+                          });
+                          playSfx('coin');
+                        }
+                        pushNotice(res.message);
+                      }}
+                      title={law.detail}
+                      className="btn-tablet px-2.5 py-1 text-[11px]"
+                    >
+                      <span>{picked ? `✓ ${law.name}` : law.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
           <CausalCircuitBoard
             player={player}
             setPlayer={setPlayer}
@@ -629,7 +734,8 @@ export function DaoCodexScreen({
             </div>
             <div className="divide-y divide-white/[0.06] border-t border-white/[0.08]">
               {ENLIGHTENMENT_TRIALS.map((trial) => {
-                const isRevealed = revealedSet.has(trial.id);
+                const isLearned = isEnlightenmentLearned(player, trial.id);
+                const isRevealed = isLearned || revealedSet.has(trial.id);
                 return (
                   <div
                     key={trial.id}
@@ -655,7 +761,11 @@ export function DaoCodexScreen({
                         <span className="text-[11px] text-amber-200/90">{trial.plainHint}</span>
                       ) : null}
                     </div>
-                    {!isRevealed ? (
+                    {isLearned ? (
+                      <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                        ✓ 已证道
+                      </span>
+                    ) : !isRevealed ? (
                       <button
                         type="button"
                         disabled={daoSeals < 2}
@@ -704,8 +814,17 @@ export function DaoCodexScreen({
                 解析构筑
               </button>
               {parsedPreview ? (
-                <div className="rounded-md border border-emerald-400/40 bg-emerald-500/15 p-2 text-xs text-emerald-200">
-                  {parsedPreview}
+                <div className="space-y-2 rounded-md border border-emerald-400/40 bg-emerald-500/15 p-2.5 text-xs text-emerald-200">
+                  <p className="leading-relaxed">{parsedPreview}</p>
+                  {parsedPayload ? (
+                    <button
+                      type="button"
+                      onClick={handleApplyDecodedBuild}
+                      className="btn-gilt px-3 py-1.5 text-xs font-semibold"
+                    >
+                      ✦ 一键套用构筑
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -724,6 +843,7 @@ export function DaoCodexScreen({
         <ExpeditionMiniBattleModal
           battle={replay.battle}
           title={replay.title}
+          continueLabel="完成演武 · 返回道藏"
           onClose={() => setReplay(null)}
         />
       ) : null}

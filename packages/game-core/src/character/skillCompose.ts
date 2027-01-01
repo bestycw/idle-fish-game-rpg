@@ -266,7 +266,7 @@ export function skillDiffLines(before: SkillDef, after: SkillDef): string[] {
   }
   if (after.qiCost !== before.qiCost) {
     lines.push(
-      `耗能由${before.qiCost}${after.qiCost < before.qiCost ? '降至' : '增至'}${after.qiCost}`,
+      `耗气由${before.qiCost}${after.qiCost < before.qiCost ? '降至' : '增至'}${after.qiCost}`,
     );
   }
   const beforeIds = before.applyStatus.map((s) => s.statusId).join(',');

@@ -198,9 +198,9 @@ export function AscensionTribulationScreen({
   };
 
   return (
-    <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <section className="grid grid-cols-1 items-start gap-2.5 sm:gap-4 lg:grid-cols-[268px_minmax(0,1fr)]">
       {/* 移动端：顶部横滑十重天阶玉简书签（一排收拢，绝不把渡劫按钮挤到屏底！） */}
-      <div className="min-w-0 space-y-1.5 lg:hidden">
+      <div className="min-w-0 space-y-1 lg:hidden">
         <div className="flex items-baseline justify-between px-0.5 text-xs">
           <span className="font-display font-bold text-amber-200/90">十重破劫天阶</span>
           <span className="font-mono text-[11px] text-muted-foreground">
@@ -305,21 +305,21 @@ export function AscensionTribulationScreen({
       </aside>
 
       {/* 主舞台：玄墨渡劫卷宗（手机首屏直接露出迎战大印！） + 每日同种天劫 + 双界人间录 */}
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-3 sm:space-y-4">
         <article
           key={selectedOrder}
-          className="folio-frame reveal-up px-4 py-4 sm:px-6 sm:py-5 space-y-4"
+          className="folio-frame reveal-up px-3.5 py-3 sm:px-6 sm:py-5 space-y-2.5 sm:space-y-4"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2.5">
-            <div className="flex items-center gap-3">
-              <span className="vermilion-seal h-10 w-10 shrink-0 rounded-lg text-base" aria-hidden="true">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <span className="vermilion-seal h-9 w-9 shrink-0 rounded-lg text-sm sm:h-10 sm:w-10 sm:text-base" aria-hidden="true">
                 劫
               </span>
               <div>
-                <div className="text-[11px] font-mono text-stone-400">
+                <div className="text-[10px] font-mono text-stone-400 sm:text-[11px]">
                   第{currentMeta.tierLabel}境界 · {currentRegion.name} · 0 体力验构筑
                 </div>
-                <h3 className="font-display text-xl font-bold tracking-wide text-stone-100 sm:text-2xl">
+                <h3 className="font-display text-lg font-bold tracking-wide text-stone-100 sm:text-2xl">
                   {currentMeta.realmTitle}
                 </h3>
               </div>
@@ -330,7 +330,7 @@ export function AscensionTribulationScreen({
           </div>
 
           {/* 守劫大妖与破劫收益：静/动彻底分明（词缀为无框纯展示，绝不冒充按钮） */}
-          <div className="space-y-2.5 border-y border-white/[0.08] py-3 text-xs">
+          <div className="space-y-1.5 border-y border-white/[0.08] py-2 text-xs sm:space-y-2.5 sm:py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="font-display text-sm text-stone-100 sm:text-base">
@@ -371,7 +371,7 @@ export function AscensionTribulationScreen({
                         ? formatFirstClearRewardLine(firstClearPack)
                         : isCleared
                           ? '已领首通大包，可随时 0 体力重战验招。'
-                          : '通关后永久抬升装等、摸鱼台产率与秘境深度。'}
+                          : '通关后永久抬升装等、摸鱼道场产率与秘境深度。'}
                     </p>
                     {unlockedDungeons.length > 0 ? (
                       <p className="text-amber-200">解锁高阶猎装：{unlockedDungeons.join(' / ')}</p>
@@ -397,7 +397,7 @@ export function AscensionTribulationScreen({
 
           {/* 天劫雷纹加码（开光境 / 破劫二重起解锁；之前保持 0 纹纯净渡劫零复杂度干扰！） */}
           {canThunderMarks || (daoOpen.smuggledBlessings?.length ?? 0) > 0 ? (
-            <div className="space-y-2.5 border-b border-white/[0.08] pb-3.5 text-xs">
+            <div className="space-y-1.5 border-b border-white/[0.08] pb-2.5 text-xs sm:space-y-2.5 sm:pb-3.5">
               {canThunderMarks ? (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -411,7 +411,7 @@ export function AscensionTribulationScreen({
                       <InfoTip
                         iconOnly
                         title="天劫雷纹与凡/地/天品道基"
-                        body="0纹轻松过劫拿大道道果；1~2纹证地品解锁【雷纹超频印（法阵1槽免衰减）】与【破境逆天改命】；3纹证天品无暇道基永久撬开规则总线【4段连携·125%暴走】！已通旧劫随时 0 体力重渡补证。"
+                        body="0纹轻松过劫拿大道道果；1~2纹证地品解锁【雷纹超频印（法阵1槽免衰减）】与【破境逆天改命】；3纹证天品无暇道基永久撬开因果回路【4段连携·125%暴走】！已通旧劫随时 0 体力重渡补证。"
                       />
                     </div>
                     <span className="font-mono text-[11px] text-stone-300">
@@ -462,12 +462,12 @@ export function AscensionTribulationScreen({
           ) : null}
 
           {/* 破劫出战按钮（桌面均衡、手机全宽拇指热区！） */}
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5 sm:gap-2.5 sm:pt-1">
             {onFormation ? (
               <button
                 type="button"
                 onClick={onFormation}
-                className="btn-jade shrink-0 px-3.5 py-2.5 text-xs"
+                className="btn-jade shrink-0 px-3 py-2 text-xs sm:px-3.5 sm:py-2.5"
               >
                 ❖ 九宫阵盘
               </button>
@@ -477,7 +477,7 @@ export function AscensionTribulationScreen({
               data-guide-id="guide-ascension-go"
               disabled={!isOpen || !bossChoice}
               onClick={handleChallengeBoss}
-              className="btn-seal flex-1 cursor-pointer px-6 py-2.5 text-sm sm:flex-initial sm:min-w-[260px] sm:py-3"
+              className="btn-seal flex-1 cursor-pointer whitespace-nowrap px-3.5 py-2 text-xs sm:flex-initial sm:min-w-[260px] sm:px-6 sm:py-3 sm:text-sm"
             >
               {!isOpen
                 ? '需先渡过前一重天劫'
@@ -504,14 +504,23 @@ export function AscensionTribulationScreen({
                 <InfoTip
                   iconOnly
                   title="破境逆天改命"
-                  body="证得地品/天品道基后开启！任选最多 2 条逆天改写器随时免费切换，与《道藏》因果电路同享规则总线。"
+                  body="证得地品/天品道基后开启！任选最多 2 条逆天改写器随时免费切换，与《道藏》因果法阵同享因果回路。"
                 />
               </div>
-              {foundation.maxChainDepth > 3 ? (
-                <span className="meta-pill meta-pill--gold">天品破限 · 4段 125%</span>
-              ) : (
-                <span className="meta-pill">地品超频印生效</span>
-              )}
+              <div className="flex items-center gap-2">
+                {foundation.maxChainDepth > 3 ? (
+                  <span className="meta-pill meta-pill--gold">天品破限 · 4段 125%</span>
+                ) : (
+                  <span className="meta-pill">地品超频印生效</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('moyu:open-codex'))}
+                  className="text-[11px] text-amber-300/90 hover:text-amber-200 hover:underline"
+                >
+                  去《道藏》演武 ›
+                </button>
+              </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {LAW_CONVERTERS.map((law) => {
@@ -592,7 +601,7 @@ export function AscensionTribulationScreen({
               onClick={onReality}
               className="btn-jade shrink-0 px-3 py-1 text-xs"
             >
-              双界摸鱼台 (×{dojoTier.multiplier.toFixed(2)}) →
+              双界摸鱼道场 (×{dojoTier.multiplier.toFixed(2)}) →
             </button>
           ) : null}
         </div>

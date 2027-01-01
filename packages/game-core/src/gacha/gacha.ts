@@ -144,7 +144,7 @@ function applyOnePull(state: PlayerState, templateId: string): { state: PlayerSt
     state: {
       ...state,
       roster: { ...state.roster, [templateId]: progress },
-      currencies: { ...state.currencies, stardust: state.currencies.stardust + stardustGained },
+      currencies: { ...state.currencies, fateToken: (state.currencies.fateToken ?? 0) + stardustGained },
     },
     item: { templateId, name: t.name, rarity: t.rarity, kind: 'duplicate', shardsGained: stardustGained ? 0 : 1, stardustGained },
   };
@@ -212,7 +212,7 @@ export function pullGacha(state: PlayerState, times = 1): GachaPullResult {
   const summary = items
     .map((it) => {
       const tag = RARITY_LABELS[it.rarity];
-      return it.kind === 'new' ? `新·${tag}${it.name}` : `重复·${tag}${it.name}+${it.stardustGained ? `${it.stardustGained}星尘` : '碎片'}`;
+      return it.kind === 'new' ? `新·${tag}${it.name}` : `重复·${tag}${it.name}+${it.stardustGained ? `${it.stardustGained}命缘币` : '碎片'}`;
     })
     .join('、');
   const deployHint = teachAutoDeployed

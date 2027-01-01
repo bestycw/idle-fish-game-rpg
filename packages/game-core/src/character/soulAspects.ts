@@ -953,7 +953,7 @@ export function registerSoulAspectBusRules(): void {
         chainGroupId: ctx.chainGroupId,
         chainDepth: ctx.chainDepth,
         chainFrom: ctx.chainFrom,
-        report: (dealt) => `【法相·${owner.soulAspect!.name}】兵主贯阵，穿透直伤 ${pierceTarget.name} ${dealt} 点。`,
+        report: (dealt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】兵主贯阵，穿透直伤 ${pierceTarget.name} ${dealt} 点。`,
       });
       if (rank >= 2 && isLiving(pierceTarget)) {
         ctx.actions.applyStatus(owner, pierceTarget, 'shred', 2);
@@ -1004,7 +1004,7 @@ export function registerSoulAspectBusRules(): void {
         chainGroupId: ctx.chainGroupId,
         chainDepth: ctx.chainDepth,
         chainFrom: ctx.chainFrom,
-        report: (dealt) => `【法相·${owner.soulAspect!.name}】背水奇策抽气 ${actualSteal}，灵伤 ${victim.name} ${dealt} 点。`,
+        report: (dealt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】背水奇策抽气 ${actualSteal}，灵伤 ${victim.name} ${dealt} 点。`,
       });
       return true;
     },
@@ -1033,7 +1033,18 @@ export function registerSoulAspectBusRules(): void {
         chainGroupId: ctx.chainGroupId,
         chainDepth: ctx.chainDepth,
         chainFrom: ctx.chainFrom,
-        report: (dealt) => `【法相·${owner.soulAspect!.name}】飞虹剑气贯穿 ${target.name} ${dealt} 点！`,
+        report: (dealt) => {
+          const id = owner.soulAspect!.id;
+          const verb =
+            id === 'aspect_libai'
+              ? '青莲剑歌斩落'
+              : id === 'aspect_yuenv'
+                ? '越女剑意疾刺'
+                : id === 'aspect_lvdongbin'
+                  ? '纯阳剑诀破空'
+                  : '飞虹剑气贯穿';
+          return `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】${verb} ${target.name} ${dealt} 点！`;
+        },
       });
       if (rank === 3 && isLiving(target)) {
         ctx.actions.applyStatus(owner, target, 'bleed', 2, { layers: 1 });
@@ -1078,7 +1089,7 @@ export function registerSoulAspectBusRules(): void {
           resonanceName: owner.soulAspect.name,
           chainGroupId: ctx.chainGroupId,
           chainDepth: ctx.chainDepth,
-          report: (amt) => `【法相·${owner.soulAspect!.name}】造化金盾护持 ${ally.name} +${amt}。`,
+          report: (amt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】造化金盾护持 ${ally.name} +${amt}。`,
         });
         const missing = Math.max(0, ally.maxHp - ally.hp);
         if (missing > 0) {
@@ -1088,7 +1099,7 @@ export function registerSoulAspectBusRules(): void {
             resonanceName: owner.soulAspect.name,
             chainGroupId: ctx.chainGroupId,
             chainDepth: ctx.chainDepth,
-            report: (applied) => `【法相·${owner.soulAspect!.name}】造化回春 ${ally.name} +${applied}。`,
+            report: (applied) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】造化回春 ${ally.name} +${applied}。`,
           });
         }
       }
@@ -1117,7 +1128,7 @@ export function registerSoulAspectBusRules(): void {
         resonanceName: owner.soulAspect.name,
         chainGroupId: ctx.chainGroupId,
         chainDepth: ctx.chainDepth,
-        report: (dealt) => `【法相·${owner.soulAspect!.name}】诡道蚀脉，灵伤 ${ctx.target!.name} ${dealt} 点。`,
+        report: (dealt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】诡道蚀脉，灵伤 ${ctx.target!.name} ${dealt} 点。`,
       });
       if (isLiving(ctx.target)) {
         ctx.actions.applyStatus(owner, ctx.target, 'mark_prey', 2);
@@ -1146,7 +1157,7 @@ export function registerSoulAspectBusRules(): void {
         resonanceName: owner.soulAspect.name,
         chainGroupId: ctx.chainGroupId,
         chainDepth: ctx.chainDepth,
-        report: (amt) => `【法相·${owner.soulAspect!.name}】豪侠护排，得盾 ${amt}。`,
+        report: (amt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】豪侠护排，得盾 ${amt}。`,
       });
       if (ctx.actor && isLiving(ctx.actor)) {
         const dmg = scaleChainValue(owner.atk * rankPick(rank, 0.36, 0.5, 0.68), ctx.chainDepth);
@@ -1156,7 +1167,7 @@ export function registerSoulAspectBusRules(): void {
           resonanceName: owner.soulAspect.name,
           chainGroupId: ctx.chainGroupId,
           chainDepth: ctx.chainDepth,
-          report: (dealt) => `【法相·${owner.soulAspect!.name}】反斩来敌 ${ctx.actor.name} ${dealt} 点！`,
+          report: (dealt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】反斩来敌 ${ctx.actor.name} ${dealt} 点！`,
         });
       }
       if (rank === 3) {
@@ -1199,7 +1210,7 @@ export function registerSoulAspectBusRules(): void {
           resonanceName: owner.soulAspect.name,
           chainGroupId: ctx.chainGroupId,
           chainDepth: ctx.chainDepth,
-          report: (dealt) => `【法相·${owner.soulAspect!.name}】引爆星火余烬，灼伤 ${foe.name} ${dealt} 点。`,
+          report: (dealt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】引爆星火余烬，灼伤 ${foe.name} ${dealt} 点。`,
         });
         if (res.brokeShield) {
           ctx.dispatchNested('on_shield_break', { actor: owner, target: foe, chainFrom: owner.soulAspect.name });
@@ -1241,7 +1252,7 @@ export function registerSoulAspectBusRules(): void {
           resonanceName: owner.soulAspect.name,
           chainGroupId: ctx.chainGroupId,
           chainDepth: ctx.chainDepth,
-          report: (dealt) => `【法相·${owner.soulAspect!.name}】${mate.name}同列连心补射 ${foe.name} ${dealt} 点。`,
+          report: (dealt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】${mate.name}同列连心补射 ${foe.name} ${dealt} 点。`,
         });
       }
       if (rank === 3) {
@@ -1252,7 +1263,7 @@ export function registerSoulAspectBusRules(): void {
             resonanceName: owner.soulAspect.name,
             chainGroupId: ctx.chainGroupId,
             chainDepth: ctx.chainDepth,
-            report: (amt) => `【法相·${owner.soulAspect!.name}】连心同护 ${u.name} +${amt} 盾。`,
+            report: (amt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】连心同护 ${u.name} +${amt} 盾。`,
           });
         }
       }
@@ -1282,7 +1293,7 @@ export function registerSoulAspectBusRules(): void {
             resonanceName: owner.soulAspect.name,
             chainGroupId: ctx.chainGroupId,
             chainDepth: ctx.chainDepth,
-            report: (amt) => `【法相·${owner.soulAspect!.name}】颁布敕令，前排 ${ally.name} 得盾 ${amt}。`,
+            report: (amt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】颁布敕令，前排 ${ally.name} 得盾 ${amt}。`,
           });
           did = true;
         }
@@ -1320,7 +1331,7 @@ export function registerSoulAspectBusRules(): void {
         resonanceName: owner.soulAspect.name,
         chainGroupId: ctx.chainGroupId,
         chainDepth: ctx.chainDepth,
-        report: (dealt) => `【法相·${owner.soulAspect!.name}】镇魔金印反震 ${foe.name} ${dealt} 点。`,
+        report: (dealt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】镇魔金印反震 ${foe.name} ${dealt} 点。`,
       });
       foe.qi = Math.max(0, foe.qi - rankPick(rank, 12, 18, 24));
       if (rank >= 2 && isLiving(foe)) ctx.actions.applyStatus(owner, foe, 'slow', 2);
@@ -1351,7 +1362,7 @@ export function registerSoulAspectBusRules(): void {
         resonanceName: owner.soulAspect.name,
         chainGroupId: ctx.chainGroupId,
         chainDepth: ctx.chainDepth,
-        report: (dealt) => `【法相·${owner.soulAspect!.name}】鬼步残影补斩 ${ctx.target!.name} ${dealt} 点。`,
+        report: (dealt) => `【法相·${owner.soulAspect!.name.replace(/法相$/, '')}】鬼步残影补斩 ${ctx.target!.name} ${dealt} 点。`,
       });
       if (rank >= 2 && hasShade) {
         ctx.actions.grantQi(owner, owner, 10, {

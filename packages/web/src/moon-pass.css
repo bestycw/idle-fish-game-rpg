@@ -299,13 +299,13 @@
   .pass-boss .pass-button { min-height:40px;padding-inline:7px;font-size:12px; }
   .pass-links { min-height:34px; }
   .pass-links button { font-size:10px; }
-  .battle-tactical-screen .battle-arena { display:grid;grid-template-columns:1fr;gap:1px;padding:7px 9px; }
+  .battle-tactical-screen .battle-arena { display:grid;grid-template-columns:1fr;gap:4px;padding:7px 9px; }
   .battle-tactical-screen .battle-arena-divider { min-height:16px;writing-mode:initial;border-top:1px solid #75674988;padding-top:3px;font-size:9px; }
   .battle-tactical-screen .battle-side > p:first-child { padding-bottom:3px;margin-bottom:3px; }
-  .battle-tactical-screen .battle-formation-row { display:grid;grid-template-columns:13px minmax(0,1fr);align-items:center;gap:3px;margin:0; }
-  .battle-tactical-screen .battle-formation-row>p { margin:0;line-height:1.1;writing-mode:vertical-rl;font-size:10px; }
-  .battle-tactical-screen .battle-formation-row>div { gap:3px; }
-  .battle-tactical-screen .battle-arena .space-y-1 { display:grid;grid-template-columns:minmax(0,1fr);gap:3px; }
+  .battle-tactical-screen .battle-formation-row { display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:4px;margin:0;width:100%; }
+  .battle-tactical-screen .battle-formation-row>p { margin:0;line-height:1.1;writing-mode:vertical-rl;font-size:10px;grid-column:1; }
+  .battle-tactical-screen .battle-formation-row>.battle-formation-slots { grid-column:2;width:100%;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px; }
+  .battle-tactical-screen .battle-arena .space-y-1 { display:grid;grid-template-columns:minmax(0,1fr);gap:4px; }
   .battle-tactical-screen .battle-arena .battle-formation-row { min-width:0; }
   .battle-tactical-screen .battle-arena .battle-empty-slot,.battle-tactical-screen .battle-arena .battle-unit-frame { min-height:41px; }
   .battle-tactical-screen .battle-unit-health { height:24px!important; }

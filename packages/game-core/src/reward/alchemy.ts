@@ -98,7 +98,7 @@ export const EXPEDITION_ALCHEMY_RECIPES = {
   cons_wudao_tea: {
     name: '悟道茶',
     cost: [{ itemId: HERB_ID, count: 3 }, { itemId: 'gold', count: 10 }],
-    blurb: '秘境重窥岔路并 +2 心境值',
+    blurb: '秘境重窥岔路并 +2 悟道印',
   },
 } as const;
 

@@ -43,11 +43,11 @@
 .stage-equipment-cell { min-height: 48px; }
 .stage-equipment-cell .equip-rarity-badge { position: absolute; top: 1px; left: 1px; z-index: 2; }
 .stage-equipment-cell .equip-state-marker { position: absolute; top: 0; right: 0; z-index: 3; }
-.stage-equipment-cell .equip-cell-enhance { position: absolute; right: 2px; top: 17px; font: 10px var(--font-mono); color: var(--equip-ink); }
-.stage-equipment-cell .equip-cell-art-wrap { position: absolute; inset: 15px 0 12px; display: flex; align-items: center; justify-content: center; }
-.stage-equipment-cell .stage-equipment-cell-art { width: 25px; height: 28px; }
-.stage-equipment-cell .stage-equipment-cell-slot { bottom: 1px; right: 2px; font-size: 10px; color: #4d5850; }
-.stage-equipment-cell .equip-cell-power { position: absolute; bottom: 1px; left: 2px; font: 10px var(--font-mono); color: #39433d; }
+.stage-equipment-cell .equip-cell-enhance { position: absolute; right: 2px; top: 16px; z-index: 2; font: 9.5px var(--font-mono); color: var(--equip-ink); }
+.stage-equipment-cell .equip-cell-art-wrap { position: absolute; inset: 14px 10px 14px; display: flex; align-items: center; justify-content: center; }
+.stage-equipment-cell .stage-equipment-cell-art { width: 24px; height: 26px; }
+.stage-equipment-cell .stage-equipment-cell-slot { position: absolute; top: 16px; left: 2px; bottom: auto; right: auto; z-index: 2; font-size: 9px; line-height: 1.05; color: #4d5850; opacity: 0.9; }
+.stage-equipment-cell .equip-cell-power { position: absolute; bottom: 1px; left: 1px; right: 1px; text-align: center; font: 9.5px/1.15 var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #39433d; }
 .stage-equipment-cell .equip-cell-upgrade { position: absolute; left: 19px; top: 3px; z-index: 2; color: #276840; }
 .stage-equipment-cell .equip-cell-effect-dots { display: none; }
 
@@ -80,14 +80,14 @@
 .stage-loot-select .equip-rarity-badge { font-size: 11px; min-height: 18px; padding: 0 3px; width: max-content; }
 .stage-loot-select small { font-size: 11px; color: #5e6859; }
 .stage-loot-focus .stage-loot-ring, .stage-loot-focus .stage-loot-ring::after { border-color: var(--equip-edge); opacity: .35; }
-.equip-tooltip-tier { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 5px; font-size: 11px; color: #5a6656; }
+.equip-tooltip-tier { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 5px; font-size: 11px; color: #b8c9c2; }
 .equip-tooltip-title { color: var(--equip-ink); }
 .equip-popover-surface.equip-rarity-surface { border-left-width: 3px; background: var(--popover); }
 .equip-tooltip-body .equip-rarity-name { color: var(--equip-ink); }
 .equip-tooltip-body { color: var(--foreground); }
-.equip-tooltip-body .equip-condition-row { color: #59416a; font-size: 11px; }
-.equip-condition-label { color: #675775; font-weight: 600; }
-.equip-tooltip-body .equip-effect-description { color: #49644f; opacity: 1; }
+.equip-tooltip-body .equip-condition-row { color: #d8b4fe; font-size: 11px; }
+.equip-condition-label { color: #e9d5ff; font-weight: 600; }
+.equip-tooltip-body .equip-effect-description { color: #9ee6c8; opacity: 1; }
 .stage-forge-result.equip-rarity-surface { border-color: var(--equip-edge); background: var(--equip-tint); color: var(--equip-ink); }
 .stage-forge-result .equip-rarity-art { color: var(--equip-ink); }
 @media (max-width: 740px) {

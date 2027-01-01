@@ -34,7 +34,7 @@ export function QuickCircuitDrawer({
       >
         <header className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
           <div>
-            <strong className="font-display text-base text-amber-100">⚡ 营火悟阵 · 临阵改法阵</strong>
+            <strong className="font-display text-base text-amber-100">✦ 营火悟阵 · 临阵改法阵</strong>
             <p className="text-[11px] text-muted-foreground">
               根据本局抽到的天道秘宝与终层魔主机制，即时微调自编因果法阵！
             </p>

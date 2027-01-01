@@ -6,6 +6,7 @@ import {
   UNIT_TEMPLATES,
   MAX_PARTY_SIZE,
   applyGrowthTrack,
+  autoCultivationNodes,
   levelUpWithExpPills,
   previewPillLevelUp,
   previewCultivationStep,
@@ -35,7 +36,6 @@ import {
   maxStarForTemplate,
   CULTIVATION_NODES_PER_TIER,
   MORPH_DEFS,
-  previewStardustExchange,
   ratingToPct,
   tenacityNote,
   respecStarBranch,
@@ -43,11 +43,11 @@ import {
   skillDisplayFor,
   starBranchRespecCost,
   sumEquipmentBonuses,
-  tryExchangeStardustForShard,
   unequipSlot,
   bindMorphStone,
   isItemUnseen,
   itemPower,
+  characterPower,
   displayCharacterPower,
   formatPower,
   consolidateGearToCoreSixSlots,
@@ -70,6 +70,7 @@ import {
   type Role,
 } from '@moyu/game-core';
 import { useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Popover } from 'radix-ui';
 import { skillSpecialty } from '../shared/unitViews';
 import { Progress } from '@/components/ui/progress';
@@ -90,6 +91,7 @@ import { ResourceArt } from '@/components/game/ItemArt';
 import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
 import { InfoTip } from '@/components/game/InfoTip';
 import { equipmentDisplayName, equipmentRarityLabel, equipmentRarityStyle } from '@/lib/equipmentRarity';
+import { unitDisplayName } from '@/lib/unitName';
 import { RecruitGrowthPanel } from './RecruitGrowthPanel';
 
 type SheetTab = 'stats' | 'realm' | 'skill' | 'gear';
@@ -340,8 +342,11 @@ export function CharacterSheet({
   }, [bonus, pickingSlot, previewItemId, player, templateId]);
   const owned = template ? isOwned(player, templateId) : false;
   const tracks = useMemo(() => listGrowthTracks(), []);
-  const dustExchange = useMemo(
-    () => (template ? previewStardustExchange(player, templateId) : null),
+  const displayPowerScale = useMemo(
+    () =>
+      template
+        ? displayCharacterPower(player, templateId) / Math.max(1, characterPower(player, templateId))
+        : 1,
     [player, template, templateId],
   );
   const starCap = maxStarForTemplate(templateId);
@@ -463,7 +468,7 @@ export function CharacterSheet({
   const gearMains = [
     { label: '攻击', value: liveDisplay.atk, delta: liveDisplay.atk - display.atk },
     { label: '防御', value: liveDisplay.def, delta: liveDisplay.def - display.def },
-    { label: '抗性', value: liveDisplay.res, delta: liveDisplay.res - display.res },
+    { label: '灵防', value: liveDisplay.res, delta: liveDisplay.res - display.res },
     { label: '生命', value: liveDisplay.maxHp, delta: liveDisplay.maxHp - display.maxHp },
     { label: '身法', value: liveDisplay.spd, delta: liveDisplay.spd - display.spd },
   ];
@@ -645,6 +650,9 @@ export function CharacterSheet({
   };
 
   const charEquipMap = player.characterEquip?.[templateId] ?? {};
+  const unitPowerScale =
+    displayCharacterPower(player, templateId) / Math.max(1, characterPower(player, templateId));
+  const isCompactMobile = typeof window !== 'undefined' && window.innerWidth < 640;
   const takenByOthers = new Set(Object.entries(player.characterEquip ?? {}).filter(([id]) => id !== templateId)
     .flatMap(([, slots]) => Object.values(slots ?? {})));
   const spareItems = player.inventory.filter(item => !Object.values(charEquipMap).includes(item.id) && !takenByOthers.has(item.id));
@@ -683,7 +691,14 @@ export function CharacterSheet({
           <span className="font-display text-3xl leading-none text-muted-foreground/70">+</span>
         )}
         {item ? (
-          <span className="equip-character-slot-power">{itemPower(item)}</span>
+          <span className="equip-character-slot-power">
+            {formatPower(
+              Math.round(
+                itemPower(item) *
+                  (displayCharacterPower(player, templateId) / Math.max(1, characterPower(player, templateId))),
+              ),
+            )}
+          </span>
         ) : null}
       </button>
     );
@@ -700,7 +715,7 @@ export function CharacterSheet({
       <div key={slot} className="min-w-0 w-full">
       <Popover.Root
         modal={false}
-        open={active && slotPopup}
+        open={!isCompactMobile && active && slotPopup}
         onOpenChange={(next) => {
           if (!next) setSlotPopup(false);
         }}
@@ -729,10 +744,67 @@ export function CharacterSheet({
           <EquipTooltip
             compact
             item={item}
+            preset={preset}
+            powerScale={unitPowerScale}
             setPieceCount={setKey ? (setCounts.get(setKey) ?? 0) : undefined}
           />
         </EquipPopoverContent>
       </Popover.Root>
+      {isCompactMobile && active && slotPopup && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="已穿戴装备检视"
+              className="fixed inset-0 z-[95] flex items-end justify-center bg-black/75 p-2.5 backdrop-blur-sm sm:hidden"
+              onClick={() => setSlotPopup(false)}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex max-h-[82vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-[#0c1820] shadow-2xl"
+              >
+                <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5">
+                  <strong className="font-display text-sm text-amber-100">已穿戴装备检视</strong>
+                  <button
+                    type="button"
+                    onClick={() => setSlotPopup(false)}
+                    className="btn-subtle px-2.5 py-1 text-xs"
+                  >
+                    关闭
+                  </button>
+                </header>
+                <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
+                  <EquipTooltip
+                    item={item}
+                    preset={preset}
+                    powerScale={unitPowerScale}
+                    setPieceCount={setKey ? (setCounts.get(setKey) ?? 0) : undefined}
+                  />
+                </div>
+                <footer className="flex shrink-0 items-center gap-2 border-t border-white/12 bg-[#0a151c]/98 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">
+                  <button
+                    type="button"
+                    className="btn-subtle flex-1 py-2 text-xs text-stone-200"
+                    onClick={() => setSlotPopup(false)}
+                  >
+                    保留穿戴
+                  </button>
+                  <button
+                    type="button"
+                    className="flex-1 rounded-lg border border-rose-400/45 bg-rose-950/45 py-2 text-xs font-medium text-rose-100"
+                    onClick={() => {
+                      setPlayer((p) => unequipSlot(p, item.slot, templateId));
+                      setSlotPopup(false);
+                    }}
+                  >
+                    卸下装备
+                  </button>
+                </footer>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
       </div>
     );
   };
@@ -751,7 +823,7 @@ export function CharacterSheet({
         <div className="flex min-w-0 items-center gap-3">
           <InkPortrait
             id={template.id}
-            fallbackGlyph={template.name.slice(0, 1)}
+            fallbackGlyph={unitDisplayName(player, template.id).slice(0, 1)}
             highlight={template.isHero || template.rarity === 'legendary'}
             className="size-12 sm:size-14 rounded-lg"
             glyphClassName={cn('text-xl', rarityFrame(template.rarity), rarityNameTone(template.rarity))}
@@ -760,7 +832,7 @@ export function CharacterSheet({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display truncate text-xl font-bold tracking-wide text-amber-100">
                 {template.isHero ? '★ ' : ''}
-                {template.name}
+                {unitDisplayName(player, template.id)}
               </h2>
               <StarRow star={progress.star} max={starCap} />
               {onField ? (
@@ -1112,7 +1184,7 @@ export function CharacterSheet({
                           </div>
                           );
                         })() : null}
-                  {import.meta.env.DEV ? (
+                  {import.meta.env.DEV && typeof window !== 'undefined' && window.location.search.includes('debug=1') ? (
                     <details className="rounded-lg border border-border/50 bg-card/20 px-2 py-1">
                       <summary className="cursor-pointer font-mono text-[10px] text-muted-foreground">
                         调试
@@ -1130,7 +1202,7 @@ export function CharacterSheet({
                             })
                           }
                         >
-                          +经验丹
+                          +培元丹
                         </button>
                         <button
                           type="button"
@@ -1138,13 +1210,6 @@ export function CharacterSheet({
                           onClick={() => setPlayer((p) => grantCurrency(p, 'xiuwei', 50))}
                         >
                           +修为
-                        </button>
-                        <button
-                          type="button"
-                          className="rounded border border-border px-2 py-0.5 text-[11px]"
-                          onClick={() => setPlayer((p) => grantCurrency(p, 'stardust', 20))}
-                        >
-                          +星尘
                         </button>
                       </div>
                     </details>
@@ -1155,17 +1220,34 @@ export function CharacterSheet({
           </div>
         )}
 
-        {tab === 'realm' && (
+        {tab === 'realm' && (() => {
+          const effNodes = Math.max(autoCultivationNodes(progress.level, progress.breakthroughTier), nodes);
+          const curPow = displayCharacterPower(player, templateId);
+          const simProg =
+            effNodes >= 10
+              ? {
+                  ...progress,
+                  breakthroughTier: progress.breakthroughTier + 1,
+                  cultivationNodes: autoCultivationNodes(progress.level, progress.breakthroughTier + 1),
+                }
+              : { ...progress, cultivationNodes: effNodes + 1 };
+          const simPlayer: PlayerState = {
+            ...player,
+            roster: { ...player.roster, [templateId]: simProg },
+          };
+          const realmPowerDelta = Math.max(0, displayCharacterPower(simPlayer, templateId) - curPow);
+          return (
           <div className="flex h-full min-h-0 flex-col overflow-hidden">
             <RealmMeridian
               templateId={templateId}
               currentTier={progress.breakthroughTier}
-              filled={nodes}
+              filled={effNodes}
               cultivateReady={Boolean(owned && cultivatePrev?.ready)}
               breakthroughReady={Boolean(owned && btPrev?.ready)}
               hint={realmHint}
               xiuwei={player.currencies?.xiuwei ?? 0}
               preview={previewCultivationStep(player, templateId)}
+              powerDelta={realmPowerDelta}
               unlockedPerks={btRows.unlocked}
               nextPerk={btRows.next}
               owned={owned}
@@ -1174,7 +1256,8 @@ export function CharacterSheet({
               onGoGacha={onGoGacha}
             />
           </div>
-        )}
+          );
+        })()}
 
         {tab === 'skill' && skill && (
           <div className="h-full min-h-0">
@@ -1192,17 +1275,11 @@ export function CharacterSheet({
               starCostLine={starPrev?.costLine.replace(/ · 可兑碎片.*$/, '') ?? ''}
               starEffectLine={starPrev?.effectLine ?? ''}
               starPct={starPrev ? growthPct(starPrev.current, starPrev.need) : 0}
-              exchangeReady={Boolean(dustExchange?.ready)}
-              exchangeHint={dustExchange?.blockedReason ?? '200 星尘换 1 同名碎片'}
+              exchangeReady={false}
+              exchangeHint=""
               onPickBranch={pickBranch}
               onStarUp={() => run('star')}
-              onExchange={() => {
-                setPlayer((p) => {
-                  const r = tryExchangeStardustForShard(p, templateId);
-                  notice(r.message);
-                  return r.ok ? r.state : p;
-                });
-              }}
+              onExchange={() => {}}
               onGoGacha={onGoGacha}
             />
           </div>
@@ -1340,6 +1417,7 @@ export function CharacterSheet({
                                       worn={worn}
                                       blocked={Boolean(blocked)}
                                       showUpgradeArrow={isUpgrade}
+                                      powerScale={displayPowerScale}
                                       unseen={isItemUnseen(player, item.id)}
                                       onSelect={() => {
                                         if (blocked) {
@@ -1395,6 +1473,8 @@ export function CharacterSheet({
                                   <EquipTooltip
                                     compact
                                     item={item}
+                                    preset={preset}
+                                    powerScale={unitPowerScale}
                                     setPieceCount={
                                       setKey ? (setCounts.get(setKey) ?? 0) : undefined
                                     }
@@ -1438,22 +1518,29 @@ export function CharacterSheet({
                 </header>
                 {spareItems.length > 0 ? (
                   <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
-                    {spareItems.slice().reverse().map((item) => (
-                      <div key={item.id}>
-                        <EquipBagCell
-                          item={item}
-                          preset={preset}
-                          onSelect={() => {
-                            openSlot(item.slot);
-                            setPreviewItemId(item.id);
-                            setSlotPopup(false);
-                          }}
-                        />
-                      </div>
-                    ))}
+                    {spareItems.slice().reverse().map((item) => {
+                      const blocked = wearBlockedReason(item, progress.breakthroughTier, progress.level);
+                      const isUpgrade = !blocked && Boolean(fitReader(item.id)?.safeReferenceUpgrade);
+                      return (
+                        <div key={item.id}>
+                          <EquipBagCell
+                            item={item}
+                            preset={preset}
+                            blocked={Boolean(blocked)}
+                            showUpgradeArrow={isUpgrade}
+                            powerScale={displayPowerScale}
+                            onSelect={() => {
+                              openSlot(item.slot);
+                              setPreviewItemId(item.id);
+                              setSlotPopup(false);
+                            }}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
-                  <p className="text-xs text-muted-foreground">暂无闲置装备，秘境或猎装可获新器。</p>
+                  <p className="text-xs text-muted-foreground">暂无闲置装备，探秘境可获新器。</p>
                 )}
               </section>
             )}

@@ -1,5 +1,6 @@
 import type { PlayerState } from '../shared/types.js';
 import {
+  autoCultivationNodes,
   breakthroughCost,
   cultivationNodeMainPct,
   CULTIVATION_NODES_PER_TIER,
@@ -97,7 +98,10 @@ function cultivateTrack(): GrowthTrackDef {
     },
     preview(state, templateId) {
       const progress = getProgress(state, templateId);
-      const nodes = progress.cultivationNodes ?? 0;
+      const nodes = Math.max(
+        autoCultivationNodes(progress.level, progress.breakthroughTier),
+        progress.cultivationNodes ?? 0,
+      );
       const xiuwei = state.currencies?.xiuwei ?? 0;
       if (nodes >= CULTIVATION_NODES_PER_TIER) {
         return {
@@ -111,7 +115,7 @@ function cultivateTrack(): GrowthTrackDef {
       }
       const need = cultivationNodeCost(progress.breakthroughTier, nodes);
       return {
-        costLine: `修为 ${xiuwei}/${need}（仅塔）`,
+        costLine: `修为 ${xiuwei}/${need}`,
         effectLine: `${breakthroughLabel(progress.breakthroughTier)} 第 ${nodes + 1}/${CULTIVATION_NODES_PER_TIER} 层 · ${formatMainPct(cultivationNodeMainPct(progress.breakthroughTier))}`,
         current: xiuwei,
         need,
@@ -137,7 +141,10 @@ function breakthroughTrack(): GrowthTrackDef {
       const xiuwei = state.currencies?.xiuwei ?? 0;
       const atMax = isMaxRealm(progress.breakthroughTier);
       const nextName = nextBreakthroughLabel(progress.breakthroughTier);
-      const nodes = progress.cultivationNodes ?? 0;
+      const nodes = Math.max(
+        autoCultivationNodes(progress.level, progress.breakthroughTier),
+        progress.cultivationNodes ?? 0,
+      );
       const nodesOk = nodes >= CULTIVATION_NODES_PER_TIER;
       const minLv = minBreakthroughLevel(progress.breakthroughTier);
       const levelOk = progress.level >= minLv;
@@ -201,15 +208,9 @@ function starTrack(): GrowthTrackDef {
         };
       }
       const useShard = shards >= shardNeed;
-      const dustHint =
-        progress.star < assistCap
-          ? ` · 可兑碎片(${STARDUST_PER_SHARD}尘/日1)`
-          : starCap > assistCap
-            ? ' · 更高需抽卡碎片'
-            : '';
       const effectLine = branchNext ? '选定分支' : '';
       return {
-        costLine: `碎片 ${shards}/${shardNeed}${useShard ? '' : dustHint}`,
+        costLine: `碎片 ${shards}/${shardNeed}`,
         effectLine,
         current: shards,
         need: shardNeed,

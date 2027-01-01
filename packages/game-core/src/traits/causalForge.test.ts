@@ -8,15 +8,24 @@ import {
   buildCausalGraph,
   buildPlayerParty,
   buildTowerBattle,
+  cancelUntouchedExpedition,
+  challengeHeartDemon,
+  chooseStarBranch,
   createBattle,
   createInitialPlayer,
+  createRng,
+  generateSourceDrop,
+  listStarTrackRows,
   loadOrCreatePlayer,
+  normalizeExpeditionMeta,
   persistPlayer,
   pullCoreBodies,
   removeCustomLawAtSlot,
+  respecStarBranch,
   runAutoBattle,
   runDummySparring,
   setCustomLawAtSlot,
+  startExpedition,
   type PlayerState,
   type SaveAdapter,
 } from '../index.js';
@@ -124,5 +133,65 @@ describe('traits/causalForge zero-enumeration Cause×Effect×Modifier engine', (
       const xushuCount = ten.items.filter((i) => i.templateId === 'xushu').length;
       assert.ok(xushuCount <= 2, `expected <= 2 Xushu in 10-pull, got ${xushuCount}`);
     }
+  });
+
+  it('guards Round-1 P0 fixes: Heart Demon starts fair qi with snapshot, cancelUntouchedExpedition locks seed, high-sha drops never downgrade uncommon, star respec uses gold', () => {
+    // 1. Heart Demon fairness + initialUnitsSnapshot
+    const hdBase: PlayerState = {
+      ...createInitialPlayer(101),
+      wins: 10,
+      chapterCleared: 4,
+      karma: { heat: 95, demonClears: 0, lucidRunsLeft: 0 },
+    };
+    const hdRes = challengeHeartDemon(hdBase);
+    assert.equal(hdRes.ok, true);
+    assert.ok(hdRes.battle?.initialUnitsSnapshot, 'Heart Demon battle must record initialUnitsSnapshot');
+    const enemySnaps = hdRes.battle!.initialUnitsSnapshot!.enemy;
+    assert.ok(enemySnaps.every((u) => u.qi <= 40), `Heart Demon mirror must not start at 100 qi, got ${enemySnaps.map((u) => u.qi).join(',')}`);
+
+    // 2. cancelUntouchedExpedition seed-lock anti-reroll
+    const expBase: PlayerState = {
+      ...createInitialPlayer(202),
+      wins: 2,
+      expeditionMeta: {
+        ...normalizeExpeditionMeta(undefined),
+        talents: { talent_opening_gift: 1 },
+        highestClearedTierByRealm: { realm_shield_corridor: 0 },
+      },
+    };
+    const run1 = startExpedition(expBase, 'realm_shield_corridor', { mode: 'empowered' });
+    assert.equal(run1.ok, true);
+    const firstChoices = run1.state.expeditionRun?.pendingBlessingChoices;
+    const cancelled = cancelUntouchedExpedition(run1.state);
+    assert.equal(cancelled.ok, true);
+    assert.equal(cancelled.state.seed, expBase.seed, 'cancelUntouchedExpedition must not advance player.seed');
+    const run2 = startExpedition(cancelled.state, 'realm_shield_corridor', { mode: 'empowered' });
+    assert.deepEqual(run2.state.expeditionRun?.pendingBlessingChoices, firstChoices, 're-entering untouched expedition must yield identical opening draft');
+
+    // 3. High-sha boss drops never downgrade to uncommon
+    for (let i = 0; i < 60; i++) {
+      const drop = generateSourceDrop('gear_break_wall', createRng(3000 + i), {
+        itemLevel: 40,
+        rarityWeights: { rare: 20, epic: 65, legendary: 15 },
+      });
+      assert.notEqual(drop.rarity, 'uncommon', 'high-sha drop must never downgrade to uncommon');
+    }
+
+    // 4. Star branch respec works with 0 stardust using gold
+    let sp: PlayerState = {
+      ...createInitialPlayer(303),
+      gold: 5000,
+      currencies: { ...createInitialPlayer(303).currencies, stardust: 0 },
+    };
+    sp.roster.hero = { ...sp.roster.hero!, star: 3 };
+    const star3Branches = listStarTrackRows('hero', 3, undefined).find((r) => r.star === 3)?.branches ?? [];
+    assert.ok(star3Branches.length >= 2, 'hero star 3 must have at least 2 branches');
+    const b1 = chooseStarBranch(sp, 'hero', 3, star3Branches[0]!.id);
+    assert.equal(b1.ok, true);
+    // Do first free respec, then second paid respec using gold (0 stardust)
+    const r1 = respecStarBranch(b1.state, 'hero', 3, star3Branches[1]!.id);
+    assert.equal(r1.ok, true);
+    const r2 = respecStarBranch(r1.state, 'hero', 3, star3Branches[0]!.id);
+    assert.equal(r2.ok, true, `second respec with 0 stardust must succeed via gold: ${r2.message}`);
   });
 });

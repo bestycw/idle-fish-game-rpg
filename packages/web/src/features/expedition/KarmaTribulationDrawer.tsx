@@ -1,5 +1,6 @@
 import {
   CORRUPTED_DEMON_PART_MAP,
+  EXPEDITION_BLESSING_MAP,
   HEART_DEMON_REWARDS,
   HEAVENLY_TREASURE_MAP,
   KARMA_DEMON_THRESHOLD,
@@ -11,9 +12,12 @@ import {
   MAX_DAO_HEART_CLEARS,
   challengeHeartDemon,
   claimStrippedDemonPart,
+  getGameProgression,
   getKarmaView,
   inspectLivingDemonCounter,
+  normalizeDaoOpen,
   pacifyKarmaHeat,
+  setActiveSmuggledBlessing,
   stokeKarmaHeat,
   type BattleState,
   type CorruptedDemonPartId,
@@ -38,11 +42,15 @@ export function KarmaTribulationDrawer({
 }) {
   const [demonBattle, setDemonBattle] = useState<{ battle: BattleState; title: string } | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
+  const [claimedPartName, setClaimedPartName] = useState<string | null>(null);
 
   useDialogKeyboard(!replayOpen, onClose);
 
   const view = getKarmaView(player);
   const { state, tier, demonReady, nextAffix } = view;
+  const daoOpen = normalizeDaoOpen(player.daoOpen);
+  const smuggledList = daoOpen.smuggledBlessings ?? [];
+  const activeSmuggled = daoOpen.activeSmuggledBlessing;
   const counterLaw = inspectLivingDemonCounter(player);
   const pendingStrips = state.pendingStripChoices ?? [];
   const pct = Math.min(100, Math.round((state.heat / KARMA_MAX_HEAT) * 100));
@@ -52,6 +60,7 @@ export function KarmaTribulationDrawer({
     if (res.ok) {
       setPlayer(res.state);
       playSfx('win');
+      setClaimedPartName(CORRUPTED_DEMON_PART_MAP.get(partId)?.name ?? '魔化零件');
     }
     pushNotice(res.message);
   };
@@ -96,6 +105,9 @@ export function KarmaTribulationDrawer({
   return (
     <>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="天机劫盘 · 心魔劫"
         className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4"
         onClick={onClose}
       >
@@ -113,7 +125,7 @@ export function KarmaTribulationDrawer({
                 <InfoTip
                   iconOnly
                   title="天机劫气与心魔劫"
-                  body="秘境凯旋与加码深入会抬升劫气，折戟自动回落 -18。高劫气大幅提升秘境收益与天材地宝掉率；劫气 ≥ 85 可 0 体力直面当前阵容镜像心魔，斩魔后劫气归零并永久涨道心。"
+                  body="秘境凯旋与加码深入会抬升劫气，折戟自动回落 -18。高劫气大幅提升秘境收益与天材地宝掉率；劫气 ≥ 90 可 0 体力直面当前阵容镜像心魔，斩魔后劫气归零并永久涨道心。"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-amber-200/85">
@@ -122,7 +134,7 @@ export function KarmaTribulationDrawer({
                 </span>
                 {view.daoHeartStatBonusPct > 0 ? (
                   <span className="font-mono text-emerald-300">
-                    全队 +{view.daoHeartStatBonusPct}% · 摸鱼台 +{view.daoHeartDojoBonusPct}%
+                    全队 +{view.daoHeartStatBonusPct}% · 摸鱼道场 +{view.daoHeartDojoBonusPct}%
                   </span>
                 ) : null}
                 {state.lucidRunsLeft > 0 ? (
@@ -224,7 +236,7 @@ export function KarmaTribulationDrawer({
                   meta="照见当前出战阵容凝形 · 0 体力随时可战"
                 />
                 <InfoTip
-                  label={`⚡ ${counterLaw.name}`}
+                  label={`✦ ${counterLaw.name}`}
                   title={`活体心魔反演 · 识破你的【${counterLaw.detectedStyle}】`}
                   tone="amber"
                   body={
@@ -241,7 +253,7 @@ export function KarmaTribulationDrawer({
             {/* 活体心魔反演明文挑衅（直接外显核心策略乐趣，不再埋进 ? 悬浮） */}
             <div className="rounded-lg border border-rose-500/30 bg-rose-950/25 px-3 py-2 text-[11px] leading-relaxed">
               <div className="flex flex-wrap items-center gap-1.5 font-medium text-rose-200">
-                <span>⚡ 活体心魔识破你的【{counterLaw.detectedStyle}】</span>
+                <span>✦ 活体心魔识破你的【{counterLaw.detectedStyle}】</span>
                 <span className="text-amber-300">→ 演化「{counterLaw.name}」</span>
               </div>
               <p className="mt-0.5 text-stone-300/90">{counterLaw.blurb}</p>
@@ -262,14 +274,47 @@ export function KarmaTribulationDrawer({
               />
             </div>
 
+            {smuggledList.length > 0 ? (
+              <div className="space-y-1.5 rounded-lg border border-amber-400/35 bg-amber-500/[0.07] px-3 py-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <strong className="text-amber-200">✦ 元婴走私秘宝残韵（跨界加持本场心魔劫）</strong>
+                  <span className="text-[10px] text-stone-400">战后消耗 1 枚</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {smuggledList.map((bid, idx) => {
+                    const def = EXPEDITION_BLESSING_MAP.get(bid);
+                    const picked = activeSmuggled === bid;
+                    return (
+                      <button
+                        key={`${bid}-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          setPlayer((p) => setActiveSmuggledBlessing(p, picked ? undefined : bid));
+                          playSfx('click');
+                        }}
+                        className={`rounded-md border px-2 py-1 text-[11px] transition ${
+                          picked
+                            ? 'border-amber-400/80 bg-amber-500/20 font-medium text-amber-100'
+                            : 'border-white/15 bg-black/25 text-stone-300 hover:border-amber-400/45'
+                        }`}
+                        title={def?.blurb}
+                      >
+                        {picked ? '✦ 已携入 · ' : ''}{def?.name ?? bid}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
             {/* 斩破活体心魔后：现场 3 选 1 剥离原卡池买不到的【魔化破格零件】进《道藏》！ */}
             {pendingStrips.length > 0 ? (
               <div className="space-y-2 rounded-xl border border-rose-400/45 bg-rose-950/30 p-3">
                 <div className="flex items-center justify-between text-xs">
                   <strong className="font-display text-rose-100">
-                    🔥 心魔伏诛 · 现场剥离 1 枚魔化破格零件进《道藏》
+                    ✦ 心魔伏诛 · 现场剥离 1 枚魔化破格零件进《道藏》
                   </strong>
-                  <span className="font-mono text-[10px] text-amber-300">上限 2 枚·可随时替</span>
+                  <span className="font-mono text-[10px] text-amber-300">上限 4 枚·已装配受保护</span>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-3">
                   {pendingStrips.map((pid) => {
@@ -290,6 +335,36 @@ export function KarmaTribulationDrawer({
                   })}
                 </div>
               </div>
+            ) : claimedPartName ? (
+              <div className="space-y-2 rounded-xl border border-amber-400/55 bg-amber-500/12 px-3.5 py-2.5 text-xs">
+                <p className="text-amber-100">
+                  ✦ 已剥离魔化零件 <b>【{claimedPartName}】</b>
+                  {getGameProgression(player).tabs.codex
+                    ? '，立刻装入《道藏》因果法阵试刀！'
+                    : '（已妥善存封！前往仙途点亮【因果阵道】解锁《道藏》即可装配）'}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      window.dispatchEvent(new CustomEvent('moyu:open-codex'));
+                    }}
+                    className="btn-gilt shrink-0 px-3.5 py-1.5 text-xs font-semibold"
+                  >
+                    {getGameProgression(player).tabs.codex
+                      ? '✦ 立刻前往《道藏》装配验威力 →'
+                      : '✦ 前往仙途点亮【因果阵道】→'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="btn-jade shrink-0 px-3 py-1.5 text-xs"
+                  >
+                    ✦ 趁道心通明 · 返回秘境 →
+                  </button>
+                </div>
+              </div>
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -302,7 +377,7 @@ export function KarmaTribulationDrawer({
                 onClick={onChallengeDemon}
                 className="btn-seal px-5 py-2 text-xs sm:text-sm"
               >
-                {demonReady ? '🔥 0体力斩魔证道' : `需劫气 ≥ ${KARMA_DEMON_THRESHOLD}`}
+                {demonReady ? '✦ 0体力斩魔证道' : `需劫气 ≥ ${KARMA_DEMON_THRESHOLD}`}
               </button>
             </div>
           </section>
@@ -344,6 +419,11 @@ export function KarmaTribulationDrawer({
         <ExpeditionMiniBattleModal
           battle={demonBattle.battle}
           title={demonBattle.title}
+          continueLabel={
+            demonBattle.battle.status === 'won'
+              ? '返回劫盘 · 剥离魔化零件 →'
+              : '返回劫盘 · 调整破局 →'
+          }
           onClose={() => setReplayOpen(false)}
         />
       ) : null}

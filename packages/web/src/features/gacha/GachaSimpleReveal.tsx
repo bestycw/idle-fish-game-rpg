@@ -77,7 +77,6 @@ function TenPullCards({
 export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleRevealProps) {
   const [flippedCount, setFlippedCount] = useState(0);
   const [chargingIndex, setChargingIndex] = useState<number | null>(null);
-  const [tenLayout, setTenLayout] = useState<TenLayout>('cols');
   const isSingle = items.length === 1;
   const isTen = items.length === 10;
   const peak = useMemo(() => peakRarity(items), [items]);
@@ -113,12 +112,7 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [items]);
 
-  const subHint =
-    !allFlipped
-      ? '开卷中… 点击空白可跳过'
-      : isTen && tenLayout === 'scroll'
-        ? `共 ${items.length} 名 · 左右滑动查看`
-        : `共 ${items.length} 名`;
+  const subHint = !allFlipped ? '开卷中… 点击空白可跳过' : `共 ${items.length} 名`;
 
   return createPortal(
     <div
@@ -142,30 +136,6 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
             <h2 className="font-display text-lg text-foreground">寻访结果</h2>
             <p className="text-[11px] text-muted-foreground">{subHint}</p>
           </div>
-          {isTen ? (
-            <div className="flex shrink-0 rounded-md border border-border/60 p-0.5 text-[10px]">
-              <button
-                type="button"
-                className={cn(
-                  'rounded px-2 py-0.5',
-                  tenLayout === 'cols' ? 'bg-primary/20 text-primary' : 'text-muted-foreground',
-                )}
-                onClick={() => setTenLayout('cols')}
-              >
-                双列
-              </button>
-              <button
-                type="button"
-                className={cn(
-                  'rounded px-2 py-0.5',
-                  tenLayout === 'scroll' ? 'bg-primary/20 text-primary' : 'text-muted-foreground',
-                )}
-                onClick={() => setTenLayout('scroll')}
-              >
-                卷轴
-              </button>
-            </div>
-          ) : null}
         </div>
       </header>
 
@@ -186,7 +156,7 @@ export function GachaSimpleReveal({ items, deployHint, onDone }: GachaSimpleReve
         ) : (
           <TenPullCards
             items={items}
-            layout={isTen ? tenLayout : 'scroll'}
+            layout={isTen ? 'cols' : 'scroll'}
             flippedCount={flippedCount}
             chargingIndex={chargingIndex}
           />

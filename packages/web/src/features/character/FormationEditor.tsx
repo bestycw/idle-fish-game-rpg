@@ -1,13 +1,18 @@
 import {
+  DESTINY_DUOS,
+  DESTINY_DUOS_PLUGIN,
   DISPLAY_ROWS,
   MAX_PARTY_SIZE,
   RARITY_LABELS,
   UNIT_TEMPLATES,
   benchUnit,
+  detectActiveHiddenAspectDuos,
   displayCharacterPower,
   formatPower,
   formationHints,
   formationGearLink,
+  getMountedSoulAspect,
+  isPluginInstalled,
   previewPartyForTraits, classicBindings, twinHolder, twinNeighbor, twinAssist, shadowFormation,
   getProgress,
   getSkill,
@@ -24,6 +29,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { rarityFrame } from '@/lib/tones';
+import { unitDisplayName } from '@/lib/unitName';
 
 export type FormationEditorProps = {
   player: PlayerState;
@@ -48,7 +54,7 @@ type BenchRarityFilter = 'all' | Rarity;
 
 const LONG_PRESS_MS = 480;
 
-const BENCH_GRID_CLASS = 'grid grid-cols-4 gap-1 sm:grid-cols-5';
+const BENCH_GRID_CLASS = 'grid grid-cols-2 gap-1.5 sm:grid-cols-4 md:grid-cols-5';
 
 function compareByPower(a: UnitTemplate, b: UnitTemplate, player: PlayerState): number {
   const diff = displayCharacterPower(player, b.id) - displayCharacterPower(player, a.id);
@@ -136,7 +142,7 @@ function PartnerChip({
       )}
     >
       <span className={cn('block truncate font-medium', dense && 'leading-tight')}>
-        {template.name}
+        {unitDisplayName(player, template.id)}
       </span>
       {dense ? (
         <span className="mt-0.5 block truncate font-mono text-[8px] leading-tight text-muted-foreground">
@@ -198,8 +204,25 @@ export function FormationEditor({
     }
     return links;
   }, [player, showTwin]);
-  const shadows = useMemo(() => showTwin && (player.weaponSpirit || player.twin?.arts?.some(a => a.key === 'borrow' || a.key === 'lastShot'))
-    ? shadowFormation(player, previewPartyForTraits(player)) : undefined, [player, showTwin]);
+  const shadows = useMemo(
+    () =>
+      player.weaponSpirit || player.twin?.arts?.some((a) => a.key === 'borrow' || a.key === 'lastShot')
+        ? shadowFormation(player, previewPartyForTraits(player))
+        : undefined,
+    [player],
+  );
+  const activeHiddenDuos = useMemo(
+    () => detectActiveHiddenAspectDuos(player, previewPartyForTraits(player)),
+    [player],
+  );
+  const hiddenDuoByAspectId = useMemo(() => {
+    const map = new Map<string, (typeof activeHiddenDuos)[number]>();
+    for (const duo of activeHiddenDuos) {
+      map.set(duo.pair[0], duo);
+      map.set(duo.pair[1], duo);
+    }
+    return map;
+  }, [activeHiddenDuos]);
 
   const { onFieldPartners, benchPartners } = useMemo(() => {
     const onField: UnitTemplate[] = [];
@@ -515,7 +538,7 @@ export function FormationEditor({
       {link ? <p className="gear-link-line" data-ready={link.ready} aria-live="polite">
         <b>{link.title}</b>{link.text}
       </p> : !shadows?.cells.length && hints.missingRoleLine ? (
-        <p className="font-mono text-[10px] text-amber-800/85">{hints.missingRoleLine}</p>
+        <p className="font-mono text-[10px] text-amber-300/90">{hints.missingRoleLine}</p>
       ) : null}
       {!compact && (hints.resonanceLine || hints.legendTagLine || hints.legendTagHint) ? (
         <div className="space-y-0.5 font-mono text-[10px]">
@@ -525,6 +548,18 @@ export function FormationEditor({
         </div>
       ) : null}
 
+      {activeHiddenDuos.length > 0 ? (
+        <div className="space-y-1 rounded-lg border border-amber-400/55 bg-gradient-to-r from-amber-500/18 via-rose-500/12 to-amber-500/10 px-3 py-2 text-xs shadow-[0_0_16px_rgba(245,158,11,0.14)]">
+          {activeHiddenDuos.map((duo) => (
+            <div key={duo.id} className="space-y-0.5">
+              <div className="font-display font-bold text-amber-200">
+                ✦ 宿命暗线觉醒 · 【{duo.title}】
+              </div>
+              <p className="text-[11px] leading-snug text-stone-200/90">{duo.verse}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {selectedTemplate ? (
         <div
           className={cn(
@@ -534,7 +569,7 @@ export function FormationEditor({
         >
           <p className="text-xs leading-snug text-foreground/90">
             已选{' '}
-            <span className="font-semibold text-primary">{selectedTemplate.name}</span>
+            <span className="font-semibold text-primary">{unitDisplayName(player, selectedTemplate.id)}</span>
             {selectedOnField ? ' · 点其他格换位 / 互换' : ' · 点空格上阵'}
           </p>
           <div className="flex shrink-0 flex-wrap gap-1.5">
@@ -582,7 +617,14 @@ export function FormationEditor({
               {slots.map((slot) => {
                 const id = Object.entries(player.formation).find(([, s]) => s === slot)?.[0];
                 const t = id ? UNIT_TEMPLATES.find((u) => u.id === id) : undefined;
+                const displayName = t?.isHero ? (player.narrative?.heroName?.trim() || '云行者') : t?.name;
                 const prog = id ? getProgress(player, id) : null;
+                const mountedAspect = id ? getMountedSoulAspect(player, id) : null;
+                const hiddenDuo = mountedAspect ? hiddenDuoByAspectId.get(mountedAspect.def.id) : undefined;
+                const destinyDuo =
+                  id && mountedAspect && isPluginInstalled(DESTINY_DUOS_PLUGIN.id)
+                    ? DESTINY_DUOS.find((d) => d.bodyId === id && d.aspectId === mountedAspect.def.id)
+                    : null;
                 const shade = !id && shadows?.cells.find(c => c.slot === slot)?.owner;
                 const ranked = shade && shadows?.rankedRows.some(r => r.slots.includes(slot));
                 const spirit = !id && shadows?.spirit?.slot === slot;
@@ -650,23 +692,37 @@ export function FormationEditor({
                             isSelected && 'text-primary',
                           )}
                         >
-                          {t.name}{protectedSlots.has(slot) && <span className="twin-mark">护</span>}
+                          {displayName}{protectedSlots.has(slot) && <span className="twin-mark">护</span>}
                           {assistSlots.has(slot) && <span className="twin-mark">合</span>}
                         </div>
-                        {!compact ? (
-                          <div className="font-mono text-[10px] text-muted-foreground">
-                            {RARITY_LABELS[t.rarity]} · Lv{prog?.level ?? 1} · ★{prog?.star ?? 0}
+                        <div className="truncate whitespace-nowrap font-mono text-[10px] text-muted-foreground">
+                          Lv{prog?.level ?? 1} · ★{prog?.star ?? 0}
+                        </div>
+                        {hiddenDuo ? (
+                          <div className="mt-0.5 truncate font-mono text-[9px] font-semibold text-amber-200">
+                            ◈ {hiddenDuo.title}
+                            {mountedAspect ? (
+                              <span className="ml-1 font-normal text-sky-300/85">·{mountedAspect.def.shortTitle}</span>
+                            ) : null}
                           </div>
-                        ) : (
-                          <div className="font-mono text-[9px] text-muted-foreground">
-                            Lv{prog?.level ?? 1} · ★{prog?.star ?? 0}
+                        ) : destinyDuo ? (
+                          <div className="mt-0.5 truncate font-mono text-[9px] text-amber-300/95">
+                            ◈ {destinyDuo.title}
                           </div>
-                        )}
+                        ) : mountedAspect ? (
+                          <div className="mt-0.5 truncate font-mono text-[9px] text-sky-300/90">
+                            ✦ {mountedAspect.def.name}
+                          </div>
+                        ) : null}
                       </>
-                    ) : spirit && !isMoveTarget && !inReach ? (
-                      <span className="shade-cell">剑灵</span>
-                    ) : shade && !isMoveTarget && !inReach ? (
-                      <span className="shade-cell">影 <small>{shade.name}</small></span>
+                    ) : spirit && !isMoveTarget ? (
+                      <span className="shade-cell">
+                        剑灵{inReach ? <small>·{link?.title}</small> : null}
+                      </span>
+                    ) : shade && !isMoveTarget ? (
+                      <span className="shade-cell">
+                        影 <small>{shade.name}{inReach ? `·${link?.title}` : ''}</small>
+                      </span>
                     ) : (
                       <span
                         className={cn(

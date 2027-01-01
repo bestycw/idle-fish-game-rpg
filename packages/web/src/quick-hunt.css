@@ -36,12 +36,12 @@
 .loot-equip-actions button { min-height: 42px; font-size: 13px; }
 .loot-effect { color: var(--jade-800); font-size: 12px; }
 .gear-link-line, .equipment-fit-panel .gear-link-line {
-  display: flex; align-items: baseline; gap: 6px; flex-basis: 100%; line-height: 1.55;
-  color: #304d38; font-size: 12px; font-weight: 400; letter-spacing: normal;
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; flex-basis: 100%; line-height: 1.55;
+  color: #bfe8cf; font-size: 12px; font-weight: 400; letter-spacing: normal;
 }
-.gear-link-line b { flex: none; padding: 0 4px; border: 1px solid #98b397; border-radius: 2px; background: #e4eedc; }
+.gear-link-line b { flex: none; padding: 1px 6px; border: 1px solid rgba(110, 210, 165, 0.45); border-radius: 4px; background: rgba(16, 62, 48, 0.78); color: #dcfce7; font-weight: 600; }
 .stage-result-scroll > .gear-link-line { justify-content: center; margin-bottom: 5px; }
-.gear-link-line[data-ready=false] b { color: #774411; border-color: #cba97b; background: #faf0dc; }
+.gear-link-line[data-ready=false] b { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: rgba(92, 52, 16, 0.65); }
 button[data-formation-slot][data-in-reach] { border-color: #487854; box-shadow: inset 0 -3px #64916a; }
 button[data-formation-slot][data-in-reach] > span:only-child { color: #305639; font-size: 12px; }
 .loot-inspection > summary { cursor: pointer; padding-block: 9px; font-size: 12px; color: var(--jade-800); border-top: 1px solid var(--border); }

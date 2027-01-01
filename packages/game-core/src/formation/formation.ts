@@ -100,6 +100,10 @@ function assembleParty(state: PlayerState, preview: boolean): UnitRuntime[] {
     ];
     const composeCtx = morphMods.length > 0 ? { extraModifiers: morphMods } : undefined;
     const unit = createUnitFromTemplate(t, slot, progress, composeCtx, preview);
+    const customHeroName = state.narrative?.heroName?.trim();
+    if (t.isHero && customHeroName && customHeroName !== '旅人') {
+      unit.name = customHeroName;
+    }
     const finalUnit = applyBonusesToUnit(unit, bonus);
     const mountedAspect = getMountedSoulAspectRuntime(state, t.id);
     if (mountedAspect) finalUnit.soulAspect = mountedAspect;

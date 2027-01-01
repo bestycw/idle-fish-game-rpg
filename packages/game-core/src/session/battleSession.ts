@@ -393,7 +393,7 @@ export function settleBattleSession(player: PlayerState, battle: BattleState, id
     settlement = buildBattleSettlement({ source: 'dungeon', before: base, after: state,
       characterExpPerMember: reward.perMember, partyExpRows: reward.partyRows,
       lines: [`第${reward.clearedFloor}层已突破，下一层开放。`,
-        reward.milestone ? '守关首通奖励已到账；复修不会重复获得星尘。' : '修为可用于角色修炼；已通层可复修补给。'] });
+        reward.milestone ? '守关首通命缘币已到账；复修可继续获得修为与培元丹。' : '修为可用于境界突破；已通层可随时复修补给。'] });
   } else if (battle.status === 'won' && session.source === 'dungeon') {
     const reward = grantDungeonReward(base, session.dungeonId, session.scavenge,
       Boolean(session.mirror && session.battle.mirrorUid && session.staminaSpent),

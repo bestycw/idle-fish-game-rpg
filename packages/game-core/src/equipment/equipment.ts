@@ -3,6 +3,7 @@ import { EQUIP_SLOTS } from '../shared/types.js';
 import { assignedArts } from '../traits/shadows.js';
 import type { Equipment, EquipSlot, PlayerState } from '../shared/types.js';
 import { characterPower } from './power.js';
+import { markItemSeen } from './unseen.js';
 import { canWearEquipment, unavailableEquipment } from './wear.js';
 import { activeEquipmentBuildKeys, equipmentContextState } from './buildSafety.js';
 
@@ -29,9 +30,13 @@ export function equipItem(state: PlayerState, itemId: string, templateId: string
   if (unavailableEquipment(state, [templateId]).has(itemId)) return state;
   const charEquip = { ...(state.characterEquip ?? {}) };
   const slots = { ...(charEquip[templateId] ?? {}) };
+  const replacedId = slots[item.slot];
   slots[item.slot] = item.id;
   charEquip[templateId] = slots;
-  return { ...state, characterEquip: charEquip };
+  let next: PlayerState = { ...state, characterEquip: charEquip };
+  next = markItemSeen(next, item.id);
+  if (replacedId) next = markItemSeen(next, replacedId);
+  return next;
 }
 
 export function unequipSlot(state: PlayerState, slot: EquipSlot, templateId: string): PlayerState {
@@ -39,9 +44,10 @@ export function unequipSlot(state: PlayerState, slot: EquipSlot, templateId: str
   const charEquip = { ...(state.characterEquip ?? {}) };
   const slots = { ...(charEquip[templateId] ?? {}) };
   if (!slots[slot]) return state;
+  const removedId = slots[slot]!;
   delete slots[slot];
   charEquip[templateId] = slots;
-  return { ...state, characterEquip: charEquip };
+  return markItemSeen({ ...state, characterEquip: charEquip }, removedId);
 }
 
 export function itemsForSlot(
@@ -92,6 +98,7 @@ export function autoEquipBest(state: PlayerState, templateId: string, candidates
   const taken = unavailableEquipment(state, [templateId]);
   const mine: Partial<Record<EquipSlot, string>> = { ...(state.characterEquip?.[templateId] ?? {}) };
   let changed = 0;
+  const seenTouches: string[] = [];
   const bound = new Set(assignedArts(state).map(a=>a.id));
 
   for (const slot of EQUIP_SLOTS) {
@@ -118,15 +125,22 @@ export function autoEquipBest(state: PlayerState, templateId: string, candidates
       const score = characterPower(candidate, templateId);
       if (score > bestScore) { bestScore = score; bestId = item.id; }
     }
-    if (bestId && mine[slot] !== bestId) { mine[slot] = bestId; changed++; }
+    if (bestId && mine[slot] !== bestId) {
+      if (mine[slot]) seenTouches.push(mine[slot]!);
+      seenTouches.push(bestId);
+      mine[slot] = bestId;
+      changed++;
+    }
   }
 
   if (changed === 0) return { state, changed: 0 };
+  let next: PlayerState = {
+    ...state,
+    characterEquip: { ...(state.characterEquip ?? {}), [templateId]: mine },
+  };
+  for (const touchedId of seenTouches) next = markItemSeen(next, touchedId);
   return {
-    state: {
-      ...state,
-      characterEquip: { ...(state.characterEquip ?? {}), [templateId]: mine },
-    },
+    state: next,
     changed,
   };
 }

@@ -81,7 +81,7 @@ export function SkillManual({
               {skill.name}
             </h3>
             <p className="mt-0.5 font-mono text-[10px] text-primary/70">
-              瞬发 · 耗能 {skill.qiCost}
+              瞬发 · 耗气 {skill.qiCost}
               {owned ? '' : ' · 预览'}
               {meta ? ` · ${meta}` : ''}
             </p>
@@ -223,7 +223,7 @@ export function SkillManual({
                       const chosen = n.chosenBranch === b.id;
                       const locked = !n.unlocked;
                       const canPick = n.unlocked && canChoose && !chosen && owned;
-                      const respecLabel = respecCost === 0 ? '今日首次免费' : `${respecCost} 星尘`;
+                      const respecLabel = respecCost === 0 ? '今日首次免费' : `${respecCost} 灵石`;
                       return (
                         <button
                           key={b.id}
@@ -282,7 +282,7 @@ export function SkillManual({
               onClick={() => onGoGacha?.()}
               className="flex h-11 w-full items-center justify-center rounded-md border border-primary/45 bg-primary/15 font-display text-base text-primary"
             >
-              未获得 · 去召唤
+              未获得 · 去寻访
             </button>
           ) : (
             <div className="flex overflow-hidden rounded-md border border-primary/40">
@@ -313,20 +313,16 @@ export function SkillManual({
                   />
                 </span>
               </button>
-              <button
-                type="button"
-                title={exchangeHint}
-                disabled={!exchangeReady}
-                onClick={onExchange}
-                className={cn(
-                  'shrink-0 border-l px-3 font-display text-[15px] tracking-[0.2em]',
-                  exchangeReady
-                    ? 'border-primary/40 bg-primary/15 text-primary hover:brightness-110'
-                    : 'cursor-not-allowed border-border/50 bg-card/30 text-muted-foreground/45',
-                )}
-              >
-                兑
-              </button>
+              {exchangeReady ? (
+                <button
+                  type="button"
+                  title={exchangeHint}
+                  onClick={onExchange}
+                  className="shrink-0 border-l border-primary/40 bg-primary/15 px-3 font-display text-[15px] tracking-[0.2em] text-primary hover:brightness-110"
+                >
+                  兑
+                </button>
+              ) : null}
             </div>
           )}
         </div>

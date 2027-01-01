@@ -41,7 +41,7 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
     baseDungeonId: 'gear_break_wall',
     bossEncounterId: 'boss_wall',
     skirmishEncounterIds: ['hunt_wall_patrol', 'wall'],
-    eliteEncounterIds: ['boss_shield_stack', 'boss_wall'],
+    eliteEncounterIds: ['wall', 'boss_wall'],
     anomalyField: 'regen',
     basePressure: 0.56,
     pressureStep: 0.08,
@@ -594,6 +594,8 @@ export interface ExpeditionMetaState {
   talents: Partial<Record<ExpeditionTalentId, number>>;
   /** 是否已消耗过新手「首探免费」机会（任何实际结算——通关/撤离/战败——都会消耗，1层未操作返回选卷不消耗） */
   maidenUsed?: boolean;
+  /** 未迈出第一步取消返回时锁定的开局随机种子（防止 0 消耗反复进退白嫖刷新开局赐福与第 1 层岔路） */
+  lockedEntrySeed?: number;
 }
 
 export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
@@ -619,7 +621,17 @@ export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
       }
     }
   }
-  return { seals, highestClearedTierByRealm, talents, ...(o.maidenUsed ? { maidenUsed: true } : {}) };
+  const lockedEntrySeed =
+    typeof o.lockedEntrySeed === 'number' && Number.isInteger(o.lockedEntrySeed) && o.lockedEntrySeed > 0
+      ? o.lockedEntrySeed
+      : undefined;
+  return {
+    seals,
+    highestClearedTierByRealm,
+    talents,
+    ...(o.maidenUsed ? { maidenUsed: true } : {}),
+    ...(lockedEntrySeed != null ? { lockedEntrySeed } : {}),
+  };
 }
 
 /** 是否仍具新手「首探免费」资格（未结算过任何一趟秘境、且零通关纪录） */

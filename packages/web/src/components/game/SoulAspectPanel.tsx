@@ -8,11 +8,9 @@ import {
   getMountedSoulAspect,
   getSignatureAspectOverdrive,
   getSoulAspectDef,
-  isCoreBodyId,
   isPluginInstalled,
   mountSoulAspect,
   normalizeSoulAspects,
-  reclaimExpandBodiesToAspects,
   resolveActiveLegendTags,
   unmountSoulAspect,
   upgradeSoulAspect,
@@ -89,17 +87,6 @@ export function SoulAspectPanel({
   const ownedIds = Object.keys(normalized.owned);
   const fateTokens = getItemCount(player, 'fate_token');
 
-  const reclaimableCount = useMemo(
-    () =>
-      Object.entries(player.roster ?? {}).filter(
-        ([tid, prog]) =>
-          prog?.owned &&
-          !isCoreBodyId(tid) &&
-          ((prog.level ?? 1) > 1 || (prog.star ?? 0) > 0 || (prog.cultivationNodes ?? 0) > 0),
-      ).length,
-    [player.roster],
-  );
-
   const sortedOwnedIds = useMemo(() => {
     return [...ownedIds].sort((a, b) => {
       const duoA = findDestinyDuo(templateId, a) ? 1 : 0;
@@ -135,12 +122,6 @@ export function SoulAspectPanel({
     onNotice(res.message);
   };
 
-  const handleReclaim = () => {
-    const res = reclaimExpandBodiesToAspects(player);
-    if (res.ok) setPlayer(res.state);
-    onNotice(res.message);
-  };
-
   const mountedEntry = mounted ? normalized.owned[mounted.def.id] : undefined;
   const nextUpgradeCost =
     mounted && mounted.rank < 3 ? ASPECT_UPGRADE_COST[mounted.rank as 1 | 2] : null;
@@ -155,7 +136,7 @@ export function SoulAspectPanel({
           <InfoTip
             iconOnly
             title="名宿法相附体"
-            body="法相零养成成本，随时可为任意道友附体或切换；附体后直接继承该名宿的阶位效果、本命绝学与绝品羁绊。"
+            body="法相零养成成本，随时可为任意道友附体或切换；附体后直接继承该名宿的阶位效果、本命绝学与传说羁绊。"
           />
         </div>
         <span className="font-mono text-[11px] text-muted-foreground">已醒 {ownedIds.length} 尊</span>
@@ -210,7 +191,7 @@ export function SoulAspectPanel({
             ) : null}
             {activeDuo ? (
               <InfoTip
-                label={`⚡ 宿命合击 · ${activeDuo.title}`}
+                label={`✦ 宿命合击 · ${activeDuo.title}`}
                 title={`宿命合击 · ${activeDuo.title}`}
                 tone="rose"
                 body={activeDuo.blurb}
@@ -286,21 +267,6 @@ export function SoulAspectPanel({
         ) : null}
       </div>
 
-      {reclaimableCount > 0 ? (
-        <div className="mt-2 rounded-md border border-amber-400/35 bg-amber-500/12 p-2 text-[11px]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-amber-100">检测到 {reclaimableCount} 位非核心扩展角色含历史培养投入</span>
-            <button
-              type="button"
-              onClick={handleReclaim}
-              className="shrink-0 rounded border border-amber-400/50 bg-amber-500/25 px-2 py-0.5 font-medium text-amber-100"
-            >
-              一键归元返还
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       {expanded ? (
         <div className="mt-2.5 max-h-64 space-y-1.5 overflow-y-auto pr-1">
           {sortedOwnedIds.length === 0 ? (
@@ -346,7 +312,7 @@ export function SoulAspectPanel({
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     {duoMatch ? (
                       <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-medium text-rose-50">
-                        ⚡ 触发宿命合击·{duoMatch.title}
+                        ✦ 触发宿命合击·{duoMatch.title}
                       </span>
                     ) : null}
                     {def.legendTags.map((tag) => (

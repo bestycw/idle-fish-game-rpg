@@ -56,7 +56,6 @@ import { nextBreakthroughLabel } from './breakthroughDisplay.js';
 import { jobLabel, roleLabel, targetPatternLabel } from './labels.js';
 import { getSkill } from './skills.js';
 import { getTemplate, UNIT_TEMPLATES } from './templates.js';
-import { previewStardustExchange } from './stardustExchange.js';
 
 export interface StarBranchPreview {
   id: string;
@@ -223,8 +222,6 @@ export function previewStarUp(state: PlayerState, templateId: string): StarUpPre
     ready: useShard,
   };
 }
-
-export { previewStardustExchange };
 
 export interface SkillDisplayInfo {
   name: string;
@@ -565,8 +562,8 @@ export function softModeSentence(mode: SoftModeDef): string {
   return `己方有人倒下时，${then}`;
 }
 
-function tooltipEffectClause(e: SkillEffect): string {
-  return proseSkillEffect(e);
+function tooltipEffectClause(e: SkillEffect, isHeal = false): string {
+  return proseSkillEffect(e, isHeal);
 }
 
 function buildCoeffLine(skill: SkillDef): { coeffLine: string; multiplier: number; schoolLabel: string } {
@@ -623,11 +620,11 @@ export function buildSkillRulesLine(
         return thenFromCopy(m.copy);
       })
       .join('，');
-    sentences.push(`${tooltipEffectClause(fx)}，并${extras}`);
+    sentences.push(`${tooltipEffectClause(fx, preview.kind === 'heal')}，并${extras}`);
   }
   for (const e of effects) {
     if (folded.has(e)) continue;
-    sentences.push(tooltipEffectClause(e));
+    sentences.push(tooltipEffectClause(e, preview.kind === 'heal'));
   }
   if (skill.followUp) {
     sentences.push(

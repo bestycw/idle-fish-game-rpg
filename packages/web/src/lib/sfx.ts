@@ -6,6 +6,18 @@ const SFX_STORAGE_KEY = 'moyu_sfx_enabled_v1';
 export type SfxKind = 'click' | 'hit' | 'crit' | 'chain' | 'win' | 'coin' | 'unlock';
 
 let ctxRef: AudioContext | null = null;
+let sfxSuppressed = false;
+
+export function setSfxSuppressed(suppressed: boolean): void {
+  sfxSuppressed = suppressed;
+  if (suppressed && ctxRef && ctxRef.state === 'running') {
+    void ctxRef.suspend().catch(() => undefined);
+  }
+}
+
+export function isSfxSuppressed(): boolean {
+  return sfxSuppressed;
+}
 
 export function isSfxEnabled(): boolean {
   try {
@@ -60,7 +72,7 @@ function tone(
 }
 
 export function playSfx(kind: SfxKind): void {
-  if (!isSfxEnabled()) return;
+  if (sfxSuppressed || !isSfxEnabled()) return;
   const ctx = getAudioContext();
   if (!ctx) return;
   switch (kind) {

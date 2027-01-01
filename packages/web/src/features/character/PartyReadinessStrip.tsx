@@ -28,12 +28,14 @@ export function PartyReadinessStrip({
   onFormation,
   compact = false,
   narrow = false,
+  hideHeader = false,
 }: {
   player: PlayerState;
   onOpen: (id: string) => void;
   onFormation?: () => void;
   compact?: boolean;
   narrow?: boolean;
+  hideHeader?: boolean;
 }) {
   const members = Object.keys(normalizeFormation(player.formation))
     .map((id) => partnerOverview(player, id))
@@ -43,6 +45,7 @@ export function PartyReadinessStrip({
 
   return (
     <section className="min-w-0 w-full space-y-2" aria-label="当前队伍与法相指挥条">
+      {!hideHeader ? (
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <span className="text-[11px] font-medium tracking-wider text-amber-200/80">出战五人阵</span>
@@ -60,17 +63,21 @@ export function PartyReadinessStrip({
           </button>
         ) : null}
       </div>
+      ) : null}
 
-      {/* 五印横廊：宽栏铺五列，窄栏（寻访侧栏）保持横滑绝不挤爆重叠 */}
+      {/* 五印阵栏：宽栏铺五列，窄栏（寻访侧栏/手机端）自动双列折行完整展示 5 人，绝不横向腰斩裁切 */}
       <div
         className={
           narrow
-            ? 'no-scrollbar -mx-1 flex items-stretch gap-2 overflow-x-auto px-1 py-1'
-            : 'no-scrollbar -mx-1 flex items-stretch gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-2 sm:px-0'
+            ? 'grid grid-cols-2 gap-1.5 py-0.5'
+            : 'grid grid-cols-2 gap-1.5 py-1 sm:grid-cols-5 sm:gap-2'
         }
       >
         {members.map((member) => {
           if (!member) return null;
+          const displayName = member.template.isHero
+            ? (player.narrative?.heroName?.trim() || '云行者')
+            : member.template.name;
           const mounted = getMountedSoulAspect(player, member.template.id);
           const duo = activeDestinyDuo(member.template.id, mounted?.def.id);
           const power = displayCharacterPower(player, member.template.id);
@@ -79,16 +86,12 @@ export function PartyReadinessStrip({
               type="button"
               key={member.template.id}
               onClick={() => onOpen(member.template.id)}
-              aria-label={`查看${member.template.name}`}
-              className={
-                narrow
-                  ? 'clickable-card group flex min-w-[138px] shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left'
-                  : 'clickable-card group flex min-w-[144px] shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left sm:min-w-0'
-              }
+              aria-label={`查看${displayName}`}
+              className="clickable-card group flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left"
             >
               <InkPortrait
                 id={member.template.id}
-                fallbackGlyph={member.template.name.slice(0, 1)}
+                fallbackGlyph={displayName.slice(0, 1)}
                 highlight={Boolean(duo)}
                 className="h-9 w-9 group-hover:border-amber-400/55"
                 glyphClassName={`text-sm ${rarityNameTone(member.template.rarity)}`}
@@ -96,7 +99,7 @@ export function PartyReadinessStrip({
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-1">
                   <strong className="truncate text-xs font-semibold text-stone-100 group-hover:text-amber-100">
-                    {member.template.name}
+                    {displayName}
                   </strong>
                   <span className="shrink-0 font-mono text-[10px] text-stone-400" title={power.toLocaleString('en-US')}>
                     {formatPower(power)}

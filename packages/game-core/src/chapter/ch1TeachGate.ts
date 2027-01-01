@@ -114,7 +114,7 @@ export function ch1EliteDefeatDialogueBeats(): Ch1TeachDialogueBeat[] {
     },
     {
       speaker: '系统',
-      text: '支援到账：寻访帖 ×1。可以去寻访补一位良品（蓝），也可以先调整现有队伍。',
+      text: '支援到账：寻访帖 ×1。可以去寻访补一位稀有（蓝）道友，也可以先调整现有队伍。',
     },
     {
       speaker: '系统',
@@ -144,7 +144,7 @@ export function applyCh1EliteDefeatReward(state: PlayerState): Ch1EliteDefeatRes
       showDialogue: false,
       systemLine: hasOwnedRareCompanion(state)
         ? '蓝卡已在名册——布阵带上再打这一阵精锐。'
-        : '寻访帖还在。去召唤抽良品（蓝），再回来破阵。',
+        : '寻访帖还在。去召唤抽稀有（蓝）道友，再回来破阵。',
     };
   }
   const next: PlayerState = {

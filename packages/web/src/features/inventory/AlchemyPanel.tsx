@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  ADVANCED_PILL_ID, BREW_PILL_ID, HERB_ID, HERBS_PER_WIN, brewPills, brewPreview, brewAndTakeAdvanced,
+  ADVANCED_PILL_ID, BREW_PILL_ID, HERB_ID, brewPills, brewPreview, brewAndTakeAdvanced,
   getTemplate, pillStepPreview, resolveWorldPreset, takePillStep, tItem, type PlayerState,
   brewMirrorBait, MIRROR_BAIT_HERB_ID, MIRROR_BAIT_HERB_COST,
   MIRROR_BAIT_BONUS_DROP_CHANCE,
@@ -66,7 +66,7 @@ export function AlchemyPanel({ onGear, ...props }: Props & { onGear: () => void 
       <div><dt>原料</dt><dd><ResourceArt itemId={HERB_ID} preset={preset} fallback={<Sprout className="resource-art" aria-hidden="true" />} />{herb} <b>×{unitCost}</b></dd></div>
       <span aria-hidden="true">→</span><div><dt>每份效果</dt><dd>经验 <b>+{exp}</b></dd></div>
     </dl>
-    <div className="brew-stock"><strong>{herb} ×{herbs}</strong><button type="button" className="stage-text-link" onClick={onGear}>猎装每胜 +{HERBS_PER_WIN} ›</button></div>
+    <div className="brew-stock"><strong>{herb} ×{herbs}</strong><button type="button" className="stage-text-link" onClick={onGear}>秘境探索获取 ›</button></div>
     <label>伙伴追赶<select aria-label="选择服用角色" value={target} onChange={event => setTarget(event.target.value)}>
       {owned.map(id => <option key={id} value={id}>{getTemplate(id)?.name} · Lv{player.roster[id]!.level}</option>)}
     </select></label>

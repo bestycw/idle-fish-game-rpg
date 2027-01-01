@@ -1,4 +1,7 @@
 import {
+  CORE_EQUIP_SLOTS,
+  characterPower,
+  displayCharacterPower,
   getGameProgression,
   isItemUnseen,
   artOn, setArt,
@@ -13,6 +16,7 @@ import {
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
+import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
 import { EquipBagCell } from './EquipBagCell';
 import { EquipCraftPanel } from './EquipCraftPanel';
 import { EquipTooltip } from './EquipTooltip';
@@ -49,19 +53,29 @@ export function InventoryPanel({
   const preset = resolveWorldPreset(player);
   const progression = getGameProgression(player);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [craftOpen, setCraftOpen] = useState(false);
   const [disassembleId, setDisassembleId] = useState<string | null>(null);
   const dismantling = player.inventory.find(item => item.id === disassembleId);
   const equippedIds = useMemo(() => allEquippedIds(player), [player]);
+  const heroPowerScale = useMemo(
+    () => displayCharacterPower(player, 'hero') / Math.max(1, characterPower(player, 'hero')),
+    [player],
+  );
   const unequipped = useMemo(
-    () => [...player.inventory.filter((e) => !equippedIds.has(e.id))].reverse(),
+    () =>
+      [...player.inventory.filter((e) => CORE_EQUIP_SLOTS.includes(e.slot) && !equippedIds.has(e.id))].reverse(),
     [player.inventory, equippedIds],
   );
   const selected = unequipped.find((e) => e.id === openId) ?? null;
+  useDialogKeyboard(Boolean(selected) && !disassembleId, () => setOpenId(null));
 
-  const cellCount = Math.max(
-    BAG_COLS * BAG_MIN_ROWS,
-    Math.ceil(Math.max(unequipped.length, 1) / BAG_COLS) * BAG_COLS,
-  );
+  const cellCount =
+    unequipped.length <= 8
+      ? Math.max(10, Math.ceil(Math.max(unequipped.length, 1) / 5) * 5)
+      : Math.max(
+          BAG_COLS * BAG_MIN_ROWS,
+          Math.ceil(Math.max(unequipped.length, 1) / BAG_COLS) * BAG_COLS,
+        );
   const cells: Array<Equipment | undefined> = Array.from(
     { length: cellCount },
     (_, i) => unequipped[i],
@@ -106,23 +120,42 @@ export function InventoryPanel({
           ) : null}
         </div>
       </header>
-      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-2">
-        <EquipTooltip item={activeItem} preset={preset} />
-        <div className="border-t border-white/10 pt-2.5">
-          <InventoryItemActions
-            player={player}
-            item={activeItem}
-            setPlayer={setPlayer}
-            pushNotice={pushNotice}
-            onGone={() => setOpenId(null)}
-          />
-          <EquipCraftPanel
-            player={player}
-            item={activeItem}
-            setPlayer={setPlayer}
-            notice={pushNotice}
-            onGone={() => setOpenId(null)}
-          />
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-2">
+        <EquipTooltip item={activeItem} preset={preset} powerScale={heroPowerScale} />
+        {craftOpen && progression.features.gearWash && activeItem.affixes.length > 0 ? (
+          <div className="rounded-lg border border-amber-400/30 bg-white/[0.03] p-2.5 text-xs">
+            <EquipCraftPanel
+              player={player}
+              item={activeItem}
+              setPlayer={setPlayer}
+              notice={pushNotice}
+              onGone={() => setOpenId(null)}
+            />
+          </div>
+        ) : null}
+      </div>
+      {/* 常驻吸底单手操作栏：手机 375px 与桌面 1440×900 均零滚屏直接点「装备 / 洗练 / 分解」 */}
+      <footer className="shrink-0 space-y-2 border-t border-white/12 bg-[#0a151c]/98 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_20px_rgba(0,0,0,0.45)]">
+        <InventoryItemActions
+          player={player}
+          item={activeItem}
+          setPlayer={setPlayer}
+          pushNotice={pushNotice}
+          onGone={() => setOpenId(null)}
+          compactBar
+        />
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          {progression.features.gearWash && activeItem.affixes.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setCraftOpen((v) => !v)}
+              className="rounded border border-amber-400/35 bg-amber-500/12 px-2.5 py-1.5 font-mono text-xs text-amber-200 transition hover:bg-amber-500/20"
+            >
+              {craftOpen ? '收起洗练' : '词缀洗练'}
+            </button>
+          ) : (
+            <span />
+          )}
           <button
             type="button"
             disabled={Boolean(activeItem.favorite) && !artOn(player, activeItem.id)}
@@ -134,16 +167,16 @@ export function InventoryPanel({
               setOpenId(null);
               setDisassembleId(activeItem.id);
             }}
-            className="mt-2 font-mono text-xs text-rose-300/90 transition hover:text-rose-200 disabled:opacity-40"
+            className="rounded border border-rose-400/35 bg-rose-950/35 px-3 py-1.5 font-mono text-xs text-rose-200 transition hover:bg-rose-900/50 disabled:opacity-40"
           >
             {artOn(player, activeItem.id)
               ? '解除特性'
               : activeItem.favorite
-                ? '已收藏，不能分解'
+                ? '已保护'
                 : '分解此件'}
           </button>
         </div>
-      </div>
+      </footer>
     </div>
   );
 
@@ -210,9 +243,11 @@ export function InventoryPanel({
                       item={item}
                       preset={preset}
                       selected={open}
+                      powerScale={heroPowerScale}
                       unseen={isItemUnseen(player, item.id)}
                       onSelect={() => {
                         setPlayer((p) => markItemSeen(p, item.id));
+                        setCraftOpen(false);
                         setOpenId((cur) => (cur === item.id ? null : item.id));
                       }}
                     />
@@ -223,8 +258,8 @@ export function InventoryPanel({
           )}
         </div>
 
-        {/* 桌面端常驻右侧装备检视与操作面板（彻底告别浮窗裁切与宽屏大黑边） */}
-        <aside className="hidden min-h-0 flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0e1920]/95 md:flex">
+        {/* 桌面端常驻右侧装备检视与操作面板（严格限高在视口内，sticky 底栏零腰斩裁切） */}
+        <aside className="hidden max-h-[calc(100dvh-9.5rem)] min-h-0 flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0e1920]/95 md:flex">
           {selected ? (
             renderInspectPanel(selected, false)
           ) : (

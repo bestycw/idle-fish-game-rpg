@@ -3,7 +3,7 @@ import type { AffixDef } from '../../shared/types.js';
 const MAIN: AffixDef[] = [
   { id: 'atk', name: '攻击', stat: 'atk', min: 3, max: 12, weight: 10 },
   { id: 'def', name: '防御', stat: 'def', min: 3, max: 10, weight: 10 },
-  { id: 'res', name: '抗性', stat: 'res', min: 3, max: 10, weight: 10 },
+  { id: 'res', name: '灵防', stat: 'res', min: 3, max: 10, weight: 10 },
   { id: 'hp', name: '生命', stat: 'maxHp', min: 10, max: 40, weight: 10 },
   { id: 'spd', name: '速度', stat: 'spd', min: 1, max: 3, weight: 6 },
 ];

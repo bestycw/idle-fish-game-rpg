@@ -1,5 +1,6 @@
 import { buildDirectionsForPartner, comparePartnerSwap, getTemplate, MAX_PARTY_SIZE, partnerOverview, partyToolCoverage, RARITY_LABELS, roleLabel, summarizeGachaReceipts, targetPatternLabel, type GachaPullItem, type PlayerState } from '@moyu/game-core';
 import { rarityNameTone } from '@/lib/tones';
+import { InkPortrait } from '@/components/game/InkArt';
 import { useMemo, useState } from 'react';
 import { PillStep } from '../inventory/AlchemyPanel';
 import { PartnerBuildHint } from '../character/PartnerBuildHint';
@@ -18,8 +19,8 @@ export function GachaReceiptPanel({ player, items, onOpen, onDeploy, onFormation
   const dust = receipts.reduce((sum, receipt) => sum + receipt.stardust, 0);
   const shards = receipts.reduce((sum, receipt) => sum + receipt.shards, 0);
   return <section className="partner-receipt-panel" aria-label="寻访收获与用途">
-    <header><div><span className="partner-eyebrow">招募卷宗</span><h3>上次收获</h3></div><small>{items.length} 次寻访 · {receipts.length} 名伙伴</small></header>
-    <div className="partner-receipt-total"><span>新识 <b>{newCount}</b></span><span>重复 <b>{items.length - newCount}</b></span><span>碎片 <b>+{shards}</b></span>{dust > 0 ? <span>星尘 <b>+{dust}</b></span> : null}</div>
+    <header><div><span className="partner-eyebrow">寻访卷宗</span><h3>上次收获</h3></div><small>{items.length} 次寻访 · {receipts.length} 名道友</small></header>
+    <div className="partner-receipt-total"><span>新识 <b>{newCount}</b></span><span>重复 <b>{items.length - newCount}</b></span><span>碎片 <b>+{shards}</b></span>{dust > 0 ? <span>命缘币 <b>+{dust}</b></span> : null}</div>
     <div className="partner-receipt-list">
       {receipts.map(receipt => {
         const summary = partnerOverview(player, receipt.templateId);
@@ -33,7 +34,14 @@ export function GachaReceiptPanel({ player, items, onOpen, onDeploy, onFormation
         const swap = selectedTarget ? comparePartnerSwap(player, receipt.templateId, selectedTarget) : null;
         return <article className="partner-receipt" key={receipt.templateId} data-rarity={receipt.rarity}>
           <div className="partner-receipt-top">
-            <span className={`partner-seal ${rarityNameTone(receipt.rarity)}`}>{receipt.name.slice(0, 1)}</span>
+            <InkPortrait
+              id={receipt.templateId}
+              fallbackGlyph={receipt.name.slice(0, 1)}
+              highlight={receipt.rarity === 'legendary'}
+              transparentFallback
+              className="h-11 w-11 shrink-0 rounded-lg border border-white/15 bg-[#101c22]"
+              glyphClassName={rarityNameTone(receipt.rarity)}
+            />
             <div className="partner-receipt-name"><h4 className={rarityNameTone(receipt.rarity)}>{receipt.name}<span>{RARITY_LABELS[receipt.rarity]}</span></h4><small>{roleLabel(template.role)} · Lv{summary.progress.level} · ★{summary.progress.star}</small></div>
             {summary.onField ? <strong>已上阵 · {player.formation[receipt.templateId]}号位</strong>
               : Object.keys(player.formation).length < MAX_PARTY_SIZE
@@ -68,11 +76,11 @@ export function GachaReceiptPanel({ player, items, onOpen, onDeploy, onFormation
             </div>
           </details>}
           <div className="partner-receipt-use">
-            <span className={`partner-receipt-kind ${receipt.isNew ? 'is-new' : ''}`}>{receipt.isNew ? '新伙伴' : '重复'}{receipt.copies > 1 ? ` ×${receipt.copies}` : ''}</span>{' '}
+            <span className={`partner-receipt-kind ${receipt.isNew ? 'is-new' : ''}`}>{receipt.isNew ? '新道友' : '重复'}{receipt.copies > 1 ? ` ×${receipt.copies}` : ''}</span>{' '}
             <small>{added.length ? `当前队伍未携带：${added.map(tool => tool.label).join('、')}` : summary.onField ? '已在阵中，可继续培养与调整打法' : '队伍已有同类手段，可比较技能与配装'}</small>
           </div>
           <PartnerBuildHint rows={builds} label="搭配线索" />
-          <footer><span>{receipt.shards > 0 ? `碎片 +${receipt.shards}` : ''}{receipt.shards > 0 && receipt.stardust > 0 ? ' · ' : ''}{receipt.stardust > 0 ? `星尘 +${receipt.stardust}` : ''}{receipt.shards === 0 && receipt.stardust === 0 ? `装备 ${summary.gearCount}/12 · ${summary.training.ready ? '可追赶训练' : '自由培养'}` : ''}</span>
+          <footer><span>{receipt.shards > 0 ? `碎片 +${receipt.shards}` : ''}{receipt.shards > 0 && receipt.stardust > 0 ? ' · ' : ''}{receipt.stardust > 0 ? `命缘币 +${receipt.stardust}` : ''}{receipt.shards === 0 && receipt.stardust === 0 ? `装备 ${summary.gearCount}/6 · ${summary.training.ready ? '可追赶训练' : '自由培养'}` : ''}</span>
             <button type="button" className="partner-link-button" onClick={() => onOpen(receipt.templateId)}>培养配装 →</button></footer>
         </article>;
       })}

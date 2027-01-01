@@ -73,20 +73,20 @@ const LIVE_CURRENCY: ItemDef[] = [
 
 const LIVE_MATERIALS: ItemDef[] = [
   def('equipment_fragments', 'material', ['equip_craft'], { type: 'equipment_fragments' }, true, undefined,
-    { sources: ['装备分解', '托管拾荒'], uses: ['锻造补缺'] }),
+    { sources: ['秘境行', '装备分解', '洞府吐纳'], uses: ['定向锻造', '高阶神锻'] }),
   def('mat_herb_mist', 'material', ['lifestyle', 'character_growth'], { type: 'materials' }, true, undefined,
-    { sources: ['托管采集', '猎装随采'], uses: ['炼丹', '伙伴培养'] }),
+    { sources: ['秘境行', '洞府吐纳'], uses: ['洞府炼丹'] }),
   def('mat_ore_spirit', 'material', ['lifestyle', 'equip_craft'], { type: 'materials' }, true, ['show_in_codex'],
-    { sources: ['灵矿采集'], uses: ['影铸兵器', '镜饵'] }),
+    { sources: ['秘境行', '高阶探索'], uses: ['喂养法宝', '影铸神通'] }),
   def('enhance_stone', 'material', ['equip_upgrade'], { type: 'enhance_stones' }, true, undefined,
-    { sources: ['采矿', '装备分解', '托管采集'], uses: ['装备强化', '装备封存'] }),
+    { sources: ['秘境行', '洞府吐纳', '装备分解'], uses: ['装备强化'] }),
   def('reroll_dust', 'material', ['equip_upgrade'], { type: 'reroll_dust' }, true, undefined,
-    { sources: ['精良以上装备分解'], uses: ['装备洗练'] }),
+    { sources: ['精良以上装备分解'], uses: ['词缀洗练'] }),
 ];
 
 const LIVE_GEMS: ItemDef[] = GEM_DEFS.map((g) =>
   def(g.id, 'gem', ['equip_upgrade'], { type: 'gem', gemId: g.id }, true, undefined,
-    { sources: ['采矿', '高品装备分解'], uses: ['装备镶嵌'] }),
+    { sources: ['旧版遗留（坊市可无损折算）'], uses: ['坊市清退换淬灵石'] }),
 );
 
 const LIVE_MORPH: ItemDef[] = MORPH_STONE_DEFS.map((m) =>
@@ -114,7 +114,7 @@ const LIVE_EXPEDITION_CONSUMABLES: ItemDef[] = [
   def('cons_encounter_charm', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
     { sources: ['秘境行脚商', '洞府炼丹'], uses: ['秘境奇物掉率+25%'] }),
   def('cons_wudao_tea', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['秘境奇遇', '洞府炼丹'], uses: ['重置秘境岔路与+2心境'] }),
+    { sources: ['秘境奇遇', '洞府炼丹'], uses: ['重置秘境岔路与+2悟道印'] }),
 ];
 
 /** 未开放玩法：id 占位，enabled false */

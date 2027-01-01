@@ -23,7 +23,6 @@ import {
   feedEquipmentToArtifact,
   feedGearMatsToArtifact,
   getNatalArtifactTier,
-  getTemplate,
   listOwnedTreasures,
   normalizeNatalArtifact,
   rebindNatalArtifact,
@@ -44,6 +43,7 @@ import { VeinSymbol } from '@/components/game/DaoSymbols';
 import { InfoTip } from '@/components/game/InfoTip';
 import { NatalArtifactArt } from '@/components/game/InkArt';
 import { playSfx } from '@/lib/sfx';
+import { unitDisplayName } from '@/lib/unitName';
 
 const TIER_SEAL_CLS: Record<string, string> = {
   mortal: 'border border-white/15 bg-[#152027] text-stone-300',
@@ -198,7 +198,9 @@ export function NatalArtifactPanel({
   const temperament = resolveArtifactTemperament(affinities);
   const maxAffinity = Math.max(200, affinities.feng, affinities.gang, affinities.ling, affinities.sha);
   const needExp = art ? expForArtifactLevel(art.level) : 0;
-  const expPct = art ? (needExp <= 0 ? 100 : Math.min(100, Math.round((art.exp / needExp) * 100))) : 0;
+  const ladderPct = art
+    ? Math.min(100, Math.max(4, Math.round(((art.level - 1) / Math.max(1, NATAL_ARTIFACT_MAX_LEVEL - 1)) * 100)))
+    : 0;
   const slotCap = art ? artifactPowerSlotCount(art.level, player) : 0;
   const sealCls = tier ? TIER_SEAL_CLS[tier.id] ?? TIER_SEAL_CLS.mortal! : TIER_SEAL_CLS.mortal!;
   const stones = player.enhanceStones ?? 0;
@@ -282,7 +284,7 @@ export function NatalArtifactPanel({
                     onClick={() => setAwakenOwner(id)}
                     className="btn-tablet px-2.5 py-1 text-xs"
                   >
-                    {getTemplate(id)?.name ?? id}
+                    {unitDisplayName(player, id)}
                   </button>
                 ))}
               </div>
@@ -373,7 +375,7 @@ export function NatalArtifactPanel({
                   onClick={() => handleRebind(id)}
                   className="btn-tablet px-2.5 py-0.5 text-[11px]"
                 >
-                  {getTemplate(id)?.name ?? id}
+                  {unitDisplayName(player, id)}
                 </button>
               ))}
             </div>
@@ -410,7 +412,7 @@ export function NatalArtifactPanel({
               <div className="h-2 overflow-hidden rounded-full bg-black/45 ring-1 ring-white/10">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-200 transition-all"
-                  style={{ width: `${expPct}%` }}
+                  style={{ width: `${ladderPct}%` }}
                 />
               </div>
               <div className="grid grid-cols-4 gap-1 text-[10px] sm:flex sm:items-center sm:justify-between sm:text-[11px]">
@@ -475,10 +477,10 @@ export function NatalArtifactPanel({
                         body={a.statBlurb}
                         meta={`养脉来源：${a.feedSources}`}
                       />
-                      <span className="font-mono text-[10px] text-stone-300">
+                      <span className="shrink-0 whitespace-nowrap pr-0.5 font-mono text-[10px] text-stone-300">
                         {val}
                         {bonusPct > 0 ? (
-                          <small className={`ml-1 ${isDom ? 'text-amber-300' : 'text-stone-400'}`}>
+                          <small className={`ml-0.5 ${isDom ? 'text-amber-300' : 'text-stone-400'}`}>
                             +{bonusPct}%
                           </small>
                         ) : null}
@@ -549,7 +551,7 @@ export function NatalArtifactPanel({
             <div className="flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
                 <strong className="font-display text-sm text-amber-100">
-                  奇珍神通 ({art.equippedPowers.length}/{slotCap})
+                  {slotCap > 0 ? `奇珍神通 (${art.equippedPowers.length}/${slotCap})` : '奇珍神通 · 10级启封神通槽'}
                 </strong>
                 <InfoTip
                   iconOnly

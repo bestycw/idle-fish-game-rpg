@@ -24,7 +24,7 @@ export function InfoTip({
 }) {
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; above: boolean } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; above: boolean; inModal: boolean } | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popRef = useRef<HTMLDivElement | null>(null);
   const openTimerRef = useRef<number | null>(null);
@@ -53,7 +53,8 @@ export function InfoTip({
     const rawLeft = rect.left + rect.width / 2 - popW / 2;
     const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rawLeft));
     const top = above ? rect.top - 8 : rect.bottom + 8;
-    setPos({ top, left, above });
+    const inModal = Boolean(el.closest('[role="dialog"], [aria-modal="true"], .z-50'));
+    setPos({ top, left, above, inModal });
   }, []);
 
   useEffect(() => () => clearTimers(), [clearTimers]);
@@ -137,16 +138,16 @@ export function InfoTip({
         }}
         className={
           iconOnly
-            ? `inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 text-[10px] leading-none text-stone-400 transition hover:border-amber-300/70 hover:text-amber-200 ${className}`
-            : `inline-flex cursor-pointer items-center gap-1 border-b border-dotted pb-px text-left transition ${toneCls[tone]} ${className}`
+            ? `inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 text-[11px] leading-none text-stone-400 transition hover:border-amber-300/70 hover:text-amber-200 ${className}`
+            : `inline-flex min-h-[26px] max-w-full cursor-pointer items-center gap-1 border-b border-dotted pb-px text-left transition ${toneCls[tone]} ${className}`
         }
       >
         {iconOnly ? (
           <span aria-hidden="true">?</span>
         ) : (
           <>
-            <span>{label ?? title}</span>
-            <span className="text-[9px] text-stone-400/75" aria-hidden="true">?</span>
+            <span className="min-w-0">{label ?? title}</span>
+            <span className="shrink-0 whitespace-nowrap text-[10px] text-stone-400/80" aria-hidden="true">?</span>
           </>
         )}
       </button>
@@ -165,7 +166,7 @@ export function InfoTip({
                 left: pos.left,
                 width: Math.min(288, window.innerWidth - 24),
                 transform: pos.above ? 'translateY(-100%)' : undefined,
-                zIndex: 90,
+                zIndex: pos.inModal ? 130 : 48,
               }}
               className="rounded-xl border border-amber-400/45 bg-[#0d1b21]/98 p-3 text-xs text-stone-200 shadow-[0_14px_36px_rgba(0,0,0,0.72)] backdrop-blur-md"
               onClick={(e) => e.stopPropagation()}

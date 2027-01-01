@@ -81,18 +81,8 @@ summary { cursor: pointer; }
 .result-log-sheet { background: var(--popover); }
 .console-objective button.bg-primary { box-shadow: 0 4px 10px #98442e1a; }
 .gacha-flip-scene { box-shadow: none; }
-.gacha-reveal-face[class], .gacha-flip-front[class], .gacha-skill-sheet[class] { background: var(--card); color: var(--foreground); border-color: var(--border); }
-.gacha-reveal-glyph[class], .gacha-reveal-ten-glyph[class] { background: var(--secondary); border-color: var(--border); }
-.gacha-reveal-name-common { color: #353d35; }
-.gacha-reveal-name-uncommon { color: #357349; }
-.gacha-reveal-name-rare { color: #35668b; }
-.gacha-reveal-name-epic { color: #79437d; }
-.gacha-reveal-name-leg { color: #8a4d16; }
+.gacha-skill-sheet[class] { background: var(--card); color: var(--foreground); border-color: var(--border); }
 .gacha-reveal-role, .gacha-reveal-tag { color: var(--muted-foreground); }
-.gacha-reveal-tier[class] { background: var(--secondary); color: var(--foreground); }
-.gacha-reveal-face-leg[class] { border-color: #a2772c; }
-.gacha-reveal-face-epic[class] { border-color: #996ba1; }
-.gacha-reveal-face-rare[class] { border-color: #6890ad; }
 .console-roster-list { display: grid; grid-template-columns: 1fr; }
 .console-roster-row { background: var(--card); border-radius: 0; }
 .console-roster-row[title*="出战"] { border-left: 3px solid var(--primary); }
@@ -180,7 +170,9 @@ summary { cursor: pointer; }
 .battle-unit-frame { min-height: 72px; border-color: #b8c5b6; background: #fff; border-radius: 4px; }
 .battle-unit-frame--enemy { border-color: #cfc3b6; }
 .battle-unit-frame--boss { border-color: #9c7b54; }
-.battle-unit-down { opacity: .5; filter: grayscale(1); }
+.battle-unit-down { border-color: rgba(148, 163, 184, 0.25); }
+.battle-unit-down > :not(.battle-cell-float) { opacity: .48; filter: grayscale(1); }
+.battle-unit-down .battle-cell-float { opacity: 1 !important; filter: none !important; }
 .battle-empty-slot { min-height: 72px; border: 1px dashed #dce1d7; border-radius: 4px; background: repeating-linear-gradient(135deg, transparent, transparent 5px, #69765d05 5px, #69765d05 6px); }
 .battle-unit-health > div:last-child { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 3px; padding: 0 5px; }
 .battle-health-name { font-size: 11px; text-align: left; font-weight: 600; }

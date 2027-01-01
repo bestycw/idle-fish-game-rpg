@@ -33,7 +33,7 @@ export function PrologueLineView({
   if (line.kind === 'emphasis') {
     return (
       <p
-        className="prologue-line-in prologue-emphasis font-display text-lg leading-snug tracking-wide text-primary sm:text-xl"
+        className="prologue-line-in prologue-emphasis font-display text-lg leading-snug tracking-wide text-amber-200 sm:text-xl"
         style={{ animationDelay: delay }}
       >
         <PrologueTypewriter
@@ -111,10 +111,10 @@ export function PrologueLineView({
   if (line.kind === 'inner') {
     return (
       <div className="prologue-line-in flex gap-2.5 sm:gap-3" style={{ animationDelay: delay }}>
-        <span className="prologue-inner-tag mt-0.5 shrink-0 self-start rounded-md border border-border/60 bg-muted/30 px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-muted-foreground">
+        <span className="prologue-inner-tag mt-0.5 shrink-0 self-start rounded-md border border-amber-300/35 bg-amber-500/12 px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-amber-200">
           内心
         </span>
-        <p className="min-w-0 text-sm italic leading-relaxed text-muted-foreground sm:text-[15px]">
+        <p className="min-w-0 text-sm italic leading-relaxed text-stone-200/95 sm:text-[15px]">
           {line.text}
         </p>
       </div>

@@ -29,10 +29,10 @@ export function GachaRevealCardBody({ item, size, onNameClick }: GachaRevealCard
 
   const auraBg =
     item.rarity === 'legendary'
-      ? 'bg-gradient-to-b from-amber-500/20 via-amber-950/30 to-black/30 ring-1 ring-amber-400/45'
+      ? 'bg-gradient-to-b from-amber-400/32 via-amber-700/24 to-[#1a1307]/85 ring-1 ring-amber-300/65 shadow-[inset_0_0_24px_rgba(245,158,11,0.28)]'
       : item.rarity === 'epic'
-        ? 'bg-gradient-to-b from-fuchsia-500/18 via-purple-950/25 to-black/30 ring-1 ring-fuchsia-400/35'
-        : 'bg-gradient-to-b from-sky-500/16 via-cyan-950/25 to-black/30 ring-1 ring-sky-400/30';
+        ? 'bg-gradient-to-b from-fuchsia-500/28 via-purple-900/28 to-[#160f1d]/85 ring-1 ring-fuchsia-300/55 shadow-[inset_0_0_20px_rgba(217,70,239,0.22)]'
+        : 'bg-gradient-to-b from-sky-400/24 via-cyan-900/24 to-[#0d1a22]/85 ring-1 ring-sky-300/45 shadow-[inset_0_0_16px_rgba(56,189,248,0.18)]';
 
   if (size === 'ten') {
     return (
@@ -48,6 +48,7 @@ export function GachaRevealCardBody({ item, size, onNameClick }: GachaRevealCard
             id={item.templateId}
             fallbackGlyph={item.name.slice(0, 1)}
             highlight={item.rarity === 'legendary'}
+            transparentFallback
             className="h-full w-full"
           />
         </div>
@@ -84,6 +85,7 @@ export function GachaRevealCardBody({ item, size, onNameClick }: GachaRevealCard
           id={item.templateId}
           fallbackGlyph={item.name.slice(0, 1)}
           highlight={item.rarity === 'legendary'}
+          transparentFallback
           className="h-full w-full"
         />
       </div>

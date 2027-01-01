@@ -1,4 +1,4 @@
-import type { Equipment, EquipSlot, PlayerState } from '../shared/types.js';
+import type { Equipment, EquipSlot, GridSlot, PlayerState } from '../shared/types.js';
 import { createRng } from '../shared/rng.js';
 import { localDayKey } from '../dungeon/dailyClaim.js';
 import { generateEquipment } from '../equipment/generate.js';
@@ -8,15 +8,36 @@ import { runCaveMarketOfferProviders } from '../plugins/lifecycleHooks.js';
 import {
   SOUL_ASPECT_REGISTRY,
   getSoulAspectDef,
+  mountSoulAspect,
   normalizeSoulAspects,
   unlockSoulAspect,
 } from '../character/soulAspects.js';
 import {
   grantHeavenlyTreasure,
   HEAVENLY_TREASURE_MAP,
+  NATAL_ARTIFACT_FORM_MAP,
+  normalizeNatalArtifact,
   rollHeavenlyTreasure,
+  switchArtifactForm,
+  type NatalArtifactForm,
   type TreasureId,
 } from '../equipment/natalArtifact.js';
+import {
+  formatCustomLaw,
+  normalizeCustomLaws,
+  setCustomLawAtSlot,
+  type CausalCauseId,
+  type CausalEffectId,
+  type CausalModifierId,
+} from '../traits/causalForge.js';
+import { ARTS, assignedArts, knowsArt, setArt, type Art } from '../traits/shadows.js';
+import {
+  LAW_CONVERTER_MAP,
+  normalizeActiveLaws,
+  type LawConverterId,
+} from '../traits/buildSandbox.js';
+import { daoFoundationSummary } from '../chapter/daoOpen.js';
+import { isOwned } from '../character/growth.js';
 import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
 import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 import { realmExpPillFor } from '../reward/expPills.js';
@@ -131,7 +152,7 @@ export function getCaveMarketStock(
       id: 'offer_tea',
       kind: 'item',
       title: '悟道茶 ×1',
-      subtitle: '重窥秘境岔路并增加 2 点《道藏》心境值',
+      subtitle: '重窥秘境岔路并增加 2 点《道藏》悟道印',
       goldCost: 160,
       maxStock: 2,
       itemId: 'cons_wudao_tea',
@@ -162,8 +183,15 @@ export function getCaveMarketStock(
       kind: 'item',
       title: `凝神修为囊 (+${scaledXiuweiCount})`,
       subtitle: '随大境扩容 · 用于大境破境与修为化气冲级',
-      goldCost: 240,
-      maxStock: 2,
+      goldCost:
+        cult.maxTier >= 6
+          ? 2400
+          : cult.maxTier >= 4
+            ? 1200
+            : cult.maxTier >= 2
+              ? 560
+              : 240,
+      maxStock: cult.maxTier >= 4 ? 1 : 2,
       itemId: 'xiuwei',
       itemCount: scaledXiuweiCount,
     },
@@ -171,9 +199,16 @@ export function getCaveMarketStock(
       id: 'offer_exp_pills',
       kind: 'item',
       title: `${marketPill.label}匣 ×3`,
-      subtitle: '按当前大境品阶供应培元丹，丹效随道脉等级自适应缩放',
-      goldCost: 200,
-      maxStock: 2,
+      subtitle: '按当前大境品阶供应培元丹，定价随丹阶递增防白嫖通胀',
+      goldCost:
+        marketPill.id === 'exp_pill_4'
+          ? 3800
+          : marketPill.id === 'exp_pill_3'
+            ? 1400
+            : marketPill.id === 'exp_pill_2'
+              ? 560
+              : 220,
+      maxStock: marketPill.id === 'exp_pill_4' ? 1 : 2,
       itemId: marketPill.id,
       itemCount: 3,
     },
@@ -429,36 +464,81 @@ export function salvageLegacyNoise(state: PlayerState): {
   };
 }
 
+export interface SharedCustomLawEntry {
+  cause: CausalCauseId;
+  effect: CausalEffectId;
+  modifier: CausalModifierId;
+  enabled?: boolean;
+}
+
+export interface SharedTwinArtEntry {
+  key: Art['key'];
+  slot: 'person' | 'weapon' | 'chest';
+  holderId: string;
+}
+
 export interface SharedBuildPayload {
   v: 1;
   formation: Record<string, number>;
   aspects: Record<string, string>;
   resonances: string[];
   t3s: string[];
+  customLaws?: SharedCustomLawEntry[];
+  activeLaws?: LawConverterId[];
+  twinArts?: SharedTwinArtEntry[];
+  natalForm?: NatalArtifactForm;
 }
 
-/** 将当前构筑编码为紧凑可分享的 `MOYU-BUILD-...` 口令 */
+/** 将当前构筑编码为紧凑可分享的 `MOYU-BUILD-...` 口令（含九宫阵、法相、自编因果法阵、破境逆天改命、万物赋予与本命器型） */
 export function encodeBuildShareCode(state: PlayerState): string {
   const normalized = normalizeSoulAspects(state);
   const formation: Record<string, number> = {};
   const aspects: Record<string, string> = {};
   const t3Set = new Set<string>();
+  const equipOwnerById = new Map<string, { holderId: string; slot: 'weapon' | 'chest' }>();
   for (const [tid, slot] of Object.entries(state.formation ?? {})) {
     if (slot == null) continue;
     formation[tid] = slot;
     if (normalized.mounted[tid]) aspects[tid] = normalized.mounted[tid]!;
     const loadout = state.characterEquip?.[tid];
+    if (loadout?.weapon) equipOwnerById.set(loadout.weapon, { holderId: tid, slot: 'weapon' });
+    if (loadout?.chest) equipOwnerById.set(loadout.chest, { holderId: tid, slot: 'chest' });
     for (const eqId of Object.values(loadout ?? {})) {
       const item = state.inventory.find((e) => e.id === eqId);
       if (item?.effectAffixId) t3Set.add(item.effectAffixId);
     }
   }
+  const customLaws: SharedCustomLawEntry[] = normalizeCustomLaws(state.customLaws).map((r) => ({
+    cause: r.cause,
+    effect: r.effect,
+    modifier: r.modifier,
+    enabled: r.enabled,
+  }));
+  const activeLaws = normalizeActiveLaws(state.activeLaws);
+  const twinArts: SharedTwinArtEntry[] = assignedArts(state)
+    .map(({ key, id }) => {
+      const artSlot = ARTS[key]?.slot;
+      if (artSlot === 'person') {
+        return { key, slot: 'person' as const, holderId: id };
+      }
+      const owner = equipOwnerById.get(id);
+      if (owner && (artSlot === 'weapon' || artSlot === 'chest')) {
+        return { key, slot: artSlot, holderId: owner.holderId };
+      }
+      return null;
+    })
+    .filter((entry): entry is SharedTwinArtEntry => entry !== null);
+  const natalForm = normalizeNatalArtifact(state.natalArtifact)?.form;
   const payload: SharedBuildPayload = {
     v: 1,
     formation,
     aspects,
     resonances: state.daoCodex?.discoveredResonances ?? [],
     t3s: [...t3Set].slice(0, 12),
+    ...(customLaws.length ? { customLaws } : {}),
+    activeLaws,
+    twinArts,
+    ...(natalForm ? { natalForm } : {}),
   };
   const json = JSON.stringify(payload);
   const bytes = new TextEncoder().encode(json);
@@ -492,9 +572,179 @@ export function decodeBuildShareCode(code: string): {
     const aspectNames = Object.values(parsed.aspects ?? {})
       .map((aid) => getSoulAspectDef(aid)?.shortTitle ?? aid)
       .slice(0, 5);
-    const summary = `${members.length} 人阵 · 法相：${aspectNames.length ? aspectNames.join('、') : '无'} · 已悟道藏 ${parsed.resonances?.length ?? 0} 项`;
+    const laws = normalizeCustomLaws(parsed.customLaws);
+    const lawText = laws.length
+      ? laws.map((r) => formatCustomLaw(r)).join('；')
+      : '无自编法阵';
+    const activeLawNames = normalizeActiveLaws(parsed.activeLaws)
+      .map((id) => LAW_CONVERTER_MAP.get(id)?.name ?? id)
+      .filter(Boolean);
+    const artNames = (parsed.twinArts ?? [])
+      .map((a) => ARTS[a.key]?.name ?? a.key)
+      .filter(Boolean);
+    const formDef = parsed.natalForm ? NATAL_ARTIFACT_FORM_MAP.get(parsed.natalForm) : undefined;
+    const parts = [
+      `${members.length} 人阵`,
+      `法相：${aspectNames.length ? aspectNames.join('、') : '无'}`,
+      `自编法阵(${laws.length})：${lawText}`,
+      ...(activeLawNames.length ? [`逆天改命：${activeLawNames.join('、')}`] : []),
+      ...(artNames.length ? [`万物赋予：${artNames.join('、')}`] : []),
+      ...(formDef ? [`本命器型：${formDef.shortLabel}`] : []),
+      `道藏共鸣 ${parsed.resonances?.length ?? 0} 项`,
+    ];
+    const summary = parts.join(' · ');
     return { ok: true, payload: parsed, summary, message: `解析成功：${summary}` };
   } catch {
     return { ok: false, message: '构筑分享码解码失败，请检查是否完整复制。' };
   }
+}
+
+/** 一键套用他人分享构筑（仅应用当前账号已拥有/已解锁的阵容、法相、自编因果法阵、万物赋予与本命器型） */
+export function applyBuildShareCode(
+  state: PlayerState,
+  codeOrPayload: string | SharedBuildPayload,
+): { ok: boolean; state: PlayerState; applied: string[]; skipped: string[]; message: string } {
+  if (state.battleSession) {
+    return { ok: false, state, applied: [], skipped: [], message: '请先结束当前战斗再套用构筑。' };
+  }
+  const payload =
+    typeof codeOrPayload === 'string' ? decodeBuildShareCode(codeOrPayload).payload : codeOrPayload;
+  if (!payload || payload.v !== 1) {
+    return { ok: false, state, applied: [], skipped: [], message: '无效的构筑数据，无法套用。' };
+  }
+
+  let next = state;
+  const applied: string[] = [];
+  const skipped: string[] = [];
+
+  // 1. 套用已拥有角色九宫站位
+  const nextFormation: Partial<Record<string, GridSlot>> = {};
+  const usedSlots = new Set<GridSlot>();
+  for (const [tid, slot] of Object.entries(payload.formation ?? {})) {
+    if (typeof slot !== 'number' || !Number.isInteger(slot) || slot < 1 || slot > 9) continue;
+    const gridSlot = slot as GridSlot;
+    if (usedSlots.has(gridSlot)) continue;
+    if (tid === 'hero' || isOwned(next, tid)) {
+      nextFormation[tid] = gridSlot;
+      usedSlots.add(gridSlot);
+    } else {
+      skipped.push(`未拥道友 ${tid}`);
+    }
+  }
+  if (Object.keys(nextFormation).length > 0) {
+    if (!nextFormation.hero) {
+      const freeSlot = ([1, 2, 3, 4, 5, 6, 7, 8, 9] as GridSlot[]).find((s) => !usedSlots.has(s)) ?? 5;
+      nextFormation.hero = freeSlot;
+    }
+    next = { ...next, formation: nextFormation };
+    applied.push(`九宫阵(${Object.keys(nextFormation).length}人)`);
+  }
+
+  // 2. 套用已拥有名宿法相
+  let aspectsMounted = 0;
+  const ownedAspects = normalizeSoulAspects(next).owned;
+  for (const [tid, aid] of Object.entries(payload.aspects ?? {})) {
+    if (!next.formation[tid]) continue;
+    if (!ownedAspects[aid]) {
+      skipped.push(`未拥法相 ${getSoulAspectDef(aid)?.shortTitle ?? aid}`);
+      continue;
+    }
+    const r = mountSoulAspect(next, tid, aid);
+    if (r.ok) {
+      next = r.state;
+      aspectsMounted += 1;
+    }
+  }
+  if (aspectsMounted > 0) applied.push(`法相 ${aspectsMounted} 尊`);
+
+  // 3. 套用自编因果法阵（已解锁零件）
+  const laws = normalizeCustomLaws(payload.customLaws);
+  if (laws.length > 0) {
+    let lawApplied = 0;
+    let draft: PlayerState = { ...next, customLaws: [] };
+    for (let i = 0; i < laws.length; i += 1) {
+      const law = laws[i]!;
+      const r = setCustomLawAtSlot(draft, i, {
+        cause: law.cause,
+        effect: law.effect,
+        modifier: law.modifier,
+        enabled: law.enabled !== false,
+      });
+      if (r.ok) {
+        draft = r.state;
+        lawApplied += 1;
+      } else {
+        skipped.push(`法阵${i + 1}未解锁`);
+      }
+    }
+    if (lawApplied > 0) {
+      next = draft;
+      applied.push(`因果法阵 ${lawApplied} 条`);
+    }
+  }
+
+  // 3b. 套用破境·逆天改命法则（已启地品及以上道基或已持法则时完整覆盖，即使导入为空数组亦清空旧法则）
+  if (Array.isArray(payload.activeLaws)) {
+    const importedActiveLaws = normalizeActiveLaws(payload.activeLaws);
+    const canUseLaws =
+      daoFoundationSummary(next).hasOverclockSeal ||
+      (next.activeLaws?.length ?? 0) > 0 ||
+      (next.chapterCleared ?? 0) >= 2;
+    if (canUseLaws) {
+      next = { ...next, activeLaws: importedActiveLaws };
+      if (importedActiveLaws.length > 0) applied.push(`逆天改命 ${importedActiveLaws.length} 条`);
+    } else if (importedActiveLaws.length > 0) {
+      skipped.push('逆天改命未解锁');
+    }
+  }
+
+  // 4. 套用万物赋予（先清空旧赋予杜绝跨构筑残留叠加，再写入已习得且穿戴对应部位的新赋予）
+  if (Array.isArray(payload.twinArts)) {
+    if (next.twin) {
+      next = { ...next, twin: { ...next.twin, arts: [], binding: undefined } };
+    }
+    let artApplied = 0;
+    for (const entry of payload.twinArts) {
+      const def = ARTS[entry.key];
+      if (!def || !knowsArt(next, entry.key)) {
+        skipped.push(`未习赋予 ${def?.name ?? entry.key}`);
+        continue;
+      }
+      const targetId =
+        entry.slot === 'person'
+          ? entry.holderId
+          : next.characterEquip?.[entry.holderId]?.[entry.slot];
+      if (!targetId) continue;
+      next = setArt(next, targetId, entry.key);
+      artApplied += 1;
+    }
+    if (artApplied > 0) applied.push(`万物赋予 ${artApplied} 项`);
+  }
+
+  // 5. 套用本命法宝器型（已觉醒本命时）
+  if (payload.natalForm && NATAL_ARTIFACT_FORM_MAP.has(payload.natalForm) && next.natalArtifact) {
+    const formRes = switchArtifactForm(next, payload.natalForm);
+    if (formRes.ok) {
+      next = formRes.state;
+      applied.push(`本命器型·${NATAL_ARTIFACT_FORM_MAP.get(payload.natalForm)!.shortLabel}`);
+    }
+  }
+
+  if (applied.length === 0) {
+    return {
+      ok: false,
+      state,
+      applied,
+      skipped,
+      message: `当前账号尚未解锁该构筑的核心配置（${skipped.slice(0, 3).join('、') || '无可用项'}）。`,
+    };
+  }
+  const skipBit = skipped.length > 0 ? `（跳过 ${skipped.length} 项未解锁）` : '';
+  return {
+    ok: true,
+    state: next,
+    applied,
+    skipped,
+    message: `✦ 已一键套用构筑：${applied.join(' · ')}${skipBit}`,
+  };
 }

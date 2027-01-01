@@ -500,12 +500,19 @@ export function listBuildingBlocks(mechanism?: MechanismTagId): BuildingBlockIte
     const meta = ASPECT_ARCHETYPE_MECHANISMS[arch];
     const sample = list[0];
     if (!meta || !sample) continue;
-    const names = list.slice(0, 4).map((x) => x.name.split('·')[0]).join(' / ');
+    const names = list
+      .slice(0, 4)
+      .map((x) => (x.name.startsWith('古器·') ? x.name.replace(/^古器·/, '') : x.name.split('·')[0]))
+      .join(' / ');
+    const suffix = list.length > 4 ? ' 等' : '';
+    const isArtifactGroup = list.every((x) => Boolean(x.morphId));
     out.push({
       id: `aspect:${arch}`,
       kind: 'aspect',
       name: `法相·${sample.archetypeLabel}`,
-      sub: `共 ${list.length} 位名宿（${names} 等）`,
+      sub: isArtifactGroup
+        ? `共 ${list.length} 道古器残魂（${names}${suffix}）`
+        : `共 ${list.length} 位名宿（${names}${suffix}）`,
       blurb: sample.rankCopy[0],
       role: meta.role,
       tags: meta.tags,

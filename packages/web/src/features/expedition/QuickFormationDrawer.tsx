@@ -49,7 +49,10 @@ export function QuickFormationDrawer({
           player={player}
           setPlayer={setPlayer}
           pushNotice={pushNotice}
-          onOpenCharacter={() => {}}
+          onOpenCharacter={(templateId) => {
+            onClose();
+            window.dispatchEvent(new CustomEvent('moyu:open-character', { detail: { templateId } }));
+          }}
         />
       </section>
     </div>

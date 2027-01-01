@@ -206,13 +206,13 @@ export function levelUpWithExpPills(
   const plan = simulatePillPlan(s, want);
   const usedEntries = Object.entries(plan.pillsUsed).filter(([, c]) => c > 0);
   if (usedEntries.length === 0 || plan.totalExpGained <= 0) {
-    return { ok: false, message: '经验丹不足。去秘境或洞府摸鱼积累培元丹吧。' };
+    return { ok: false, message: '培元丹不足，可探秘境或收洞府灵脉获取。' };
   }
 
   let next = s;
   for (const [pillId, take] of usedEntries) {
     const spent = spendMaterial(next, pillId, take);
-    if (!spent) return { ok: false, message: '经验丹数量变动，请重试。' };
+    if (!spent) return { ok: false, message: '培元丹数量变动，请重试。' };
     next = spent;
   }
 
@@ -221,8 +221,14 @@ export function levelUpWithExpPills(
   const ms = grantCrossedMilestones(s, syncedState);
   const finalState = ms.state;
   const after = getProgress(finalState, templateId);
+  const PILL_LABEL: Record<string, string> = {
+    exp_pill_1: '小培元丹',
+    exp_pill_2: '中培元丹',
+    exp_pill_3: '大培元丹',
+    exp_pill_4: '特级培元丹',
+  };
   const usedLine = EXP_PILL_DEFS.filter((d) => (plan.pillsUsed[d.id] ?? 0) > 0)
-    .map((d) => `${d.id.replace('exp_pill_', 'T')}×${plan.pillsUsed[d.id]}`)
+    .map((d) => `${PILL_LABEL[d.id] ?? '培元丹'}×${plan.pillsUsed[d.id]}`)
     .join(' ');
   const baseMsg =
     leveled.levelsGained > 0

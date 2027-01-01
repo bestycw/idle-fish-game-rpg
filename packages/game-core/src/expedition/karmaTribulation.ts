@@ -15,6 +15,7 @@ import {
   type CorruptedDemonPartId,
 } from '../traits/causalForge.js';
 import {
+  consumeActiveSmuggledBlessing,
   grantSecretDiscovery,
   normalizeDaoOpen,
 } from '../chapter/daoOpen.js';
@@ -248,7 +249,7 @@ export function normalizeKarmaState(raw?: Partial<KarmaTribulationState>): Karma
       ? Math.max(0, Math.min(3, Math.floor(raw.lucidRunsLeft)))
       : 0;
   const strippedParts = Array.isArray(raw.strippedParts)
-    ? [...new Set(raw.strippedParts.filter((id): id is CorruptedDemonPartId => CORRUPTED_DEMON_PART_MAP.has(id as CorruptedDemonPartId)))].slice(0, 2)
+    ? [...new Set(raw.strippedParts.filter((id): id is CorruptedDemonPartId => CORRUPTED_DEMON_PART_MAP.has(id as CorruptedDemonPartId)))].slice(-4)
     : undefined;
   const pendingStripChoices = Array.isArray(raw.pendingStripChoices)
     ? [...new Set(raw.pendingStripChoices.filter((id): id is CorruptedDemonPartId => CORRUPTED_DEMON_PART_MAP.has(id as CorruptedDemonPartId)))].slice(0, 3)
@@ -284,9 +285,26 @@ export function claimStrippedDemonPart(
     return { ok: false, state: player, message: '请先斩破活体心魔，方可剥离魔化零件。' };
   }
   const existing = prev.strippedParts ?? [];
-  const nextParts = existing.includes(partId)
-    ? existing
-    : [...existing, partId].slice(-2);
+  let nextParts: CorruptedDemonPartId[];
+  if (existing.includes(partId)) {
+    nextParts = existing;
+  } else {
+    const equippedIds = new Set<string>();
+    for (const law of player.customLaws ?? []) {
+      equippedIds.add(law.cause);
+      equippedIds.add(law.effect);
+      equippedIds.add(law.modifier);
+    }
+    const merged = [...existing, partId];
+    if (merged.length <= 4) {
+      nextParts = merged;
+    } else {
+      // 优先保留当前已编入《道藏》法阵的魔化零件，避免静默挤出导致槽位失配
+      const pinned = merged.filter((id) => id === partId || equippedIds.has(id));
+      const rest = merged.filter((id) => !pinned.includes(id));
+      nextParts = [...rest, ...pinned].slice(-Math.max(4, pinned.length));
+    }
+  }
   return {
     ok: true,
     state: {
@@ -458,14 +476,17 @@ export function challengeHeartDemon(
   const affix = previewHeartDemonAffix(player);
   const counterLaw = inspectLivingDemonCounter(player);
   const battleSeed = ((opts.seed ?? (player.seed * 31337 + prev.demonClears * 997 + 42)) >>> 0) || 1;
-  const playerParty = buildPlayerParty(player);
+  const heroDisplayName = player.narrative?.heroName?.trim() || '云行者';
+  const playerParty = buildPlayerParty(player).map((u) =>
+    u.isHero && u.name === '主角' ? { ...u, name: heroDisplayName } : u,
+  );
   if (!playerParty.length) {
     return { ok: false, state: player, message: '请先在九宫阵盘上阵至少 1 名角色。' };
   }
 
   // 构建活体镜像心魔阵：克隆玩家出战阵容并挂载按《道藏》因果图反演出的克制魔律
   const mirrorScale = 0.82 + Math.min(8, prev.demonClears) * 0.045;
-  const mirrorEnemies: UnitRuntime[] = buildPlayerParty(player).map((u, idx) => {
+  const mirrorEnemies: UnitRuntime[] = playerParty.map((u, idx) => {
     const atkMult =
       mirrorScale *
       (affix.id === 'greed_flame' ? 1.12 : 1) *
@@ -483,10 +504,11 @@ export function challengeHeartDemon(
     const startShield =
       (affix.id === 'mirror_shell' ? Math.max(1, Math.floor(maxHp * 0.24)) : 0) +
       (counterShieldPct > 0 ? Math.max(1, Math.floor(maxHp * counterShieldPct)) : 0);
+    // 镜像心魔与我方同享开局 20 气基准（绝不沿用 buildPlayerParty 原始 100 满气导致首回合连放 4 大招！）
     const startQi =
-      u.qi +
-      (affix.id === 'greed_flame' ? 25 : 0) +
-      (counterLaw.id === 'wither_spring' ? 18 : 0);
+      20 +
+      (affix.id === 'greed_flame' ? 18 : 0) +
+      (counterLaw.id === 'wither_spring' ? 12 : 0);
     return {
       ...u,
       uid: `heart_demon_${idx}_${u.templateId}`,
@@ -522,7 +544,25 @@ export function challengeHeartDemon(
   battle.enemy.units = mirrorEnemies;
 
   prepareTwin(player, battle);
-  prepareShadows(player, battle);
+  prepareShadows(player, battle, false, undefined, { allowSmuggledBlessing: true });
+
+  // 战前锁定敌我初始快照（确保全屏战盘第 0 帧真实还原 20/100 开局气与护盾，而非误显 0/100）
+  battle.initialUnitsSnapshot = {
+    player: battle.player.units.map((u) => ({
+      uid: u.uid,
+      hp: u.hp,
+      maxHp: u.maxHp,
+      shield: u.shield,
+      qi: u.qi,
+    })),
+    enemy: battle.enemy.units.map((u) => ({
+      uid: u.uid,
+      hp: u.hp,
+      maxHp: u.maxHp,
+      shield: u.shield,
+      qi: u.qi,
+    })),
+  };
 
   battle.log.push(`✦ 【活体心魔·第${prev.demonClears + 1}重】执念「${affix.name}」显现：${affix.blurb}`);
   battle.log.push(`✦ 心魔识破你的【${counterLaw.detectedStyle}】→ 演化「${counterLaw.name}」：${counterLaw.blurb}`);
@@ -544,13 +584,16 @@ export function challengeHeartDemon(
         rewardNote: `劫气暂退至 ${cooledHeat} · ${counterLaw.switchFormTip}`,
       },
     };
-    const clearedStealth = player.daoOpen?.bossKeyBuffReady
-      ? { ...normalizeDaoOpen(player.daoOpen), bossKeyBuffReady: false }
-      : player.daoOpen;
+    let lossNext = player;
+    const usedBlessingOnLoss = consumeActiveSmuggledBlessing(lossNext);
+    lossNext = usedBlessingOnLoss.state;
+    const clearedStealth = lossNext.daoOpen?.bossKeyBuffReady
+      ? { ...normalizeDaoOpen(lossNext.daoOpen), bossKeyBuffReady: false }
+      : lossNext.daoOpen;
     return {
       ok: true,
       won: false,
-      state: { ...player, seed: player.seed + 1, karma: nextKarma, ...(clearedStealth ? { daoOpen: clearedStealth } : {}) },
+      state: { ...lossNext, seed: lossNext.seed + 1, karma: nextKarma, ...(clearedStealth ? { daoOpen: clearedStealth } : {}) },
       battle: finished,
       affix,
       message: `活体心魔【${affix.name}·${counterLaw.name}】占得上风（${finished.turn}回合），劫气已缓落至 ${cooledHeat}。${counterLaw.switchFormTip}`,
@@ -587,6 +630,8 @@ export function challengeHeartDemon(
   if (next.daoOpen?.bossKeyBuffReady) {
     next = { ...next, daoOpen: { ...normalizeDaoOpen(next.daoOpen), bossKeyBuffReady: false } };
   }
+  const usedBlessingOnWin = consumeActiveSmuggledBlessing(next);
+  next = usedBlessingOnWin.state;
   const graphHands = buildCausalGraph(next).topologyHands;
   if (graphHands.includes('taiji_loop')) next = grantSecretDiscovery(next, 'secret_topology_taiji').state;
   if (graphHands.includes('infinity_loops')) next = grantSecretDiscovery(next, 'secret_topology_infinity').state;

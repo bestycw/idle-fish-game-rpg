@@ -20,8 +20,6 @@ export function xiuweiForFloor(floor: number): number {
 export const TOWER_MILESTONE_EVERY = 5;
 /** 里程碑命缘币（替代旧版星尘，纳入五大核心资源闭环） */
 export const TOWER_MILESTONE_FATE_TOKENS = 25;
-/** @deprecated 兼容导出 */
-export const TOWER_MILESTONE_STARDUST = TOWER_MILESTONE_FATE_TOKENS;
 
 export function isTowerMilestone(floor: number): boolean {
   return floor > 0 && floor % TOWER_MILESTONE_EVERY === 0;

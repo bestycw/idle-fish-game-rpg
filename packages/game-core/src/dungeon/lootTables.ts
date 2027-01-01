@@ -139,7 +139,7 @@ export const LOOT_TABLES: Record<string, LootTable> = {
     ],
     gold: [10, 22],
     xiuwei: [0, 0],
-    stardust: [0, 1],
+    stardust: [0, 0],
     characterExp: [52, 52],
   },
   /** 兼容旧 id；逻辑同 loot_gear_normal */

@@ -133,7 +133,7 @@ describe('generateEquipment droptable', () => {
         if (rarity === 'rare') assert.equal(eq.effectAffixId, undefined);
         if (rarity === 'legendary') {
           assert.ok(eq.effectAffixId);
-          assert.equal(eq.socketCount, 1);
+          assert.equal(eq.socketCount, 0);
           assert.ok((eq.conditions?.length ?? 0) >= 1);
         }
       }

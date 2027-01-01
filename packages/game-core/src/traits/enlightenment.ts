@@ -158,15 +158,52 @@ export function normalizeDaoCodex(raw?: Partial<DaoCodexState>): DaoCodexState {
   return { discoveredResonances, revealedClues, mindset };
 }
 
+export function isEnlightenmentLearned(state: PlayerState, trialId: string): boolean {
+  const trial = ENLIGHTENMENT_TRIALS.find((t) => t.id === trialId);
+  return trial ? alreadyLearned(state, trial) : false;
+}
+
+/** 将实战或演武试剑木桩中真实触发的隐藏共鸣即时收录进《道藏》 */
+export function recordWitnessedResonances(
+  state: PlayerState,
+  battle: BattleState,
+): { state: PlayerState; newlyDiscovered: string[] } {
+  const codex = normalizeDaoCodex(state.daoCodex);
+  const discovered = new Set(codex.discoveredResonances);
+  const newlyDiscovered: string[] = [];
+  for (const ev of battle.events) {
+    const resId = typeof ev.payload.resonanceId === 'string' ? ev.payload.resonanceId : undefined;
+    if (resId && DAO_RESONANCE_MAP.has(resId) && !discovered.has(resId)) {
+      discovered.add(resId);
+      newlyDiscovered.push(resId);
+    }
+  }
+  if (newlyDiscovered.length === 0) return { state, newlyDiscovered };
+  return {
+    state: {
+      ...state,
+      daoCodex: {
+        ...codex,
+        discoveredResonances: [...discovered],
+      },
+    },
+    newlyDiscovered,
+  };
+}
+
 export function revealDaoClue(
   state: PlayerState,
   clueId: string,
 ): { ok: boolean; state: PlayerState; message: string } {
   const codex = normalizeDaoCodex(state.daoCodex);
+  const trial = ENLIGHTENMENT_TRIALS.find((t) => t.id === clueId);
+  if (trial && alreadyLearned(state, trial)) {
+    return { ok: false, state, message: '该实战启迪已亲身证道，无需耗印点破。' };
+  }
   if (codex.revealedClues.includes(clueId)) {
     return { ok: true, state, message: '该线索已展开。' };
   }
-  if (!DAO_RESONANCE_MAP.has(clueId) && !ENLIGHTENMENT_TRIALS.some((t) => t.id === clueId)) {
+  if (!DAO_RESONANCE_MAP.has(clueId) && !trial) {
     return { ok: false, state, message: '未知《道藏》线索。' };
   }
   const extraSeals =

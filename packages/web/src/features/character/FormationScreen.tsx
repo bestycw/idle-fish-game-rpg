@@ -42,8 +42,10 @@ export function FormationScreen({
       </header>
       <TeamPresetBar player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
 
-      <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <TwinPanel player={player} setPlayer={setPlayer} />
+      <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain sm:mt-3">
+        <div className="hidden sm:block">
+          <TwinPanel player={player} setPlayer={setPlayer} hideEmbeddedCodex />
+        </div>
         <FormationEditor
           showTwin
           player={player}

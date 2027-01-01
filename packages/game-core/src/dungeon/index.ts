@@ -7,7 +7,6 @@ export * from './encounterModifiers.js';
 export * from './tower.js';
 export * from './towerBattle.js';
 export * from './gearTactics.js';
-export * from './stardustRealm.js';
 export * from './dailyClaim.js';
 export * from './defs.js';
 export * from './gearDungeons.js';

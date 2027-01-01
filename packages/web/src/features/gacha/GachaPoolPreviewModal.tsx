@@ -53,7 +53,7 @@ export function GachaPoolPreviewModal({ player, open, onClose }: GachaPoolPrevie
         <header className="shrink-0 border-b border-border/50 px-4 py-3">
           <p className="font-mono text-[10px] tracking-[0.2em] text-primary/75">常驻池</p>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg">可召唤伙伴</h2>
+            <h2 className="font-display text-lg">寻访名录</h2>
             <button type="button" onClick={onClose} className="px-2 py-1 text-sm text-primary">关闭</button>
           </div>
           <p className="mt-0.5 text-[11px] text-muted-foreground">点选查看招牌技 · 已拥有会标注</p>
@@ -114,7 +114,7 @@ export function GachaPoolPreviewModal({ player, open, onClose }: GachaPoolPrevie
             onClick={onClose}
             className="w-full rounded-lg border border-border/60 py-2.5 font-display text-sm text-foreground hover:border-primary/40"
           >
-            返回召唤
+            返回寻访
           </button>
         </footer>
       </div>

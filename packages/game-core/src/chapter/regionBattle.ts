@@ -45,6 +45,23 @@ export function regionChallengeDetails(state: PlayerState, choice: RegionChallen
     title: `${WORLD_REGIONS.find(region => region.order === choice.regionOrder)!.name}${thunderBit} · ${danger ? `险境${danger} · ` : ''}${choice.title}` };
 }
 
+/**
+ * 破劫 4~10 重纯静态首领标定表（按各重对应境界与 6 核标准装静态锚定，绝不读取玩家等级/攻防/装备，彻底杜绝橡皮筋反噬！）。
+ * 1~3 重保持原有单测标定不动。
+ */
+const STATIC_FINALE_SPECS: Record<
+  number,
+  { bossHp: number; bossAtk: number; bossDef: number; mobHp: number; mobAtk: number; shieldPct: number }
+> = {
+  4: { bossHp: 4600, bossAtk: 275, bossDef: 75, mobHp: 1500, mobAtk: 175, shieldPct: 0.1 },
+  5: { bossHp: 8800, bossAtk: 420, bossDef: 115, mobHp: 2800, mobAtk: 265, shieldPct: 0.12 },
+  6: { bossHp: 16500, bossAtk: 560, bossDef: 165, mobHp: 5200, mobAtk: 350, shieldPct: 0.14 },
+  7: { bossHp: 26000, bossAtk: 710, bossDef: 225, mobHp: 8200, mobAtk: 440, shieldPct: 0.15 },
+  8: { bossHp: 42000, bossAtk: 900, bossDef: 295, mobHp: 13000, mobAtk: 560, shieldPct: 0.16 },
+  9: { bossHp: 58000, bossAtk: 1060, bossDef: 375, mobHp: 18500, mobAtk: 660, shieldPct: 0.17 },
+  10: { bossHp: 74000, bossAtk: 1180, bossDef: 455, mobHp: 23500, mobAtk: 740, shieldPct: 0.18 },
+};
+
 /** 战前和开战共用。危险档阵容/环境不因胜场、采集或刷新改变。 */
 export function buildRegionBattle(state: PlayerState) {
   const choice = activeRegionChallenge(state);
@@ -59,13 +76,31 @@ export function buildRegionBattle(state: PlayerState) {
   prepareTwin(state, battle);
   prepareShadows(state, battle);
   applyOuterDaoHooksOnBattle(state, battle);
-  // 修正破劫七重伏弓首领血量低于五/六重的倒挂（不改动第一章伏弓开荒底稿）
-  if (choice.regionOrder === 7 && choice.finale && choice.dangerLevel === 0) {
+  // 4~10 重关底采用纯静态境界表标定：破境/换装永远严格变快变强，零橡皮筋追踪、零等级断崖！
+  const staticSpec =
+    choice.finale && choice.dangerLevel === 0 ? STATIC_FINALE_SPECS[choice.regionOrder] : undefined;
+  if (staticSpec) {
+    const marks = choice.thunderMarks ?? 0;
+    const hpMult = 1 + marks * 0.16;
+    const atkMult = 1 + marks * 0.11;
+    const defMult = 1 + marks * 0.08;
     for (const foe of battle.enemy.units) {
       if (foe.rank === 'boss') {
-        foe.maxHp = Math.round(foe.maxHp * 2.5);
+        foe.maxHp = Math.max(foe.maxHp, Math.round(staticSpec.bossHp * hpMult));
         foe.hp = foe.maxHp;
-        foe.def = Math.round(foe.def * 1.35);
+        foe.atk = Math.max(foe.atk, Math.round(staticSpec.bossAtk * atkMult));
+        foe.def = Math.max(foe.def, Math.round(staticSpec.bossDef * defMult));
+        foe.res = Math.max(foe.res, Math.round(staticSpec.bossDef * defMult));
+        foe.shield += Math.round(foe.maxHp * (staticSpec.shieldPct + marks * 0.03));
+      } else {
+        foe.maxHp = Math.max(foe.maxHp, Math.round(staticSpec.mobHp * hpMult));
+        foe.hp = foe.maxHp;
+        foe.atk = Math.max(foe.atk, Math.round(staticSpec.mobAtk * atkMult));
+        foe.def = Math.max(foe.def, Math.round(staticSpec.bossDef * 0.65 * defMult));
+        foe.res = Math.max(foe.res, Math.round(staticSpec.bossDef * 0.65 * defMult));
+      }
+      if (marks > 0 || choice.regionOrder >= 8) {
+        foe.critRating = (foe.critRating ?? 0) + (choice.regionOrder >= 8 ? 14 : 0) + marks * 14;
       }
     }
   }

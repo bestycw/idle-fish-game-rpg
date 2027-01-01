@@ -1,5 +1,6 @@
-import { DEFAULT_HERO_NAME } from '@moyu/game-core';
 import { useState } from 'react';
+
+const DEFAULT_DISPLAY_HERO_NAME = '云行者';
 
 export function PrologueHeroNameStep({
   initialName = '',
@@ -11,30 +12,36 @@ export function PrologueHeroNameStep({
   const [name, setName] = useState(initialName);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-800/85">序章终幕 · 你是谁</p>
-      <h2 className="font-display mt-1 text-xl tracking-wide sm:text-2xl">裂隙里，名字是锚点</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        输入你在本位面的称呼。原世界工位档案仍用真名，这里可以用外号或化名。
-      </p>
-      <label className="mt-4 block">
-        <span className="font-mono text-[10px] text-muted-foreground">主角称呼 · 最多 12 字</span>
+    <div className="mx-auto my-auto flex w-full max-w-md flex-col space-y-5 py-6">
+      <div className="space-y-2 text-center">
+        <span className="vermilion-seal mx-auto h-10 w-10 rounded-lg text-base" aria-hidden="true">
+          锚
+        </span>
+        <h2 className="font-display text-2xl font-bold tracking-[0.08em] text-amber-100 sm:text-3xl">
+          裂隙里，名字是锚点
+        </h2>
+        <p className="text-sm leading-relaxed text-stone-200/90">
+          输入你在本位面的道号。原世界工位档案仍用真名，这里可以用外号或化名。
+        </p>
+      </div>
+      <label className="block space-y-1.5">
+        <span className="block font-mono text-[11px] text-amber-200/85">修士道号 · 最多 12 字</span>
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={DEFAULT_HERO_NAME}
+          placeholder={DEFAULT_DISPLAY_HERO_NAME}
           maxLength={12}
-          className="mt-1.5 w-full rounded-xl border border-border/80 bg-background/60 px-3 py-3 font-display text-lg text-foreground outline-none ring-primary/40 focus:ring-2"
+          className="w-full rounded-xl border border-amber-400/40 bg-[#0d1820]/90 px-3.5 py-3 text-center font-display text-lg text-stone-100 placeholder:text-stone-400 outline-none ring-amber-400/45 focus:border-amber-300 focus:ring-2"
           autoComplete="nickname"
         />
       </label>
       <button
         type="button"
-        onClick={() => onContinue(name.trim() || DEFAULT_HERO_NAME)}
-        className="prologue-continue-in mt-auto w-full rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 hover:brightness-110"
+        onClick={() => onContinue(name.trim() || DEFAULT_DISPLAY_HERO_NAME)}
+        className="btn-seal prologue-continue-in w-full py-3.5 text-sm sm:text-base"
       >
-        继续 · 个人偏好
+        提剑入界 · 开启仙途 →
       </button>
     </div>
   );

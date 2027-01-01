@@ -13,8 +13,7 @@ export type StardustRealmResult = {
 };
 
 /**
- * 星尘秘境薄壳：不进战斗，直接掉星尘。
- * 对应副本 `stardust_realm`（runMode=instant）；体力扣点由 UI/调用方先 trySpendStamina。
+ * 历史兼容薄壳：已统一转产命缘币（不再生成废弃星尘）。
  */
 export function runStardustRealm(state: PlayerState): StardustRealmResult {
   const rng = createRng(state.seed + (state.wins + 1) * 17 + state.inventory.length * 3);
@@ -22,7 +21,7 @@ export function runStardustRealm(state: PlayerState): StardustRealmResult {
   const gainedStardust = Math.round(
     rng.int(lo, hi) * (deployedHasT3(state, 'fx_star_dust') ? 1.1 : 1),
   );
-  let next = grantCurrency(state, 'stardust', gainedStardust);
+  let next = grantCurrency(state, 'fateToken', gainedStardust);
   next = { ...next, seed: next.seed + 1 };
   return { ok: true, state: next, gainedStardust };
 }

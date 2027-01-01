@@ -65,7 +65,7 @@ export function GameShell({
   pageName,
 }: GameShellProps) {
   const showHeader = !hideBrand || Boolean(status);
-  const displayName = playerName?.trim() || '散修';
+  const displayName = playerName?.trim() || '云行者';
   const sealGlyph = displayName.slice(0, 1) || '仙';
   const fallbackSub = subtitle ?? brand;
   const profileTooltip = onOpenProfile
@@ -157,6 +157,28 @@ export function GameShell({
         {dock ? <aside className="game-stage-navigation">{dock}<p className="game-stage-world">双界独行<br /><b>修行在异界</b></p></aside> : null}
         <div className="game-stage-workspace">
         {guideBar}
+        {notice ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none fixed inset-x-3 bottom-[calc(70px+env(safe-area-inset-bottom,0px))] z-40 flex justify-center md:inset-x-auto md:right-5 md:bottom-5 md:max-w-[400px] md:justify-end"
+          >
+            <div className="game-notice-pop pointer-events-none flex w-full max-w-[400px] items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-[#0e1f26]/92 px-3 py-1.5 text-left shadow-[0_8px_24px_rgba(0,0,0,0.48)] backdrop-blur-md">
+              <div className="flex min-w-0 flex-1 items-start gap-2">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
+                <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-amber-50/95">{notice}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="关闭提示"
+                onClick={() => onDismissNotice?.()}
+                className="pointer-events-auto flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm text-stone-300 transition hover:bg-white/10 hover:text-white"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        ) : null}
         <main
           key={pageName}
           className={cn(
@@ -171,28 +193,6 @@ export function GameShell({
         </div>
         </div>
       </div>
-
-      {notice ? (
-        <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-[42] flex justify-center md:inset-x-auto md:bottom-5 md:right-5 md:justify-end">
-          <button
-            type="button"
-            aria-live="polite"
-            aria-label="关闭提示"
-            onClick={() => onDismissNotice?.()}
-            className="pointer-events-auto max-w-md"
-          >
-            <div
-              role="status"
-              className="game-notice-pop flex cursor-pointer items-center gap-2.5 rounded-full border border-amber-400/50 bg-[#12262c]/95 px-4 py-2 text-left shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-md"
-            >
-              <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
-              <p className="line-clamp-2 text-xs leading-snug text-amber-50/95">{notice}</p>
-              <span className="ml-1 shrink-0 text-[11px] text-stone-400" aria-hidden="true">×</span>
-            </div>
-          </button>
-        </div>
-      ) : null}
-
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { SoulAspectPanel } from '@/components/game/SoulAspectPanel';
 import { InfoTip } from '@/components/game/InfoTip';
 import { rarityNameTone } from '@/lib/tones';
 import { equipmentDisplayName } from '@/lib/equipmentRarity';
+import { unitDisplayName } from '@/lib/unitName';
 
 export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice, onGoGacha, onSelect, onFormation }: {
   player: PlayerState; templateId: string;
@@ -54,7 +55,7 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
               }`}
             >
               <span className={`font-display text-xs ${template ? rarityNameTone(template.rarity) : ''}`}>
-                {template?.name ?? id}
+                {unitDisplayName(player, id)}
               </span>
               {deployed ? (
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" title="出战" />

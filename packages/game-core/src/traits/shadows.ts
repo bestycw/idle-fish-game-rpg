@@ -465,7 +465,11 @@ export function shadowEvent(b: BattleState, actor: UnitRuntime, text: string, ex
  * 统一战前外层道韵钩子（破劫飞升 / 修炼塔 / 秘境 / 心魔 / 猎装 / 木桩 全部共享）：
  * 注入永久道心、凡/地/天品道基（超频印与 4 段破限）、老板键暗度陈仓、双界四轴、华夏宿命暗线、元婴走私神物与本命法宝！
  */
-export function applyOuterDaoHooksOnBattle(p: PlayerState, b: BattleState): void {
+export function applyOuterDaoHooksOnBattle(
+  p: PlayerState,
+  b: BattleState,
+  opts?: { allowSmuggledBlessing?: boolean },
+): void {
   const leader = b.player.units.find((u) => !u.shadeOf);
   if (leader?.t3State?.outerDaoHooksApplied) return;
   if (leader) (leader.t3State ??= {}).outerDaoHooksApplied = 1;
@@ -545,19 +549,33 @@ export function applyOuterDaoHooksOnBattle(p: PlayerState, b: BattleState): void
     }
   }
 
-  // 元婴出窍携回的肉鸽秘宝残韵：仅在破劫飞升（带 regionChallenge 且 finale）或显式标记外战时发威
-  if (!b.expeditionRealmLawId && daoOpen.activeSmuggledBlessing && p.regionChallenge?.finale) {
+  // 元婴出窍携回的肉鸽秘宝残韵：在破劫飞升（带 regionChallenge 且 finale）或活体心魔劫等显式外战中跨界发威！
+  if (
+    !b.expeditionRealmLawId &&
+    daoOpen.activeSmuggledBlessing &&
+    (p.regionChallenge?.finale || opts?.allowSmuggledBlessing)
+  ) {
     applyExpeditionBlessingsOnStart(b, [daoOpen.activeSmuggledBlessing]);
-    b.log.push('✦ 【元婴神物显灵】秘境天道秘宝残韵跨界加持本场天劫！');
+    b.log.push(
+      opts?.allowSmuggledBlessing
+        ? '✦ 【元婴神物显灵】秘境天道秘宝残韵跨界加持本场心魔劫！'
+        : '✦ 【元婴神物显灵】秘境天道秘宝残韵跨界加持本场天劫！',
+    );
   }
 
   applyNatalArtifactOnStart(p, b);
 }
 
-export function prepareShadows(p: PlayerState,b: BattleState, mirror = false,d?: Disciple) {
+export function prepareShadows(
+  p: PlayerState,
+  b: BattleState,
+  mirror = false,
+  d?: Disciple,
+  opts?: { allowSmuggledBlessing?: boolean },
+) {
   b.shadowRules = 3;
   prepareWeaponSpirit(p, b);
-  applyOuterDaoHooksOnBattle(p, b);
+  applyOuterDaoHooksOnBattle(p, b, opts);
   const { owners, cells, ranked } = shadowFormation(p, b.player.units);
   const arts = assignedArts(p);
   for (const unit of b.player.units) {

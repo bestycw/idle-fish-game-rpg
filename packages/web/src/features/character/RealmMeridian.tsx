@@ -4,6 +4,7 @@ import {
   CULTIVATION_NODES_PER_TIER,
   cultivationGainLine,
   formatMainPct,
+  formatPower,
   previewBreakthroughStep,
   type CultivationStepPreview,
 } from '@moyu/game-core';
@@ -31,6 +32,7 @@ export function RealmMeridian({
   hint,
   xiuwei,
   preview,
+  powerDelta,
   unlockedPerks,
   nextPerk: _nextPerk,
   owned,
@@ -46,6 +48,7 @@ export function RealmMeridian({
   hint: string;
   xiuwei: number;
   preview: CultivationStepPreview;
+  powerDelta?: number;
   unlockedPerks: PerkChip[];
   nextPerk: PerkChip | null;
   owned: boolean;
@@ -208,7 +211,7 @@ export function RealmMeridian({
           {owned && preview.stats.length ? (
             <section className="realm-preview" aria-label="修炼属性预览">
               <header><strong>{nodesFull ? atMax ? '当前属性' : '本次破境收益' : '下一层收益'}</strong>
-                <span>角色面板属性</span></header>
+                <span>{powerDelta && powerDelta > 0 ? `仙道战力 +${formatPower(powerDelta)}` : '角色面板属性'}</span></header>
               <div className="realm-preview-stats">
                 {preview.stats.map(row => <div key={row.key} data-cultivation-stat={row.key}>
                   <span>{row.label}</span>
@@ -220,7 +223,11 @@ export function RealmMeridian({
               </div>
               <p className="realm-cost-line">消耗 <b>{preview.cost}</b> 修为 · 持有 <b>{xiuwei}</b>
                 {preview.ready ? ` · 余 ${preview.resourceAfter}` : preview.resourceAfter < 0 ? ` · 缺 ${-preview.resourceAfter}` : ''}</p>
-              <p className="realm-preview-note">含装备基础加成，不含强化连锁与战斗临时效果。</p>
+              <p className="realm-preview-note">
+                {nodesFull && !atMax
+                  ? '仙道战力已计入大境倍率、精通乘区与装备基础加成，故跃升显著高于单维白字增量。'
+                  : '含装备基础加成，不含强化连锁与战斗临时效果。'}
+              </p>
             </section>
           ) : null}
           {perkHere.length ? (

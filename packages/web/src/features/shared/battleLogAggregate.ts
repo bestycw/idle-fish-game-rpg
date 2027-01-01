@@ -53,7 +53,7 @@ function detailFromEvent(ev: BattleEvent): string | null {
     case 'effect_miss':
       return `${p.actor} ${p.effect ?? '效果'}未触发`;
     case 'qi_gain':
-      return `能量 +${p.qiGain}`;
+      return `灵气 +${p.qiGain}`;
     default:
       return null;
   }

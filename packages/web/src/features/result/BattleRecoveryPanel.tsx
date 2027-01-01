@@ -17,8 +17,8 @@ export function BattleRecoveryPanel({ recovery, onAction }: {
     </div>
     {recovery.gearRoute && !recovery.actions.some(action => action.kind === 'gear') ? <div className="battle-recovery-gear">
       <span>{recovery.dangerNote ? `${recovery.gearRoute.title} · ` : ''}{recovery.gearRoute.detail}</span>
-      <button type="button" onClick={() => onAction(recovery.gearRoute!)}>查看刷装副本 →</button>
+      <button type="button" onClick={() => onAction(recovery.gearRoute!)}>前往秘境历练 →</button>
     </div> : null}
-    <small>当前面板收益不包含战斗条件，不代表下一场胜率。准备好后返回冒险或历练继续挑战。</small>
+    <small>当前面板收益不包含战斗条件，不代表下一场胜率。准备好后返回仙途或秘境继续整备。</small>
   </section>;
 }

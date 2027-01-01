@@ -47,9 +47,6 @@ export function BattleSettlementPanel({
   const body = (
     <>
       <FirstClearLine settlement={settlement} />
-      {settlement.lines.filter(line => /现实|生活进展|自主时间/.test(line)).map((line, i) => (
-        <p className="reality-link" key={`${i}-${line}`}>{line}</p>
-      ))}
       <div className="mx-auto flex w-full max-w-md flex-col gap-3">
         {hasLoot ? (
           <section className="flex flex-col items-center gap-2" aria-label="战利品">

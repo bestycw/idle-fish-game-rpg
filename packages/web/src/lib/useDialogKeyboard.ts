@@ -22,7 +22,12 @@ export function useDialogKeyboard(open: boolean, onClose: () => void) {
     const frame = requestAnimationFrame(() => {
       if (dialogStack.at(-1) !== token) return;
       const dialog = topDialog();
-      if (dialog) focusable(dialog)[0]?.focus();
+      if (!dialog) return;
+      if (dialog.hasAttribute('tabindex')) {
+        dialog.focus({ preventScroll: true });
+      } else {
+        focusable(dialog)[0]?.focus({ preventScroll: true });
+      }
     });
     const onKey = (event: KeyboardEvent) => {
       if (dialogStack.at(-1) !== token) return;

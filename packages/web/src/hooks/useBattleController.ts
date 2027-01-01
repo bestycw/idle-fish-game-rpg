@@ -34,7 +34,7 @@ import type { TrialsCategory } from '@/features/hub/TrialsScreen';
 export type BattleSource = 'dungeon' | 'chapter';
 
 const DEFAULT_BATTLE_DUNGEON: DungeonId = 'gear_break_wall';
-const BATTLE_BASE_TICK_MS = 380;
+const BATTLE_BASE_TICK_MS = 220;
 
 export function useBattleController<TScreen extends string>(deps: {
   initialPlayer: PlayerState;
@@ -72,11 +72,11 @@ export function useBattleController<TScreen extends string>(deps: {
   const [playing, setPlaying] = useState(false);
   const [autoContinuing, setAutoContinuing] = useState(false);
   const [battlePrep, setBattlePrep] = useState<BattlePrepConfig | null>(null);
-  const [battleSpeed, setBattleSpeed] = useState<BattleSpeed>(1);
+  const [battleSpeed, setBattleSpeed] = useState<BattleSpeed>(2);
 
   const timerRef = useRef<number | null>(null);
   const batchTimerRef = useRef<number | null>(null);
-  const battleSpeedRef = useRef<BattleSpeed>(1);
+  const battleSpeedRef = useRef<BattleSpeed>(2);
   const battleRef = useRef<BattleState | null>(initialPlayer.battleSession?.battle ?? null);
   const battleSourceRef = useRef<BattleSource>(initialPlayer.battleSession?.source ?? 'dungeon');
   const prepReturnScreenRef = useRef<TScreen>('trials' as TScreen);
@@ -148,7 +148,8 @@ export function useBattleController<TScreen extends string>(deps: {
     const settlement = result.state.battleSession?.settlement ?? EMPTY_SETTLEMENT;
     setLastSettlement(settlement);
     const gearResult = session.source === 'dungeon' && isGearDungeonId(session.dungeonId);
-    if (finalState.status === 'won' && !gearResult && !result.state.battleSession?.huntBatch) {
+    const ascensionFinale = session.source === 'chapter' && Boolean(session.regionChallenge?.finale);
+    if (finalState.status === 'won' && !gearResult && !ascensionFinale && !result.state.battleSession?.huntBatch) {
       pushObtainSettlement(settlement);
     }
     setScreen('result' as TScreen);
@@ -264,7 +265,15 @@ export function useBattleController<TScreen extends string>(deps: {
     }
     battleSourceRef.current = 'chapter';
     setActiveDungeonId(DEFAULT_BATTLE_DUNGEON);
-    setBattlePrep({ kind: 'chapter', dungeonId: DEFAULT_BATTLE_DUNGEON, encounterIndex: encIdx });
+    const prepConfig: BattlePrepConfig = { kind: 'chapter', dungeonId: DEFAULT_BATTLE_DUNGEON, encounterIndex: encIdx };
+    if (selected.regionChallenge?.finale) {
+      const initial = buildPreparedBattle(selected, prepConfig, encIdx);
+      if (initial) {
+        commitBattleStart(initial, prepConfig);
+        return;
+      }
+    }
+    setBattlePrep(prepConfig);
     setScreen('battle_prep' as TScreen);
   };
 

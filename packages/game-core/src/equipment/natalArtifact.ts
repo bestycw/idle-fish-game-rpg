@@ -393,9 +393,9 @@ function addAffinities(base: ArtifactAffinities, delta: Partial<ArtifactAffiniti
   };
 }
 
-/** 脉络加成倍率（软上限 +40%，兼顾成长爽感与战斗平衡） */
+/** 脉络加成倍率（软上限 +80%，长线定向养脉可持续拉开流派差异） */
 export function affinityScaleBonus(val: number): number {
-  return Math.min(0.4, Math.max(0, val) / 600);
+  return Math.min(0.8, Math.max(0, val) / 1500);
 }
 
 /** 根据四条器灵脉络实时推导孕育出的「器灵品格」 */
@@ -1095,7 +1095,7 @@ export function applyNatalArtifactOnStart(player: PlayerState, state: BattleStat
     .filter(Boolean)
     .join('·');
   state.log.push(
-    `本命法宝【${art.name}·${formDef.name}（${tier.label} Lv.${art.level} · ${temp.name}）】随${owner.name}出战${powerNames ? ` · 神通：${powerNames}` : ''}！`,
+    `本命法宝【${art.name === formDef.name ? art.name : `${art.name}·${formDef.name}`}（${tier.label} Lv.${art.level} · ${temp.name}）】随${owner.name}出战${powerNames ? ` · 神通：${powerNames}` : ''}！`,
   );
 
   if (tier.id === 'primordial') {

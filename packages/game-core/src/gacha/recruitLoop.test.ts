@@ -84,13 +84,17 @@ test('surplus exp survives when training only cultivation', () => {
 });
 
 test('legacy max-star shards convert once, nonmax shards remain protected', () => {
-  const player = fixture();
+  const player: PlayerState = fixture();
   assert.equal(convertMaxStarShards(player, 'zhangfei').ok, false);
   player.roster.zhangfei = { ...player.roster.zhangfei!, star: maxStarForTemplate('zhangfei') };
   const result = convertMaxStarShards(player, 'zhangfei');
   assert.ok(result.ok);
   assert.equal(result.state.roster.zhangfei!.cardShards, 0);
-  assert.equal(result.state.currencies.stardust, player.currencies.stardust + 2 * MAX_STAR_DUPLICATE_DUST[getTemplate('zhangfei')!.rarity]);
+  assert.equal(result.state.currencies.stardust, player.currencies.stardust);
+  assert.equal(
+    result.state.currencies.fateToken ?? 0,
+    (player.currencies.fateToken ?? 0) + 2 * MAX_STAR_DUPLICATE_DUST[getTemplate('zhangfei')!.rarity],
+  );
   assert.equal(convertMaxStarShards(result.state, 'zhangfei').ok, false);
 });
 
@@ -103,7 +107,11 @@ test('max-star pulls automatically grant dust rather than useless shards', () =>
   assert.ok(result.ok);
   assert.equal(result.items.length, 10);
   assert.ok(result.items.every(item => item.shardsGained === 0 && (item.stardustGained ?? 0) > 0));
-  assert.equal(result.state.currencies.stardust, player.currencies.stardust + result.items.reduce((sum, item) => sum + item.stardustGained!, 0));
+  assert.equal(result.state.currencies.stardust, player.currencies.stardust);
+  assert.equal(
+    result.state.currencies.fateToken ?? 0,
+    (player.currencies.fateToken ?? 0) + result.items.reduce((sum, item) => sum + item.stardustGained!, 0),
+  );
   assert.deepEqual(player, before);
 });
 

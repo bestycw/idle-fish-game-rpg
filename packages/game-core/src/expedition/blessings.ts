@@ -538,7 +538,9 @@ export function computeBlessingPoolOdds(params: {
 }
 
 const MAIDEN_UNSAFE_BLESSING_IDS = new Set<string>([
+  'blessing_shadow_bloom',
   'blessing_venom_surge',
+  'blessing_law_overclock',
   'blessing_aspect_echo',
   'blessing_chain_no_decay',
   'blessing_primordial_all_in_one',

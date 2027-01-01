@@ -59,7 +59,7 @@ registerEncounterModifier({
 
 registerEncounterModifier({
   id: 'qi_overflow',
-  label: '能量涌流',
+  label: '灵气涌流',
   effects: [{ kind: 'qi_regen_mult', mult: 1.25, side: 'player' }],
 });
 

@@ -217,7 +217,7 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     assert.equal(getIdleDojoView(qiMaster).tier.order, 2);
     assert.ok(getIdleDojoView(qiMaster).effectiveMultiplier >= 1.32);
 
-    const richHigh = transactItems(high, { gain: [{ itemId: 'gold', count: 1000 }] }).state;
+    const richHigh = transactItems(high, { gain: [{ itemId: 'gold', count: 5000 }] }).state;
     const market = getCaveMarketStock(richHigh, Date.UTC(2026, 6, 20));
     const pillOffer = market.offers.find((o) => o.id === 'offer_exp_pills')!;
     const xiuweiOffer = market.offers.find((o) => o.id === 'offer_xiuwei')!;

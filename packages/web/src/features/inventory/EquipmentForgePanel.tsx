@@ -1,6 +1,6 @@
 import {
   CORE_EQUIP_SLOTS, SLOT_NAMES, SET_DEFS, listUnlockedGearDungeons,
-  equipItem, getTemplate, medicWearerHint, equipmentFitPreview, setForgePlan,
+  equipItem, medicWearerHint, equipmentFitPreview, setForgePlan,
   SIGNATURE_GEAR, signatureDescription, signatureGearForDungeon, forgeSourceEquipment,
   forgeMasterEquipment, MASTER_FORGE_TIERS, listRandomT3ForSlot, type MasterForgeTier,
   SIGNATURE_FORGE_COST, SET_FORGE_COST, tGearDungeonName, resolveWorldPreset, type Equipment, type EquipSlot, type PlayerState,
@@ -11,6 +11,7 @@ import { ResourceArt } from '@/components/game/ItemArt';
 import { EquipmentRarityBadge } from '@/components/game/EquipmentRarityBadge';
 import { equipmentDisplayName, equipmentRarityStyle } from '@/lib/equipmentRarity';
 import { EquipmentFitPanel } from '@/components/game/EquipmentFitPanel';
+import { unitDisplayName } from '@/lib/unitName';
 import { equipmentWearReason } from '@/lib/equipmentComparison';
 
 function defaultTarget(source: string): string {
@@ -26,7 +27,8 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
   const preset = resolveWorldPreset(player);
   const sources = listUnlockedGearDungeons(player).filter(def => def.tier === 'normal');
   const [draftSource, setSource] = useState(sources[0]?.id ?? '');
-  const [forgeMode, setForgeMode] = useState<'basic' | 'master'>('basic');
+  const heroTier = player.roster.hero?.breakthroughTier ?? 0;
+  const [forgeMode, setForgeMode] = useState<'basic' | 'master'>(() => (heroTier >= 4 ? 'master' : 'basic'));
   const [masterTier, setMasterTier] = useState<MasterForgeTier>('epic');
   const [masterSlot, setMasterSlot] = useState<EquipSlot>('weapon');
   const [desiredT3, setDesiredT3] = useState<string>('');
@@ -56,7 +58,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
   const cost = signature ? SIGNATURE_FORGE_COST : SET_FORGE_COST;
   const fragments = player.equipmentFragments ?? 0;
   const reason = player.battleSession ? '请先完成战斗与结算。' : !signature && !set ? '请选择可制作的套装或来源特色件。'
-    : fragments < cost ? `差 ${cost - fragments} 碎片 · 消耗体力猎装每胜 +1，也可分解常规装备。` : '';
+    : fragments < cost ? `差 ${cost - fragments} 碎片 · 探秘境、吐纳或分解闲置装备均可获得碎片。` : '';
   const masterCfg = MASTER_FORGE_TIERS[masterTier];
   const masterT3Pool = listRandomT3ForSlot(masterSlot);
   const canMasterForge = fragments >= masterCfg.fragments && player.gold >= masterCfg.gold && !player.battleSession;
@@ -178,7 +180,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
     <label className="forge-recipient">为谁补缺<select aria-label="锻造补缺角色" value={recipient} onChange={event => {
       setRecipient(event.target.value); setCraftedId(undefined);
       if (set) setSlot(setForgePlan(player, event.target.value, set.id)?.suggestedSlot ?? 'weapon');
-    }}>{party.map(id => <option key={id} value={id}>{getTemplate(id)?.name}</option>)}</select></label>
+    }}>{party.map(id => <option key={id} value={id}>{unitDisplayName(player, id)}</option>)}</select></label>
       {set ? <p className="forge-slot-legend">部位选择 <span>✓ 已穿 · 囊 行囊可用</span></p> : null}
       <div className="forge-slot-grid" aria-label="锻造槽位">{(signature ? [signature.slot] : CORE_EQUIP_SLOTS).map(id =>
         <button type="button" key={id} aria-pressed={(signature?.slot ?? slot) === id} disabled={Boolean(signature)}
@@ -188,7 +190,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
     <p className="forge-outcome-effect">{signature ? `${signature.hint} ${signatureDescription(signature.id)}`
       : set ? `${set.blurb}：${set.bonuses.map(bonus => bonus.label).join(' / ')}` : ''}</p>
     {plan && selectedSlot ? <div className="forge-set-plan" aria-label="本人套装补缺预览">
-      <strong>{getTemplate(recipient)?.name} · {set!.name} {plan.count} → {selectedSlot.countAfter} 件</strong>
+      <strong>{unitDisplayName(player, recipient)} · {set!.name} {plan.count} → {selectedSlot.countAfter} 件</strong>
       <p>{selectedSlot.equipped ? '这个部位已穿同套装，再做不会增加件数。'
         : selectedSlot.gainedBonuses.length ? `穿上后激活 ${selectedSlot.gainedBonuses.join('、')}` : '尚未跨过套装门槛；2件、4件分别生效。'}</p>
       {selectedSlot.lostBonuses.length ? <p className="forge-loss">替换将失去 {selectedSlot.lostBonuses.join('、')}</p> : null}
@@ -222,17 +224,17 @@ function ForgeResult({ player, item, setPlayer, preferredTarget }: { player: Pla
   return <div className="forge-ready">
     <div className="stage-forge-result equip-rarity-surface" style={equipmentRarityStyle(item.rarity)} data-rarity={item.rarity} role="status">
       <EquipmentArt slot={item.slot} preset={resolveWorldPreset(player)} itemName={item.name} size="detail" className="equip-rarity-art" />
-      <div><EquipmentRarityBadge rarity={item.rarity} /><p>成品比较 · {equipmentDisplayName(item)}<small>{worn ? `${getTemplate(worn)?.name}已穿戴` : '已存入行囊 · 比较后再决定是否装备'}</small></p></div>
+      <div><EquipmentRarityBadge rarity={item.rarity} /><p>成品比较 · {equipmentDisplayName(item)}<small>{worn ? `${unitDisplayName(player, worn)}已穿戴` : '已存入行囊 · 比较后再决定是否装备'}</small></p></div>
     </div>
     {!worn && member && <>
       <EquipmentFitPanel player={player} item={item} target={member} />
       <div className="forge-wear">
         <select aria-label="成品比较角色" value={member} onChange={e => setMember(e.target.value)}>
-          {party.map(id => <option key={id} value={id}>{getTemplate(id)?.name}</option>)}
+          {party.map(id => <option key={id} value={id}>{unitDisplayName(player, id)}</option>)}
         </select>
         <button type="button" disabled={!!blocked} onClick={() => setPlayer(p =>
           equipmentWearReason(p, item, member) ? p : equipItem(p, item.id, member))}>
-          {blocked || `装备给${getTemplate(member)?.name}`}
+          {blocked || `装备给${unitDisplayName(player, member)}`}
         </button>
       </div>
     </>}

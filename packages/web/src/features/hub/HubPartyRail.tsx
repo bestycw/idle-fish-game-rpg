@@ -9,6 +9,7 @@ import {
 } from '@moyu/game-core';
 import { cn } from '@/lib/utils';
 import { GhostButton, Panel } from '@/components/game/Panel';
+import { unitDisplayName } from '@/lib/unitName';
 
 /** 九宫行序与战前/战斗一致：后排在上、前排在下 */
 const ROWS: GridSlot[][] = [
@@ -61,6 +62,7 @@ export function HubPartyRail({ player, goal, onOpenFormation, onOpenCharacter }:
               <div className="grid grid-cols-3 gap-1">
                 {row.map((slot) => {
                   const u = bySlot.get(slot);
+                  const displayName = u ? unitDisplayName(player, u.templateId) : '';
                   return (
                     <div
                       key={slot}
@@ -70,9 +72,9 @@ export function HubPartyRail({ player, goal, onOpenFormation, onOpenCharacter }:
                           ? 'border-primary/30 bg-primary/10 text-foreground'
                           : 'border-dashed border-border/60 text-muted-foreground/40',
                       )}
-                      title={u ? `${u.name} · ${slot} 号位` : `${slot} 号位`}
+                      title={u ? `${displayName} · ${slot} 号位` : `${slot} 号位`}
                     >
-                      {u ? u.name : slot}
+                      {u ? displayName : slot}
                     </div>
                   );
                 })}
@@ -85,17 +87,18 @@ export function HubPartyRail({ player, goal, onOpenFormation, onOpenCharacter }:
           {units.map((u) => {
             const p = player.roster?.[u.templateId];
             const aspect = getMountedSoulAspect(player, u.templateId);
+            const displayName = unitDisplayName(player, u.templateId);
             return (
               <li
                 key={u.uid}
                 className="flex items-center gap-2 border-b border-border/40 px-3 py-2 text-[12px] last:border-b-0"
               >
-                {onOpenCharacter ? <button type="button" className="stage-party-character" onClick={() => onOpenCharacter(u.templateId)} aria-label={`查看${u.name}`} /> : null}
+                {onOpenCharacter ? <button type="button" className="stage-party-character" onClick={() => onOpenCharacter(u.templateId)} aria-label={`查看${displayName}`} /> : null}
                 <span className="w-5 shrink-0 font-mono text-[10px] text-muted-foreground">
                   {u.slot}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-foreground">
-                  {u.name}
+                  {displayName}
                   {aspect ? <span className="ml-1 text-[10px] text-amber-300/90">·{aspect.def.shortTitle}</span> : null}
                 </span>
                 <span className="shrink-0 text-muted-foreground">
@@ -113,7 +116,7 @@ export function HubPartyRail({ player, goal, onOpenFormation, onOpenCharacter }:
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             {resonance ? (
               <>
-                共鸣 <span className="text-emerald-300">{resonance}</span>
+                共鸣：<span className="text-emerald-300">{resonance.replace(/^共鸣[：:]\s*/, '')}</span>
               </>
             ) : (
               '当前无阵型共鸣'

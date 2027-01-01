@@ -6,7 +6,7 @@ import { RARITY_MULTIPLIER, itemLevelScale } from './catalog/rarity.js';
 import { equipItem } from './equipment.js';
 import { generateEquipment } from './generate.js';
 
-/** 入门六件：武器 + 头 / 胸 / 手 / 裤 / 鞋 */
+/** 入门六件：武器 + 头 / 胸 / 手 / 裤 / 鞋（表现层仅展示核心六玄器位，保留全槽以严格兼容早期平衡与旧档随机序列） */
 export const STARTER_KIT_SLOTS: EquipSlot[] = [
   'weapon',
   'head',

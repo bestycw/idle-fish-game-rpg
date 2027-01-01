@@ -373,7 +373,7 @@ registerT3Hooks('fx_qi_share', {
     if (gained > 0) {
       emitFx(state, 'qi_gain', { actor: ally.name, qiGain: gained, qi: ally.qi, maxQi: ally.maxQi });
       recordProc(state, unit, 'fx_qi_share', ally, gained);
-      logFx(state, `${unit.name}【引气】${ally.name} 能量 +${gained}。`);
+      logFx(state, `${unit.name}【引气】${ally.name} 灵气 +${gained}。`);
     }
   },
 });
@@ -590,6 +590,6 @@ export function grantShieldBreakQi(state: BattleState, actor: UnitRuntime): void
   if (gained > 0) {
     recordProc(state, actor, 'fx_shield_qi', undefined, gained);
     emitFx(state, 'qi_gain', { actor: actor.name, qiGain: gained, qi: actor.qi, maxQi: actor.maxQi });
-    logFx(state, `${actor.name}【破盾息】能量 +${gained}。`);
+    logFx(state, `${actor.name}【破盾息】灵气 +${gained}。`);
   }
 }
