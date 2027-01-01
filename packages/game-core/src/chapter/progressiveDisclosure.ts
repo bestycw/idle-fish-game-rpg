@@ -194,8 +194,9 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
     title: '洞府初开',
     poeticLine: '首探归来灵气初聚，你的随身洞府已为你敞开摸鱼灵脉与淬灵强化台。',
     unlocks: [
-      { name: '洞府 · 摸鱼道场', tag: '离线灵脉吐纳 · 带薪摸鱼' },
-      { name: '装备强化 & 核心寻访', tag: '淬炼首批灵器 · 扩充阵中道友' },
+      { name: '道友 · 名宿寻访', tag: '扩充五人九宫阵 · 前几抽必出新名宿' },
+      { name: '洞府 · 摸鱼道场', tag: '分钟级离线灵脉 · 带薪摸鱼' },
+      { name: '洞府 · 装备强化', tag: '淬炼首批灵器 · 战力立升' },
     ],
     ctaLabel: '步入洞府 · 开启灵脉 →',
     ctaTarget: 'workshop:dojo',
@@ -717,6 +718,7 @@ export type NoviceGuideTarget =
 export type NoviceGuideStepId =
   | 'guide_4_expedition'
   | 'guide_3_grow'
+  | 'guide_gacha_recruit'
   | 'guide_2_artifact'
   | 'guide_1_dojo'
   | 'guide_5_causal'
@@ -779,8 +781,9 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     actionHint: '携刚得修为与培元丹，在仙途主庭或道友页点 1 次「周天吐纳」或「服丹升级」',
     target: 'home',
     targetLabel: '回仙途突破',
-    rewardLabel: '淬灵石 ×6 · 灵石 +150 · 修为 +50',
+    rewardLabel: '命缘币 ×100 · 淬灵石 ×6 · 灵石 +150 · 修为 +50',
     rewards: [
+      { itemId: 'fate_token', count: 100 },
       { itemId: 'enhance_stone', count: 6 },
       { itemId: 'gold', count: 150 },
       { itemId: 'xiuwei', count: 50 },
@@ -794,8 +797,27 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     },
   },
   {
-    id: 'guide_1_dojo',
+    id: 'guide_gacha_recruit',
     order: 3,
+    act: 2,
+    title: '广邀名宿',
+    actionHint: '携刚获命缘币赴「道友 · 寻访」招揽第 3 位名宿并上阵，九宫阵容初具规模！',
+    target: 'gacha',
+    targetLabel: '去寻访名宿',
+    rewardLabel: '命缘币 ×100 · 小培元丹 ×4 · 灵石 +160',
+    rewards: [
+      { itemId: 'fate_token', count: 100 },
+      { itemId: 'exp_pill_1', count: 4 },
+      { itemId: 'gold', count: 160 },
+    ],
+    checkReady(state) {
+      const ownedCount = Object.values(state.roster ?? {}).filter((r) => r && r.owned).length;
+      return ownedCount >= 3 || (state.gachaLegendaryPity ?? 0) >= 1 || (state.gachaPity ?? 0) >= 1;
+    },
+  },
+  {
+    id: 'guide_1_dojo',
+    order: 4,
     act: 2,
     title: '双界吐纳',
     actionHint: '步入刚揭幕的洞府·摸鱼道场，开启灵脉吐纳或点 1 次「带薪摸鱼」',
@@ -813,7 +835,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
   },
   {
     id: 'guide_2_artifact',
-    order: 4,
+    order: 5,
     act: 2,
     title: '铸就本命',
     actionHint: '步入「洞府 · 本命法宝」，免费滴血认主铸就一宝四态随战器',
@@ -830,7 +852,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
   },
   {
     id: 'guide_7_ascension',
-    order: 5,
+    order: 6,
     act: 2,
     title: '破劫飞升',
     actionHint: '前往秘境·破劫飞升 0 体力渡过第 1 重天劫，夺得首枚【大道道果】！',
@@ -846,7 +868,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
   },
   {
     id: 'guide_5_causal',
-    order: 6,
+    order: 7,
     act: 3,
     title: '破境择道',
     actionHint: '返回仙途主庭，在【天道四枝星盘】亲手点亮你的第 1 条主修大道！',
@@ -866,7 +888,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
   },
   {
     id: 'guide_6_aspect',
-    order: 7,
+    order: 8,
     act: 3,
     title: '施展本道',
     actionHint: '体验所选大道核心：编 1 条因果法阵 / 附体 1 尊名宿法相 / 斩心魔 / 铭刻万物道韵均可达成！',
@@ -889,7 +911,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
   },
   {
     id: 'guide_8_treasure',
-    order: 8,
+    order: 9,
     act: 4,
     title: '祭炼奇珍',
     actionHint: '前往洞府·本命法宝，祭入天材地宝解锁神通（或吞噬闲置装升至 Lv.5）',

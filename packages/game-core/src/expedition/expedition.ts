@@ -324,13 +324,29 @@ function grantRunBlessing(
   };
 }
 
+function resolveRunBlessingMaxTier(
+  run: Pick<ExpeditionRun, 'realmId' | 'depth' | 'shaTier' | 'demonInfusions' | 'maidenFree'>,
+  isAnomaly = false,
+): BlessingPoolTier | undefined {
+  if (run.maidenFree) return 'mystic';
+  const sha = run.shaTier ?? 0;
+  if (sha === 0 && run.realmId !== 'realm_void_abyss' && run.demonInfusions.length === 0) {
+    // 0 煞普通卷（未养魔、非归墟）：前 3 层最高地品，4 层+/异象最高仙品；鸿蒙禁忌留给 1 煞+、炼魔养主与万法归墟！
+    return run.depth <= 3 && !isAnomaly ? 'earth' : 'immortal';
+  }
+  return undefined;
+}
+
 function computeRunOdds(
   player: PlayerState,
-  run: Pick<ExpeditionRun, 'realmId' | 'depth' | 'maxDepth' | 'shaTier' | 'demonInfusions' | 'karmaHeatSnapshot'>,
+  run: Pick<ExpeditionRun, 'realmId' | 'depth' | 'maxDepth' | 'shaTier' | 'demonInfusions' | 'karmaHeatSnapshot' | 'maidenFree'>,
   isAnomaly = false,
 ): BlessingPoolOdds {
+  if (run.maidenFree) {
+    return { mortal: 44, spirit: 34, mystic: 22, earth: 0, immortal: 0, primordial: 0 };
+  }
   const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
-  return computeBlessingPoolOdds({
+  const raw = computeBlessingPoolOdds({
     depth: run.depth,
     maxDepth: run.maxDepth,
     shaTier: run.shaTier ?? 0,
@@ -339,6 +355,16 @@ function computeRunOdds(
     isVoidAbyss: run.realmId === 'realm_void_abyss',
     isAnomaly,
   });
+  const cap = resolveRunBlessingMaxTier(run, isAnomaly);
+  if (cap === 'earth') {
+    const spill = (raw.immortal ?? 0) + (raw.primordial ?? 0);
+    return { ...raw, earth: (raw.earth ?? 0) + spill, immortal: 0, primordial: 0 };
+  }
+  if (cap === 'immortal') {
+    const spill = raw.primordial ?? 0;
+    return { ...raw, immortal: (raw.immortal ?? 0) + spill, primordial: 0 };
+  }
+  return raw;
 }
 
 function blessingMerchantCost(tier: BlessingPoolTier, merchantLv: number): number {
@@ -369,6 +395,9 @@ interface LayerGenContext {
   maidenFree?: boolean;
   canAffordMerchant?: boolean;
   lastSteleVariant?: number;
+  shaTier?: number;
+  realmId?: ExpeditionRealmId;
+  maxTier?: BlessingPoolTier;
 }
 
 function defaultLayerGenCtx(
@@ -394,9 +423,10 @@ function defaultLayerGenCtx(
 }
 
 function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targetDepth = run.depth): LayerGenContext {
+  const probeRun = { ...run, depth: targetDepth };
   return {
     ownedStacks: ownedStacksFromRun(run),
-    odds: computeRunOdds(player, { ...run, depth: targetDepth }),
+    odds: computeRunOdds(player, probeRun),
     merchantLv: getExpeditionTalentLevel(player, 'talent_merchant_craft'),
     campfireForgeLv: getExpeditionTalentLevel(player, 'talent_campfire_forge'),
     chainFlags: [...(run.chainFlags ?? [])],
@@ -406,6 +436,9 @@ function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targe
     maidenFree: Boolean(run.maidenFree),
     canAffordMerchant: (player.gold ?? 0) + (run.bag.gold ?? 0) >= 18,
     lastSteleVariant: run.lastSteleVariant,
+    shaTier: run.shaTier ?? 0,
+    realmId: run.realmId,
+    maxTier: resolveRunBlessingMaxTier(probeRun),
   };
 }
 
@@ -541,10 +574,21 @@ function buildChainPayoffNode(
   rng: ReturnType<typeof createRng>,
   ctx: LayerGenContext,
 ): ExpeditionNode {
-  const minTier: BlessingPoolTier =
-    chainKey === 'chain_sword' || chainKey === 'chain_altar' ? 'primordial' : 'immortal';
+  const allowPrimordialChain =
+    !ctx.maidenFree && ((ctx.shaTier ?? 0) >= 1 || ctx.realmId === 'realm_void_abyss');
+  const minTier: BlessingPoolTier = ctx.maidenFree
+    ? 'mystic'
+    : allowPrimordialChain && (chainKey === 'chain_sword' || chainKey === 'chain_altar')
+      ? 'primordial'
+      : 'immortal';
+  const maxTier: BlessingPoolTier | undefined = ctx.maidenFree
+    ? 'mystic'
+    : allowPrimordialChain
+      ? undefined
+      : 'immortal';
   const [rewardId] = rollTieredBlessings(rng, ctx.odds, 1, ctx.ownedStacks, {
     minTier,
+    maxTier,
     maidenSafe: Boolean(ctx.maidenFree),
   });
   const def = EXPEDITION_BLESSING_MAP.get(rewardId ?? '') ?? EXPEDITION_BLESSINGS[0]!;
@@ -623,7 +667,8 @@ function buildCuratedSteleNode(
       (k) =>
         !ctx.chainFlags.includes(k) &&
         !ctx.completedChains.includes(k) &&
-        !(k === 'chain_pill' && (ctx.maidenFree || ctx.canAffordMerchant === false)),
+        !(k === 'chain_pill' && (ctx.maidenFree || ctx.canAffordMerchant === false)) &&
+        !(k === 'chain_altar' && (ctx.maidenFree || ((ctx.shaTier ?? 0) === 0 && ctx.realmId !== 'realm_void_abyss'))),
     );
     if (unused.length) {
       return buildChainForeshadowNode(rng.pick(unused), depth, lane);
@@ -632,11 +677,18 @@ function buildCuratedSteleNode(
 
   const [bId] = rollTieredBlessings(rng, ctx.odds, 1, ctx.ownedStacks, {
     focusTag: ctx.focusTag,
+    maxTier: ctx.maxTier,
     maidenSafe: Boolean(ctx.maidenFree),
   });
   const bDef = EXPEDITION_BLESSING_MAP.get(bId ?? '') ?? EXPEDITION_BLESSINGS[0]!;
+  const hiMinTier: BlessingPoolTier = ctx.maidenFree
+    ? 'mystic'
+    : ctx.maxTier === 'earth'
+      ? 'earth'
+      : 'immortal';
   const [hiId] = rollTieredBlessings(rng, ctx.odds, 1, ctx.ownedStacks, {
-    minTier: 'immortal',
+    minTier: hiMinTier,
+    maxTier: ctx.maxTier,
     focusTag: ctx.focusTag,
     maidenSafe: Boolean(ctx.maidenFree),
   });
@@ -838,6 +890,7 @@ function buildNodeByKind(
   const skirmishEnc = rng.pick(realm.skirmishEncounterIds);
   const rolledPair = rollTieredBlessings(rng, ctx.odds, 2, ctx.ownedStacks, {
     minTier: kind === 'merchant' && ctx.merchantLv > 0 ? 'spirit' : undefined,
+    maxTier: ctx.maxTier,
     focusTag: ctx.focusTag,
     maidenSafe: Boolean(ctx.maidenFree),
   });
@@ -1206,14 +1259,17 @@ export function startExpedition(
   const derivedSeed = ((state.seed * 1664525 + state.wins * 1013904223 + 37) >>> 0) || 1;
   // 若玩家上次未迈出第一步就取消返回，复用锁定种子（彻底堵死 0 消耗反复进退刷开局赐福漏洞）
   const seed = ((opts.seed ?? prevMetaForSeed.lockedEntrySeed ?? derivedSeed) >>> 0) || 1;
-  const openingOdds = computeBlessingPoolOdds({
+  const openingRunStub = {
+    realmId,
     depth: 1,
     maxDepth: realm.depth,
     shaTier,
-    infusionCount: validInfusions.length,
-    luckTalentLv: getExpeditionTalentLevel(state, 'talent_luck') + karmaTier.luckBonus,
-    isVoidAbyss: realmId === 'realm_void_abyss',
-  });
+    demonInfusions: validInfusions,
+    karmaHeatSnapshot,
+    maidenFree: isFreshMaiden,
+  };
+  const openingOdds = computeRunOdds(state, openingRunStub);
+  const openingMaxTier = resolveRunBlessingMaxTier(openingRunStub);
   const initCtx: LayerGenContext = {
     ownedStacks: {},
     odds: openingOdds,
@@ -1224,6 +1280,9 @@ export function startExpedition(
     focusTag,
     maidenFree: isFreshMaiden,
     canAffordMerchant: (state.gold ?? 0) >= 18,
+    shaTier,
+    realmId,
+    maxTier: openingMaxTier,
   };
   const currentChoices = generateLayerNodes(realmId, 1, realm.depth, seed, [], 1, initCtx);
   const bossPreview = previewDemonBoss(realmId, validInfusions);
@@ -1233,8 +1292,7 @@ export function startExpedition(
     ? rollTieredBlessings(createRng(seed ^ 0x6a09e667), openingOdds, 3, {}, {
         focusTag,
         maidenSafe: isFreshMaiden,
-        // 首探第 1 层开局封顶玄品，保护后续仙品/鸿蒙禁忌的稀有阶梯惊喜感
-        maxTier: isFreshMaiden ? 'mystic' : undefined,
+        maxTier: openingMaxTier,
       })
     : undefined;
   // 新手首探开局三选一保底至少包含 1 枚强力直伤/破盾秘宝，且无治疗阵容时避开纯溢疗牌「溢生雷矛」
@@ -1764,33 +1822,33 @@ function executeExpeditionBattle(
   const shaTier = run.shaTier ?? 0;
   const shaSpec = getShaTierSpec(shaTier);
   const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
-  // 新手平滑梯级爬坡（0~5 胜连续过渡，彻底消除第 5 趟 0.64→1.00 + 隐藏劫气断崖！）
+  // 新手平滑梯级爬坡（实测校准：首探 2~6 回合有拉扯且全初始道友稳通；第 2 趟 2 人有压迫、抽入第 3 名宿立显质变，第 3~5 趟平滑抵满压）
   const isNoviceCorridor = run.realmId === 'realm_shield_corridor' && shaTier === 0;
   const winsNow = player.wins ?? 0;
   const novicePressureMult = run.maidenFree
     ? isBoss
       ? 0.34
-      : 0.42
+      : 0.5
     : isNoviceCorridor
-      ? winsNow <= 2
+      ? winsNow <= 1
         ? isBoss
-          ? 0.44
-          : 0.48
-        : winsNow === 3
+          ? 0.46
+          : 0.58
+        : winsNow === 2
           ? isBoss
             ? 0.56
-            : 0.6
-          : winsNow === 4
+            : 0.68
+          : winsNow === 3
             ? isBoss
               ? 0.7
-              : 0.74
-            : winsNow === 5
+              : 0.78
+            : winsNow === 4
               ? isBoss
                 ? 0.84
                 : 0.88
               : 1
       : 1;
-  const effectiveKarmaPressure = isNoviceCorridor && winsNow < 6 ? 0 : karmaTier.enemyPressureBonus;
+  const effectiveKarmaPressure = isNoviceCorridor && winsNow < 5 ? 0 : karmaTier.enemyPressureBonus;
   const pressure =
     (realm.basePressure + (run.depth - 1) * realm.pressureStep) *
     novicePressureMult *
@@ -1903,12 +1961,14 @@ function executeExpeditionBattle(
   // 注入六卷专属场地天道法则 + 秘境局内四阶秘宝（含升重与羁绊）
   applyRealmLawOnStart(battle, run.realmId);
   applyExpeditionBlessingsOnStart(battle, run.blessings, run.blessingStacks);
-  // 首探及新手第2~3趟0煞盾鸣古廊：压低盾卫护盾墙与耐久，杜绝坦系初伴（墨子/猪八戒/许褚）全队满血被残血盾卫拖满回合判败
-  if (run.maidenFree || (run.realmId === 'realm_shield_corridor' && shaTier === 0 && (player.wins ?? 0) <= 3)) {
-    battle.maxTurns = Math.max(battle.maxTurns, run.maidenFree ? 45 : 38);
-    const shieldCapPct = run.maidenFree ? 0.08 : 0.12;
-    const minionHpMult = run.maidenFree ? 0.62 : 0.72;
-    const minionDefMult = run.maidenFree ? 0.68 : 0.76;
+  // 首探及前两趟 0 煞盾鸣古廊对盾卫 Boss/小怪护盾墙做精准限幅，保证 3~8 回合紧凑交锋（既不 1 回合秒杀也不被玄铁盾拖到 20+ 回合）
+  if (run.maidenFree || (isNoviceCorridor && winsNow <= 2)) {
+    battle.maxTurns = Math.max(battle.maxTurns, run.maidenFree ? 42 : 36);
+    const shieldCapPct = run.maidenFree ? 0.1 : 0.14;
+    const minionHpMult = run.maidenFree ? 0.78 : 0.92;
+    const minionDefMult = run.maidenFree ? 0.8 : 0.9;
+    const bossHpMult = run.maidenFree ? 0.64 : 0.82;
+    const bossDefMult = run.maidenFree ? 0.74 : 0.84;
     for (const foe of battle.enemy.units) {
       if (foe.shadeOf) continue;
       if (foe.rank !== 'boss') {
@@ -1916,9 +1976,11 @@ function executeExpeditionBattle(
         foe.hp = Math.min(foe.hp, foe.maxHp);
         foe.def = Math.max(1, Math.round(foe.def * minionDefMult));
         foe.res = Math.max(1, Math.round(foe.res * minionDefMult));
-      } else if (run.maidenFree) {
-        foe.def = Math.max(1, Math.round(foe.def * 0.8));
-        foe.res = Math.max(1, Math.round(foe.res * 0.8));
+      } else {
+        foe.maxHp = Math.max(40, Math.round(foe.maxHp * bossHpMult));
+        foe.hp = Math.min(foe.hp, foe.maxHp);
+        foe.def = Math.max(1, Math.round(foe.def * bossDefMult));
+        foe.res = Math.max(1, Math.round(foe.res * bossDefMult));
       }
       foe.shield = Math.min(foe.shield, Math.max(4, Math.floor(foe.maxHp * shieldCapPct)));
     }
@@ -2226,6 +2288,7 @@ function executeExpeditionBattle(
     const pickRng = createRng(battleSeed ^ 0x9e3779b9);
     const choices = rollTieredBlessings(pickRng, odds, 3, nextStacks, {
       focusTag: updatedRun.focusTag,
+      maxTier: resolveRunBlessingMaxTier(updatedRun, Boolean(opts.anomalyActive)),
       maidenSafe: Boolean(updatedRun.maidenFree),
     });
     if (choices.length > 0) {
@@ -2770,9 +2833,10 @@ export function rerollExpeditionBlessings(player: PlayerState): ExpeditionAction
   const stacks = ownedStacksFromRun(run);
   const prev = new Set(run.pendingBlessingChoices ?? []);
 
-  // 先抽 6 张优先避开上一手旧牌，保证每次洗签耳目一新
+  // 先抽 6 张优先避开上一手旧牌，保证每次洗签耳目一新（同步遵守本趟最高品阶封顶）
   const candidates = rollTieredBlessings(rng, odds, 6, stacks, {
     focusTag: run.focusTag,
+    maxTier: resolveRunBlessingMaxTier(run, Boolean(run.activeNode?.anomalyActive)),
     maidenSafe: Boolean(run.maidenFree),
   });
   const fresh = candidates.filter((id) => !prev.has(id)).slice(0, 3);

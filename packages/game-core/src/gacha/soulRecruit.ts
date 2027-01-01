@@ -176,7 +176,9 @@ export function pullCoreBodies(
             ? pool.filter((id) => getTemplate(id)?.rarity === 'epic' && (batchCounts.get(id) ?? 0) < 2)
             : rawCandidates;
       const missing = candidates.filter((id) => !isOwned(s, id));
-      pickId = rng.pick(missing.length > 0 && rng.next() < 0.72 ? missing : candidates);
+      // 阵位未满 5 人前保底必出未拥有新名宿，杜绝前期仅 2 人时抽到初始角色重复卡导致扩编卡壳
+      const ownedTotal = Object.values(s.roster ?? {}).filter((r) => r && r.owned).length;
+      pickId = rng.pick(missing.length > 0 && (ownedTotal < 5 || rng.next() < 0.72) ? missing : candidates);
     }
     batchCounts.set(pickId, (batchCounts.get(pickId) ?? 0) + 1);
     const applied = applyCoreOnePull(s, pickId);

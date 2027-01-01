@@ -146,11 +146,14 @@ describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
           const pick = merch ?? retreat ?? stele ?? cur.currentChoices[0]!;
           p = chooseExpeditionNode(p, pick.id).state;
         } else if (cur.phase === 'merchant') {
-          const goldBefore = p.gold;
+          const totalGoldBefore = p.gold + cur.bag.gold;
           const offer = cur.activeNode!.merchantOffers![0]!;
           const bought = buyExpeditionMerchantOffer(p, offer.id);
           assert.ok(bought.ok);
-          assert.equal(bought.state.gold, goldBefore - offer.costGold);
+          assert.equal(
+            bought.state.gold + bought.state.expeditionRun!.bag.gold,
+            totalGoldBefore - offer.costGold,
+          );
           assert.ok(bought.state.expeditionRun!.blessings.includes(offer.refId));
           sawMerchant = true;
           p = leaveExpeditionMerchant(bought.state).state;

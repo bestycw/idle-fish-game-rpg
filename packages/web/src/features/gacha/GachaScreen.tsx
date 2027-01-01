@@ -308,6 +308,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              data-guide-id="guide-gacha-pull"
               disabled={
                 revealing ||
                 (teachPull

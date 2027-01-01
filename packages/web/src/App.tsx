@@ -1,4 +1,5 @@
 import {
+  CORE_PULL_FATE_COST,
   CULTIVATION_NODES_PER_TIER,
   adventureProgressLabel,
   breakthroughLabel,
@@ -14,6 +15,7 @@ import {
   getDungeon,
   getGameProgression,
   getIdleDojoView,
+  getItemCount,
   getNoviceGuideView,
   getProgress,
   isContentUnlocked,
@@ -270,6 +272,13 @@ export default function App() {
     const view = getIdleDojoView(player);
     return view.active && view.readyMinutes >= 15;
   }, [player, progression.tabs.workshop]);
+  const gachaNavBadge = useMemo(() => {
+    if (!progression.features.gacha) return false;
+    const pulls =
+      (player.currencies?.ticket ?? 0) +
+      Math.floor(getItemCount(player, 'fate_token') / CORE_PULL_FATE_COST);
+    return pulls >= 1;
+  }, [player, progression.features.gacha]);
   const visiblePrimaryTabs = useMemo<PrimaryNavTab[]>(() => {
     const order: PrimaryNavTab[] = ['home', 'trials', 'characters', 'workshop', 'codex'];
     return order.filter((t) => progression.tabs[t]);
@@ -706,7 +715,7 @@ export default function App() {
             active={screenToTab(screen)}
             onChange={onNav}
             unlockedTabs={progression.tabs}
-            badges={{ workshop: dojoNavBadge }}
+            badges={{ workshop: dojoNavBadge, characters: gachaNavBadge }}
           />
         ) : undefined
       }

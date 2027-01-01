@@ -27,6 +27,11 @@ const STEP_BEACON_META: Record<
     },
     shortGoal: '在道友详情点「周天吐纳」或「服丹升级」',
   },
+  guide_gacha_recruit: {
+    anchorIds: ['guide-gacha-pull'],
+    callouts: { 'guide-gacha-pull': '点这里 · 招揽第 3 位名宿入阵' },
+    shortGoal: '点击「核心寻访 ×1」招揽新名宿',
+  },
   guide_2_artifact: {
     anchorIds: ['guide-artifact-awaken'],
     callouts: { 'guide-artifact-awaken': '点这里 · 免费铸就本命法宝' },

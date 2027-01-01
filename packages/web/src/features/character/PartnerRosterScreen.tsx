@@ -1,12 +1,15 @@
 import {
+  CORE_PULL_FATE_COST,
   DESTINY_DUOS,
   DESTINY_DUOS_PLUGIN,
   displayCharacterPower,
   formatPower,
   compareRosterTemplates,
   getGameProgression,
+  getItemCount,
   getMountedSoulAspect,
   isPluginInstalled,
+  normalizeFormation,
   partnerOverview,
   RARITY_LABELS,
   ROLE_LABELS,
@@ -82,6 +85,10 @@ export function PartnerRosterScreen({
   );
   const progression = getGameProgression(player);
   const owned = summaries.filter((summary) => summary.owned);
+  const deployedCount = Object.keys(normalizeFormation(player.formation)).length;
+  const availableGachaPulls =
+    (player.currencies?.ticket ?? 0) +
+    Math.floor(getItemCount(player, 'fate_token') / CORE_PULL_FATE_COST);
   const hasCustomFilter =
     filters.owned !== 'owned' ||
     filters.query !== '' ||
@@ -113,13 +120,37 @@ export function PartnerRosterScreen({
             <button
               type="button"
               onClick={onGoGacha}
-              className="btn-gilt px-4 py-1.5 text-xs"
+              className={
+                availableGachaPulls >= 1
+                  ? 'btn-seal relative px-4 py-1.5 text-xs'
+                  : 'btn-gilt px-4 py-1.5 text-xs'
+              }
             >
-              {progression.features.soulAspects ? '寻访 · 唤醒法相' : '寻访道友'}
+              {availableGachaPulls >= 1
+                ? `✦ 寻访名宿 · 可抽 ${availableGachaPulls}`
+                : progression.features.soulAspects
+                  ? '寻访 · 唤醒法相'
+                  : '寻访道友'}
             </button>
           ) : null}
         </div>
       </header>
+
+      {onGoGacha && progression.features.gacha && availableGachaPulls >= 1 && deployedCount < 5 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-500/[0.08] px-3.5 py-2 text-xs">
+          <span className="text-amber-100/95">
+            ✦ 九宫阵尚余 <b className="font-mono text-amber-200">{5 - deployedCount}</b> 席空位 · 可立即寻访{' '}
+            <b className="font-mono text-amber-200">{availableGachaPulls}</b> 次（阵未满 5 人必出新名宿）
+          </span>
+          <button
+            type="button"
+            onClick={onGoGacha}
+            className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px] font-semibold"
+          >
+            前往寻访 →
+          </button>
+        </div>
+      ) : null}
 
       {/* 出战主力 + 附体法相（无套娃外框） */}
       <PartyReadinessStrip player={player} onOpen={onOpen} compact />

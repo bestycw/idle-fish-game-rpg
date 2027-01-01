@@ -9,6 +9,7 @@ import { mountSoulAspect, unlockSoulAspect } from '../character/soulAspects.js';
 import { getProgress, tryCultivateNode } from '../character/growth.js';
 import { levelUpWithExpPills } from '../reward/expPills.js';
 import { chooseDaoBranch } from './daoOpen.js';
+import { pullCoreBodies } from '../gacha/soulRecruit.js';
 import {
   NOVICE_GUIDE_STEPS,
   claimNoviceGuideStep,
@@ -28,7 +29,7 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     assert.deepEqual(prog1.unlockedRealmIds, ['realm_shield_corridor']);
 
     const v0 = getNoviceGuideView(p);
-    assert.equal(v0.totalCount, 8);
+    assert.equal(v0.totalCount, 9);
     assert.equal(v0.claimedCount, 0);
     assert.equal(v0.currentStep?.id, 'guide_4_expedition');
     assert.equal(v0.currentStep?.ready, false);
@@ -56,7 +57,7 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     p = c1.state;
     assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_3_grow');
 
-    // 第2步：厉兵秣马
+    // 第2步：厉兵秣马（领赏直接赠 100 命缘币，衔接到第 3 步广邀名宿！）
     const cultRes = tryCultivateNode(p, 'hero');
     assert.equal(cultRes.ok, true);
     const pillRes = levelUpWithExpPills(p, 'hero', 1);
@@ -64,8 +65,17 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     p = cultRes.state;
     assert.equal(claimNoviceGuideStep(p, 'guide_3_grow').ok, true);
     p = claimNoviceGuideStep(p, 'guide_3_grow').state;
+    assert.ok(getItemCount(p, 'fate_token') >= 100, 'Step 2 should grant 100 fate_token for first gacha');
 
-    // 第3步：双界吐纳（Stage 1 已开放摸鱼道场，先开启灵脉稳涨修为，仍不暴开后续系统！）
+    // 第3步：广邀名宿（直达寻访招揽第 3 位新名宿，前几抽必出未拥有角色）
+    assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_gacha_recruit');
+    const firstPull = pullCoreBodies(p, 1, 'fate_token');
+    assert.equal(firstPull.ok, true, firstPull.message);
+    assert.equal(firstPull.items[0]?.kind, 'new', 'early pull while roster < 5 must guarantee new companion');
+    p = firstPull.state;
+    p = claimNoviceGuideStep(p, 'guide_gacha_recruit').state;
+
+    // 第4步：双界吐纳（Stage 1 已开放摸鱼道场，先开启灵脉稳涨修为，仍不暴开后续系统！）
     assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_1_dojo');
     p = quickIdleDojo(p, Date.UTC(2026, 4, 10)).state;
     assert.equal(getGameProgression(p).act, 2);

@@ -1,4 +1,5 @@
 import {
+  CORE_PULL_FATE_COST,
   CULTIVATION_NODES_PER_TIER,
   DAO_BRANCHES,
   NATAL_ARTIFACT_FORM_MAP,
@@ -19,6 +20,7 @@ import {
   formatPower,
   getGameProgression,
   getIdleDojoView,
+  getItemCount,
   getKarmaView,
   getNoviceGuideView,
   getProgress,
@@ -367,6 +369,9 @@ export function HomeSanctuaryScreen({
   let autoEquipState = player;
   let autoEquipCount = 0;
   const deployedIds = Object.keys(normalizeFormation(player.formation));
+  const availableGachaPulls =
+    (player.currencies?.ticket ?? 0) +
+    Math.floor(getItemCount(player, 'fate_token') / CORE_PULL_FATE_COST);
   for (const uid of deployedIds) {
     const r = autoEquipBest(autoEquipState, uid);
     if (r.changed > 0) {
@@ -950,6 +955,15 @@ export function HomeSanctuaryScreen({
           >
             九宫阵盘 ({deployedIds.length}人) ›
           </button>
+          {progression.features.gacha && availableGachaPulls >= 1 ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('gacha')}
+              className="btn-jade btn-jade--gold px-2.5 py-1 text-[11px]"
+            >
+              ✦ 寻访名宿 (可抽{availableGachaPulls}) ›
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => {

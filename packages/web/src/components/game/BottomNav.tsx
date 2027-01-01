@@ -44,20 +44,21 @@ export function BottomNav({
       {visibleTabs.map(({ id, label, Icon }, idx) => {
         const shortcut = String(idx + 1);
         const hasBadge = Boolean(badges?.[id]);
+        const badgeTip = id === 'characters' ? ' · 可寻访新名宿' : ' · 有待收收益';
         return (
           <button
             key={id}
             type="button"
             onClick={() => onChange(id)}
             aria-current={normalizedActive === id ? 'page' : undefined}
-            title={`${label}（快捷键 ${shortcut}）${hasBadge ? ' · 有待收收益' : ''}`}
+            title={`${label}（快捷键 ${shortcut}）${hasBadge ? badgeTip : ''}`}
             className="relative"
           >
             <span className="relative inline-flex">
               <Icon size={20} strokeWidth={1.6} aria-hidden="true" />
               {hasBadge ? (
                 <span
-                  aria-label="可收取提醒"
+                  aria-label={id === 'characters' ? '可寻访提醒' : '可收取提醒'}
                   className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.95)] ring-1 ring-[#081318]"
                 />
               ) : null}

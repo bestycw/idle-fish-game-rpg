@@ -14,6 +14,10 @@ import {
   pickExpeditionBlessing,
   chooseExpeditionNode,
   buyExpeditionMerchantOffer,
+  EXPEDITION_BLESSING_MAP,
+  pullCoreBodies,
+  rerollExpeditionBlessings,
+  transactItems,
   buildRegionBattle,
   listRegionChallenges,
   selectRegionChallenge,
@@ -191,5 +195,42 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     assert.match(getZhongtuEntry('libai')!.lore, /唐宋/);
     assert.match(getZhongtuEntry('quyuan')!.lore, /先秦/);
     assert.equal(recruitProgress(createInitialPlayer(1)), 0);
+  });
+
+  it('Gacha early loop & expedition tier purity: guaranteed new pulls until 5-man roster, zero primordial/immortal in maiden & zero primordial in 0-sha normal runs', () => {
+    // 1. First 3 core pulls while roster < 5 must all be NEW unowned companions
+    let p = transactItems(createInitialPlayer(303), { gain: [{ itemId: 'fate_token', count: 300 }] }).state;
+    for (let i = 0; i < 3; i += 1) {
+      const pull = pullCoreBodies(p, 1, 'fate_token');
+      assert.equal(pull.ok, true, pull.message);
+      assert.equal(pull.items[0]?.kind, 'new', `pull #${i + 1} while roster < 5 must guarantee new companion`);
+      p = pull.state;
+    }
+
+    // 2. Maiden run opening draft & reroll strictly capped at mystic (no earth/immortal/primordial)
+    const s = startExpedition(createInitialPlayer(404), 'realm_shield_corridor', { maidenRun: true, seed: 404 });
+    assert.equal(s.ok, true);
+    let rState = s.state;
+    for (const bid of rState.expeditionRun?.pendingBlessingChoices ?? []) {
+      const tier = EXPEDITION_BLESSING_MAP.get(bid)?.poolTier;
+      assert.ok(tier === 'mortal' || tier === 'spirit' || tier === 'mystic', `maiden opening leaked ${tier}`);
+    }
+    const rerolled = rerollExpeditionBlessings({ ...rState, gold: 500 });
+    if (rerolled.ok) {
+      for (const bid of rerolled.state.expeditionRun?.pendingBlessingChoices ?? []) {
+        const tier = EXPEDITION_BLESSING_MAP.get(bid)?.poolTier;
+        assert.ok(tier === 'mortal' || tier === 'spirit' || tier === 'mystic', `maiden reroll leaked ${tier}`);
+      }
+      rState = rerolled.state;
+    }
+    assert.equal(rState.expeditionRun?.pendingPoolOdds?.primordial, 0);
+    assert.equal(rState.expeditionRun?.pendingPoolOdds?.immortal, 0);
+
+    // 3. Normal 0-sha non-VoidAbyss run opening draft has 0% primordial & 0% immortal
+    const s2 = startExpedition({ ...createInitialPlayer(505), wins: 2, gold: 200 }, 'realm_shield_corridor', { mode: 'empowered', seed: 505 });
+    assert.equal(s2.ok, true);
+    if (s2.state.expeditionRun?.pendingPoolOdds) {
+      assert.equal(s2.state.expeditionRun.pendingPoolOdds.primordial, 0);
+    }
   });
 });

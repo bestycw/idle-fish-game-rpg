@@ -503,17 +503,21 @@ export function computeBlessingPoolOdds(params: {
   const inf = Math.max(0, Math.min(4, params.infusionCount ?? 0));
   const luck = Math.max(0, Math.min(3, params.luckTalentLv ?? 0));
 
-  // 六阶修仙金字塔：前层以凡/灵/玄筑底，随深度、煞阶、养魔、气运与异象显著抬升地/仙/鸿蒙！
-  let primordial = Math.round(
-    (0.8 + progress * 3.5 + sha * 0.8 + inf * 1.4 + luck * 1.5 + (params.isAnomaly ? 3 : 0)) *
-      (params.isVoidAbyss ? 1.6 : 1),
-  );
-  primordial = Math.max(1, Math.min(20, primordial));
+  // 六阶修仙金字塔：0 煞常规局（无异象/无养魔/无气运天赋/非归墟）鸿蒙彻底归零（绝不早产）；踏入异象、养魔、1 煞+ 或万法归墟才逐步解锁鸿蒙！
+  const earlyZeroPrimordial =
+    sha === 0 && !params.isVoidAbyss && !params.isAnomaly && inf === 0 && luck === 0;
+  let primordial = earlyZeroPrimordial
+    ? 0
+    : Math.round(
+        (0.8 + progress * 3.5 + sha * 0.8 + inf * 1.4 + luck * 1.5 + (params.isAnomaly ? 3 : 0)) *
+          (params.isVoidAbyss ? 1.6 : 1),
+      );
+  primordial = earlyZeroPrimordial ? 0 : Math.max(1, Math.min(20, primordial));
 
   let immortal = Math.round(
-    3 + progress * 9 + sha * 1.3 + inf * 2.4 + luck * 2.5 + (params.isAnomaly ? 5 : 0),
+    (earlyZeroPrimordial ? 2 : 3) + progress * 9 + sha * 1.3 + inf * 2.4 + luck * 2.5 + (params.isAnomaly ? 5 : 0),
   );
-  immortal = Math.max(3, Math.min(30, immortal));
+  immortal = Math.max(earlyZeroPrimordial ? 2 : 3, Math.min(30, immortal));
 
   let earth = Math.round(
     8 + progress * 9 + sha * 1.1 + inf * 1.8 + luck * 1.5 + (params.isAnomaly ? 3 : 0),

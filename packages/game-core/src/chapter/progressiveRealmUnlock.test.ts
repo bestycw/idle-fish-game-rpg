@@ -205,22 +205,23 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
       { ...createInitialPlayer(1005), wins: 1 },
       { ...createInitialPlayer(1005), wins: 1, onboardingClaims: ['guide_4_expedition'] },
       { ...createInitialPlayer(1005), wins: 1, onboardingClaims: ['guide_4_expedition', 'guide_3_grow'] },
-      { ...createInitialPlayer(1005), wins: 1, onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_1_dojo'] },
+      { ...createInitialPlayer(1005), wins: 1, onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_gacha_recruit'] },
+      { ...createInitialPlayer(1005), wins: 1, onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_gacha_recruit', 'guide_1_dojo'] },
       {
         ...withCompanionGrowth(createInitialPlayer(1005), { level: 20 }),
         wins: 1,
-        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_1_dojo'],
+        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_gacha_recruit', 'guide_1_dojo'],
       },
       {
         ...withCompanionGrowth(createInitialPlayer(1005), { level: 20 }),
         wins: 2,
-        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_1_dojo', 'guide_2_artifact'],
+        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_gacha_recruit', 'guide_1_dojo', 'guide_2_artifact'],
       },
       {
         ...createInitialPlayer(1005),
         wins: 2,
         chapterCleared: 1,
-        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_1_dojo', 'guide_2_artifact', 'guide_7_ascension'],
+        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_gacha_recruit', 'guide_1_dojo', 'guide_2_artifact', 'guide_7_ascension'],
       },
     ];
     for (const snap of snapshots) {
