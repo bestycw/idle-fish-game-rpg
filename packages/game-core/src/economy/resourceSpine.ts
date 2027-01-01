@@ -203,7 +203,7 @@ export function getDaoSealExchangeOffers(player: PlayerState): DaoSealExchangeOf
       ? {
           ...offer,
           name: `凝神灌顶 · 修为 +${scaledXiuwei}`,
-          blurb: '化悟道印为精纯修为（随大境扩容），直助破境与修为化气。',
+          blurb: '化悟道印为精纯修为（随大境扩容），直助破境与周天吐纳。',
           gains: [{ itemId: 'xiuwei', count: scaledXiuwei }],
         }
       : offer,

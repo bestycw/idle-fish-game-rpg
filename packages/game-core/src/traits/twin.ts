@@ -1,5 +1,6 @@
 import type { BattleState, PlayerState, UnitRuntime } from '../shared/types.js';
 import { adjacentSlots } from '../formation/grid.js';
+import { formatStat } from '../shared/statScale.js';
 import { previewPartyForTraits } from '../formation/formation.js';
 import { isLinkedArt, type LinkedArt } from './shadows.js';
 import { ARTS, assignedArts, canPracticePoisonMedicine, legacyArt, normalizeArts, setArt, validDisciple, knowsArt, knowsBase, twists } from './shadows.js';
@@ -182,7 +183,7 @@ function prepareLinkedArt(player:PlayerState, battle:BattleState, actor:UnitRunt
   ally.shield += amount;
   battle.events.push({ turn: battle.turn, code: 'shield_gain', payload: {
     actor: actor.name, actorUid: actor.uid, target: ally.name, targetUid: ally.uid, amount, source: 'twin' } });
-  battle.log.push(`${actor.name}【双生】为${ally.name}施加 ${amount} 护盾。`);
+  battle.log.push(`${actor.name}【双生】为${ally.name}施加 ${formatStat(amount)} 护盾。`);
   return { ...twin, kind: 'chest', amount, targetUid: ally.uid, guardBleed: 'ready' };
 }
 
@@ -204,24 +205,24 @@ function linkReport(battle: BattleState, twin: ActiveTwin) {
     const target = battle.enemy.units.find(u => u.uid === twin.targetUid);
     const damage = battle.events.filter(e => e.payload.source === 'medic_poison' && e.payload.actorUid === actor.uid)
       .reduce((sum, e) => sum + Number(e.payload.amount), 0);
-    return `${actor.name} · 毒医对${target?.name ?? '敌人'}施毒，实际扣血 ${damage}`;
+    return `${actor.name} · 毒医对${target?.name ?? '敌人'}施毒，实际扣血 ${formatStat(damage)}`;
   }
   const label = actor.name + (twin.kind === 'chest' ? '胸甲' : '');
-  if (twin.trait === 'regen') return twin.amount ? `${label}再生，恢复 ${twin.amount} 生命` : `${label}未触发再生`;
+  if (twin.trait === 'regen') return twin.amount ? `${label}再生，恢复 ${formatStat(twin.amount)} 生命` : `${label}未触发再生`;
   if (twin.trait === 'chain') {
     const hit = battle.events.find(e => e.payload.source === 'chain' && e.payload.actorUid === actor.uid &&
       (!e.payload.artSlot || e.payload.artSlot === twin.kind));
-    return hit ? `${label}连锁，传导伤害 ${hit.payload.amount}（含破盾 ${hit.payload.absorbed}）` : `${label}未触发连锁`;
+    return hit ? `${label}连锁，传导伤害 ${formatStat(Number(hit.payload.amount ?? 0))}（含破盾 ${formatStat(Number(hit.payload.absorbed ?? 0))}）` : `${label}未触发连锁`;
   }
   const prefix = twin.folded ? '折阵 · ' : '';
   if (twin.kind === 'person') {
     const assist = battle.events.find(e => e.payload.source === 'twin_assist' && e.payload.owner === actor.name)?.payload;
-    const report = twin.amount ? `${actor.name}追击，额外扣血 ${twin.amount}` : `${actor.name}未能普攻击伤仍存活的敌人`;
-    return prefix + report + (assist ? ` · ${assist.actor}合击 ${assist.amount}` : '');
+    const report = twin.amount ? `${actor.name}追击，额外扣血 ${formatStat(twin.amount)}` : `${actor.name}未能普攻击伤仍存活的敌人`;
+    return prefix + report + (assist ? ` · ${assist.actor}合击 ${formatStat(Number(assist.amount ?? 0))}` : '');
   }
   const ally = battle.player.units.find(u => u.uid === twin.targetUid);
   const guard = twin.guardUsed ? ` · 替${ally?.name ?? '队友'}挡下致命一击` : '';
   const stoppedBleed = twin.guardUsed && battle.events.some(e => e.payload.source === 'twin_stop_bleed' && e.payload.actorUid === twin.targetUid) ? ' · 压住一次流血' : '';
-  return prefix + (ally ? `${actor.name}为${ally.name}施加 ${twin.amount} 护盾${guard}${stoppedBleed}` :
+  return prefix + (ally ? `${actor.name}为${ally.name}施加 ${formatStat(twin.amount ?? 0)} 护盾${guard}${stoppedBleed}` :
     twin.folded ? '同列前后排未配对，未加盾' : `${actor.name}上下左右没有队友，未加盾`);
 }

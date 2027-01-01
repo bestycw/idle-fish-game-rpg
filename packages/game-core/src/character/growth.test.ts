@@ -221,7 +221,7 @@ describe('character growth', () => {
     assert.ok(displayStat(dalo.atk) >= 10_000 && displayStat(dalo.atk) <= 500_000, `大罗攻应落在万级，实际 ${formatStat(dalo.atk)}`);
     assert.ok(displayStat(dalo.maxHp) >= 100_000 && displayStat(dalo.maxHp) <= 3_000_000, `大罗血应落在数十万级，实际 ${formatStat(dalo.maxHp)}`);
 
-    // 每日吐纳软衰减：同级单日消耗超 300 / 900 修为后单价显著递增，杜绝无限白嫖膨胀
+    // 每日吐纳软衰减：同级单日消耗超 400 / 1200 修为后单价分段线性递增，杜绝无限白嫖膨胀
     const day = Date.UTC(2026, 6, 1);
     const todayStr = new Date(day).toISOString().slice(0, 10);
     const baseLv20 = {
@@ -229,15 +229,15 @@ describe('character growth', () => {
       roster: { ...createInitialPlayer(12).roster, hero: { ...createInitialPlayer(12).roster.hero!, level: 20 } },
     };
     const freshStep = levelUpWithXiuwei({ ...baseLv20, xiuweiChannelDay: todayStr, xiuweiChanneledToday: 0 }, 1, day);
-    const midStep = levelUpWithXiuwei({ ...baseLv20, xiuweiChannelDay: todayStr, xiuweiChanneledToday: 400 }, 1, day);
-    const highStep = levelUpWithXiuwei({ ...baseLv20, xiuweiChannelDay: todayStr, xiuweiChanneledToday: 1000 }, 1, day);
+    const midStep = levelUpWithXiuwei({ ...baseLv20, xiuweiChannelDay: todayStr, xiuweiChanneledToday: 500 }, 1, day);
+    const highStep = levelUpWithXiuwei({ ...baseLv20, xiuweiChannelDay: todayStr, xiuweiChanneledToday: 1300 }, 1, day);
     assert.equal(freshStep.ok, true);
     assert.equal(midStep.ok, true);
     assert.equal(highStep.ok, true);
     const cost0 = baseLv20.currencies.xiuwei - freshStep.state.currencies.xiuwei;
     const cost1 = baseLv20.currencies.xiuwei - midStep.state.currencies.xiuwei;
     const cost2 = baseLv20.currencies.xiuwei - highStep.state.currencies.xiuwei;
-    assert.ok(cost1 > cost0 * 2 && cost2 > cost1 * 2, `单日连续吐纳成本应阶梯递增 (${cost0} → ${cost1} → ${cost2})`);
+    assert.ok(cost1 > cost0 * 1.4 && cost2 > cost1 * 1.6, `单日连续吐纳成本应阶梯递增 (${cost0} → ${cost1} → ${cost2})`);
   });
 
   it('stack merges shared and override effects', () => {

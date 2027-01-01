@@ -23,7 +23,7 @@ test('比较包含暴伤和小数百分比，不漏掉构筑属性', () => {
 test('同槽相减，显示负值且相同属性不重复显示', () => {
   const item = equipment();
   const current = { ...item, baseStats: { atk: 8, maxHp: 15 } };
-  assert.deepEqual(equipmentDeltaRows(item, current).map(row => [row.key, row.text]), [['atk', '-1']]);
+  assert.deepEqual(equipmentDeltaRows(item, current).map(row => [row.key, row.text]), [['atk', '-10']]);
 });
 
 test('已被其他角色穿戴的掉落不能显示成可穿戴', () => {

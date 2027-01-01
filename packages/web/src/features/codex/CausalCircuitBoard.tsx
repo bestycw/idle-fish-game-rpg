@@ -659,7 +659,11 @@ export function CausalCircuitBoard({
                 {sparResult.telemetry.ruleTriggers.slice(0, 6).map((tr) => (
                   <span key={tr.name} className="meta-pill">
                     {tr.name} ×{tr.count}
-                    {tr.totalAmount > 0 ? ` (${formatStat(tr.totalAmount)})` : ''}
+                    {tr.totalAmount > 0
+                      ? tr.unitKind === 'qi'
+                        ? ` (${Math.round(tr.totalAmount)}气)`
+                        : ` (${formatStat(tr.totalAmount)})`
+                      : ''}
                   </span>
                 ))}
               </div>

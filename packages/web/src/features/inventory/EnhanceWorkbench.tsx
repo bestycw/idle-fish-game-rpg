@@ -94,8 +94,9 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
         <div>{rows.map(key => {
           const bVal = isScaledStatKey(key) ? displayStat(before[key]) : before[key];
           const aVal = isScaledStatKey(key) ? displayStat(after[key]) : after[key];
+          const isBase = Boolean(beforeItem && key in beforeItem.baseStats && (beforeItem.baseStats[key] ?? 0) > 0);
           return <p key={key} data-upgrade-stat={key}><span>{labels[key]}</span><b>{bVal}</b><i>→</i>
-            <b>{aVal}</b><small>{aVal > bVal ? `+${aVal - bVal}` : '取整后不变'}</small></p>;
+            <b>{aVal}</b><small>{aVal > bVal ? `+${aVal - bVal}` : isBase ? '取整后不变' : '词缀不变'}</small></p>;
         })}</div>
       </section> : null}
       {mode === 'enhance' ? <div className="enhance-actions">

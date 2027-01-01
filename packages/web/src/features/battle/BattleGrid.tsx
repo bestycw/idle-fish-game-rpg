@@ -1,6 +1,7 @@
 import {
   ALLY_BATTLE_ROWS,
   ENEMY_BATTLE_ROWS,
+  displayStat,
   formatStat,
   isLiving,
   rowLabel,
@@ -54,8 +55,8 @@ function HpBar({
       role="progressbar"
       aria-label={`${unit.name}生命`}
       aria-valuemin={0}
-      aria-valuemax={Math.max(0, unit.maxHp)}
-      aria-valuenow={Math.max(0, Math.min(unit.maxHp, unit.hp))}
+      aria-valuemax={displayStat(Math.max(0, unit.maxHp))}
+      aria-valuenow={displayStat(Math.max(0, Math.min(unit.maxHp, unit.hp)))}
       aria-valuetext={down ? '已倒下' : `${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
       title={`${unit.name} · 生命 ${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
     >

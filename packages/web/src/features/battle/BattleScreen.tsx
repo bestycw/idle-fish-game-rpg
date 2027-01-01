@@ -1,5 +1,6 @@
 import {
   ENCOUNTERS,
+  formatStat,
   getEncounterModifier,
   getFormationResonance,
   encounterDisplayTier,
@@ -106,7 +107,7 @@ export function BattleScreen({
       }
     }
     if (ally && latest.code === 'crit' && Number(latest.payload.amount ?? 0) >= 15) {
-      return `✦ 会心暴击 · ${ally.name} 轰出 ${Math.round(Number(latest.payload.amount ?? 0))}`;
+      return `✦ 会心暴击 · ${ally.name} 轰出 ${formatStat(Number(latest.payload.amount ?? 0))}`;
     }
     return null;
   })();

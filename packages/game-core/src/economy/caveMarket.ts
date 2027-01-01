@@ -182,7 +182,7 @@ export function getCaveMarketStock(
       id: 'offer_xiuwei',
       kind: 'item',
       title: `凝神修为囊 (+${scaledXiuweiCount})`,
-      subtitle: '随大境扩容 · 用于大境破境与修为化气冲级',
+      subtitle: '随大境扩容 · 用于大境破境与周天吐纳冲级',
       goldCost:
         cult.maxTier >= 6
           ? 2400

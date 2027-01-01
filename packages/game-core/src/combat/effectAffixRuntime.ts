@@ -9,6 +9,7 @@ import { getT3Def } from '../equipment/catalog/t3.js';
 import { signatureRollValue } from '../equipment/signatureRoll.js';
 import { registerAdvancedEquipmentHooks } from './advancedEquipmentHooks.js';
 import { eventUnits } from './eventUnits.js';
+import { formatStat } from '../shared/statScale.js';
 
 export interface T3HookCtx {
   state: BattleState;
@@ -154,13 +155,13 @@ registerT3Hooks('fx_splash', {
     const splashTarget = rng.pick(adj);
     const splashDmg = Math.max(1, Math.floor(damage * 0.25));
     const shieldBefore = splashTarget.shield;
-    const shieldAbsorb = Math.min(splashTarget.shield, splashDmg);
-    splashTarget.shield -= shieldAbsorb;
-    const hpDmg = splashDmg - shieldAbsorb;
-    if (hpDmg > 0) splashTarget.hp = Math.max(0, splashTarget.hp - hpDmg);
+    const shieldAbsorb = Math.round(Math.min(splashTarget.shield, splashDmg) * 10) / 10;
+    splashTarget.shield = Math.max(0, Math.round((splashTarget.shield - shieldAbsorb) * 10) / 10);
+    const hpDmg = Math.max(0, Math.round((splashDmg - shieldAbsorb) * 10) / 10);
+    if (hpDmg > 0) splashTarget.hp = Math.max(0, Math.round((splashTarget.hp - hpDmg) * 10) / 10);
     emitFx(state, 'hit', { actor: actor.name, target: splashTarget.name, amount: splashDmg, knockdown: splashTarget.hp <= 0 });
     recordProc(state, actor, 'fx_splash', splashTarget, splashDmg);
-    logFx(state, `${actor.name}【震荡】溅射→${splashTarget.name}，伤害 ${splashDmg}。`);
+    logFx(state, `${actor.name}【震荡】溅射→${splashTarget.name}，伤害 ${formatStat(splashDmg)}。`);
     if (splashTarget.hp <= 0 && !splashTarget.dead) {
       const save = tryStandFromLethal(splashTarget, rng);
       if (save === 'nirvana') {
@@ -220,7 +221,7 @@ registerT3Hooks('fx_purge_hit', {
     emitFx(state, 'status_remove', { actor: actor.name, actorUid: actor.uid, target: target.name,
       targetUid: target.uid, status: '护盾', reason: '驱散', amount: removed });
     recordProc(state, actor, 'fx_purge_hit', target, removed);
-    logFx(state, `${actor.name}【破灵】驱散 ${target.name} 护盾 ${removed}。`);
+    logFx(state, `${actor.name}【破灵】驱散 ${target.name} 护盾 ${formatStat(removed)}。`);
     grantShieldBreakQi(state, actor);
     if (target.shield <= 0) onShieldBroken(state, target, actor, rng);
   },
@@ -269,7 +270,7 @@ registerT3Hooks('fx_start_shield', {
     unit.shield += amt;
     recordProc(state, unit, 'fx_start_shield', unit, amt);
     emitFx(state, 'shield_gain', { ...eventUnits(unit), amount: amt });
-    logFx(state, `${unit.name}【先手结界】获得 ${amt} 点护盾。`);
+    logFx(state, `${unit.name}【先手结界】获得 ${formatStat(amt)} 点护盾。`);
   },
 });
 
@@ -281,7 +282,7 @@ registerT3Hooks('fx_hit_shield', {
     target.shield += amt;
     recordProc(state, target, 'fx_hit_shield', target, amt);
     emitFx(state, 'shield_gain', { ...eventUnits(target), amount: amt });
-    logFx(state, `${target.name}【临危结界】被击触发护盾 ${amt}。`);
+    logFx(state, `${target.name}【临危结界】被击触发护盾 ${formatStat(amt)}。`);
   },
 });
 
@@ -329,10 +330,10 @@ registerT3Hooks('fx_block_qi', {
 registerT3Hooks('fx_dodge_heal', {
   onDodge: (unit, { state }) => {
     const heal = Math.max(1, Math.floor(unit.maxHp * 0.02));
-    const actualAmount = Math.min(unit.maxHp - unit.hp, heal);
-    unit.hp = Math.min(unit.maxHp, unit.hp + heal);
+    const actualAmount = Math.round(Math.min(Math.max(0, unit.maxHp - unit.hp), heal) * 10) / 10;
+    unit.hp = Math.min(unit.maxHp, Math.round((unit.hp + heal) * 10) / 10);
     emitFx(state, 'heal', { ...eventUnits(unit), amount: heal, actualAmount });
-    logFx(state, `${unit.name}【闪身回元】闪避回血 ${heal}。`);
+    logFx(state, `${unit.name}【闪身回元】闪避回血 ${formatStat(heal)}。`);
   },
 });
 
@@ -400,10 +401,10 @@ registerT3Hooks('fx_cc_end_heal', {
   onStatusExpire: (unit, statusId, { state }) => {
     if (getStatusDef(statusId)?.kind !== 'cc') return;
     const heal = Math.max(1, Math.floor(unit.maxHp * 0.04));
-    const actualAmount = Math.min(unit.maxHp - unit.hp, heal);
-    unit.hp = Math.min(unit.maxHp, unit.hp + heal);
+    const actualAmount = Math.round(Math.min(Math.max(0, unit.maxHp - unit.hp), heal) * 10) / 10;
+    unit.hp = Math.min(unit.maxHp, Math.round((unit.hp + heal) * 10) / 10);
     emitFx(state, 'heal', { ...eventUnits(unit), amount: heal, actualAmount });
-    logFx(state, `${unit.name}【起身】控制结束回血 ${heal}。`);
+    logFx(state, `${unit.name}【起身】控制结束回血 ${formatStat(heal)}。`);
   },
 });
 
@@ -548,8 +549,8 @@ export function tryAllyCover(
   for (const cover of covers) {
     if (rng.next() >= 0.2) continue;
     const share = Math.floor(remainHpDamage * 0.25);
-    cover.hp = Math.max(1, cover.hp - share);
-    logFx(state, `${cover.name}【同袍】为 ${target.name} 分摊 ${share}。`);
+    cover.hp = Math.max(1, Math.round((cover.hp - share) * 10) / 10);
+    logFx(state, `${cover.name}【同袍】为 ${target.name} 分摊 ${formatStat(share)}。`);
     return remainHpDamage - share;
   }
   return remainHpDamage;
@@ -575,12 +576,12 @@ export function tryFrontGuard(
   const share = Math.floor(damage * 0.1);
   if (share <= 0) return damage;
   flag(guard)[`guard:${state.turn}`] = true;
-  const absorb = Math.min(guard.hp - 1, share);
+  const absorb = Math.min(Math.max(0, Math.round((guard.hp - 1) * 10) / 10), share);
   if (absorb > 0) {
-    guard.hp -= absorb;
+    guard.hp = Math.max(1, Math.round((guard.hp - absorb) * 10) / 10);
     recordProc(state, guard, 'fx_front_guard', target, absorb);
   }
-  logFx(state, `${guard.name}【护阵】为 ${target.name} 分走 ${absorb}。`);
+  logFx(state, `${guard.name}【护阵】为 ${target.name} 分走 ${formatStat(absorb)}。`);
   return damage - absorb;
 }
 

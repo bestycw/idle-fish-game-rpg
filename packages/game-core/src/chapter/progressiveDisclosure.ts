@@ -106,7 +106,7 @@ export function getCultivationMetrics(state: PlayerState): CultivationMetrics {
     maxNodes >= CULTIVATION_NODES_PER_TIER
       ? `${base}圆满`
       : maxNodes > 0
-        ? `${base}${maxNodes}层`
+        ? `${base}${maxNodes}重`
         : `${base}初境`;
   return { maxTier, maxNodes, maxSteps, maxLevel, realmLabel };
 }

@@ -90,9 +90,17 @@ export interface BattleTelemetry {
   totalShield: number;
   maxChainDepth: number;
   chainEvents: number;
-  ruleTriggers: { name: string; count: number; totalAmount: number }[];
+  ruleTriggers: { name: string; count: number; totalAmount: number; unitKind?: 'stat' | 'qi' }[];
   highlightLines: string[];
 }
+
+const QI_PROC_EFFECT_IDS = new Set([
+  'fx_cleanse_qi',
+  'fx_break_relay',
+  'fx_soul_rip',
+  'fx_qi_share',
+  'fx_shield_qi',
+]);
 
 export function extractBattleTelemetry(battle: BattleState): BattleTelemetry {
   const playerUids = new Set(battle.player.units.map((u) => u.uid));
@@ -102,7 +110,7 @@ export function extractBattleTelemetry(battle: BattleState): BattleTelemetry {
   let totalShield = 0;
   let maxChainDepth = 0;
   let chainEvents = 0;
-  const triggerMap = new Map<string, { count: number; totalAmount: number }>();
+  const triggerMap = new Map<string, { count: number; totalAmount: number; unitKind: 'stat' | 'qi' }>();
   const highlightLines: string[] = [];
 
   for (const ev of battle.events) {
@@ -136,7 +144,9 @@ export function extractBattleTelemetry(battle: BattleState): BattleTelemetry {
           ? ev.payload.effectName
           : '';
     if (rName && isPlayerActor) {
-      const entry = triggerMap.get(rName) ?? { count: 0, totalAmount: 0 };
+      const effId = typeof ev.payload.effectId === 'string' ? ev.payload.effectId : '';
+      const isQiProc = ev.code === 'qi_gain' || QI_PROC_EFFECT_IDS.has(effId);
+      const entry = triggerMap.get(rName) ?? { count: 0, totalAmount: 0, unitKind: isQiProc ? 'qi' : 'stat' };
       entry.count += 1;
       entry.totalAmount += Math.max(0, amount);
       triggerMap.set(rName, entry);
@@ -149,7 +159,7 @@ export function extractBattleTelemetry(battle: BattleState): BattleTelemetry {
   }
 
   const ruleTriggers = [...triggerMap.entries()]
-    .map(([name, v]) => ({ name, count: v.count, totalAmount: v.totalAmount }))
+    .map(([name, v]) => ({ name, count: v.count, totalAmount: v.totalAmount, unitKind: v.unitKind }))
     .sort((a, b) => b.count - a.count || b.totalAmount - a.totalAmount);
 
   return {

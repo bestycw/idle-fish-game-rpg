@@ -110,17 +110,33 @@ export function overLevelFoundationGain(level: number, tier: number): number {
  */
 export function mapLevelToLegacyLevel(level: number): number {
   const lv = Math.max(1, level);
-  // Lv.1..16 精准 1:1 锚定前两章战术手感，Lv.16..100 丝滑攀升至旧版炼气圆满 Lv.20
-  if (lv <= 16) return lv;
-  if (lv <= LEVEL_CAP_BY_TIER[0]!) {
-    const span = Math.max(1, LEVEL_CAP_BY_TIER[0]! - 16);
-    return 16 + ((lv - 16) / span) * ((LEGACY_LEVEL_CAP_BY_TIER[0] ?? 20) - 16);
+  // 三段平滑过渡：
+  // - Lv.1..6 严格 1:1 锚定首章与前期副本战术平衡（攻+5 / 血+35）；
+  // - Lv.6..16 平滑过渡（+0.45/级，攻+2~3 / 防+1~2 / 血+16~19，消除 Lv.10 骤降断层）；
+  // - Lv.16..100 稳步攀升至 27（+0.196/级，每级攻必 >=+1、血 >=+7，逢十重另有 +4% 大跃升）；
+  // - 筑基 Lv.100..200 衔接至 32，开光起平滑汇入 LEGACY_LEVEL_CAP_BY_TIER 保证终局脊柱完全守恒。
+  if (lv <= 6) return lv;
+  if (lv <= 16) return 6 + (lv - 6) * 0.45;
+  const qiCap = LEVEL_CAP_BY_TIER[0]!;
+  if (lv <= qiCap) {
+    const frac = (lv - 16) / Math.max(1, qiCap - 16);
+    return 10.5 + frac * (27 - 10.5);
   }
-  for (let t = 1; t < LEVEL_CAP_BY_TIER.length; t += 1) {
+  const zhujiCap = LEVEL_CAP_BY_TIER[1]!;
+  if (lv <= zhujiCap) {
+    const frac = (lv - qiCap) / Math.max(1, zhujiCap - qiCap);
+    return 27 + frac * (32 - 27);
+  }
+  const kaiCap = LEVEL_CAP_BY_TIER[2]!;
+  if (lv <= kaiCap) {
+    const frac = (lv - zhujiCap) / Math.max(1, kaiCap - zhujiCap);
+    return 32 + frac * ((LEGACY_LEVEL_CAP_BY_TIER[3] ?? 36) - 32);
+  }
+  for (let t = 3; t < LEVEL_CAP_BY_TIER.length; t += 1) {
     const newStart = LEVEL_CAP_BY_TIER[t - 1]!;
     const newEnd = LEVEL_CAP_BY_TIER[t]!;
-    const oldStart = LEGACY_LEVEL_CAP_BY_TIER[t - 1] ?? 116;
-    const oldEnd = LEGACY_LEVEL_CAP_BY_TIER[t] ?? 116;
+    const oldStart = LEGACY_LEVEL_CAP_BY_TIER[t] ?? 116;
+    const oldEnd = LEGACY_LEVEL_CAP_BY_TIER[t + 1] ?? 116;
     if (lv <= newEnd) {
       const span = Math.max(1, newEnd - newStart);
       const frac = Math.max(0, Math.min(1, (lv - newStart) / span));

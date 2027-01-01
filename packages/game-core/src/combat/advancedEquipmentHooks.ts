@@ -3,6 +3,7 @@ import type { BattleState, UnitRuntime } from '../shared/types.js';
 import { adjacentSlots, colOf } from '../formation/grid.js';
 import { isLiving } from './lifecycle.js';
 import { getT3Def } from '../equipment/catalog/t3.js';
+import { formatStat } from '../shared/statScale.js';
 
 function sideUnits(state: BattleState, unit: UnitRuntime) {
   return state.player.units.includes(unit) ? state.player.units : state.enemy.units;
@@ -33,7 +34,7 @@ export function registerAdvancedEquipmentHooks(register: (id: string, hooks: T3H
       wearer.t3State = {...wearer.t3State, shieldInterceptUses: uses+1};
       wearer.shield += amount;
       // 不再走施法回调：截来的盾既不是新施法，也不是旧盾被击破。
-      const report = `${wearer.name}【截盾】截下${actor.name}的 ${amount} 点新盾。`;
+      const report = `${wearer.name}【截盾】截下${actor.name}的 ${formatStat(amount)} 点新盾。`;
       state.events.push({code:'shield_gain', turn:state.turn, payload:{
         actor: wearer.name, actorUid: wearer.uid, target: wearer.name, targetUid: wearer.uid,
         source:'fx_shield_intercept', shieldCasterUid:actor.uid, amount, artReport:report,

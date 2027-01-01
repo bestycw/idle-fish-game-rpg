@@ -336,7 +336,7 @@ export function ResultScreen({
           {!!summary.shadow.count && <div className="shade-strip" data-ranked={summary.shadow.shattered > 0} aria-label="影阵战果">
             <b>{batch ? '末战 · ' : ''}{summary.shadow.shattered ? '夺盾阵' : `${summary.shadow.count} 影`}</b>
             <span>{[
-              summary.shadow.shattered && `夺盾 ${summary.shadow.shattered}`,
+              summary.shadow.shattered && `夺盾 ${formatStat(summary.shadow.shattered)}`,
               summary.shadow.damage && `含盾伤害 ${formatStat(summary.shadow.damage)}`,
               summary.shadow.healing && `治疗 ${formatStat(summary.shadow.healing)}`,
               summary.shadow.saves && `替死 ${summary.shadow.saves} 次`,

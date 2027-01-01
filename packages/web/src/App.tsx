@@ -448,7 +448,7 @@ export default function App() {
     const prog = getGameProgression(playerRef.current);
     if (!prog.tabs.workshop || !prog.features.idleDojo) {
       setScreen('home');
-      pushNotice('完成首趟秘境（或修炼至炼气 3 层）后开启洞府摸鱼道场。');
+      pushNotice('完成首趟秘境（或升至 Lv.10 炼气 1 重）后开启洞府摸鱼道场。');
       return;
     }
     setWorkshopTab('dojo');
@@ -467,7 +467,7 @@ export default function App() {
       } else {
         setTrialsCategory('expedition');
         setScreen('trials');
-        pushNotice('先完成首趟秘境（或修炼至炼气 3 层）开启洞府摸鱼道场。');
+        pushNotice('先完成首趟秘境（或升至 Lv.10 炼气 1 重）开启洞府摸鱼道场。');
       }
     } else if (target === 'workshop:artifact') {
       if (prog.tabs.workshop && prog.features.natalArtifact) {
@@ -476,7 +476,7 @@ export default function App() {
       } else {
         setTrialsCategory('expedition');
         setScreen('trials');
-        pushNotice('修炼至【炼气 6 层】（或升至 Lv.45 / 再探 1 趟秘境）后启封本命法宝。');
+        pushNotice('升至 Lv.20（炼气 2 重）或再探 1 趟秘境后启封本命法宝。');
       }
     } else if (target === 'characters') {
       setScreen('characters');
@@ -490,7 +490,7 @@ export default function App() {
       } else {
         setTrialsCategory('expedition');
         setScreen('trials');
-        pushNotice('修炼至【炼气 6 层】（或升至 Lv.45 / 再探 1 趟秘境）后启封破劫飞升。');
+        pushNotice('升至 Lv.20（炼气 2 重）或再探 1 趟秘境后启封破劫飞升。');
       }
     } else if (target === 'codex') {
       if (prog.tabs.codex) {
@@ -504,7 +504,7 @@ export default function App() {
         setScreen('gacha');
       } else {
         setScreen('characters');
-        pushNotice('完成首趟秘境（或修炼至炼气 3 层）后开启道友寻访。');
+        pushNotice('完成首趟秘境（或升至 Lv.10 炼气 1 重）后开启道友寻访。');
       }
     }
   };
@@ -636,7 +636,7 @@ export default function App() {
     heroNodes >= CULTIVATION_NODES_PER_TIER
       ? `${heroBaseRealm}圆满`
       : heroNodes > 0
-        ? `${heroBaseRealm}${heroNodes}层`
+        ? `${heroBaseRealm}${heroNodes}重`
         : `${heroBaseRealm}初境`;
   const heroLevel = Math.max(1, heroProgress.level ?? 1);
   const heroPressingRealm = overLevelCount(heroLevel, heroTier) > 0;

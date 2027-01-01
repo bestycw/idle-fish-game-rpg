@@ -1,4 +1,4 @@
-import { itemBonuses, wearBlockedReason, type Equipment, type EquipmentBonuses, type PlayerState } from '@moyu/game-core';
+import { displayStat, isScaledStatKey, itemBonuses, wearBlockedReason, type Equipment, type EquipmentBonuses, type PlayerState } from '@moyu/game-core';
 import { unitDisplayName } from './unitName';
 
 const STAT_LABELS: Record<keyof EquipmentBonuses, { label: string; percent?: boolean }> = {
@@ -22,7 +22,11 @@ export function equipmentDeltaRows(item: Equipment, current?: Equipment) {
   return (Object.keys(STAT_LABELS) as (keyof EquipmentBonuses)[]).map(key => {
     const delta = after[key] - (before?.[key] ?? 0);
     const { label, percent } = STAT_LABELS[key];
-    const display = percent ? Math.round(delta * 1000) / 10 : Math.round(delta * 100) / 100;
+    const display = percent
+      ? Math.round(delta * 1000) / 10
+      : isScaledStatKey(key)
+        ? displayStat(after[key]) - displayStat(before?.[key] ?? 0)
+        : Math.round(delta * 100) / 100;
     return { key, label, delta, text: `${display > 0 ? '+' : ''}${display}${percent ? '%' : ''}` };
   }).filter(row => Math.abs(row.delta) > 1e-8);
 }

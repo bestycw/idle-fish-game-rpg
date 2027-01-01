@@ -21,11 +21,11 @@ const STEP_BEACON_META: Record<
   guide_3_grow: {
     anchorIds: ['guide-char-grow', 'guide-char-level', 'guide-char-first'],
     callouts: {
-      'guide-char-grow': '点这里 · 耗修为修炼一层',
+      'guide-char-grow': '点这里 · 周天吐纳升 1 级',
       'guide-char-level': '点这里 · 服培元丹升 1 级',
-      'guide-char-first': '点主角进详情 · 顶部即可修炼/升级',
+      'guide-char-first': '点主角进详情 · 顶部即可吐纳/升级',
     },
-    shortGoal: '在道友详情点「修炼」或「升 1 级」',
+    shortGoal: '在道友详情点「周天吐纳」或「服丹升级」',
   },
   guide_2_artifact: {
     anchorIds: ['guide-artifact-awaken'],

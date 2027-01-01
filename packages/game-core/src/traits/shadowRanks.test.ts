@@ -118,12 +118,14 @@ test('两排须属同一本体；阵破失效，召回恢复；碎盾按上限�
   g.raiseShadow(b,hero);
   const next=strike();
   const summary=g.summarizeBattle(next);
-  assert.equal(summary.shadow.shattered,hero.atk*7);
+  assert.equal(summary.shadow.shattered, Math.round(hero.atk * 7 * 10) / 10);
   assert.equal(summary.shadow.raised,1);
   assert.equal(next.events.filter(e=>e.payload.art==='shatter').length,1);
   const shatter=next.events.find(e=>e.payload.art==='shatter')!;
   assert.equal(shatter.payload.targetUid,victim.uid);
-  assert.equal(shatter.payload.amount,hero.atk*7 + Math.min(victim.hp,hero.atk*7));
+  const expectedTaken = Math.round(hero.atk * 7 * 10) / 10;
+  const expectedLoss = Math.round(Math.min(victim.hp, expectedTaken) * 10) / 10;
+  assert.equal(shatter.payload.amount, Math.round((expectedTaken + expectedLoss) * 10) / 10);
   assert.equal(victim.shield,5000);
   assert.equal(g.summarizeBattle(JSON.parse(JSON.stringify(next))).shadow.shattered,summary.shadow.shattered);
 });

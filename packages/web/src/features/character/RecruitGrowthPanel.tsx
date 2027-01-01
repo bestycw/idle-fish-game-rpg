@@ -33,7 +33,7 @@ export function RecruitGrowthPanel({ player, templateId, setPlayer, onNotice, on
   };
   return <section className="recruit-growth-panel partner-training-panel" aria-label="伙伴成长衔接">
     {!template.isHero ? <div className="recruit-growth-row">
-      <div><strong>追赶训练 <span>Lv{progress.level}→{training.level}</span></strong><small>{breakthroughLabel(progress.breakthroughTier)} {progress.cultivationNodes ?? 0}/10 → {breakthroughLabel(training.tier)} {training.nodes}/10</small></div>
+      <div><strong>大境追赶 <span>{training.level > progress.level ? `Lv.${progress.level}→${training.level}` : `Lv.${progress.level}`}</span></strong><small>{breakthroughLabel(progress.breakthroughTier)} {progress.cultivationNodes ?? 0}/10重 → {breakthroughLabel(training.tier)} {training.nodes}/10重</small></div>
       <button type="button" disabled={!training.ready} onClick={() => act('train')}>训练 · {training.cost}修为</button>
       <button type="button" className="partner-training-explain" aria-label="训练说明" aria-expanded={showRules} onClick={() => setShowRules(value => !value)}>{showRules ? '收起' : '说明'}</button>
     </div> : null}

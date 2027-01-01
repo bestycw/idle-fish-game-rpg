@@ -1,6 +1,7 @@
 import type { BattleState, UnitRuntime } from '../shared/types.js';
 import { isLiving } from '../combat/lifecycle.js';
 import { colOf, isAdjacent } from '../formation/grid.js';
+import { formatStat } from '../shared/statScale.js';
 import type { CombatRules } from './combatRules.js';
 
 type Unit = UnitRuntime;
@@ -41,7 +42,7 @@ export function shadowShield(percent:number,source:string,name:string): AbilityH
   const shield: NonNullable<AbilityHooks['onIntercept']> = ({state,owner,shade,saved}) => {
     const amount = Math.max(1,Math.floor(shade.maxHp * percent / 100));
     saved.shield += amount;
-    const artReport = `${owner.name}【${name}】${saved.name}护盾 +${amount}`;
+    const artReport = `${owner.name}【${name}】${saved.name}护盾 +${formatStat(amount)}`;
     state.log.push(artReport);
     state.events.push({turn:state.turn,code:'shield_gain',payload:{actor:owner.name,actorUid:owner.uid,
       source,targetUid:saved.uid,target:saved.name,amount,artReport}});
@@ -60,7 +61,7 @@ export function shadowShield(percent:number,source:string,name:string): AbilityH
 export const returnShield: AbilityHooks['onVanish'] = ({state,owner,shade}) => {
   if (!isLiving(owner) || !shade.shield) return;
   owner.shield += shade.shield;
-  const text=`影匣 · ${owner.name}收回 ${shade.shield} 护盾`;
+  const text=`影匣 · ${owner.name}收回 ${formatStat(shade.shield)} 护盾`;
   state.log.push(text);
   state.events.push({turn:state.turn,code:'follow_up',payload:{actor:owner.name,actorUid:owner.uid,source:'shadow',text}});
 };

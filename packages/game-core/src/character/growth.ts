@@ -343,14 +343,22 @@ export function ensureRoster(state: PlayerState): PlayerState {
 export function syncRosterResonance(state: PlayerState): PlayerState {
   const hero = state.roster?.hero;
   if (!hero) return state;
-  const heroLv = Math.max(1, Math.floor(hero.level ?? 1));
-  const heroExp = Math.max(0, Math.floor(hero.exp ?? 0));
+  let heroLv = Math.max(1, Math.floor(hero.level ?? 1));
+  let heroExp = Math.max(0, Math.floor(hero.exp ?? 0));
+  for (const row of Object.values(state.roster)) {
+    if (!row || !row.owned) continue;
+    const lv = Math.max(1, Math.floor(row.level ?? 1));
+    if (lv > heroLv) {
+      heroLv = lv;
+      heroExp = Math.max(0, Math.floor(row.exp ?? 0));
+    }
+  }
   const roster = { ...state.roster };
   let changed = false;
   for (const [id, row] of Object.entries(roster)) {
     if (!row || !row.owned) continue;
     const tier = Math.max(0, row.breakthroughTier ?? 0);
-    const nextLv = id === 'hero' ? heroLv : Math.max(Math.max(1, Math.floor(row.level ?? 1)), heroLv);
+    const nextLv = heroLv;
     const nextExp = id === 'hero' ? heroExp : nextLv === heroLv ? heroExp : (row.exp ?? 0);
     const nextNodes = autoCultivationNodes(nextLv, tier);
     if (nextLv !== row.level || nextExp !== row.exp || nextNodes !== (row.cultivationNodes ?? 0)) {
@@ -710,14 +718,8 @@ export function tryLevelUp(state: PlayerState, templateId: string): GrowthAction
 
 function baseXiuweiForLevel(level: number, tier: number): number {
   const lv = Math.max(1, Math.floor(level));
-  let base: number;
-  if (lv <= 15) {
-    // 炼气 Lv.1..15（全队道脉共鸣同步 1:1 战术脊柱）：28 → 168 修为/级，首级 28 修为即刻可点，防止前两章无脑堆级碾压机制
-    base = 28 + (lv - 1) * 10;
-  } else {
-    // Lv.16+ 进入平滑冲百与千级阶梯：恒定 55 修为/级（搭配每 10 级重数跃迁与每日软衰减）
-    base = 55;
-  }
+  // 平滑单调爬坡（无 Lv.15→16 暴跌断崖）：Lv.1..15 为 28 → 84（每级 +4），Lv.16+ 稳定 85 修为/级
+  let base = lv <= 15 ? 28 + (lv - 1) * 4 : 85;
   const over = overLevelCount(lv, tier);
   if (over > 0) {
     const pressMult = 1 + 0.35 * (over / realmLevelSpan(tier));
@@ -726,10 +728,28 @@ function baseXiuweiForLevel(level: number, tier: number): number {
   return Math.max(10, base);
 }
 
-function dailyXiuweiCostMultiplier(alreadySpent: number): number {
-  if (alreadySpent < 300) return 1;
-  if (alreadySpent < 900) return 2.2;
-  return 5.5;
+/** 分段线性分摊单日吐纳软衰减（0..400 ×1.0 / 400..1200 ×1.6 / 1200+ ×3.0），杜绝跨档阶跃跳变 */
+function proratedDailyXiuweiCost(rawBaseCost: number, alreadySpentToday: number): number {
+  let rem = Math.max(0, rawBaseCost);
+  let spent = Math.max(0, alreadySpentToday);
+  let cost = 0;
+  const tiers: readonly [number, number][] = [
+    [400, 1.0],
+    [1200, 1.6],
+    [Infinity, 3.0],
+  ];
+  for (const [cap, mult] of tiers) {
+    if (rem <= 0) break;
+    if (spent >= cap) continue;
+    const room = cap - spent;
+    // 在本档可容纳的“基础修为额度” = room / mult
+    const takeBase = Math.min(rem, room / mult);
+    const addCost = takeBase * mult;
+    cost += addCost;
+    spent += addCost;
+    rem -= takeBase;
+  }
+  return Math.max(5, Math.round(cost));
 }
 
 export interface XiuweiLevelUpPlan {
@@ -746,10 +766,11 @@ function simulateXiuweiLevelPlan(
   targetLevels: number,
   now = Date.now(),
 ): XiuweiLevelUpPlan {
-  const hero = getProgress(state, 'hero');
+  const synced = syncRosterResonance(state);
+  const hero = getProgress(synced, 'hero');
   const today = new Date(now).toISOString().slice(0, 10);
-  let spentToday = state.xiuweiChannelDay === today ? Math.max(0, state.xiuweiChanneledToday ?? 0) : 0;
-  let have = Math.max(0, state.currencies?.xiuwei ?? 0);
+  let spentToday = synced.xiuweiChannelDay === today ? Math.max(0, synced.xiuweiChanneledToday ?? 0) : 0;
+  let have = Math.max(0, synced.currencies?.xiuwei ?? 0);
   let lv = hero.level;
   let exp = hero.exp;
   const tier = hero.breakthroughTier;
@@ -757,15 +778,23 @@ function simulateXiuweiLevelPlan(
   const cap = Math.max(1, Math.min(500, Math.floor(targetLevels)));
 
   const stepCostOf = (curLv: number, curExp: number, curSpentToday: number): number => {
-    const raw = baseXiuweiForLevel(curLv, tier) * dailyXiuweiCostMultiplier(curSpentToday);
     const needExp = expToNextLevel(curLv, tier);
+    if (needExp > 0 && curExp >= needExp) return 0;
     const remainRatio = needExp > 0 ? Math.max(0.15, Math.min(1, (needExp - curExp) / needExp)) : 1;
-    return Math.max(5, Math.round(raw * remainRatio));
+    const raw = baseXiuweiForLevel(curLv, tier) * remainRatio;
+    return proratedDailyXiuweiCost(raw, curSpentToday);
   };
 
   let levelsAchieved = 0;
   let totalCost = 0;
   while (levelsAchieved < cap) {
+    const needExp = expToNextLevel(lv, tier);
+    if (needExp > 0 && exp >= needExp) {
+      exp -= needExp;
+      lv += 1;
+      levelsAchieved += 1;
+      continue;
+    }
     const c = stepCostOf(lv, exp, spentToday);
     if (have < c) break;
     have -= c;
@@ -942,7 +971,7 @@ export function tryBreakthrough(state: PlayerState, templateId: string): GrowthA
   if (nodes < CULTIVATION_NODES_PER_TIER) {
     return {
       ok: false,
-      message: `需先点满本境周天十脉（${nodes}/${CULTIVATION_NODES_PER_TIER}）。`,
+      message: `需先修满本境十重（${nodes}/${CULTIVATION_NODES_PER_TIER}）。`,
     };
   }
   const cost = breakthroughCost(progress.breakthroughTier);

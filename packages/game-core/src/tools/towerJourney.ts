@@ -19,13 +19,12 @@ for (const seed of [7, 1004, 2001, 2998, 3995, 4992, 5989, 6986]) for (const cul
     if (result.status !== 'won') break;
     if (cultivate) {
       for (let step = 0; step < 20; step++) {
-        let applied = false;
-        for (const id of Object.keys(state.formation)) {
-          const p = getProgress(state, id);
-          const training = (p.cultivationNodes ?? 0) >= 10 ? tryBreakthrough(state, id) : tryCultivateNode(state, id);
-          if (training.ok) { state = training.state; applied = true; break; }
-        }
-        if (!applied) break;
+        const heroProg = getProgress(state, 'hero');
+        const training = (heroProg.cultivationNodes ?? 0) >= 10
+          ? tryBreakthrough(state, 'hero')
+          : tryCultivateNode(state, 'hero');
+        if (training.ok) { state = training.state; }
+        else break;
       }
     }
   }

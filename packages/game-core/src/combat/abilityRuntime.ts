@@ -2,6 +2,7 @@
  * 能力池战斗钩子。主循环只调本模块 / StatusDef flag，禁止堆具体能力 id。
  */
 import { colOf, rowOf } from '../formation/grid.js';
+import { formatStat } from '../shared/statScale.js';
 import { eventUnits } from './eventUnits.js';
 import type { BattleEvent, BattleState, SkillDef, UnitRuntime } from '../shared/types.js';
 import { isLiving, livingUnits } from './lifecycle.js';
@@ -54,16 +55,16 @@ export function shareIncomingHpLoss(
   const guard = guardians[0]!;
   const share = Math.floor(hpLoss * 0.3);
   if (share <= 0) return hpLoss;
-  const absorb = Math.min(Math.max(0, guard.hp - 1), share);
+  const absorb = Math.min(Math.max(0, Math.round((guard.hp - 1) * 10) / 10), share);
   if (absorb <= 0) return hpLoss;
-  guard.hp -= absorb;
+  guard.hp = Math.max(1, Math.round((guard.hp - absorb) * 10) / 10);
   emit(state, 'hit', {
     actor: guard.name,
     target: guard.name,
     amount: absorb,
     knockdown: false,
   });
-  state.log.push(`${guard.name}【义护】为 ${target.name} 分摊 ${absorb}。`);
+  state.log.push(`${guard.name}【义护】为 ${target.name} 分摊 ${formatStat(absorb)}。`);
   return hpLoss - absorb;
 }
 
@@ -85,10 +86,10 @@ export function coverFrontIncoming(
   const cover = covers[0]!;
   const share = Math.floor(amount * 0.12);
   if (share <= 0) return amount;
-  const absorb = Math.min(Math.max(0, cover.hp - 1), share);
+  const absorb = Math.min(Math.max(0, Math.round((cover.hp - 1) * 10) / 10), share);
   if (absorb <= 0) return amount;
-  cover.hp -= absorb;
-  state.log.push(`${cover.name}【掩护】为 ${target.name} 分走 ${absorb}。`);
+  cover.hp = Math.max(1, Math.round((cover.hp - absorb) * 10) / 10);
+  state.log.push(`${cover.name}【掩护】为 ${target.name} 分走 ${formatStat(absorb)}。`);
   return amount - absorb;
 }
 
@@ -151,11 +152,11 @@ export function trySecondWind(state: BattleState, unit: UnitRuntime, emit: Emit)
   unit.t3State = { ...(unit.t3State ?? {}), secondWindUsed: true };
   const heal = Math.max(1, Math.floor(unit.maxHp * 0.15));
   const before = unit.hp;
-  unit.hp = Math.min(unit.maxHp, unit.hp + heal);
-  const got = unit.hp - before;
+  unit.hp = Math.min(unit.maxHp, Math.round((unit.hp + heal) * 10) / 10);
+  const got = Math.max(0, Math.round((unit.hp - before) * 10) / 10);
   if (got > 0) {
     emit(state, 'heal', { ...eventUnits(unit), amount: got });
-    state.log.push(`${unit.name}【残阳】回血 ${got}。`);
+    state.log.push(`${unit.name}【残阳】回血 ${formatStat(got)}。`);
   }
 }
 
@@ -189,8 +190,8 @@ export function afterOffensiveSkill(ctx: AfterSkillHitCtx): void {
   if (healOnSkill && totalDealt > 0 && !unitHasStatusFlag(actor, 'healBlocked')) {
     const amt = Math.max(1, Math.floor(totalDealt * growRuleRatio(actor, healOnSkill.value ?? 0.12, 0.25)));
     const before = actor.hp;
-    actor.hp = Math.min(actor.maxHp, actor.hp + amt);
-    const got = actor.hp - before;
+    actor.hp = Math.min(actor.maxHp, Math.round((actor.hp + amt) * 10) / 10);
+    const got = Math.max(0, Math.round((actor.hp - before) * 10) / 10);
     if (got > 0) emit(state, 'heal', { ...eventUnits(actor), amount: got });
   }
 
@@ -204,7 +205,7 @@ export function afterOffensiveSkill(ctx: AfterSkillHitCtx): void {
       const dmg = hitTarget(pick, extraFront.multiplier ?? 0.45);
       if (dmg > 0) {
         emit(state, 'follow_up', { actor: actor.name, target: pick.name, amount: dmg });
-        state.log.push(`${actor.name}【扫尾】${pick.name} ${dmg}。`);
+        state.log.push(`${actor.name}【扫尾】${pick.name} ${formatStat(dmg)}。`);
       }
     }
   }
@@ -216,7 +217,7 @@ export function afterOffensiveSkill(ctx: AfterSkillHitCtx): void {
       const dmg = hitTarget(focus, clone.multiplier ?? 0.4);
       if (dmg > 0) {
         emit(state, 'follow_up', { actor: actor.name, target: focus.name, amount: dmg });
-        state.log.push(`${actor.name}【影袭】${focus.name} ${dmg}。`);
+        state.log.push(`${actor.name}【影袭】${focus.name} ${formatStat(dmg)}。`);
       }
     }
   }
@@ -228,7 +229,7 @@ export function afterOffensiveSkill(ctx: AfterSkillHitCtx): void {
       const dmg = hitTarget(next, chase.multiplier ?? 0.5);
       if (dmg > 0) {
         emit(state, 'follow_up', { actor: actor.name, target: next.name, amount: dmg });
-        state.log.push(`${actor.name}【追亡】${next.name} ${dmg}。`);
+        state.log.push(`${actor.name}【追亡】${next.name} ${formatStat(dmg)}。`);
       }
     }
   }
@@ -242,7 +243,7 @@ export function afterOffensiveSkill(ctx: AfterSkillHitCtx): void {
       if (!next) continue;
       const dmg = hitTarget(next, over.value ?? 0.25);
       if (dmg > 0) {
-        state.log.push(`${actor.name}【列贯】余伤砸向 ${next.name} ${dmg}。`);
+        state.log.push(`${actor.name}【列贯】余伤砸向 ${next.name} ${formatStat(dmg)}。`);
       }
     }
   }
@@ -261,13 +262,13 @@ export function afterHealSkill(
   const lowest = [...livingUnits(allies)].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
   if (!lowest || unitHasStatusFlag(lowest, 'healBlocked')) return;
   const extra = Math.max(1, Math.floor(healedAmount * (follow.value ?? 0.4)));
-  const room = lowest.maxHp - lowest.hp;
-  const applied = Math.min(room, extra);
+  const room = Math.max(0, Math.round((lowest.maxHp - lowest.hp) * 10) / 10);
+  const applied = Math.round(Math.min(room, extra) * 10) / 10;
   if (applied > 0) {
-    lowest.hp += applied;
+    lowest.hp = Math.min(lowest.maxHp, Math.round((lowest.hp + applied) * 10) / 10);
     emit(state, 'heal', { ...eventUnits(actor, lowest), amount: applied });
   }
-  applyLinkHealOverflow(state, actor, lowest, extra - applied, emit);
+  applyLinkHealOverflow(state, actor, lowest, Math.max(0, Math.round((extra - applied) * 10) / 10), emit);
 }
 
 export function tryReflectCc(

@@ -7,6 +7,7 @@ import { dispatchRuleBus, type RuleBusActions, type RuleTrigger } from './ruleBu
 import type { Strike } from '../traits/abilityHooks.js';
 import { applyHealShare, frontInColumn, type HitContext, type HealShare } from '../traits/combatRules.js';
 import { absorbDamage, restoreHp, type DamageResult } from './ruleSettlement.js';
+import { displayStat, formatStat } from '../shared/statScale.js';
 import { RETURN_ARROW, arrowName } from '../dungeon/mixedHunt.js';
 import { damageAfterArmor } from './armor.js';
 import {
@@ -333,16 +334,16 @@ function formatEvent(event: BattleEvent): string | null {
     case 'action':
       return `${p.actor} 使用${p.action}。`;
     case 'hit':
-      if (p.source === 'medic_poison') return `${p.actor}【毒医】毒雾使${p.target}损失 ${p.amount} 生命。`;
-      return `${p.actor}→${p.target}，伤害 ${p.amount}${p.knockdown ? '，击倒' : ''}。`;
+      if (p.source === 'medic_poison') return `${p.actor}【毒医】毒雾使${p.target}损失 ${formatStat(Number(p.amount ?? 0))} 生命。`;
+      return `${p.actor}→${p.target}，伤害 ${formatStat(Number(p.amount ?? 0))}${p.knockdown ? '，击倒' : ''}。`;
     case 'crit':
-      return `${p.actor}→${p.target}【暴击】，伤害 ${p.amount}${p.knockdown ? '，击倒' : ''}。`;
+      return `${p.actor}→${p.target}【暴击】，伤害 ${formatStat(Number(p.amount ?? 0))}${p.knockdown ? '，击倒' : ''}。`;
     case 'heal':
-      return `${p.actor} 为 ${p.target} 回复 ${p.amount} 点生命。`;
+      return `${p.actor} 为 ${p.target} 回复 ${formatStat(Number(p.amount ?? 0))} 点生命。`;
     case 'heal_denied':
       return `${p.actor} 对 ${p.target} 的治疗被禁疗拦下。`;
     case 'shield_gain':
-      return `${p.target ?? p.actor} 获得 ${p.amount} 点护盾。`;
+      return `${p.target ?? p.actor} 获得 ${formatStat(Number(p.amount ?? 0))} 点护盾。`;
     case 'resist':
       return `${p.target} 抵抗了 ${p.status}。`;
     case 'status_apply':
@@ -354,16 +355,16 @@ function formatEvent(event: BattleEvent): string | null {
     case 'follow_up':
       if (p.source === 'return_arrow') return String(p.report);
       if (p.source === 'overheal_flow') return String(p.report);
-      if (p.source === 'twin_assist') return `${p.actor}【穿阵合击】接应${p.owner}，对${p.target}造成 ${p.amount} 伤害。`;
-      if (p.source === 'twin_guard') return `${p.actor}【双生护阵】替${p.target}挡下致命一击，承受 ${p.amount} 伤害${p.absorbed ? `（护盾吸收 ${p.absorbed}）` : ''}。`;
+      if (p.source === 'twin_assist') return `${p.actor}【穿阵合击】接应${p.owner}，对${p.target}造成 ${formatStat(Number(p.amount ?? 0))} 伤害。`;
+      if (p.source === 'twin_guard') return `${p.actor}【双生护阵】替${p.target}挡下致命一击，承受 ${formatStat(Number(p.amount ?? 0))} 伤害${p.absorbed ? `（护盾吸收 ${formatStat(Number(p.absorbed))}）` : ''}。`;
       if (p.source === 'twin_stop_bleed') return `${p.actor}【双生护阵】压住本次行动的流血伤害。`;
-      if (p.source === 'chain') return `${p.actor}【连锁】传导至${p.target}，伤害 ${p.amount}。`;
-      if (p.source === 'twin') return `${p.actor}【双生】追击${p.target}，伤害 ${p.amount}。`;
-      return `${p.actor} 连击→${p.target}，伤害 ${p.amount}。`;
+      if (p.source === 'chain') return `${p.actor}【连锁】传导至${p.target}，伤害 ${formatStat(Number(p.amount ?? 0))}。`;
+      if (p.source === 'twin') return `${p.actor}【双生】追击${p.target}，伤害 ${formatStat(Number(p.amount ?? 0))}。`;
+      return `${p.actor} 连击→${p.target}，伤害 ${formatStat(Number(p.amount ?? 0))}。`;
     case 'effect_miss':
       return `${p.actor} ${p.effect ?? '效果'}未触发。`;
     case 'block':
-      return `${p.target} 格挡，伤害降至 ${p.amount}。`;
+      return `${p.target} 格挡，伤害降至 ${formatStat(Number(p.amount ?? 0))}。`;
     case 'dodge':
       return `${p.target} 闪避。`;
     case 'unit_down':
@@ -415,7 +416,7 @@ function resolveTraitStrike(state: BattleState, owner: UnitRuntime, hit: Strike,
   const damage = Math.max(1, minimum ?? 0, Math.floor(damageAfterArmor(raw, effectiveDef(target, 'phys'))));
   resolveRuleDamage(state, owner, target, damage, ({amount,absorbed}) => ({source,lesson,count,
     ...(hit.sources && hit.sources.length>1 && {sources:hit.sources}),
-    artReport:`${report} ${amount}${absorbed ? `（破盾 ${absorbed}）` : ''}`}), rng, {credit:true});
+    artReport:`${report} ${formatStat(amount)}${absorbed ? `（破盾 ${formatStat(absorbed)}）` : ''}`}), rng, {credit:true});
 }
 
 /** 派生伤害不进入普攻/技能管线。按原规则显式选用击杀归属、破盾响应和无视护盾。 */
@@ -465,7 +466,7 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
       const wasAlive = isLiving(victim);
       const result = absorbDamage(victim, rawAmount, meta.bypassShield);
       const brokeShield = shieldBefore > 0 && victim.shield <= 0;
-      const artReport = meta.report(result.amount, result.absorbed);
+      const artReport = meta.report(displayStat(result.amount), displayStat(result.absorbed));
       emit(state, 'follow_up', {
         actor: attacker.name,
         actorUid: attacker.uid,
@@ -509,7 +510,7 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
           chainGroupId: meta.chainGroupId,
           chainDepth: meta.chainDepth,
           chainFrom: meta.chainFrom,
-          artReport: meta.report(applied, overflow),
+          artReport: meta.report(displayStat(applied), displayStat(overflow)),
         });
       }
       return { applied, overflow };
@@ -529,7 +530,7 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
         chainGroupId: meta.chainGroupId,
         chainDepth: meta.chainDepth,
         chainFrom: meta.chainFrom,
-        artReport: meta.report(rawAmount),
+        artReport: meta.report(displayStat(rawAmount)),
       });
       return rawAmount;
     },
@@ -624,7 +625,7 @@ function triggerOverhealFlow(state: BattleState, healer: UnitRuntime, allies: Un
     healer.shield += amount;
     (healer.t3State ??= {}).overhealFlowTurn = state.turn;
     emit(state,'shield_gain',{actor:healer.name,actorUid:healer.uid,target:healer.name,targetUid:healer.uid,
-      source,amount,overflow,artReport:`${healer.name}【${name}】溢疗 ${overflow}，护盾 +${amount}`});
+      source,amount,overflow,artReport:`${healer.name}【${name}】溢疗 ${formatStat(overflow)}，护盾 +${formatStat(amount)}`});
     dispatchRuleBus({
       state,
       trigger: 'on_overheal',
@@ -641,7 +642,7 @@ function triggerOverhealFlow(state: BattleState, healer: UnitRuntime, allies: Un
   if (!target) return;
   const damage = Math.max(1, Math.floor(damageAfterArmor(amount, effectiveDef(target, 'spirit'))));
   const {absorbed} = resolveRuleDamage(state, healer, target, damage, ({amount,absorbed}) => {
-    const report = `${healer.name}【${name}】溢疗 ${overflow} · 灵伤 ${amount}${absorbed ? `（破盾 ${absorbed}）` : ''}`;
+    const report = `${healer.name}【${name}】溢疗 ${formatStat(overflow)} · 灵伤 ${formatStat(amount)}${absorbed ? `（破盾 ${formatStat(absorbed)}）` : ''}`;
     return {source,overflow,report,...(effect.highlight && {artReport:report})};
   }, rng, {credit:true, beforeReport:({absorbed})=>{
     (healer.t3State ??= {}).overhealFlowTurn = state.turn;
@@ -947,8 +948,8 @@ function applyDamageToTarget(
   // ─── 反伤 (thorns) ───
   if (dealt > 0 && target.thorns > 0 && isLiving(target) && rng) {
     const thornsDmg = Math.max(1, Math.floor(dealt * target.thorns));
-    actor.hp = Math.max(0, actor.hp - thornsDmg);
-    state.log.push(`${target.name}【反伤】反弹 ${thornsDmg} 伤害给 ${actor.name}。`);
+    actor.hp = Math.max(0, Math.round((actor.hp - thornsDmg) * 10) / 10);
+    state.log.push(`${target.name}【反伤】反弹 ${formatStat(thornsDmg)} 伤害给 ${actor.name}。`);
     if (actor.hp <= 0 && !actor.dead) {
       resolveLethal(state, actor, rng, target);
     }
@@ -958,15 +959,15 @@ function applyDamageToTarget(
   if (dealt > 0 && target.counter > 0 && isLiving(target) && isLiving(actor) && rng) {
     if (rng.next() < target.counter) {
       const counterDmg = Math.max(1, Math.floor(target.atk * 0.5));
-      actor.hp = Math.max(0, actor.hp - counterDmg);
-      state.log.push(`${target.name}【反击】反手攻击 ${actor.name}，伤害 ${counterDmg}。`);
+      actor.hp = Math.max(0, Math.round((actor.hp - counterDmg) * 10) / 10);
+      state.log.push(`${target.name}【反击】反手攻击 ${actor.name}，伤害 ${formatStat(counterDmg)}。`);
       emit(state, 'hit', { actor: target.name, target: actor.name, amount: counterDmg, knockdown: actor.hp <= 0 });
       if (actor.hp <= 0 && !actor.dead) {
         resolveLethal(state, actor, rng, target);
       }
       if (target.counterFollow && isLiving(actor)) {
         const extra = Math.max(1, Math.floor(target.atk * 0.35));
-        actor.hp = Math.max(0, actor.hp - extra);
+        actor.hp = Math.max(0, Math.round((actor.hp - extra) * 10) / 10);
       emit(state, 'follow_up', { actor: target.name, target: actor.name, amount: extra, standaloneDamage: true });
         if (actor.hp <= 0 && !actor.dead) {
           resolveLethal(state, actor, rng, target);
@@ -1295,7 +1296,7 @@ function applyQiGain(state: BattleState, unit: UnitRuntime, amount: number, side
 function turnStart(state: BattleState, unit: UnitRuntime, side: 'player' | 'enemy', rng: Rng): void {
   const dot = applyEncounterRowDots(state, unit, side);
   if (dot > 0) {
-    state.log.push(`${unit.name} 受词缀压迫 ${dot} 点。`);
+    state.log.push(`${unit.name} 受词缀压迫 ${formatStat(dot)} 点。`);
     if (unit.hp <= 0 && !resolveLethal(state,unit,rng)) return;
   }
   const room = Math.min(5, unit.maxQi - unit.qi);
@@ -1534,8 +1535,8 @@ function applySkill(
         if (hook.onHealReceived) shares.push(hook.onHealReceived(target, applied));
       }
       if (applied > 0) emit(state, 'heal', { actor: actor.name, actorUid:actor.uid, target: target.name, targetUid:target.uid,
-        amount: applied + extra, source:'direct_heal', ...(extra > 0 && {
-          tenacityBonus: extra, report: `${actor.name} 为${target.name}回复 ${applied + extra} 生命（含坚韧 +${extra}）。`,
+        amount: Math.round((applied + extra) * 10) / 10, source:'direct_heal', ...(extra > 0 && {
+          tenacityBonus: extra, report: `${actor.name} 为${target.name}回复 ${formatStat(applied + extra)} 生命（含坚韧 +${formatStat(extra)}）。`,
         }) });
       healedAmount += applied;
       onHealApplied(state, actor, target, rng);
@@ -1796,12 +1797,12 @@ function applyAction(
   if (power) {
     const victim = livingUnits(foes).filter(u=>u.shield>0).sort((a,b)=>b.shield-a.shield || a.slot-b.slot)[0];
     if (victim) {
-      const taken = Math.min(victim.shield, actor.atk * power);
-      const loss = Math.min(victim.hp, taken);
-      victim.shield -= taken;
-      victim.hp -= loss;
-      shadowEvent(state, actor, `夺盾阵 · 碎${victim.name}护盾 ${taken}，反噬 ${loss}`, {
-        art:'shatter', target:victim.name, targetUid:victim.uid, amount:taken+loss, absorbed:taken, standaloneDamage:true,
+      const taken = Math.round(Math.min(victim.shield, actor.atk * power) * 10) / 10;
+      const loss = Math.round(Math.min(victim.hp, taken) * 10) / 10;
+      victim.shield = Math.max(0, Math.round((victim.shield - taken) * 10) / 10);
+      victim.hp = Math.max(0, Math.round((victim.hp - loss) * 10) / 10);
+      shadowEvent(state, actor, `夺盾阵 · 碎${victim.name}护盾 ${formatStat(taken)}，反噬 ${formatStat(loss)}`, {
+        art:'shatter', target:victim.name, targetUid:victim.uid, amount:Math.round((taken+loss)*10)/10, absorbed:taken, standaloneDamage:true,
       });
       if (victim.hp<=0) resolveLethal(state,victim,undefined,actor);
       if (!victim.shield) triggerReturnArrow(state, victim, actor, rng);
@@ -1831,16 +1832,17 @@ function applyAction(
       if (!isLiving(actor) || !isLiving(copy)) break;
       if(!isLiving(target)) continue;
       if(heal) {
-        const restored=Math.min(target.maxHp-target.hp,base);
-        target.hp+=restored;
+        const restored=Math.round(Math.min(Math.max(0, target.maxHp-target.hp),base)*10)/10;
+        target.hp=Math.min(target.maxHp, Math.round((target.hp+restored)*10)/10);
         if(restored) emit(state,'heal',{actor:copy.name,actorUid:copy.uid,target:target.name,targetUid:target.uid,amount:restored,source:'shadow'});
       } else {
-        const absorbed=Math.min(target.shield,base);
-        target.shield-=absorbed;
-        const loss=Math.min(target.hp,base-absorbed);
-        target.hp-=loss;
-        shadowEvent(state,copy,`${copy.name} → ${target.name} · ${loss+absorbed}`,{target:target.name,targetUid:target.uid,
-          amount:loss+absorbed,absorbed,standaloneDamage:true});
+        const absorbed=Math.round(Math.min(target.shield,base)*10)/10;
+        target.shield=Math.max(0, Math.round((target.shield-absorbed)*10)/10);
+        const loss=Math.round(Math.min(target.hp,Math.max(0, base-absorbed))*10)/10;
+        target.hp=Math.max(0, Math.round((target.hp-loss)*10)/10);
+        const totalAmt = Math.round((loss+absorbed)*10)/10;
+        shadowEvent(state,copy,`${copy.name} → ${target.name} · ${formatStat(totalAmt)}`,{target:target.name,targetUid:target.uid,
+          amount:totalAmt,absorbed,standaloneDamage:true});
         if(target.hp<=0) resolveLethal(state,target,undefined,actor);
         if (absorbed && !target.shield) triggerReturnArrow(state, target, copy.shadeOf ? copy : actor, rng);
       }
@@ -1864,7 +1866,7 @@ function triggerWeaponSpirit(state: BattleState, owner: UnitRuntime, rng: Rng) {
     school: 'phys', hitKind: 'equipment', single: true, foes,
   }, rng);
   const amount = applyDamageToTarget(state, spirit, target, hit.amount, false, false, hit.dodged, rng, false, true, true);
-  const report = `${spirit.name}应招 · ${target.name} ${amount}`;
+  const report = `${spirit.name}应招 · ${target.name} ${formatStat(amount)}`;
   state.log.push(report);
   emit(state, 'follow_up', { source: 'weapon_spirit', actor: spirit.name, actorUid: spirit.uid,
     owner: owner.name, ownerUid: owner.uid, target: target.name, targetUid: target.uid,
@@ -1923,12 +1925,12 @@ function triggerReturnArrow(state: BattleState, protectedUnit: UnitRuntime, brea
     for (const rate of hits) {
       if (!isLiving(breaker)) break;
       const raw=Math.max(1,Math.round(owner.atk*rate));
-      const shield=Math.min(breaker.shield,raw);
-      const loss=Math.min(breaker.hp,raw-shield);
-      breaker.shield-=shield;
-      breaker.hp-=loss;
-      damage+=shield+loss;
-      absorbed+=shield;
+      const shield=Math.round(Math.min(breaker.shield,raw)*10)/10;
+      const loss=Math.round(Math.min(breaker.hp,Math.max(0, raw-shield))*10)/10;
+      breaker.shield=Math.max(0, Math.round((breaker.shield-shield)*10)/10);
+      breaker.hp=Math.max(0, Math.round((breaker.hp-loss)*10)/10);
+      damage=Math.round((damage+shield+loss)*10)/10;
+      absorbed=Math.round((absorbed+shield)*10)/10;
       shots++;
       if (shield && !breaker.shield) {
         breaker.t3State = { ...breaker.t3State, arrowSpent:true };
@@ -1941,15 +1943,15 @@ function triggerReturnArrow(state: BattleState, protectedUnit: UnitRuntime, brea
       const patient=allies.filter(u=>isLiving(u) && !u.shadeOf && u.hp<u.maxHp)
         .sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp || a.slot-b.slot)[0];
       if (patient && !unitHasStatusFlag(patient,'healBlocked')) {
-        healed=Math.min(patient.maxHp-patient.hp,Math.round(damage*.5));
-        patient.hp+=healed;
+        healed=Math.round(Math.min(Math.max(0, patient.maxHp-patient.hp),Math.round(damage*.5))*10)/10;
+        patient.hp=Math.min(patient.maxHp, Math.round((patient.hp+healed)*10)/10);
         if (healed) emit(state,'heal',{source:'arrow_heal',actor:owner.name,actorUid:owner.uid,
           target:patient.name,targetUid:patient.uid,amount:healed});
       }
     }
-    const extra=link?.name ?? (crit?'暴击'+(shots>1?'追射':''):copies && shots>1?'跟射 '+(shots-1):healed?'治疗 +'+healed:'');
+    const extra=link?.name ?? (crit?'暴击'+(shots>1?'追射':''):copies && shots>1?'跟射 '+(shots-1):healed?'治疗 +'+formatStat(healed):'');
     const action=cause==='borrow'?'追射':'回射';
-    const report=`${protectedUnit.name}${link?.cause ?? '盾破'} · ${owner.name}【${arrowName(variant)}】${action}${breaker.name} ${damage}${extra?' · '+extra:''}`;
+    const report=`${protectedUnit.name}${link?.cause ?? '盾破'} · ${owner.name}【${arrowName(variant)}】${action}${breaker.name} ${formatStat(damage)}${extra?' · '+extra:''}`;
     emit(state,'follow_up',{source:'return_arrow',actor:owner.name,actorUid:owner.uid,owner:protectedUnit.name,
       ownerUid:protectedUnit.uid,target:breaker.name,targetUid:breaker.uid,amount:damage,absorbed,standaloneDamage:true,
       report,extra,shots,healed,crit,death:cause==='down' || cause==='shade',cause});

@@ -161,8 +161,8 @@ export function RealmMeridian({
                   type="button"
                   disabled={!owned || !next || !cultivateReady}
                   onClick={onCultivate}
-                  aria-label={`${realm}${label}层 · ${layerGain}`}
-                  title={`${realm}${label}层 · ${layerGain}`}
+                  aria-label={`${realm}${label}重 · ${layerGain}（点击周天吐纳升 1 级）`}
+                  title={`${realm}${label}重 · ${layerGain}（点击周天吐纳升 1 级）`}
                   className="absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
                   style={layerPos(i)}
                 >
@@ -194,7 +194,7 @@ export function RealmMeridian({
                   ? nextRealm
                     ? `圆满 · ${nextRealm}`
                     : lastRealm
-                  : `${nextLayer}层 · ${layerGain}`}
+                  : `${nextLayer}重 · ${layerGain}`}
               </p>
               {stackedHere ? (
                 <p className="mt-0.5 font-mono text-[9px] text-muted-foreground/80">
@@ -202,7 +202,7 @@ export function RealmMeridian({
                 </p>
               ) : (
                 <p className="mt-0.5 font-mono text-[9px] text-muted-foreground/70">
-                  每层 {layerGain}
+                  每重 {layerGain}
                 </p>
               )}
             </div>
@@ -276,7 +276,9 @@ export function RealmMeridian({
               <span className="mt-0.5 font-mono text-[10px] opacity-75">
                 {canBreak && nextBreak
                   ? `${nextBreak.mainLine} · 下境门槛 Lv.${nextBreak.levelCap}（压境不封顶）`
-                  : `${realm}${nextLayer}重（${layerGain}）· 每 10% 等级自动点亮`}
+                  : atMax && nodesFull
+                    ? '大罗无境 · 等级无限递增'
+                    : `${realm}${nextLayer}重（${layerGain}）· 每 10% 等级自动点亮`}
               </span>
             </button>
           )}

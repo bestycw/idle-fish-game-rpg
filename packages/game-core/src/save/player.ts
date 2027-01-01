@@ -439,7 +439,7 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
         const ratio = Math.max(0, Math.min(0.99, (row.exp ?? 0) / oldNeed));
         const newLv = migrateLevelV21ToV22(oldLv, tier);
         const newExp = Math.floor(ratio * expToNextLevel(newLv, tier));
-        const newNodes = Math.max(row.cultivationNodes ?? 0, autoCultivationNodes(newLv, tier));
+        const newNodes = autoCultivationNodes(newLv, tier);
         migrated.roster[id] = {
           ...row,
           level: newLv,

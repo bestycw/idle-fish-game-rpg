@@ -4,6 +4,7 @@ import { equipItem } from '../equipment/equipment.js';
 import { equipmentFitPreview } from '../equipment/fitPreview.js';
 import { buildPlayerParty, placeUnit } from '../formation/formation.js';
 import { ALL_SLOTS, colOf, rowOf } from '../formation/grid.js';
+import { formatStat } from '../shared/statScale.js';
 import type { BattleSession, BattleState, Equipment, PlayerState } from '../shared/types.js';
 import { prepareHuntTraits } from './huntOpening.js';
 
@@ -58,8 +59,8 @@ export function tryRuleItem(player: PlayerState, itemId: string, target: string)
     return { won:end.status === 'won', turns:end.turn, shots:arrows.length,
       damage:arrows.reduce((n,e)=>n+Number(e.payload.amount),0),
       flows: flows.length, flowDamage: flows.reduce((n,e) => n + Number(e.payload.amount ?? 0), 0),
-      extra:arrows.map(({payload:p})=>p.cause==='borrow' ? `${p.owner}破盾 · 借盾追射 ${p.amount}`
-        : p.cause==='shade' ? `${p.owner}消散 · 葬影 ${p.amount}` : p.extra).filter(Boolean).join('、') };
+      extra:arrows.map(({payload:p})=>p.cause==='borrow' ? `${p.owner}破盾 · 借盾追射 ${formatStat(Number(p.amount ?? 0))}`
+        : p.cause==='shade' ? `${p.owner}消散 · 葬影 ${formatStat(Number(p.amount ?? 0))}` : p.extra).filter(Boolean).join('、') };
   }
   const original = run(before);
   const worn = run(after);

@@ -5,6 +5,7 @@ import { ENCOUNTERS } from '../dungeon/encounters.js';
 import { prepareShadows } from './shadows.js';
 import { prepareTwin } from './twin.js';
 import { extractBattleTelemetry, type BattleTelemetry } from './combatDummy.js';
+import { formatStat } from '../shared/statScale.js';
 
 // ─── 1. 十重破劫天阶：每一重劫主的鲜明反制词条与破局思路 ───────────────────────────────
 
@@ -189,7 +190,7 @@ export function runDailyTrial(
     battle: finished,
     isNewRecord: better,
     message: telemetry.won
-      ? `每日天劫通关（${telemetry.turns} 回合 · 因果伤害 ${telemetry.ruleDamage}）${better ? '，刷新今日最佳纪录！' : ''}`
-      : `每日天劫惜败（${telemetry.turns} 回合 · 因果伤害 ${telemetry.ruleDamage}），调整法阵后再试！`,
+      ? `每日天劫通关（${telemetry.turns} 回合 · 因果伤害 ${formatStat(telemetry.ruleDamage)}）${better ? '，刷新今日最佳纪录！' : ''}`
+      : `每日天劫惜败（${telemetry.turns} 回合 · 因果伤害 ${formatStat(telemetry.ruleDamage)}），调整法阵后再试！`,
   };
 }

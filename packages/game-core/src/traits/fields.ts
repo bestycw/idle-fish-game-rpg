@@ -8,6 +8,7 @@ import { rerollWeakest, pickWeightedSetId } from '../equipment/generate.js';
 import { namedGearFor } from '../equipment/sourceLoot.js';
 import { composeEquipmentName } from '../equipment/composeName.js';
 import { VARIANTS, variantIds, type Variant } from './twin.js';
+import { formatStat } from '../shared/statScale.js';
 
 export const FIELDS = {
   regen: { name:'归墟', risk:'主将半血复起一次', reward:'首件最低随机词重掷取高' },
@@ -49,7 +50,7 @@ export function advanceField(b:BattleState) {
     if (isLiving(leader)) return;
     reviveUnit(leader,.5);
     leader.shield=0;
-    text=`归墟 · ${leader.name}复起，生命 ${leader.hp}`;
+    text=`归墟 · ${leader.name}复起，生命 ${formatStat(leader.hp)}`;
     b.events.push({turn:b.turn,code:'unit_revive',payload:{source:'field',reason:'归墟',
       target:leader.name,targetUid:leader.uid,amount:leader.hp}});
   } else {

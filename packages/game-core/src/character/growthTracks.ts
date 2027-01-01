@@ -12,6 +12,7 @@ import {
   isMaxRealm,
   minBreakthroughLevel,
   overLevelCount,
+  realmLevelSpan,
   maxStarForTemplate,
   isBranchStar,
   starShardCost,
@@ -99,9 +100,11 @@ function cultivateTrack(): GrowthTrackDef {
     },
     preview(state, templateId) {
       const xiu = previewXiuweiLevelUp(state, 1, templateId);
+      const progress = getProgress(state, templateId);
+      const lvPerLayer = Math.max(1, Math.round(realmLevelSpan(progress.breakthroughTier) / CULTIVATION_NODES_PER_TIER));
       return {
         costLine: xiu.costLine,
-        effectLine: `${xiu.effectLine} · 全队共鸣，每10级自动点亮1重`,
+        effectLine: `${xiu.effectLine} · 全队共鸣，每${lvPerLayer}级自动点亮1重`,
         current: xiu.have,
         need: Math.max(1, xiu.cost),
         ready: xiu.ready,
@@ -139,7 +142,7 @@ function breakthroughTrack(): GrowthTrackDef {
           ? '已达当前最高境界（等级仍可无限升）'
           : !levelOk
             ? `需 Lv.${minLv}（当前 Lv.${progress.level}）· 修为 ${xiuwei}/${need}`
-            : `修为 ${xiuwei}/${need}${nodesOk ? '' : ` · ${nodes}/${CULTIVATION_NODES_PER_TIER} 层`}`,
+            : `修为 ${xiuwei}/${need}${nodesOk ? '' : ` · ${nodes}/${CULTIVATION_NODES_PER_TIER} 重`}`,
         effectLine: atMax
           ? breakthroughLabel(progress.breakthroughTier)
           : `${breakthroughLabel(progress.breakthroughTier)} → ${nextName ?? '下一境'}` +

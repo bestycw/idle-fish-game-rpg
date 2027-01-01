@@ -23,6 +23,7 @@ import {
   getSkill,
   getTemplate,
   grantCurrency,
+  isMaxRealm,
   isOwned,
   itemsForSlot,
   wearBlockedReason,
@@ -416,7 +417,7 @@ export function CharacterSheet({
   const realmHint =
     nodes >= CULTIVATION_NODES_PER_TIER
       ? (btPrev?.costLine ?? '可破境')
-      : (cultivatePrev?.costLine ?? `小节点 ${nodes}/${CULTIVATION_NODES_PER_TIER}`);
+      : (cultivatePrev?.costLine ?? `本境 ${nodes}/${CULTIVATION_NODES_PER_TIER} 重`);
   const onField = player.formation[templateId] != null;
   const intro = characterIntro(templateId);
 
@@ -1224,7 +1225,7 @@ export function CharacterSheet({
         {tab === 'realm' && (() => {
           const effNodes = autoCultivationNodes(progress.level, progress.breakthroughTier);
           const curPow = displayCharacterPower(player, templateId);
-          const canTryBreak = progress.level >= minBreakLv;
+          const canTryBreak = !isMaxRealm(progress.breakthroughTier) && progress.level >= minBreakLv;
           const simProg = canTryBreak
             ? {
                 ...progress,
@@ -1757,7 +1758,7 @@ export function CharacterList({
                     {owned ? (
                       <>
                         Lv{progress.level} · ★{progress.star}
-                        <span className="text-foreground/75"> · {power}</span>
+                        <span className="text-foreground/75"> · {formatPower(power)}</span>
                       </>
                     ) : (
                       <>

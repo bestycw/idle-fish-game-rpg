@@ -3,6 +3,7 @@ import { canAct, isLiving, reviveUnit } from '../combat/lifecycle.js';
 import { unitHasStatusFlag } from '../combat/statusFx.js';
 import { restoreHp, type DamageResult } from '../combat/ruleSettlement.js';
 import { colOf, isAdjacent, rowOf, rowRank } from '../formation/grid.js';
+import { formatStat } from '../shared/statScale.js';
 import type { ActiveTwin } from './twin.js';
 
 type Emit = (state: BattleState, code: BattleEvent['code'], payload: Record<string, unknown>) => void;
@@ -43,7 +44,7 @@ export function waitForHeal(key: string, name: string, ratio: number): CombatRul
       reviveUnit(owner,ratio);
       delete owner.t3State[key];
       emit(state,'unit_revive',{source:key,actor:healer.name,actorUid:healer.uid,target:owner.name,
-        targetUid:owner.uid,amount:owner.hp,reason:name,artReport:`${healer.name}【${name}】唤回${owner.name}，生命 ${owner.hp}`});
+        targetUid:owner.uid,amount:owner.hp,reason:name,artReport:`${healer.name}【${name}】唤回${owner.name}，生命 ${formatStat(owner.hp)}`});
       return true;
     },
   };
@@ -69,7 +70,7 @@ export function delayedRecovery(key: string, ready: string, pending: string, thr
       delete owner.t3State[key];
       const amount = unitHasStatusFlag(owner,'healBlocked') ? 0 : restoreHp(owner,Math.ceil(owner.maxHp*rate)).applied;
       emit(state,amount ? 'heal' : 'effect_miss',{source,actor:owner.name,actorUid:owner.uid,
-        target:owner.name,targetUid:owner.uid,amount,artReport:`${owner.name}【${name}】${amount ? `回复 ${amount}` : '未能回血'}`});
+        target:owner.name,targetUid:owner.uid,amount,artReport:`${owner.name}【${name}】${amount ? `回复 ${formatStat(amount)}` : '未能回血'}`});
     },
   };
 }
@@ -98,7 +99,7 @@ export function applyHealShare(state: BattleState, allies: Unit[], share: HealSh
   if (!mate || !amount) return 0;
   const {applied, overflow} = restoreHp(mate, amount);
   emit(state,'heal',{source,actor:owner.name,actorUid:owner.uid,target:mate.name,targetUid:mate.uid,
-    amount:applied,artReport:`${owner.name}【${name}】${mate.name} +${applied}${overflow ? `，溢疗 ${overflow}` : ''}`});
+    amount:applied,artReport:`${owner.name}【${name}】${mate.name} +${formatStat(applied)}${overflow ? `，溢疗 ${formatStat(overflow)}` : ''}`});
   return overflow;
 }
 
@@ -109,7 +110,7 @@ export const shareRecovery: CombatRules['onLinkedHurt'] = (owner, link, state, e
   if (!mate || mate.hp>=mate.maxHp) return;
   const {applied} = restoreHp(mate,link.amount);
   emit(state,'heal',{source:'sharedRoot',actor:owner.name,actorUid:owner.uid,target:mate.name,targetUid:mate.uid,
-    amount:applied,artReport:`${owner.name}【同根】${mate.name}回血 ${applied}`});
+    amount:applied,artReport:`${owner.name}【同根】${mate.name}回血 ${formatStat(applied)}`});
 };
 
 export const finishRelay: CombatRules['onLinkedDamage'] = (ctx, link) => {
@@ -118,7 +119,7 @@ export const finishRelay: CombatRules['onLinkedDamage'] = (ctx, link) => {
   if (!other?.amount || !isLiving(owner)) return;
   const foe = foes.filter(isLiving).sort((a,b) => a.hp - b.hp || a.slot - b.slot)[0];
   if (foe) ctx.strike(foe,owner.atk,({amount}) => ({source:'twinBolt',
-    artReport:`${owner.name}【合雷】追击${foe.name} ${amount}`}));
+    artReport:`${owner.name}【合雷】追击${foe.name} ${formatStat(amount)}`}));
 };
 
 export const recoverOnce = (rate: number, threshold = 1): CombatRules['onLinkedHurt'] =>
@@ -177,7 +178,7 @@ export function spreadDamage({source, name, rates, range, base, after}: Spread):
       }
       seen.add(next.uid);
       ctx.strike(next, Math.max(1, Math.floor(value * rate)), ({amount}) => ({source,
-        artReport:`${owner.name}【${name}】${from.slot}→${next.slot}号，传伤 ${amount}`}));
+        artReport:`${owner.name}【${name}】${from.slot}→${next.slot}号，传伤 ${formatStat(amount)}`}));
       from = next;
     }
     if (seen.size > 1 && isLiving(owner)) after?.(ctx, seen.size - 1);

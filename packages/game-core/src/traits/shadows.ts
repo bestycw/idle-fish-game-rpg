@@ -12,6 +12,7 @@ import { findUnitResonances } from './daoResonances.js';
 import { applyNatalArtifactOnStart } from '../equipment/natalArtifact.js';
 import { daoFoundationSummary, normalizeDaoOpen } from '../chapter/daoOpen.js';
 import { applyExpeditionBlessingsOnStart } from '../expedition/blessings.js';
+import { formatStat } from '../shared/statScale.js';
 
 /** 隐秘⑥：华夏名宿未标注宿命暗线（同队挂载特定历史宿命双法相时自动唤醒！） */
 export interface HiddenAspectDuoDef {
@@ -642,7 +643,7 @@ export function saveByShadow(b:BattleState,u:UnitRuntime) {
   if (!guard) return false;
   u.hp=guard.hp;u.dead=false;
   vanish(b,allies,shade);
-  shadowEvent(b,guard.owner,`${guard.name} · ${shade.name}替${u.name}挡下致命伤，保留 ${u.hp} 生命`,{targetUid:u.uid,art:guard.source,retainedHp:u.hp});
+  shadowEvent(b,guard.owner,`${guard.name} · ${shade.name}替${u.name}挡下致命伤，保留 ${formatStat(u.hp)} 生命`,{targetUid:u.uid,art:guard.source,retainedHp:u.hp});
   const owner=allies.find(x=>x.uid===shade.shadeOf);
   if (owner) for (const h of hooks(owner)) h.onIntercept?.({state:b,owner,shade,saved:u});
   return true;

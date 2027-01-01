@@ -1,5 +1,5 @@
 import {
-  SLOT_NAMES, characterPower, displayCharacterPower, equipItem, placeUnit, getTemplate, toggleEquipmentFavorite, equipmentFitPreview, getT3Def, itemBonuses, medicWearerHint,
+  SLOT_NAMES, characterPower, displayCharacterPower, displayStat, equipItem, formatStat, isScaledStatKey, placeUnit, getTemplate, toggleEquipmentFavorite, equipmentFitPreview, getT3Def, itemBonuses, medicWearerHint,
   settlementGrantRows, tItem, resolveWorldPreset, type BattleSettlement, type PlayerState,
   buildPlayerParty, canTriggerHuntEffect, huntPracticeTarget, isContentUnlocked, tGearDungeonName,
   equipmentSignatureRoll, listEffectAffixLines, formatAffixLine, wildAffix, type Equipment, tryRuleItem, listRuleItemTrials, compareRuleTrial, RETURN_ARROW, arrowName, ARROW_VARIANTS,
@@ -25,7 +25,9 @@ function LootStats({ item }: { item: Equipment }) {
   const base = Object.entries(itemBonuses(item)).find(([, value]) => value);
   const basic = base ? ({ atk: '攻', def: '防', maxHp: '命', res: '灵防', spd: '速' } as Record<string, string>)[base[0]] : '';
   if (roll) return <span className="pass-loot-stats">{roll.label} {roll.value}{roll.unit}</span>;
-  const primary = basic && base ? basic + '+' + base[1] : SLOT_NAMES[item.slot];
+  const primary = basic && base
+    ? basic + '+' + (isScaledStatKey(base[0]) ? displayStat(base[1]) : base[1])
+    : SLOT_NAMES[item.slot];
   return <span className="pass-loot-stats">{best && <b>满</b>}{label || primary}</span>;
 }
 
@@ -166,8 +168,8 @@ export function LootStage({ player, settlement, setPlayer, onTrySource, outfitAc
                 <i aria-hidden="true">→</i>
                 <span>试穿 <b>{result.won ? '胜' : '负'}</b> · {result.turns} 回合</span>
               </div>
-              <p>{result.shots ? `应弦 ${result.shots} 次 · 伤害 ${result.damage}` : '本场未触发应弦'}
-                {result.flows > 0 && ` · 队伍逆流 ${result.flows} 次 · 灵伤 ${result.flowDamage}`}</p>
+              <p>{result.shots ? `应弦 ${result.shots} 次 · 伤害 ${formatStat(result.damage)}` : '本场未触发应弦'}
+                {result.flows > 0 && ` · 队伍逆流 ${result.flows} 次 · 灵伤 ${formatStat(result.flowDamage)}`}</p>
               {!verdict.favorable && <small>可保留原装；本场触发不代表下场更强。</small>}
               <small>掉落当场模拟 · 不扣体力、不发奖励</small>
             </div>}

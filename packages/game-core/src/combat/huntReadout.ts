@@ -3,6 +3,7 @@ import { ENCOUNTERS } from '../dungeon/encounters.js';
 import { discipleDefeatHint } from '../traits/shadows.js';
 import type { BattleState, UnitRuntime } from '../shared/types.js';
 import { skillAction } from './skillAction.js';
+import { formatStat } from '../shared/statScale.js';
 
 export const HUNT_MATCHUPS = {
   gear_break_wall: { effectId: OPENING_TECHNIQUES.purge.effectId, label: '破盾',
@@ -34,7 +35,7 @@ export function huntBattleReadout(battle: BattleState, dungeonId: string) {
     && partyIds.has(String(event.payload.actorUid)));
   const notices: string[] = [];
   if (dungeonId === 'gear_break_wall') {
-    if (procs.length) notices.push(`破灵触发 ${procs.length} 次，驱散护盾 ${procs.reduce((sum, event) => sum + (Number(event.payload.amount) || 0), 0)} 点。`);
+    if (procs.length) notices.push(`破灵触发 ${procs.length} 次，驱散护盾 ${formatStat(procs.reduce((sum, event) => sum + (Number(event.payload.amount) || 0), 0))} 点。`);
     else if (carriers.length) notices.push('本场破灵未触发：只有持有者命中仍有盾的目标才会生效。');
   } else {
     const denied = battle.events.filter(event => event.code === 'heal_denied' &&

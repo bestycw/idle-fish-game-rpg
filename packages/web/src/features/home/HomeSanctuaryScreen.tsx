@@ -40,6 +40,7 @@ import {
   previewCultivationStep,
   previewPillLevelUp,
   previewXiuweiLevelUp,
+  realmLevelSpan,
   resolveArtifactTemperament,
   sumEquipmentBonuses,
   totalTreasureCount,
@@ -318,7 +319,23 @@ export function HomeSanctuaryScreen({
         .map((s) => ({ label: s.label, delta: displayStat(s.after) - displayStat(s.before) }))
         .filter((d) => d.delta > 0)
     : nextLvDeltas.stats;
-  const nodePowerDelta = nextLvDeltas.powerDelta;
+  const breakPowerDelta = meetsBreakLevel
+    ? Math.max(
+        0,
+        displayPartyPower({
+          ...player,
+          roster: {
+            ...player.roster,
+            hero: {
+              ...heroProg,
+              breakthroughTier: heroProg.breakthroughTier + 1,
+            },
+          },
+        }) - power,
+      )
+    : 0;
+  const nodePowerDelta = meetsBreakLevel ? breakPowerDelta : nextLvDeltas.powerDelta;
+  const lvPerRealmLayer = Math.max(1, Math.round(realmLevelSpan(heroProg.breakthroughTier) / CULTIVATION_NODES_PER_TIER));
 
   useEffect(() => {
     if (prevPowerRef.current != null && power > prevPowerRef.current) {
@@ -537,7 +554,7 @@ export function HomeSanctuaryScreen({
                         ? `已达 Lv.${minLv} 门槛 · 可破入${nextRealmName}`
                         : readyForFirstTribulation
                           ? `已达炼气 ${nodes} 重 · 0体可渡一重问心劫（Lv.${minLv}破筑基）`
-                          : `每 10 级亮 1 重 · Lv.${minLv} 破入${nextRealmName ?? '极境'}`}
+                          : `每 ${lvPerRealmLayer} 级亮 1 重 · Lv.${minLv} 破入${nextRealmName ?? '极境'}`}
                 </span>
                 {savedFoundationPct > 0 ? (
                   <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-200/90">
@@ -777,7 +794,9 @@ export function HomeSanctuaryScreen({
               >
                 收下机缘礼赏 →
               </button>
-            ) : curStep.target === 'home' && xiuStep.ready ? (
+            ) : curStep.target === 'home' &&
+              (curStep.id === 'guide_3_grow' || curStep.id === 'guide_2_artifact' || curStep.id === 'guide_7_ascension') &&
+              xiuStep.ready ? (
               <button
                 type="button"
                 onClick={() => {

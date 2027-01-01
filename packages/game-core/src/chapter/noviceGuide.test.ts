@@ -74,7 +74,7 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
 
     // 第4步：周天吐纳升至 Lv.20（炼气 2 重）解封 Stage 2（本命法宝 + 坊市货栈 + 破劫飞升），再铸就本命法宝
     assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_2_artifact');
-    p = { ...p, currencies: { ...p.currencies, xiuwei: (p.currencies.xiuwei ?? 0) + 12000 } };
+    p = { ...p, currencies: { ...p.currencies, xiuwei: (p.currencies.xiuwei ?? 0) + 2000 } };
     const lv20 = levelUpWithXiuwei(p, 20);
     assert.equal(lv20.ok, true, lv20.message);
     p = lv20.state;
