@@ -125,7 +125,7 @@ export function WorkshopScreen({
                 tone="stone"
                 label="◦ Lv.20 · 法宝与坊市"
                 title="下一阶洞府启封"
-                body="周天吐纳升至【Lv.20 · 炼气 2 重】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
+                body="服丹升至 Lv.18 吐纳冲破【炼气 4 重】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
               />
             </span>
           ) : !progression.features.gearForge ? (
@@ -146,7 +146,7 @@ export function WorkshopScreen({
                 tone="stone"
                 label="◦ Lv.20启封：法宝与坊市"
                 title="下一阶洞府启封"
-                body="周天吐纳升至【Lv.20 · 炼气 2 重】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
+                body="服丹升至 Lv.18 吐纳冲破【炼气 4 重】（或再探 1 趟秘境）后，洞府将自动启封「本命法宝」与「坊市货栈」。"
               />
             ) : (
               <InfoTip

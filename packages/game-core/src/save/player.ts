@@ -11,10 +11,10 @@ import { normalizePlayerNarrative } from '../narrative/narrativePreferences.js';
 import type { Equipment, EquipSlot, PlayerState, SaveAdapter } from '../shared/types.js';
 import { normalizeWorldProgress } from '../chapter/world.js';
 import {
-  autoCultivationNodes,
   defaultCurrencies,
   ensureRoster,
   expToNextLevel,
+  maxUnlockedCultivationNodes,
   migrateLegacyRealmTier,
   migrateLevelV21ToV22,
   syncRosterResonance,
@@ -439,7 +439,10 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
         const ratio = Math.max(0, Math.min(0.99, (row.exp ?? 0) / oldNeed));
         const newLv = migrateLevelV21ToV22(oldLv, tier);
         const newExp = Math.floor(ratio * expToNextLevel(newLv, tier));
-        const newNodes = autoCultivationNodes(newLv, tier);
+        const newNodes = Math.min(
+          Math.max(0, Math.floor(row.cultivationNodes ?? 0)),
+          maxUnlockedCultivationNodes(newLv, tier),
+        );
         migrated.roster[id] = {
           ...row,
           level: newLv,

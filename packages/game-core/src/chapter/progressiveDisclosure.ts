@@ -5,10 +5,14 @@ import {
   breakthroughCost,
   breakthroughLabel,
   CULTIVATION_NODES_PER_TIER,
+  cultivationNodeCost,
+  cultivationNodeMinLevel,
   getProgress,
+  isMaxRealm,
   minBreakthroughLevel,
-  previewXiuweiLevelUp,
 } from '../character/growth.js';
+import { previewCultivationStep } from '../character/cultivationPreview.js';
+import { previewPillLevelUp } from '../reward/expPills.js';
 import { grantHeavenlyTreasure, normalizeAffinities, resolveArtifactTemperament, type TreasureId } from '../equipment/natalArtifact.js';
 import { grantDaoSeals } from '../economy/resourceSpine.js';
 import {
@@ -231,7 +235,11 @@ function canAffordRealmStep(state: PlayerState): boolean {
     const r = getProgress(state, raw.templateId);
     const tier = Math.max(0, Math.floor(r.breakthroughTier ?? 0));
     const nodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, Math.floor(r.cultivationNodes ?? 0)));
-    if (nodes >= CULTIVATION_NODES_PER_TIER && r.level >= minBreakthroughLevel(tier) && xiuwei >= breakthroughCost(tier)) {
+    if (nodes < CULTIVATION_NODES_PER_TIER) {
+      if (r.level >= cultivationNodeMinLevel(tier, nodes) && xiuwei >= cultivationNodeCost(tier, nodes)) {
+        return true;
+      }
+    } else if (!isMaxRealm(tier) && r.level >= minBreakthroughLevel(tier) && xiuwei >= breakthroughCost(tier)) {
       return true;
     }
   }
@@ -282,7 +290,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
       cult.maxLevel < 10,
   );
 
-  // 纵向境界/等级 × 实战双轨 OR 解锁阶梯（重数严格与等级绑定：每 10 级 = 1 重，老档单调不回退）
+  // 纵向境界/等级 × 实战双轨 OR 解锁阶梯（炼气阶梯：Lv.1/5/10/18/28/40/55/70/85/95 逐重启脉，老档单调不回退）
   const stage1Open =
     !midFirstRunFreeze &&
     (hasFinishedFirstRun ||
@@ -291,11 +299,13 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
       cleared >= 1 ||
       chosenBranches.length > 0 ||
       cult.maxTier >= 1 ||
+      cult.maxNodes >= 3 ||
       cult.maxLevel >= 10);
 
   const stage2Open =
     stage1Open &&
     (cult.maxTier >= 1 ||
+      cult.maxNodes >= 4 ||
       cult.maxLevel >= 20 ||
       wins >= 2 ||
       hasArtifact ||
@@ -346,7 +356,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   if (!stage1Open) {
     nextRealmUnlock = {
       stage: 1,
-      requirementLabel: '完成首探 或 Lv.10（炼气 1 重）',
+      requirementLabel: '完成首探 或 炼气 3 重（Lv.10）',
       unlockSummary: '洞府 · 摸鱼道场 · 装备强化 · 道友寻访',
       shortTag: 'Lv.10 · 洞府初开',
       readyToBreak: false,
@@ -354,9 +364,9 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   } else if (!stage2Open) {
     nextRealmUnlock = {
       stage: 2,
-      requirementLabel: 'Lv.20（炼气 2 重）或 再探 1 趟',
+      requirementLabel: '炼气 4 重（Lv.18+）或 再探 1 趟',
       unlockSummary: '本命法宝 · 坊市货栈 · 秘境灵枢 · 破劫飞升',
-      shortTag: 'Lv.20 · 本命法宝与坊市',
+      shortTag: '炼气4重 · 本命法宝与坊市',
       readyToBreak: false,
     };
   } else if (!stage3Open) {
@@ -414,7 +424,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
       act: 1,
       actBadge: '炼气初入',
       actTitle: '初入仙途',
-      nextActHint: '踏入「盾鸣古廊」完成首探（或吐纳升至 Lv.10 炼气 1 重），开启【洞府 · 摸鱼道场 · 装备强化 · 道友寻访】',
+      nextActHint: '踏入「盾鸣古廊」完成首探（或升至 Lv.10 炼气 3 重），开启【洞府 · 摸鱼道场 · 装备强化 · 道友寻访】',
       cultivation: cult,
       nextRealmUnlock,
       chosenBranches,
@@ -468,7 +478,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   let actTitle = stage2Open ? '辟府铸宝' : '洞府初开';
   let nextActHint: string | null = stage2Open
     ? '渡过「破劫飞升 · 第一重」获得首枚【大道道果】，从天道四枝中亲手决定你的修仙路线！'
-    : '周天吐纳升至【Lv.20 · 炼气 2 重】（或再探 1 趟秘境），解锁本命法宝、坊市货栈与破劫飞升！';
+    : '服丹升至 Lv.18 吐纳冲破【炼气 4 重】（或再探 1 趟秘境），解锁本命法宝、坊市货栈与破劫飞升！';
 
   if (chosenBranches.length >= 3 || cleared >= 4) {
     act = 4;
@@ -969,26 +979,27 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
     }
     if (!claimed && !ready && !isGuideTargetUnlocked(prog, effectiveTarget)) {
       if (effectiveTarget === 'workshop:artifact' || effectiveTarget === 'trials:ascension') {
-        const canCultNow = previewXiuweiLevelUp(state, 1, 'hero').ready;
-        if (canCultNow) {
+        const canCultNow = previewCultivationStep(state, 'hero').ready;
+        const canPillNow = previewPillLevelUp(state, 'hero', 1).ready;
+        if (canCultNow || canPillNow) {
           effectiveTarget = 'home';
-          effectiveTargetLabel = '去仙途吐纳升级';
+          effectiveTargetLabel = canCultNow ? '去仙途吐纳冲重' : '去仙途服丹升级';
           effectiveActionHint =
             step.target === 'workshop:artifact'
-              ? '手头修为充裕！在仙途点「周天吐纳」升至【Lv.20 · 炼气 2 重】（或再探 1 趟秘境），立刻解封本命法宝！'
-              : '手头修为充裕！在仙途点「周天吐纳」升至【Lv.20 · 炼气 2 重】（或再探 1 趟秘境），立刻解封破劫飞升！';
+              ? '手头资源充裕！在仙途服丹升级并吐纳冲破【炼气 4 重】（或再探 1 趟秘境），立刻解封本命法宝！'
+              : '手头资源充裕！在仙途服丹升级并吐纳冲破【炼气 4 重】（或再探 1 趟秘境），立刻解封破劫飞升！';
         } else {
           effectiveTarget = 'trials:expedition';
-          effectiveTargetLabel = '去秘境积修为';
+          effectiveTargetLabel = '去秘境历练';
           effectiveActionHint =
             step.target === 'workshop:artifact'
-              ? '再探 1 趟秘境或升至【Lv.20 · 炼气 2 重】解封洞府·本命法宝，再前往滴血认主'
-              : '再探 1 趟秘境或升至【Lv.20 · 炼气 2 重】解封破劫飞升，再 0 体力渡首重天劫';
+              ? '再探 1 趟秘境或吐纳冲破【炼气 4 重】解封洞府·本命法宝，再前往滴血认主'
+              : '再探 1 趟秘境或吐纳冲破【炼气 4 重】解封破劫飞升，再 0 体力渡首重天劫';
         }
       } else if (effectiveTarget === 'workshop:dojo') {
         effectiveTarget = 'trials:expedition';
         effectiveTargetLabel = '踏入秘境';
-        effectiveActionHint = '先完成首趟秘境（或升至 Lv.10 炼气 1 重）开启洞府灵脉，再点「带薪摸鱼」';
+        effectiveActionHint = '先完成首趟秘境（或升至 Lv.10 炼气 3 重）开启洞府灵脉，再点「带薪摸鱼」';
       } else {
         effectiveTarget = 'home';
         effectiveTargetLabel = '前往仙途';

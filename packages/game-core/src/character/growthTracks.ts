@@ -1,10 +1,10 @@
 import type { PlayerState } from '../shared/types.js';
 import {
-  autoCultivationNodes,
   breakthroughCost,
   cultivationNodeMainPct,
   CULTIVATION_NODES_PER_TIER,
   cultivationNodeCost,
+  cultivationNodeMinLevel,
   formatMainPct,
   expToNextLevel,
   getProgress,
@@ -12,11 +12,9 @@ import {
   isMaxRealm,
   minBreakthroughLevel,
   overLevelCount,
-  realmLevelSpan,
   maxStarForTemplate,
   isBranchStar,
   starShardCost,
-  previewXiuweiLevelUp,
   tryBreakthrough,
   tryCultivateNode,
   tryStarUp,
@@ -77,7 +75,7 @@ function levelTrack(): GrowthTrackDef {
         effectLine:
           over > 0
             ? `${pill.effectLine} · 压境夯基 +${over}（可无限升，破境凝底蕴）`
-            : `${pill.effectLine} · 道脉共鸣同步全队，自动点亮周天经脉`,
+            : `${pill.effectLine} · 道脉共鸣同步全队，解锁更高经脉重数`,
         current: pill.haveExpFromPills,
         need: Math.max(1, pill.needExp || need),
         ready: pill.ready,
@@ -96,18 +94,36 @@ function cultivateTrack(): GrowthTrackDef {
     order: 15,
     enabled: true,
     canApply(state, templateId) {
-      return previewXiuweiLevelUp(state, 1, templateId).ready;
+      return tryCultivateNode(state, templateId).ok;
     },
     preview(state, templateId) {
-      const xiu = previewXiuweiLevelUp(state, 1, templateId);
       const progress = getProgress(state, templateId);
-      const lvPerLayer = Math.max(1, Math.round(realmLevelSpan(progress.breakthroughTier) / CULTIVATION_NODES_PER_TIER));
+      const tier = Math.max(0, progress.breakthroughTier);
+      const nodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
+      const xiuwei = state.currencies?.xiuwei ?? 0;
+      const realm = breakthroughLabel(tier);
+      if (nodes >= CULTIVATION_NODES_PER_TIER) {
+        return {
+          costLine: isMaxRealm(tier)
+            ? `${realm}十脉圆满`
+            : `十重已满 · 可于 Lv.${minBreakthroughLevel(tier)} 破境`,
+          effectLine: `${realm} ${CULTIVATION_NODES_PER_TIER}/${CULTIVATION_NODES_PER_TIER} 重`,
+          current: CULTIVATION_NODES_PER_TIER,
+          need: CULTIVATION_NODES_PER_TIER,
+          ready: false,
+        };
+      }
+      const reqLv = cultivationNodeMinLevel(tier, nodes);
+      const need = cultivationNodeCost(tier, nodes);
+      const levelOk = progress.level >= reqLv;
       return {
-        costLine: xiu.costLine,
-        effectLine: `${xiu.effectLine} · 全队共鸣，每${lvPerLayer}级自动点亮1重`,
-        current: xiu.have,
-        need: Math.max(1, xiu.cost),
-        ready: xiu.ready,
+        costLine: levelOk
+          ? `修为 ${xiuwei}/${need}`
+          : `需 Lv.${reqLv} 启脉（当前 Lv.${progress.level}）· 修为 ${xiuwei}/${need}`,
+        effectLine: `${realm}${nodes + 1}重 · ${formatMainPct(cultivationNodeMainPct(tier))}`,
+        current: xiuwei,
+        need,
+        ready: isOwned(state, templateId) && levelOk && xiuwei >= need,
       };
     },
     apply: tryCultivateNode,
@@ -129,10 +145,7 @@ function breakthroughTrack(): GrowthTrackDef {
       const xiuwei = state.currencies?.xiuwei ?? 0;
       const atMax = isMaxRealm(progress.breakthroughTier);
       const nextName = nextBreakthroughLabel(progress.breakthroughTier);
-      const nodes = Math.max(
-        autoCultivationNodes(progress.level, progress.breakthroughTier),
-        progress.cultivationNodes ?? 0,
-      );
+      const nodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
       const nodesOk = nodes >= CULTIVATION_NODES_PER_TIER;
       const minLv = minBreakthroughLevel(progress.breakthroughTier);
       const levelOk = progress.level >= minLv;

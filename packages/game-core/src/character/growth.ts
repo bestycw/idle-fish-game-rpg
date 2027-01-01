@@ -47,7 +47,6 @@ import {
 import { resolveStarterCompanionId, STARTER_OWNED_IDS } from './starterRoster.js';
 import { getTemplate, UNIT_TEMPLATES } from './templates.js';
 import { grantCrossedMilestones } from './milestones.js';
-import { checkOverLevelSecrets } from '../chapter/daoOpen.js';
 
 export {
   breakthroughLabel,
@@ -152,21 +151,36 @@ export function levelCapForTier(tier: number): number {
 }
 
 /**
- * 2-① 合一减负：按角色当前等级自动推算本境已点亮的周天经脉层数（0..10）。
- * - 炼气（1..100）：每 10 级自动亮 1 层（Lv.10=1层 … Lv.60=6层 … Lv.100=10层圆满）
- * - 筑基及以上：按 [realmStartLevel(tier), minBreakthroughLevel(tier)] 等分 10 层
+ * 流派 1 双节拍阶梯互锁：前密后疏的十重经脉启脉等级比例（nodeIndex = 0..9 → 一重..十重）。
+ * - 炼气（Lv.1..100）：1 / 5 / 10 / 18 / 28 / 40 / 55 / 70 / 85 / 95，Lv.100 破入筑基
+ * - 筑基（Lv.100..200）：100 / 104 / 109 / 117 / 127 / 140 / 155 / 170 / 185 / 195，Lv.200 破入开光
+ * - 开光及以上按同比例平滑映射至 [realmStartLevel(tier), minBreakthroughLevel(tier) - 1]
  */
-export function autoCultivationNodes(level: number, tier: number): number {
-  const lv = Math.max(1, Math.floor(level));
-  if (tier <= 0) {
-    return Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, Math.floor(lv / 10)));
-  }
+export const CULTIVATION_NODE_LEVEL_FRACS: readonly number[] = [
+  0, 0.04, 0.09, 0.17, 0.27, 0.395, 0.55, 0.70, 0.85, 0.95,
+] as const;
+
+/** 点亮本境第 nodeIndex 重（0..9 → 一重..十重）所需的最低角色等级 */
+export function cultivationNodeMinLevel(tier: number, nodeIndex: number): number {
+  const idx = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER - 1, Math.floor(nodeIndex)));
   const start = realmStartLevel(tier);
   const end = minBreakthroughLevel(tier);
-  if (lv >= end) return CULTIVATION_NODES_PER_TIER;
-  if (lv <= start) return 0;
+  if (idx === 0) return start;
   const span = Math.max(1, end - start);
-  return Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, Math.floor(((lv - start) / span) * CULTIVATION_NODES_PER_TIER)));
+  const frac = CULTIVATION_NODE_LEVEL_FRACS[idx] ?? 0.95;
+  const raw = start + Math.round(span * frac);
+  return Math.min(end - 1, Math.max(start + idx, raw));
+}
+
+/** 当前等级在本境最多已解锁（可耗修为周天吐纳点亮）的经脉重数（0..10） */
+export function maxUnlockedCultivationNodes(level: number, tier: number): number {
+  const lv = Math.max(1, Math.floor(level));
+  let count = 0;
+  for (let i = 0; i < CULTIVATION_NODES_PER_TIER; i += 1) {
+    if (lv >= cultivationNodeMinLevel(tier, i)) count += 1;
+    else break;
+  }
+  return count;
 }
 
 /**
@@ -205,10 +219,10 @@ export function breakthroughCost(tier: number): number {
   return Math.round(small * 1.3);
 }
 
-/** 已完成小节点总数（含往境，严格随当前等级自动同步，杜绝低级虚高重数） */
+/** 已完成小节点总数（含往境，严格按真实周天吐纳点亮的重数计） */
 export function completedCultivationNodes(progress: CharacterProgress): number {
   const tier = Math.max(0, progress.breakthroughTier);
-  const nodes = autoCultivationNodes(progress.level, tier);
+  const nodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
   return tier * CULTIVATION_NODES_PER_TIER + nodes;
 }
 
@@ -337,7 +351,7 @@ export function ensureRoster(state: PlayerState): PlayerState {
 }
 
 /**
- * 1-① 道脉共鸣：将所有已拥有道友的等级自动同步至主角等级（并自动点亮对应周天经脉），
+ * 1-① 道脉共鸣：将所有已拥有道友的等级自动同步至主角等级（经脉重数与破境由各道友/追赶独立修得），
  * 抽到新绝品伙伴立刻以主角等级出战，彻底消除多角色重复刷级！
  */
 export function syncRosterResonance(state: PlayerState): PlayerState {
@@ -357,12 +371,10 @@ export function syncRosterResonance(state: PlayerState): PlayerState {
   let changed = false;
   for (const [id, row] of Object.entries(roster)) {
     if (!row || !row.owned) continue;
-    const tier = Math.max(0, row.breakthroughTier ?? 0);
     const nextLv = heroLv;
     const nextExp = id === 'hero' ? heroExp : nextLv === heroLv ? heroExp : (row.exp ?? 0);
-    const nextNodes = autoCultivationNodes(nextLv, tier);
-    if (nextLv !== row.level || nextExp !== row.exp || nextNodes !== (row.cultivationNodes ?? 0)) {
-      roster[id] = { ...row, level: nextLv, exp: nextExp, cultivationNodes: nextNodes };
+    if (nextLv !== row.level || nextExp !== row.exp) {
+      roster[id] = { ...row, level: nextLv, exp: nextExp };
       changed = true;
     }
   }
@@ -376,10 +388,12 @@ export function getProgress(state: PlayerState, templateId: string): CharacterPr
   const owned = p.owned ?? base.owned;
   const heroLevel = Math.max(1, Math.floor(state.roster?.hero?.level ?? 1));
   const rawLevel = Math.max(1, Math.floor(p.level ?? base.level));
-  // 1-① 道脉共鸣：已拥有道友实时共享主角等级；2-① 合一：周天经脉严格随等级自动点亮
+  // 1-① 道脉共鸣：已拥有道友实时共享主角等级；经脉重数由周天吐纳真实点亮
   const level = owned && templateId !== 'hero' ? Math.max(rawLevel, heroLevel) : rawLevel;
-  const tier = Math.max(0, p.breakthroughTier ?? 0);
-  const cultivationNodes = autoCultivationNodes(level, tier);
+  const cultivationNodes = Math.max(
+    0,
+    Math.min(CULTIVATION_NODES_PER_TIER, Math.floor(p.cultivationNodes ?? 0)),
+  );
   return {
     ...base,
     ...p,
@@ -562,7 +576,7 @@ export function deriveGrowthStats(
 
   const foundationMult = 1 + foundationMainPct(progress);
   const starNonCultPct = acc.mainPct - cultPct;
-  const curNodes = autoCultivationNodes(lv, tier);
+  const curNodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
 
   // Lv.1~79 保持原始公式（严格兼容低级数值测试）；Lv.80+ 启用指数级境界乘区 + 破境保底后独立叠乘本境十脉，杜绝任何节点被保底锁吞成 +0！
   let scale: number;
@@ -688,9 +702,10 @@ export function tryLevelUp(state: PlayerState, templateId: string): GrowthAction
   if (progress.exp < need) {
     return { ok: false, message: `经验不足（${progress.exp}/${need}）。` };
   }
+  const prevUnlocked = maxUnlockedCultivationNodes(progress.level, progress.breakthroughTier);
   progress.exp -= need;
   progress.level += 1;
-  progress.cultivationNodes = autoCultivationNodes(progress.level, progress.breakthroughTier);
+  const nextUnlocked = maxUnlockedCultivationNodes(progress.level, progress.breakthroughTier);
   const heroProgress =
     targetId === 'hero'
       ? progress
@@ -709,245 +724,75 @@ export function tryLevelUp(state: PlayerState, templateId: string): GrowthAction
   };
   next = syncRosterResonance(next);
   const over = overLevelCount(progress.level, progress.breakthroughTier);
+  const unlockNote =
+    nextUnlocked > prevUnlocked && (progress.cultivationNodes ?? 0) < nextUnlocked
+      ? ` · ✦ 已达${breakthroughLabel(progress.breakthroughTier)}${(progress.cultivationNodes ?? 0) + 1}重启脉线`
+      : '';
   return {
     ok: true,
     state: next,
-    message: over > 0 ? `压境升级至 Lv ${progress.level}（夯基 +${over}）` : `升级至 Lv ${progress.level}`,
-  };
-}
-
-function baseXiuweiForLevel(level: number, tier: number): number {
-  const lv = Math.max(1, Math.floor(level));
-  // 平滑单调爬坡（无 Lv.15→16 暴跌断崖）：Lv.1..15 为 28 → 84（每级 +4），Lv.16+ 稳定 85 修为/级
-  let base = lv <= 15 ? 28 + (lv - 1) * 4 : 85;
-  const over = overLevelCount(lv, tier);
-  if (over > 0) {
-    const pressMult = 1 + 0.35 * (over / realmLevelSpan(tier));
-    base = Math.round(base * pressMult);
-  }
-  return Math.max(10, base);
-}
-
-/** 分段线性分摊单日吐纳软衰减（0..400 ×1.0 / 400..1200 ×1.6 / 1200+ ×3.0），杜绝跨档阶跃跳变 */
-function proratedDailyXiuweiCost(rawBaseCost: number, alreadySpentToday: number): number {
-  let rem = Math.max(0, rawBaseCost);
-  let spent = Math.max(0, alreadySpentToday);
-  let cost = 0;
-  const tiers: readonly [number, number][] = [
-    [400, 1.0],
-    [1200, 1.6],
-    [Infinity, 3.0],
-  ];
-  for (const [cap, mult] of tiers) {
-    if (rem <= 0) break;
-    if (spent >= cap) continue;
-    const room = cap - spent;
-    // 在本档可容纳的“基础修为额度” = room / mult
-    const takeBase = Math.min(rem, room / mult);
-    const addCost = takeBase * mult;
-    cost += addCost;
-    spent += addCost;
-    rem -= takeBase;
-  }
-  return Math.max(5, Math.round(cost));
-}
-
-export interface XiuweiLevelUpPlan {
-  levelsAchieved: number;
-  totalCost: number;
-  finalLevel: number;
-  finalExp: number;
-  newNodes: number;
-  nextStepCost: number;
-}
-
-function simulateXiuweiLevelPlan(
-  state: PlayerState,
-  targetLevels: number,
-  now = Date.now(),
-): XiuweiLevelUpPlan {
-  const synced = syncRosterResonance(state);
-  const hero = getProgress(synced, 'hero');
-  const today = new Date(now).toISOString().slice(0, 10);
-  let spentToday = synced.xiuweiChannelDay === today ? Math.max(0, synced.xiuweiChanneledToday ?? 0) : 0;
-  let have = Math.max(0, synced.currencies?.xiuwei ?? 0);
-  let lv = hero.level;
-  let exp = hero.exp;
-  const tier = hero.breakthroughTier;
-  const startNodes = autoCultivationNodes(lv, tier);
-  const cap = Math.max(1, Math.min(500, Math.floor(targetLevels)));
-
-  const stepCostOf = (curLv: number, curExp: number, curSpentToday: number): number => {
-    const needExp = expToNextLevel(curLv, tier);
-    if (needExp > 0 && curExp >= needExp) return 0;
-    const remainRatio = needExp > 0 ? Math.max(0.15, Math.min(1, (needExp - curExp) / needExp)) : 1;
-    const raw = baseXiuweiForLevel(curLv, tier) * remainRatio;
-    return proratedDailyXiuweiCost(raw, curSpentToday);
-  };
-
-  let levelsAchieved = 0;
-  let totalCost = 0;
-  while (levelsAchieved < cap) {
-    const needExp = expToNextLevel(lv, tier);
-    if (needExp > 0 && exp >= needExp) {
-      exp -= needExp;
-      lv += 1;
-      levelsAchieved += 1;
-      continue;
-    }
-    const c = stepCostOf(lv, exp, spentToday);
-    if (have < c) break;
-    have -= c;
-    totalCost += c;
-    spentToday += c;
-    lv += 1;
-    exp = 0;
-    levelsAchieved += 1;
-  }
-
-  const nextStepCost = stepCostOf(lv, exp, spentToday);
-  return {
-    levelsAchieved,
-    totalCost,
-    finalLevel: lv,
-    finalExp: exp,
-    newNodes: Math.max(0, autoCultivationNodes(lv, tier) - startNodes),
-    nextStepCost,
-  };
-}
-
-/** 计算当前修为最多可连续周天吐纳升级的级数（供「满」一键吐纳使用） */
-export function maxAffordableXiuweiLevels(state: PlayerState, now = Date.now()): number {
-  return simulateXiuweiLevelPlan(state, 500, now).levelsAchieved;
-}
-
-/** 预览「周天吐纳（耗修为直接升级）」收益（严格同步重数，彻底告别 Lv.4 炼气 10 重） */
-export function previewXiuweiLevelUp(
-  state: PlayerState,
-  levels: number,
-  templateId = 'hero',
-  now = Date.now(),
-): {
-  ready: boolean;
-  levelsAchieved: number;
-  cost: number;
-  have: number;
-  costLine: string;
-  effectLine: string;
-  newNodes: number;
-  reason: string;
-} {
-  const hero = getProgress(state, 'hero');
-  const want = Math.max(1, Math.min(500, Math.floor(levels)));
-  const have = Math.max(0, state.currencies?.xiuwei ?? 0);
-  const owned = isOwned(state, templateId);
-  if (!owned) {
-    return {
-      ready: false,
-      levelsAchieved: 0,
-      cost: 0,
-      have,
-      costLine: '未获得',
-      effectLine: '尚未拥有该角色',
-      newNodes: 0,
-      reason: '尚未拥有该角色。',
-    };
-  }
-  const plan = simulateXiuweiLevelPlan(state, want, now);
-  if (plan.levelsAchieved >= 1) {
-    const endLv = hero.level + plan.levelsAchieved;
-    const nodeNote =
-      plan.newNodes > 0
-        ? ` · 点亮${breakthroughLabel(hero.breakthroughTier)}${autoCultivationNodes(endLv, hero.breakthroughTier)}重`
-        : '';
-    return {
-      ready: true,
-      levelsAchieved: plan.levelsAchieved,
-      cost: plan.totalCost,
-      have,
-      costLine: `消耗 ${plan.totalCost} 修为（持有 ${have}）`,
-      effectLine: `Lv.${hero.level} → Lv.${endLv}${nodeNote}`,
-      newNodes: plan.newNodes,
-      reason: '',
-    };
-  }
-  const need = plan.nextStepCost;
-  return {
-    ready: false,
-    levelsAchieved: 0,
-    cost: need,
-    have,
-    costLine: `需修为 ${need}（持有 ${have}）`,
-    effectLine: `Lv.${hero.level} → Lv.${hero.level + 1}`,
-    newNodes: 0,
-    reason: `修为不足（${have}/${need}）。`,
+    message:
+      (over > 0 ? `压境升级至 Lv ${progress.level}（夯基 +${over}）` : `升级至 Lv ${progress.level}`) +
+      unlockNote,
   };
 }
 
 /**
- * 周天吐纳升级（修为 = 升级，等级 = 重数）：
- * - 直接消耗修为提升主角等级并通过道脉共鸣同步全队；
- * - 每满本境 10% 等级自动点亮 1 重经脉（如炼气 Lv.10=1重 … Lv.100=10重圆满），彻底消除等级与重数割裂！
+ * 周天吐纳冲重（流派 1 双节拍阶梯互锁）：
+ * - 消耗修为当场点亮本境下一重经脉（1..10 重），立即获得独立百分比主属性爆发跃迁！
+ * - 受阶梯等级门槛约束（cultivationNodeMinLevel），彻底杜绝 Lv.4 炼气 10 重的数值错位。
  */
-export function levelUpWithXiuwei(
-  state: PlayerState,
-  levels = 1,
-  now = Date.now(),
-): GrowthActionResult & { levelsGained?: number; newNodes?: number } {
-  const s = ensureRoster(state);
-  const want = Math.max(1, Math.min(500, Math.floor(levels)));
-  const plan = simulateXiuweiLevelPlan(s, want, now);
-  if (plan.levelsAchieved <= 0) {
-    const have = Math.max(0, s.currencies?.xiuwei ?? 0);
-    return { ok: false, message: `修为不足（${have}/${plan.nextStepCost}）。` };
-  }
-  const today = new Date(now).toISOString().slice(0, 10);
-  const alreadySpent = s.xiuweiChannelDay === today ? Math.max(0, s.xiuweiChanneledToday ?? 0) : 0;
-  const hero = { ...getProgress(s, 'hero') };
-  const prevNodes = autoCultivationNodes(hero.level, hero.breakthroughTier);
-  hero.level = plan.finalLevel;
-  hero.exp = plan.finalExp;
-  const nextNodes = autoCultivationNodes(hero.level, hero.breakthroughTier);
-  hero.cultivationNodes = nextNodes;
-
-  const updated = syncRosterResonance({
-    ...s,
-    currencies: { ...s.currencies, xiuwei: Math.max(0, (s.currencies.xiuwei ?? 0) - plan.totalCost) },
-    xiuweiChannelDay: today,
-    xiuweiChanneledToday: alreadySpent + plan.totalCost,
-    roster: { ...s.roster, hero },
-  });
-  const withSec = checkOverLevelSecrets(updated);
-  const ms = grantCrossedMilestones(s, withSec);
-  const realm = breakthroughLabel(hero.breakthroughTier);
-  const nodeBit =
-    nextNodes > prevNodes
-      ? nextNodes >= CULTIVATION_NODES_PER_TIER
-        ? ` · ✦ ${realm}十脉圆满！`
-        : ` · ✦ 点亮${realm} ${nextNodes} 重！`
-      : '';
-  const baseMsg = `周天吐纳（-${plan.totalCost}修为），全队共鸣升至 Lv.${hero.level}${nodeBit}`;
-  return {
-    ok: true,
-    state: ms.state,
-    levelsGained: plan.levelsAchieved,
-    newNodes: Math.max(0, nextNodes - prevNodes),
-    message: ms.note ? `${baseMsg} · ${ms.note}` : baseMsg,
-  };
-}
-
-/** 兼容入口：统一转为耗修为周天吐纳升 1 级（重数严格随等级自动点亮，绝不再出现低级点满十重） */
 export function tryCultivateNode(state: PlayerState, templateId: string): GrowthActionResult {
   const s = ensureRoster(state);
   if (!isOwned(s, templateId)) {
     return { ok: false, message: '尚未拥有该角色。' };
   }
-  return levelUpWithXiuwei(s, 1);
+  const progress = { ...getProgress(s, templateId) };
+  const tier = Math.max(0, progress.breakthroughTier);
+  const nodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
+  const realm = breakthroughLabel(tier);
+  if (nodes >= CULTIVATION_NODES_PER_TIER) {
+    if (isMaxRealm(tier)) {
+      return { ok: false, message: `${realm}十脉已圆满，等级仍可无限提升！` };
+    }
+    return {
+      ok: false,
+      message: `${realm}十重已圆满，可于 Lv.${minBreakthroughLevel(tier)} 破入${breakthroughLabel(tier + 1)}。`,
+    };
+  }
+  const reqLv = cultivationNodeMinLevel(tier, nodes);
+  if (progress.level < reqLv) {
+    return {
+      ok: false,
+      message: `需先升至 Lv.${reqLv} 方可启脉冲破${realm}${nodes + 1}重（当前 Lv.${progress.level}）。`,
+    };
+  }
+  const cost = cultivationNodeCost(tier, nodes);
+  const xiuwei = s.currencies?.xiuwei ?? 0;
+  if (xiuwei < cost) {
+    return { ok: false, message: `修为不足（${xiuwei}/${cost}）。` };
+  }
+  const nextNodes = nodes + 1;
+  progress.cultivationNodes = nextNodes;
+  const updated: PlayerState = {
+    ...s,
+    currencies: { ...s.currencies, xiuwei: xiuwei - cost },
+    roster: { ...s.roster, [templateId]: progress },
+  };
+  const ms = grantCrossedMilestones(s, updated);
+  const gainText = formatMainPct(cultivationNodeMainPct(tier));
+  const fullBit = nextNodes >= CULTIVATION_NODES_PER_TIER ? ` · ✦ ${realm}十脉圆满！` : '';
+  const baseMsg = `周天吐纳：点亮${realm}${nextNodes}重（${gainText}，-${cost}修为）${fullBit}`;
+  return {
+    ok: true,
+    state: ms.state,
+    message: ms.note ? `${baseMsg} · ${ms.note}` : baseMsg,
+  };
 }
 
 /**
  * 破境突破（最低等级门槛 + 十脉圆满 + 破境修为）：
- * - 炼气→筑基最低 Lv.100，筑基→开光最低 Lv.200 …
+ * - 炼气→筑基最低 Lv.100 且十重全通，筑基→开光最低 Lv.200 …
  * - 可选择压境不破继续升级；真正破境时完整保留等级，并将压境溢出永久凝为【夯基底蕴】！
  */
 export function tryBreakthrough(state: PlayerState, templateId: string): GrowthActionResult {
@@ -957,21 +802,18 @@ export function tryBreakthrough(state: PlayerState, templateId: string): GrowthA
   if (isMaxRealm(progress.breakthroughTier)) {
     return { ok: false, message: '已达当前最高境界，等级仍可无限突破！' };
   }
+  const nodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
+  if (nodes < CULTIVATION_NODES_PER_TIER) {
+    return {
+      ok: false,
+      message: `需先吐纳点满本境十重（${nodes}/${CULTIVATION_NODES_PER_TIER}）。`,
+    };
+  }
   const minLv = minBreakthroughLevel(progress.breakthroughTier);
   if (progress.level < minLv) {
     return {
       ok: false,
       message: `需先升至 Lv.${minLv} 方可破入${breakthroughLabel(progress.breakthroughTier + 1)}（当前 Lv.${progress.level}）。`,
-    };
-  }
-  const nodes = Math.max(
-    autoCultivationNodes(progress.level, progress.breakthroughTier),
-    progress.cultivationNodes ?? 0,
-  );
-  if (nodes < CULTIVATION_NODES_PER_TIER) {
-    return {
-      ok: false,
-      message: `需先修满本境十重（${nodes}/${CULTIVATION_NODES_PER_TIER}）。`,
     };
   }
   const cost = breakthroughCost(progress.breakthroughTier);
@@ -986,7 +828,7 @@ export function tryBreakthrough(state: PlayerState, templateId: string): GrowthA
   const nextFoundation = Number(Math.min(MAX_TOTAL_FOUNDATION_PCT, prevFoundation + foundationGain).toFixed(4));
 
   progress.breakthroughTier = prevTier + 1;
-  progress.cultivationNodes = autoCultivationNodes(progress.level, progress.breakthroughTier);
+  progress.cultivationNodes = 0;
   if (nextFoundation > 0) progress.foundationPct = nextFoundation;
 
   const unlocked = listBreakthroughPerks(templateId, progress.breakthroughTier).filter(
@@ -1002,13 +844,15 @@ export function tryBreakthrough(state: PlayerState, templateId: string): GrowthA
     over > 0 && nextFoundation > prevFoundation
       ? `，压境 +${over} 级凝得永久底蕴 +${((nextFoundation - prevFoundation) * 100).toFixed(1)}%`
       : '';
+  const nextUnlocked = maxUnlockedCultivationNodes(progress.level, progress.breakthroughTier);
+  const readyNodesBit = nextUnlocked > 0 ? ` · 新境已启 ${nextUnlocked} 重待吐纳` : '';
   const nextState = syncRosterResonance({
     ...s,
     currencies: { ...s.currencies, xiuwei: xiuwei - cost },
     roster: { ...s.roster, [templateId]: progress },
   });
   const ms = grantCrossedMilestones(s, nextState);
-  const baseMsg = `破境成功：${breakthroughLabel(progress.breakthroughTier)}（保留 Lv.${progress.level}）${foundationBit}${perkBit}`;
+  const baseMsg = `破境成功：${breakthroughLabel(progress.breakthroughTier)}（保留 Lv.${progress.level}）${foundationBit}${perkBit}${readyNodesBit}`;
   return {
     ok: true,
     state: ms.state,

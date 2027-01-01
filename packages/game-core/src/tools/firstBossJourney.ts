@@ -39,11 +39,11 @@ export function prepareFirstBoss(seed: number) {
   for (let run = 0; run < 6; run++) fight('dungeon', `gear-${seed}-${run}`);
   const geared = player;
   const growth: string[] = [];
-  // 道脉共鸣已自动同步全队等级，统一按主角执行 1 次服丹 + 1 次周天吐纳，避免按人数重复叠加
+  // 道脉共鸣同步全队等级，首区整备在仙途执行 1 次服丹升级 + 1 次主角周天吐纳冲重
   const level = levelUpWithExpPills(player, 'hero', 1);
   if (level.ok) { player = level.state; growth.push(`全队：${level.message}`); }
   const cultivation = tryCultivateNode(player, 'hero');
-  if (cultivation.ok) { player = cultivation.state; growth.push(`全队：${cultivation.message}`); }
+  if (cultivation.ok) { player = cultivation.state; growth.push(`主角：${cultivation.message}`); }
   const grown = player;
   const members = Object.keys(player.formation).filter(id => id !== 'hero');
   const arranged = { ...player, formation: { hero: 2, [members[0]!]: 1, [members[1]!]: 8 } } as PlayerState;

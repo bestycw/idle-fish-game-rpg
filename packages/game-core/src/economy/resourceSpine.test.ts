@@ -27,7 +27,7 @@ import {
 } from './idleDojo.js';
 import { getCaveMarketStock, buyCaveMarketOffer } from './caveMarket.js';
 import { effectivePillExp, levelUpWithExpPills, maxAffordablePillLevels, previewPillLevelUp } from '../reward/expPills.js';
-import { channelXiuweiToExp, expToNextLevel, getProgress, grantCurrency, tryBreakthrough } from '../character/growth.js';
+import { channelXiuweiToExp, expToNextLevel, getProgress, grantCurrency, tryBreakthrough, tryCultivateNode } from '../character/growth.js';
 import { claimProgressionMilestones, getProgressionMilestoneView } from '../character/milestones.js';
 import { grantTowerVictory } from '../dungeon/towerBattle.js';
 import { xiuweiForFloor } from '../dungeon/tower.js';
@@ -245,7 +245,9 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
       assert.ok(cross100.state.claimedLevelMilestones?.includes(100));
       assert.ok(getItemCount(cross100.state, 'fate_token') >= 50);
       assert.ok(getDaoSealBalance(cross100.state) >= 10);
-      const bt = tryBreakthrough(cross100.state, 'hero');
+      const node10 = tryCultivateNode(cross100.state, 'hero');
+      assert.equal(node10.ok, true);
+      const bt = tryBreakthrough(node10.ok ? node10.state : cross100.state, 'hero');
       assert.equal(bt.ok, true);
       if (bt.ok) {
         assert.ok(bt.state.claimedRealmMilestones?.includes(1));

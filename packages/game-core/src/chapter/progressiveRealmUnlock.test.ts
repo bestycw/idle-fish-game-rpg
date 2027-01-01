@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  autoCultivationNodes,
   canDispatchAvatar,
   canUseMoyuGamble,
   canWearEquipment,
@@ -11,6 +10,7 @@ import {
   chooseExpeditionNode,
   clearFinishedExpedition,
   createInitialPlayer,
+  cultivationNodeMinLevel,
   decideExpeditionRetreat,
   deriveGrowthStats,
   effectiveDojoCapHours,
@@ -27,6 +27,7 @@ import {
   isMaidenExpeditionEligible,
   levelUpWithExpPills,
   loadOrCreatePlayer,
+  maxUnlockedCultivationNodes,
   minBreakthroughLevel,
   overLevelCount,
   overLevelFoundationGain,
@@ -35,6 +36,7 @@ import {
   pushMoyuGamble,
   startExpedition,
   tryBreakthrough,
+  tryCultivateNode,
   unlockSoulAspect,
   type Equipment,
   type PlayerState,
@@ -77,9 +79,9 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     const base = createInitialPlayer(1001);
     assert.equal(getGameProgression(base).act, 1);
 
-    // 仅将道友喂到 Lv.10（炼气 1 重）→ 开启 Stage 1（洞府摸鱼道场 + 强化 + 核心寻访）
-    const pStage1 = withCompanionGrowth(base, { level: 10 });
-    assert.equal(getCultivationMetrics(pStage1).maxSteps, 1);
+    // 仅将道友喂到 Lv.10（炼气 3 重启脉线）→ 开启 Stage 1（洞府摸鱼道场 + 强化 + 核心寻访）
+    const pStage1 = withCompanionGrowth(base, { level: 10, cultivationNodes: 3 });
+    assert.equal(getCultivationMetrics(pStage1).maxSteps, 3);
     assert.equal(getCultivationMetrics(pStage1).maxLevel, 10);
     const prog1 = getGameProgression(pStage1);
     assert.equal(prog1.act, 2);
@@ -282,16 +284,27 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     }
   });
 
-  it('无限升级 + 1-① 道脉共鸣 + 2-① 自动点脉 + 炼气极境秘闻与雷劫减压', () => {
-    let p = createInitialPlayer(2002);
+  it('无限升级 + 1-① 道脉共鸣 + 流派 1 双节拍阶梯启脉 + 炼气极境秘闻与雷劫减压', () => {
+    let p = grantCurrency(createInitialPlayer(2002), 'xiuwei', 2000);
     // 连续注灵直接突破 Lv.100 达到 炼气 Lv.220+（绝不封顶！）
     const leveled = grantCharacterExpAndLevel(p, 'hero', 1_200_000);
     p = checkOverLevelSecrets(leveled.state);
     const hero = getProgress(p, 'hero');
     assert.ok(hero.level >= 220, `无限升级应突破 Lv.220，实际 Lv.${hero.level}`);
     assert.equal(hero.breakthroughTier, 0);
-    assert.equal(hero.cultivationNodes, 10, '满 Lv.100 自动点亮 10/10 经脉');
-    assert.equal(autoCultivationNodes(60, 0), 6);
+    // 流派 1：升级解锁全部 10 重启脉资格，但必须通过周天吐纳消耗修为逐一点亮（不会白送）
+    assert.equal(hero.cultivationNodes, 0);
+    assert.equal(maxUnlockedCultivationNodes(hero.level, 0), 10);
+    assert.equal(cultivationNodeMinLevel(0, 0), 1);
+    assert.equal(cultivationNodeMinLevel(0, 1), 5);
+    assert.equal(cultivationNodeMinLevel(0, 2), 10);
+    assert.equal(cultivationNodeMinLevel(0, 9), 95);
+    for (let i = 0; i < 10; i += 1) {
+      const r = tryCultivateNode(p, 'hero');
+      assert.equal(r.ok, true, r.message);
+      if (r.ok) p = r.state;
+    }
+    assert.equal(getProgress(p, 'hero').cultivationNodes, 10);
 
     // 1-① 道脉共鸣：已拥有道友自动同步主角等级
     const companionId = Object.keys(p.roster).find((id) => id !== 'hero' && p.roster[id]?.owned)!;

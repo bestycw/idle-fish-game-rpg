@@ -4,7 +4,7 @@ import { createInitialPlayer, loadOrCreatePlayer, persistPlayer } from '../save/
 import type { PlayerState } from '../shared/types.js';
 import { collectGathering, gatheringView, GATHER_HOUR, HERB_ID, startGathering, chooseGatheringRoute, GATHER_ROUTES } from './gathering.js';
 import { ADVANCED_PILL_ID, brewPills, brewPreview, takeAdvancedPill, takePillStep } from './alchemy.js';
-import { breakthroughCost } from '../character/growth.js';
+import { breakthroughCost, CULTIVATION_NODES_PER_TIER, cultivationNodeCost } from '../character/growth.js';
 import { recruitTrainingBatch, trainRecruit } from '../character/recruitTraining.js';
 
 const start = Date.UTC(2026, 11, 15);
@@ -82,9 +82,14 @@ test('连训按已有单次大境追赶逐笔计价，预算不足停在可支�
   player.roster.hero = { ...player.roster.hero!, level: 340, breakthroughTier: 3 };
   player.roster.zhangfei = { ...player.roster.zhangfei!, owned: true, level: 340, breakthroughTier: 0 };
   player.currencies.xiuwei = 2000;
-  const c0 = Math.ceil(breakthroughCost(0) * 0.35);
-  const c1 = Math.ceil(breakthroughCost(1) * 0.35);
-  const c2 = Math.ceil(breakthroughCost(2) * 0.35);
+  const tierCatchUpCost = (tier: number) => {
+    let raw = breakthroughCost(tier);
+    for (let n = 0; n < CULTIVATION_NODES_PER_TIER; n += 1) raw += cultivationNodeCost(tier, n);
+    return Math.ceil(raw * 0.35);
+  };
+  const c0 = tierCatchUpCost(0);
+  const c1 = tierCatchUpCost(1);
+  const c2 = tierCatchUpCost(2);
   const batch = recruitTrainingBatch(player, 'zhangfei')!;
   assert.equal(batch.steps, 3);
   assert.equal(batch.cost, c0 + c1 + c2);

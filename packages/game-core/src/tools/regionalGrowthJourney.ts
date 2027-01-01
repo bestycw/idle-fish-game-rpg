@@ -61,16 +61,18 @@ export function regionalGrowthJourney(seed: number, legacyThirdPressure = false)
       if (result.ok) { const cost = player.currencies.xiuwei - result.state.currencies.xiuwei;
         player = result.state; record(`${id}追赶`, result.message, cost); }
     }
-    // 道脉共鸣下修为吐纳与培元丹均同步全队，每次整备统一执行 1 次服丹 + 1 次周天吐纳，不再按人数循环叠加 5 次
+    // 道脉共鸣同步全队等级，服丹执行 1 次；各出战道友独立周天吐纳点亮已启脉经脉
     if (previewPillLevelUp(player, 'hero', 1).ready) {
       const pill = levelUpWithExpPills(player, 'hero', 1);
       if (pill.ok) { player = pill.state; record('全队经验丹', pill.message); }
     }
-    const cultivation = tryCultivateNode(player, 'hero');
-    if (cultivation.ok) {
-      const cost = player.currencies.xiuwei - cultivation.state.currencies.xiuwei;
-      player = cultivation.state;
-      record('全队周天吐纳', cultivation.message, cost);
+    for (const id of ids) {
+      const cultivation = tryCultivateNode(player, id);
+      if (cultivation.ok) {
+        const cost = player.currencies.xiuwei - cultivation.state.currencies.xiuwei;
+        player = cultivation.state;
+        record(`${id}周天吐纳`, cultivation.message, cost);
+      }
     }
   }
   function recruit() {
@@ -93,8 +95,9 @@ export function regionalGrowthJourney(seed: number, legacyThirdPressure = false)
   }
 
   if (!fight(1)) {
+    grow();
     player = { ...player, formation: prepared.arranged.formation };
-    record('首区固定换位', '使用既有首区准备策略');
+    record('首区固定换位', '补齐同行道友吐纳并使用既有首区准备策略');
     if (!fight(1)) return { player, entries, fullPartyEntries, victoryEntries, steps, preparation: prepared.steps };
   }
   entries[2] = player;

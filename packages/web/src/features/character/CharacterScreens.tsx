@@ -6,8 +6,9 @@ import {
   UNIT_TEMPLATES,
   MAX_PARTY_SIZE,
   applyGrowthTrack,
-  autoCultivationNodes,
+  cultivationNodeMinLevel,
   levelUpWithExpPills,
+  maxUnlockedCultivationNodes,
   previewPillLevelUp,
   previewCultivationStep,
   expToNextLevel,
@@ -934,14 +935,20 @@ export function CharacterSheet({
 
       <RecruitGrowthPanel player={player} templateId={templateId} setPlayer={setPlayer} onNotice={notice} onFormation={onFormation} />
 
-      {/* 常驻「一键养成条」：不论身处装备/属性/境界/技能哪一页，抬头即可直点吐纳升级、破境或服丹升级 */}
+      {/* 常驻「双节拍养成条」：修为专司吐纳冲重/破境，培元丹专司全队共鸣升级 */}
       {owned ? (() => {
         const pill1 = previewPillLevelUp(player, templateId, 1);
-        const readyBreakGate = progress.level >= minBreakLv && Boolean(btPrev);
+        const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
+        const atMax = isMaxRealm(progress.breakthroughTier);
+        const nextNodeMinLv = !nodesFull ? cultivationNodeMinLevel(progress.breakthroughTier, nodes) : minBreakLv;
+        const nextLayerZh = (['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'] as const)[Math.min(nodes, 9)] ?? '一';
+        const nodeLevelMet = !nodesFull && progress.level >= nextNodeMinLv;
+        const readyBreakGate = nodesFull && !atMax && progress.level >= minBreakLv && Boolean(btPrev);
         const canBreak = readyBreakGate && Boolean(btPrev?.ready);
-        const canCult = Boolean(cultivatePrev?.ready);
+        const canCult = !nodesFull && Boolean(cultivatePrev?.ready);
         const xiuweiHave = player.currencies?.xiuwei ?? 0;
-        const xiuweiNeed = canBreak ? (btPrev?.need ?? 0) : (cultivatePrev?.need ?? 0);
+        const xiuweiNeed = nodesFull ? (btPrev?.need ?? 0) : (cultivatePrev?.need ?? 0);
+        const cultFocus = canBreak || canCult;
         return (
           <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.08] bg-white/[0.02] px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
@@ -953,27 +960,34 @@ export function CharacterSheet({
               </span>
               <InfoTip
                 iconOnly
-                title="道脉共鸣 × 破境体系"
-                body="① 全队自动共享主角等级（道脉共鸣），永不封顶，越过本境门槛不破亦可继续升级凝结永久道基底蕴；② 每升本境 10% 自动点亮 1 重，满门槛即可耗修为破境。"
+                title="双节拍养成：共鸣升级 × 吐纳冲重"
+                body="① 经验与培元丹推升全队共鸣等级（永不封顶，越过本境门槛亦可继续压境凝底蕴）；② 等级达到各重阶梯后，消耗修为「周天吐纳」当场点亮经脉并获独立百分比加成，十重圆满达级即可破大境。"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                data-guide-id="guide-char-grow"
-                disabled={canBreak ? false : !canCult}
-                onClick={() => run(canBreak ? 'breakthrough' : 'cultivate')}
-                className={
-                  (canBreak ? true : canCult)
-                    ? 'btn-gilt cursor-pointer px-3 py-1 text-xs'
-                    : 'btn-subtle px-3 py-1 text-xs opacity-50'
-                }
-              >
-                {canBreak
-                  ? `✦ 破境 (${xiuweiNeed}修为)`
-                  : `✦ 吐纳升1级 (${xiuweiNeed}修为)`}
-              </button>
+              {!(nodesFull && atMax) ? (
+                <button
+                  type="button"
+                  data-guide-id="guide-char-grow"
+                  disabled={nodesFull ? !canBreak : !canCult}
+                  onClick={() => run(nodesFull ? 'breakthrough' : 'cultivate')}
+                  className={
+                    cultFocus
+                      ? 'btn-gilt cursor-pointer px-3 py-1 text-xs'
+                      : 'btn-subtle px-3 py-1 text-xs opacity-60'
+                  }
+                  title={nodesFull ? btPrev?.costLine : cultivatePrev?.costLine}
+                >
+                  {nodesFull
+                    ? readyBreakGate
+                      ? `✦ 破境 (${xiuweiNeed}修为)`
+                      : `破境 · 待 Lv.${minBreakLv}`
+                    : nodeLevelMet
+                      ? `✦ 吐纳·冲${nextLayerZh}重 (${xiuweiNeed}修为)`
+                      : `待 Lv.${nextNodeMinLv} 启${nextLayerZh}重`}
+                </button>
+              ) : null}
               <button
                 type="button"
                 data-guide-id="guide-char-level"
@@ -987,7 +1001,9 @@ export function CharacterSheet({
                 }}
                 className={
                   pill1.ready
-                    ? 'btn-jade btn-jade--gold cursor-pointer px-3 py-1 text-xs'
+                    ? cultFocus
+                      ? 'btn-jade cursor-pointer px-3 py-1 text-xs'
+                      : 'btn-jade btn-jade--gold cursor-pointer px-3 py-1 text-xs'
                     : 'btn-subtle px-3 py-1 text-xs opacity-50'
                 }
                 title={pill1.costLine}
@@ -1223,19 +1239,21 @@ export function CharacterSheet({
         )}
 
         {tab === 'realm' && (() => {
-          const effNodes = autoCultivationNodes(progress.level, progress.breakthroughTier);
+          const effNodes = nodes;
+          const unlockedNodes = maxUnlockedCultivationNodes(progress.level, progress.breakthroughTier);
           const curPow = displayCharacterPower(player, templateId);
-          const canTryBreak = !isMaxRealm(progress.breakthroughTier) && progress.level >= minBreakLv;
+          const canTryBreak =
+            !isMaxRealm(progress.breakthroughTier) &&
+            effNodes >= CULTIVATION_NODES_PER_TIER;
           const simProg = canTryBreak
             ? {
                 ...progress,
                 breakthroughTier: progress.breakthroughTier + 1,
-                cultivationNodes: autoCultivationNodes(progress.level, progress.breakthroughTier + 1),
+                cultivationNodes: 0,
               }
             : {
                 ...progress,
-                level: progress.level + 1,
-                cultivationNodes: autoCultivationNodes(progress.level + 1, progress.breakthroughTier),
+                cultivationNodes: Math.min(CULTIVATION_NODES_PER_TIER, effNodes + 1),
               };
           const simPlayer: PlayerState = {
             ...player,
@@ -1247,7 +1265,9 @@ export function CharacterSheet({
             <RealmMeridian
               templateId={templateId}
               currentTier={progress.breakthroughTier}
+              level={progress.level}
               filled={effNodes}
+              unlockedNodes={unlockedNodes}
               cultivateReady={Boolean(owned && cultivatePrev?.ready)}
               breakthroughReady={Boolean(owned && btPrev?.ready)}
               hint={realmHint}

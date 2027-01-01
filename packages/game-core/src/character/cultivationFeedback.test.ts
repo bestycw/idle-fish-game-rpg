@@ -1,11 +1,21 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { createInitialPlayer, persistPlayer, loadOrCreatePlayer } from '../save/player.js';
+import type { PlayerState } from '../shared/types.js';
 import { getTemplate } from './templates.js';
 import {
-  autoCultivationNodes, deriveGrowthStats, getProgress, levelUpWithXiuwei, previewXiuweiLevelUp, tryCultivateNode, tryBreakthrough,
-  CULTIVATION_NODES_PER_TIER, maxRealmTier,
+  cultivationNodeCost,
+  cultivationNodeMinLevel,
+  deriveGrowthStats,
+  getProgress,
+  maxUnlockedCultivationNodes,
+  tryCultivateNode,
+  tryBreakthrough,
+  CULTIVATION_NODES_PER_TIER,
+  maxRealmTier,
+  realmStartLevel,
 } from './growth.js';
+import { levelUpWithExpPills } from '../reward/expPills.js';
 import { displayStat } from '../shared/statScale.js';
 import { createBattle, runAutoBattle } from '../combat/combat.js';
 import { buildPlayerParty } from '../formation/formation.js';
@@ -14,71 +24,75 @@ import { previewCultivationStep } from './cultivationPreview.js';
 import { sumEquipmentBonuses } from '../equipment/bonuses.js';
 import { skipPrologueToMainline } from '../narrative/onboarding.js';
 
-it('unified xiuwei leveling raises level, atk and maxHp on every early step with zero +0 dead levels', () => {
-  for (const seed of [7, 1004, 2001, 2998, 3995, 4992, 5989, 6986]) {
-    const initial = { ...createInitialPlayer(seed), currencies: { ...createInitialPlayer(seed).currencies, xiuwei: 300 } };
-    for (const id of Object.keys(initial.formation)) {
-      let state = initial;
-      const startXiuwei = state.currencies.xiuwei;
-      for (let n = 0; n < 4; n++) {
-        const prevProg = getProgress(state, id);
-        const before = deriveGrowthStats(getTemplate(id)!, prevProg);
-        const step = tryCultivateNode(state, id);
-        assert.equal(step.ok, true);
-        if (step.ok) state = step.state;
-        const nextProg = getProgress(state, id);
-        const after = deriveGrowthStats(getTemplate(id)!, nextProg);
-        assert.equal(nextProg.level, prevProg.level + 1);
-        assert.ok(displayStat(after.atk) > displayStat(before.atk), `${id} Lv.${prevProg.level}->${nextProg.level} displayed ATK must rise`);
-        assert.ok(displayStat(after.maxHp) > displayStat(before.maxHp), `${id} Lv.${prevProg.level}->${nextProg.level} displayed HP must rise`);
-        assert.ok(after.spd >= before.spd);
-      }
-      // 精准核验前 4 级（28 + 32 + 36 + 40 = 136 修为）扣费
-      assert.equal(state.currencies.xiuwei, startXiuwei - 136);
-    }
+it('流派 1 双节拍互锁：周天吐纳当场点亮经脉并立爆主属性，严格受前密后疏等级阶梯约束（杜绝 Lv.4 炼气 10 重）', () => {
+  // 炼气十重前密后疏启脉线：1 / 5 / 10 / 18 / 28 / 40 / 55 / 70 / 85 / 95
+  assert.deepEqual(
+    Array.from({ length: CULTIVATION_NODES_PER_TIER }, (_, i) => cultivationNodeMinLevel(0, i)),
+    [1, 5, 10, 18, 28, 40, 55, 70, 85, 95],
+  );
+  assert.equal(maxUnlockedCultivationNodes(1, 0), 1);
+  assert.equal(maxUnlockedCultivationNodes(4, 0), 1);
+  assert.equal(maxUnlockedCultivationNodes(5, 0), 2);
+  assert.equal(maxUnlockedCultivationNodes(10, 0), 3);
+  assert.equal(maxUnlockedCultivationNodes(95, 0), 10);
+
+  for (const seed of [7, 1004, 2001]) {
+    let state: PlayerState = {
+      ...createInitialPlayer(seed),
+      currencies: { ...createInitialPlayer(seed).currencies, xiuwei: 300 },
+      materials: { ...(createInitialPlayer(seed).materials ?? {}), exp_pill_2: 40 },
+    };
+    // Lv.1：可立刻点亮炼气一重，ATK/HP 当场暴涨 +5%，消耗 12 修为
+    const before1 = deriveGrowthStats(getTemplate('hero')!, getProgress(state, 'hero'));
+    const c1 = tryCultivateNode(state, 'hero');
+    assert.equal(c1.ok, true);
+    state = c1.state;
+    assert.equal(getProgress(state, 'hero').cultivationNodes, 1);
+    assert.equal(getProgress(state, 'hero').level, 1, '吐纳只冲经脉重数，不抢培元丹升级职责');
+    assert.equal(state.currencies.xiuwei, 300 - cultivationNodeCost(0, 0));
+    const after1 = deriveGrowthStats(getTemplate('hero')!, getProgress(state, 'hero'));
+    assert.ok(displayStat(after1.atk) > displayStat(before1.atk));
+    assert.ok(displayStat(after1.maxHp) > displayStat(before1.maxHp));
+
+    // Lv.1~4 尝试冲破炼气二重：必被阶梯等级锁拦截（需 Lv.5）！
+    const blockedAt1 = tryCultivateNode(state, 'hero');
+    assert.equal(blockedAt1.ok, false);
+    assert.match(blockedAt1.message, /Lv\.5/);
+
+    // 吃培元丹升至 Lv.4 仍不能冲二重；升至 Lv.5 立刻启脉可冲二重！
+    const toLv4 = levelUpWithExpPills(state, 'hero', 3);
+    assert.equal(toLv4.ok, true);
+    state = toLv4.state;
+    assert.equal(getProgress(state, 'hero').level, 4);
+    assert.equal(getProgress(state, 'hero').cultivationNodes, 1, '服丹升等级不白送经脉重数');
+    assert.equal(tryCultivateNode(state, 'hero').ok, false);
+
+    const toLv5 = levelUpWithExpPills(state, 'hero', 1);
+    assert.equal(toLv5.ok, true);
+    assert.match(toLv5.message, /炼气2重启脉|启炼气2重脉门/);
+    state = toLv5.state;
+    const c2 = tryCultivateNode(state, 'hero');
+    assert.equal(c2.ok, true);
+    assert.equal(getProgress(c2.state, 'hero').cultivationNodes, 2);
   }
 });
 
-it('Lv.15->16 xiuwei cost is monotonic, surplus exp is preserved, and Lv.16..20 has no +0 HP/ATK freeze', () => {
-  const day = Date.UTC(2026, 6, 10);
-  const base = { ...createInitialPlayer(7), currencies: { ...createInitialPlayer(7).currencies, xiuwei: 5000 } };
-  const atLv15 = { ...base, roster: { ...base.roster, hero: { ...base.roster.hero!, level: 15, exp: 0 } } };
-  const atLv16 = { ...base, roster: { ...base.roster, hero: { ...base.roster.hero!, level: 16, exp: 0 } } };
-  const c15 = previewXiuweiLevelUp(atLv15, 1, 'hero', day).cost;
-  const c16 = previewXiuweiLevelUp(atLv16, 1, 'hero', day).cost;
-  assert.ok(c16 >= c15, `Lv.16 消耗 (${c16}) 不可出现断崖暴跌低于 Lv.15 (${c15})`);
-
-  // 溢出经验不可被抹除
-  const withSurplus = { ...base, roster: { ...base.roster, hero: { ...base.roster.hero!, level: 5, exp: 5000 } } };
-  const up = levelUpWithXiuwei(withSurplus, 1, day);
-  assert.equal(up.ok, true);
-  assert.equal(getProgress(up.state, 'hero').level, 6);
-  assert.ok(getProgress(up.state, 'hero').exp > 4000, '溢出经验应完整保留而非清零');
-  assert.equal(up.state.currencies.xiuwei, withSurplus.currencies.xiuwei, '已有足够经验时不额外扣修为');
-
-  // Lv.16..20 连续升级不再出现「本级不变」死水
+it('Lv.1..20 每级升级无 +0 死水，且突破筑基后战力单调跃升并解锁新境十脉', () => {
+  const base = createInitialPlayer(7);
   const tpl = getTemplate('hero')!;
-  for (let lv = 16; lv < 20; lv++) {
+  for (let lv = 1; lv < 20; lv++) {
     const a = deriveGrowthStats(tpl, { ...getProgress(base, 'hero'), level: lv });
     const b = deriveGrowthStats(tpl, { ...getProgress(base, 'hero'), level: lv + 1 });
     assert.ok(displayStat(b.maxHp) - displayStat(a.maxHp) >= 5, `Lv.${lv}->${lv + 1} 生命应稳定增长`);
     assert.ok(displayStat(b.atk) > displayStat(a.atk), `Lv.${lv}->${lv + 1} 攻击应有感增长`);
   }
 
-  // 同伴等级高于主角时，道脉共鸣自动拉齐，预览与实点 100% 一致
-  const uneven = {
-    ...base,
-    roster: {
-      ...base.roster,
-      hero: { ...base.roster.hero!, level: 5 },
-      zhangfei: { ...getProgress(base, 'zhangfei'), owned: true, level: 10 },
-    },
-  };
-  const prevZf = previewCultivationStep(uneven, 'zhangfei');
-  const actZf = tryCultivateNode(uneven, 'zhangfei');
-  assert.equal(actZf.ok, true);
-  assert.equal(getProgress(actZf.state, 'zhangfei').level, 11);
-  assert.equal(prevZf.stats.find((r) => r.key === 'atk')!.after, deriveGrowthStats(getTemplate('zhangfei')!, getProgress(actZf.state, 'zhangfei')).atk);
+  // 炼气 Lv.100 十脉圆满 → 破入筑基（0 重）→ 点亮筑基 1 重：全程严格单调递增
+  const lv100 = deriveGrowthStats(tpl, { ...getProgress(base, 'hero'), level: 100, breakthroughTier: 0, cultivationNodes: 10 });
+  const zhuji0 = deriveGrowthStats(tpl, { ...getProgress(base, 'hero'), level: 100, breakthroughTier: 1, cultivationNodes: 0 });
+  const zhuji1 = deriveGrowthStats(tpl, { ...getProgress(base, 'hero'), level: 100, breakthroughTier: 1, cultivationNodes: 1 });
+  assert.ok(zhuji0.atk > lv100.atk && zhuji0.maxHp > lv100.maxHp);
+  assert.ok(zhuji1.atk > zhuji0.atk && zhuji1.maxHp > zhuji0.maxHp);
 });
 
 it('combat logs and heal reports emit zero IEEE-754 float artifacts under tenth-precision stats', () => {
@@ -105,34 +119,6 @@ it('combat logs and heal reports emit zero IEEE-754 float artifacts under tenth-
       }
     }
   }
-});
-
-it('cultivation layers strictly bind to real character level (never Lv.4 at 炼气10重) and retain bonus across realms', () => {
-  const state = createInitialPlayer(7);
-  const tpl = getTemplate('hero')!;
-  // 即便旧存档写入异常 { level: 4, cultivationNodes: 10 }，getProgress 与 deriveGrowthStats 也必须严格锁死为 0 重！
-  const corrupted = {
-    ...state,
-    roster: { ...state.roster, hero: { ...state.roster.hero!, level: 4, cultivationNodes: 10, breakthroughTier: 0 } },
-  };
-  assert.equal(getProgress(corrupted, 'hero').cultivationNodes, 0);
-  assert.equal(autoCultivationNodes(4, 0), 0);
-  assert.equal(autoCultivationNodes(10, 0), 1);
-  assert.equal(autoCultivationNodes(100, 0), CULTIVATION_NODES_PER_TIER);
-
-  // 真实升至 Lv.100 圆满点亮 10/10 重，破入筑基后战力单调跃升且 筑基1重（Lv.110）继续递增
-  const lv100 = deriveGrowthStats(tpl, { ...getProgress(state, 'hero'), level: 100, breakthroughTier: 0, cultivationNodes: 10 });
-  const zhuji0 = deriveGrowthStats(tpl, { ...getProgress(state, 'hero'), level: 100, breakthroughTier: 1, cultivationNodes: 0 });
-  const zhuji1 = deriveGrowthStats(tpl, { ...getProgress(state, 'hero'), level: 110, breakthroughTier: 1, cultivationNodes: 1 });
-  assert.ok(zhuji0.atk > lv100.atk && zhuji0.maxHp > lv100.maxHp);
-  assert.ok(zhuji1.atk > zhuji0.atk && zhuji1.maxHp > zhuji0.maxHp);
-
-  // 周天吐纳批量升级可准确点亮对应重数
-  const rich = { ...state, currencies: { ...state.currencies, xiuwei: 2000 } };
-  const up = levelUpWithXiuwei(rich, 9);
-  assert.equal(up.ok, true);
-  assert.equal(getProgress(up.state, 'hero').level, 10);
-  assert.equal(getProgress(up.state, 'hero').cultivationNodes, 1);
 });
 
 it('cultivation-derived stats survive repeated persistence without changing equipment', () => {
@@ -172,8 +158,15 @@ it('unowned character cannot spend cultivation on breakthrough', () => {
 
 it('highest realm unfinished cultivation has consistent preview and action', () => {
   const initial = createInitialPlayer(7);
-  const state = { ...initial, currencies: { ...initial.currencies, xiuwei: 10000 },
-    roster: { ...initial.roster, hero: { ...initial.roster.hero!, breakthroughTier: maxRealmTier(), cultivationNodes: 0 } } };
+  const daloStart = realmStartLevel(maxRealmTier());
+  const state = {
+    ...initial,
+    currencies: { ...initial.currencies, xiuwei: 10000 },
+    roster: {
+      ...initial.roster,
+      hero: { ...initial.roster.hero!, level: daloStart, breakthroughTier: maxRealmTier(), cultivationNodes: 0 },
+    },
+  };
   assert.equal(tryCultivateNode(state, 'hero').ok, true);
   assert.equal(getGrowthTrack('cultivate')!.preview(state, 'hero').ready, true);
 });
@@ -186,8 +179,10 @@ it('read-only cultivation preview agrees with actual equipped stats and currency
   assert.ok(step.ok);
   const after = deriveGrowthStats(getTemplate('hero')!, getProgress(step.state, 'hero'));
   const bonus = sumEquipmentBonuses(step.state, 'hero');
+  assert.equal(preview.action, 'cultivate');
   assert.equal(preview.ready, true);
-  assert.equal(preview.cost, 28);
+  assert.equal(preview.levelMet, true);
+  assert.equal(preview.cost, cultivationNodeCost(0, 0));
   assert.equal(preview.resourceAfter, step.state.currencies.xiuwei);
   for (const row of preview.stats) assert.equal(row.after, after[row.key] + bonus[row.key]);
   assert.deepEqual(state, copy);

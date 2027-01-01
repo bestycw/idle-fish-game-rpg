@@ -9,7 +9,7 @@ import type { BlessingTag } from '../expedition/blessings.js';
  * 《摸鱼修仙》五大核心资源总纲（Single Source of Truth）
  * 1. 灵石 (gold)         : 通用软通货（坊市、强化/洗练、行脚商、洗签）
  * 2. 命缘币 (fate_token) : 横向广度（寻访核心本体、唤醒与升阶名宿法相）
- * 3. 修为 (xiuwei)       : 纵向养人（角色升级、境界突破）
+ * 3. 修为 (xiuwei)       : 纵向冲脉（周天吐纳十重经脉、境界突破与道友追赶）
  * 4. 器魂材 (碎片+淬灵石): 纵向养装（6槽定向锻造、强化、洗练）
  * 5. 悟道印 (灵印+心境)  : 策略探索（秘境灵枢、道藏揭秘、开局祈愿、满级换命缘币）
  * ═══════════════════════════════════════════════════════════════════════════
@@ -47,9 +47,9 @@ export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
     id: 'xiuwei',
     name: '修为',
     shortName: '修',
-    role: '养人专线 · 等级与突破',
+    role: '冲脉专线 · 周天吐纳与破境',
     sources: '摸鱼道场（主产）、秘境、破劫',
-    sinks: '道友升级、经脉突破（零冲突专款专用）',
+    sinks: '周天吐纳冲重、大境突破与道友境界追赶（与培元丹升级各司其职）',
   },
   {
     id: 'gear_mats',
@@ -166,7 +166,7 @@ export const DAO_SEAL_EXCHANGE_OFFERS: readonly DaoSealExchangeOffer[] = [
   {
     id: 'dao_ex_xiuwei',
     name: '凝神灌顶 · 修为 +120',
-    blurb: '化悟道印为精纯修为，快速推进主力角色等级与突破。',
+    blurb: '化悟道印为精纯修为，快速推进周天吐纳冲重与境界突破。',
     costSeals: 12,
     gains: [{ itemId: 'xiuwei', count: 120 }],
   },

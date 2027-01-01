@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createInitialPlayer, loadOrCreatePlayer, persistPlayer } from '../save/player.js';
-import { breakthroughCost, getProgress, maxStarForTemplate } from '../character/growth.js';
+import { breakthroughCost, CULTIVATION_NODES_PER_TIER, cultivationNodeCost, getProgress, maxStarForTemplate } from '../character/growth.js';
 import { previewRecruitTraining, trainRecruit } from '../character/recruitTraining.js';
 import { MAX_STAR_DUPLICATE_DUST, convertMaxStarShards } from './duplicateConversion.js';
 import { pullGacha, gachaPoolIds } from './gacha.js';
@@ -25,8 +25,10 @@ test('training previews exact fees and protects star, shards, equipment and inpu
   const player = fixture();
   const before = structuredClone(player);
   const preview = previewRecruitTraining(player, 'zhangfei');
-  // 1-① 道脉共鸣已自动同步主角等级与本境重数，此处按 35% 折扣收取大境追赶破境费
-  assert.equal(preview.cost, Math.ceil(breakthroughCost(0) * .35));
+  // 流派 1：等级由道脉共鸣同步，此处按 35% 折扣收取落后经脉十重 + 大境破境修为
+  let rawTier0 = breakthroughCost(0);
+  for (let n = 0; n < CULTIVATION_NODES_PER_TIER; n += 1) rawTier0 += cultivationNodeCost(0, n);
+  assert.equal(preview.cost, Math.ceil(rawTier0 * .35));
   assert.equal(preview.level, 220);
   assert.equal(preview.tier, 1);
   const result = trainRecruit(player, 'zhangfei');

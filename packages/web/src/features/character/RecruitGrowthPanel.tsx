@@ -33,7 +33,7 @@ export function RecruitGrowthPanel({ player, templateId, setPlayer, onNotice, on
   };
   return <section className="recruit-growth-panel partner-training-panel" aria-label="伙伴成长衔接">
     {!template.isHero ? <div className="recruit-growth-row">
-      <div><strong>大境追赶 <span>{training.level > progress.level ? `Lv.${progress.level}→${training.level}` : `Lv.${progress.level}`}</span></strong><small>{breakthroughLabel(progress.breakthroughTier)} {progress.cultivationNodes ?? 0}/10重 → {breakthroughLabel(training.tier)} {training.nodes}/10重</small></div>
+      <div><strong>修为追赶 <span>{training.level > progress.level ? `Lv.${progress.level}→${training.level}` : `Lv.${progress.level}`}</span></strong><small>{breakthroughLabel(progress.breakthroughTier)} {progress.cultivationNodes ?? 0}/10重 → {breakthroughLabel(training.tier)} {training.nodes}/10重</small></div>
       <button type="button" disabled={!training.ready} onClick={() => act('train')}>训练 · {training.cost}修为</button>
       <button type="button" className="partner-training-explain" aria-label="训练说明" aria-expanded={showRules} onClick={() => setShowRules(value => !value)}>{showRules ? '收起' : '说明'}</button>
     </div> : null}
@@ -53,7 +53,7 @@ export function RecruitGrowthPanel({ player, templateId, setPlayer, onNotice, on
       }}>连训 · {batch.cost}修为</button>
     </div> : null}
     {!template.isHero ? <p>{training.blockedReason ?? '属性预览为单次训练，含当前装备，不含连锁及战斗条件。'}</p> : null}
-    {!template.isHero && showRules ? <div className="partner-training-rules" role="region" aria-label="训练规则与费用"><p>等级与本境重数已随道脉共鸣自动同步主角；当主角破入更高大境后，落后道友可按原破境修为的{Math.round(RECRUIT_TRAINING_CULTIVATION_RATE * 100)}%折价逐境追赶。</p><p>不复制星级、分支或装备，原溢出经验完整保留。</p></div> : null}
+    {!template.isHero && showRules ? <div className="partner-training-rules" role="region" aria-label="训练规则与费用"><p>等级已随道脉共鸣自动同步主角；当主角经脉重数或大境领先时，落后道友可按原修为消耗的{Math.round(RECRUIT_TRAINING_CULTIVATION_RATE * 100)}%折价一键追赶至主角同境同重。</p><p>不复制星级、分支或装备，原溢出经验完整保留。</p></div> : null}
     {feedback ? <p className="partner-training-feedback" role="status">{feedback}</p> : null}
     {conversion.ready ? <div className="recruit-growth-row"><small>满星剩余 {conversion.shards} 碎片 → {conversion.amount} 命缘币</small><button type="button" onClick={() => act('convert')}>转换碎片</button></div> : null}
   </section>;

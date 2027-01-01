@@ -21,7 +21,7 @@ const STEP_BEACON_META: Record<
   guide_3_grow: {
     anchorIds: ['guide-char-grow', 'guide-char-level', 'guide-char-first'],
     callouts: {
-      'guide-char-grow': '点这里 · 周天吐纳升 1 级',
+      'guide-char-grow': '点这里 · 周天吐纳冲重',
       'guide-char-level': '点这里 · 服培元丹升 1 级',
       'guide-char-first': '点主角进详情 · 顶部即可吐纳/升级',
     },

@@ -1,9 +1,11 @@
 import {
+  breakthroughLabel,
   ensureRoster,
   expToNextLevel,
   getProgress,
   grantCharacterExpAndLevel,
   isOwned,
+  maxUnlockedCultivationNodes,
   syncRosterResonance,
 } from '../character/growth.js';
 import { grantCrossedMilestones } from '../character/milestones.js';
@@ -214,11 +216,19 @@ export function levelUpWithExpPills(
     next = spent;
   }
 
+  const heroBefore = getProgress(s, anchorId);
+  const unlockedBefore = maxUnlockedCultivationNodes(heroBefore.level, heroBefore.breakthroughTier);
   const leveled = grantCharacterExpAndLevel(next, anchorId, plan.totalExpGained);
   const syncedState = checkOverLevelSecrets(syncRosterResonance(leveled.state));
   const ms = grantCrossedMilestones(s, syncedState);
   const finalState = ms.state;
   const after = getProgress(finalState, templateId);
+  const heroAfter = getProgress(finalState, anchorId);
+  const unlockedAfter = maxUnlockedCultivationNodes(heroAfter.level, heroAfter.breakthroughTier);
+  const unlockBit =
+    unlockedAfter > unlockedBefore && (heroAfter.cultivationNodes ?? 0) < unlockedAfter
+      ? ` · ✦ 已启${breakthroughLabel(heroAfter.breakthroughTier)}${(heroAfter.cultivationNodes ?? 0) + 1}重脉门，可周天吐纳！`
+      : '';
   const PILL_LABEL: Record<string, string> = {
     exp_pill_1: '小培元丹',
     exp_pill_2: '中培元丹',
@@ -230,7 +240,7 @@ export function levelUpWithExpPills(
     .join(' ');
   const baseMsg =
     leveled.levelsGained > 0
-      ? `道脉共鸣升至 Lv.${after.level}${usedLine ? `（${usedLine}）` : ''}`
+      ? `道脉共鸣升至 Lv.${after.level}${usedLine ? `（${usedLine}）` : ''}${unlockBit}`
       : `已服用培元丹，经验 +${plan.totalExpGained}`;
   return {
     ok: true,

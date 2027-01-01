@@ -1,6 +1,7 @@
 import {
   BREAKTHROUGH_LABELS,
   cultivationNodeMainPct,
+  cultivationNodeMinLevel,
   CULTIVATION_NODES_PER_TIER,
   cultivationGainLine,
   displayStat,
@@ -28,7 +29,9 @@ function layerPos(index: number) {
 export function RealmMeridian({
   templateId,
   currentTier,
+  level,
   filled,
+  unlockedNodes,
   cultivateReady,
   breakthroughReady,
   hint,
@@ -44,7 +47,9 @@ export function RealmMeridian({
 }: {
   templateId: string;
   currentTier: number;
+  level: number;
   filled: number;
+  unlockedNodes: number;
   cultivateReady: boolean;
   breakthroughReady: boolean;
   hint: string;
@@ -155,14 +160,29 @@ export function RealmMeridian({
             {LAYER_LABELS.map((label, i) => {
               const lit = filled > i;
               const next = !nodesFull && i === filled;
+              const reqLv = cultivationNodeMinLevel(currentTier, i);
+              const unlocked = unlockedNodes > i;
+              const clickable = owned && next && cultivateReady;
               return (
                 <button
                   key={label}
                   type="button"
-                  disabled={!owned || !next || !cultivateReady}
+                  disabled={!clickable}
                   onClick={onCultivate}
-                  aria-label={`${realm}${label}重 · ${layerGain}（点击周天吐纳升 1 级）`}
-                  title={`${realm}${label}重 · ${layerGain}（点击周天吐纳升 1 级）`}
+                  aria-label={
+                    lit
+                      ? `${realm}${label}重（已点亮 · ${layerGain}）`
+                      : next && unlocked
+                        ? `${realm}${label}重 · ${layerGain}（点击周天吐纳当场点亮）`
+                        : `${realm}${label}重 · 需 Lv.${reqLv} 启脉（当前 Lv.${level}）`
+                  }
+                  title={
+                    lit
+                      ? `${realm}${label}重 · 已点亮（${layerGain}）`
+                      : next && unlocked
+                        ? `${realm}${label}重 · 已达 Lv.${reqLv} 启脉线，点击当场点亮（${layerGain}）`
+                        : `${realm}${label}重 · Lv.${reqLv} 启脉（${layerGain}）`
+                  }
                   className="absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
                   style={layerPos(i)}
                 >
@@ -171,9 +191,11 @@ export function RealmMeridian({
                       'flex size-8 items-center justify-center rounded-full border font-display text-[13px] transition',
                       lit
                         ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_10px_rgba(226,160,74,0.35)]'
-                        : next
+                        : next && unlocked
                           ? 'border-primary bg-card text-primary realm-breathe'
-                          : 'border-border/70 bg-card text-muted-foreground/35',
+                          : unlocked
+                            ? 'border-primary/45 bg-card/70 text-primary/70'
+                            : 'border-border/70 bg-card text-muted-foreground/35',
                     )}
                   >
                     {label}
@@ -212,7 +234,7 @@ export function RealmMeridian({
         <div className="relative shrink-0 px-3 pb-3 pt-1">
           {owned && preview.stats.length ? (
             <section className="realm-preview" aria-label="修炼属性预览">
-              <header><strong>{canBreak ? '本次破境收益' : atMax && nodesFull ? '升 1 级收益' : '周天吐纳 · 升 1 级收益'}</strong>
+              <header><strong>{canBreak ? '本次破境收益' : `点亮${realm}${nextLayer}重收益`}</strong>
                 <span>{powerDelta && powerDelta > 0 ? `仙道战力 +${formatPower(powerDelta)}` : '角色面板属性'}</span></header>
               <div className="realm-preview-stats">
                 {preview.stats.map(row => {
@@ -223,17 +245,23 @@ export function RealmMeridian({
                     <span>{row.label}</span>
                     <p><b>{formatStat(row.before)}</b><i aria-hidden="true">→</i><b>{formatStat(row.after)}</b></p>
                     <small className={diffDisp > 0 ? 'stage-positive' : ''}>
-                      {diffDisp > 0 ? `+${diffDisp.toLocaleString('zh-CN')}` : '本级不变'}
+                      {diffDisp > 0 ? `+${diffDisp.toLocaleString('zh-CN')}` : '本重不变'}
                     </small>
                   </div>;
                 })}
               </div>
               <p className="realm-cost-line">消耗 <b>{preview.cost}</b> 修为 · 持有 <b>{xiuwei}</b>
-                {preview.ready ? ` · 余 ${preview.resourceAfter}` : preview.resourceAfter < 0 ? ` · 缺 ${-preview.resourceAfter}` : ''}</p>
+                {preview.ready
+                  ? ` · 余 ${preview.resourceAfter}`
+                  : !preview.levelMet
+                    ? ` · 需 Lv.${preview.requiredLevel}（当前 Lv.${level}）`
+                    : preview.resourceAfter < 0
+                      ? ` · 缺 ${-preview.resourceAfter}`
+                      : ''}</p>
               <p className="realm-preview-note">
                 {canBreak
                   ? '仙道战力已计入大境倍率、精通乘区与装备基础加成，故跃升显著高于单维白字增量。'
-                  : '每升本境 10% 等级自动点亮 1 重（含装备基础加成，不含强化连锁与战斗临时效果）。'}
+                  : '每重经脉按阶梯等级解锁，消耗修为周天吐纳当场点亮并获独立百分比跃迁（含装备基础加成）。'}
               </p>
             </section>
           ) : null}
@@ -270,20 +298,24 @@ export function RealmMeridian({
                 {canBreak
                   ? `破境 · 入${nextRealm}`
                   : atMax && nodesFull
-                    ? '周天吐纳 · 极境升级'
-                    : '周天吐纳 · 升 1 级'}
+                    ? `${lastRealm}十脉圆满`
+                    : !preview.levelMet
+                      ? `待 Lv.${preview.requiredLevel} 启${realm}${nextLayer}重`
+                      : `周天吐纳 · 冲${realm}${nextLayer}重`}
               </span>
               <span className="mt-0.5 font-mono text-[10px] opacity-75">
                 {canBreak && nextBreak
                   ? `${nextBreak.mainLine} · 下境门槛 Lv.${nextBreak.levelCap}（压境不封顶）`
                   : atMax && nodesFull
-                    ? '大罗无境 · 等级无限递增'
-                    : `${realm}${nextLayer}重（${layerGain}）· 每 10% 等级自动点亮`}
+                    ? '大罗无境 · 服丹与实战等级无限递增'
+                    : !preview.levelMet
+                      ? `当前 Lv.${level} · 升至 Lv.${preview.requiredLevel} 即可耗修为点亮（${layerGain}）`
+                      : `${realm}${nextLayer}重（${layerGain}）· 点击当场点亮`}
               </span>
             </button>
           )}
           <p className="mt-1.5 text-center font-mono text-[10px] leading-snug tabular-nums text-muted-foreground">
-            {!preview.ready ? preview.reason : canBreak ? hint : '修为直推全队等级，每升本境 10% 自动点亮 1 重经脉'}
+            {!preview.ready ? preview.reason : canBreak ? hint : '已达启脉等级，消耗修为当场点亮本重经脉'}
           </p>
           {nextBreak && nextRealm ? (
             <p className="mt-1 text-center font-mono text-[10px] leading-snug text-primary/80">

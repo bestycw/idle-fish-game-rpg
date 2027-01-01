@@ -11,9 +11,13 @@ import {
   claimNoviceGuideStep,
   claimProgressionMilestones,
   collectIdleDojo,
+  cultivationNodeCost,
+  cultivationNodeMainPct,
+  cultivationNodeMinLevel,
   deriveGrowthStats,
   displayPartyPower,
   displayStat,
+  formatMainPct,
   formatPower,
   getGameProgression,
   getIdleDojoView,
@@ -27,9 +31,8 @@ import {
   grantCrossedMilestones,
   isMaxRealm,
   levelUpWithExpPills,
-  levelUpWithXiuwei,
   maxAffordablePillLevels,
-  maxAffordableXiuweiLevels,
+  maxUnlockedCultivationNodes,
   minBreakthroughLevel,
   nextBreakthroughLabel,
   normalizeAffinities,
@@ -39,12 +42,11 @@ import {
   overLevelFoundationGain,
   previewCultivationStep,
   previewPillLevelUp,
-  previewXiuweiLevelUp,
-  realmLevelSpan,
   resolveArtifactTemperament,
   sumEquipmentBonuses,
   totalTreasureCount,
   tryBreakthrough,
+  tryCultivateNode,
   worldFrontier,
   type DaoBranchId,
   type NoviceGuideTarget,
@@ -96,7 +98,7 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     label: '炼气',
     minLevel: 1,
     unlockTitle: '洞府初开 · 千级起步',
-    unlockDetail: '每升 10 级自动点亮 1 重炼气（Lv.10=1重 … Lv.100=10重圆满）。Lv.10 或首探启洞府与寻访；Lv.20 或再探 1 趟启本命法宝、坊市与破劫飞升；满 Lv.100 可破入筑基，亦可压境无限升级。',
+    unlockDetail: 'Lv.1/5/10/18/28/40/55/70/85/95 逐重启脉炼气十重（服丹/实战冲等级，修为周天吐纳冲重爆战力）。Lv.10 或首探启洞府与寻访；炼气 4 重或再探 1 趟启本命法宝、坊市与破劫飞升；十重圆满且满 Lv.100 破入筑基，亦可压境无限升级。',
     echo: '初引灵气入体，工位方寸之间已悄然生变。',
   },
   {
@@ -149,15 +151,19 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
   },
 ];
 
+const LAYER_ZH = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'] as const;
+
 function CultivationOrbitSvg({
   realmName,
   nodes,
+  unlockedNodes,
   overLevels,
   canAdvance,
   onClick,
 }: {
   realmName: string;
   nodes: number;
+  unlockedNodes: number;
   overLevels: number;
   canAdvance: boolean;
   onClick?: () => void;
@@ -174,7 +180,7 @@ function CultivationOrbitSvg({
       <svg viewBox="0 0 110 110" className="h-full w-full" aria-hidden="true">
         <defs>
           <radialGradient id="sanctuary-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={overLevels > 0 || full ? 'rgba(245,196,104,0.28)' : 'rgba(226,182,104,0.18)'} />
+            <stop offset="0%" stopColor={overLevels > 0 || full || canAdvance ? 'rgba(245,196,104,0.32)' : 'rgba(226,182,104,0.16)'} />
             <stop offset="70%" stopColor="rgba(45,104,96,0.08)" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
@@ -194,8 +200,8 @@ function CultivationOrbitSvg({
           cy="55"
           r="29"
           fill="rgba(9,18,22,0.78)"
-          stroke={overLevels > 0 || canAdvance ? 'rgba(245,196,104,0.7)' : 'rgba(214,178,114,0.28)'}
-          strokeWidth="1.2"
+          stroke={overLevels > 0 || canAdvance ? 'rgba(245,196,104,0.78)' : 'rgba(214,178,114,0.28)'}
+          strokeWidth={canAdvance ? '1.5' : '1.2'}
           className="transition group-hover:stroke-amber-300/80"
         />
         {Array.from({ length: CULTIVATION_NODES_PER_TIER }, (_, i) => {
@@ -203,17 +209,37 @@ function CultivationOrbitSvg({
           const cx = 55 + Math.cos(angle) * r;
           const cy = 55 + Math.sin(angle) * r;
           const lit = i < nodes;
-          const next = i === nodes && canAdvance;
+          const nextReady = i === nodes && i < unlockedNodes;
+          const unlockedLater = i > nodes && i < unlockedNodes;
           return (
-            <circle
-              key={i}
-              cx={cx}
-              cy={cy}
-              r={lit ? 3.5 : next ? 3.2 : 2.1}
-              fill={lit ? '#fbbf24' : next ? '#fde68a' : 'rgba(255,255,255,0.16)'}
-              stroke={lit || next ? 'rgba(254,243,199,0.7)' : 'none'}
-              strokeWidth={lit || next ? '0.8' : '0'}
-            />
+            <g key={i}>
+              {nextReady && canAdvance ? (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={6.4}
+                  fill="rgba(251,191,36,0.22)"
+                  stroke="rgba(253,230,138,0.65)"
+                  strokeWidth="0.7"
+                />
+              ) : null}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={lit ? 3.6 : nextReady ? 3.5 : unlockedLater ? 2.6 : 2.0}
+                fill={
+                  lit
+                    ? '#fbbf24'
+                    : nextReady
+                      ? '#fde68a'
+                      : unlockedLater
+                        ? 'rgba(253,230,138,0.45)'
+                        : 'rgba(255,255,255,0.14)'
+                }
+                stroke={lit || nextReady ? 'rgba(254,243,199,0.75)' : 'none'}
+                strokeWidth={lit || nextReady ? '0.8' : '0'}
+              />
+            </g>
           );
         })}
       </svg>
@@ -274,22 +300,26 @@ export function HomeSanctuaryScreen({
   const pendingFoundationPct = Math.round(overLevelFoundationGain(heroProg.level, heroProg.breakthroughTier) * 1000) / 10;
   const savedFoundationPct = Math.round((heroProg.foundationPct ?? 0) * 1000) / 10;
   const nodes = heroProg.cultivationNodes ?? 0;
+  const unlockedNodes = maxUnlockedCultivationNodes(heroProg.level, heroProg.breakthroughTier);
   const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
   const atMaxRealm = nodesFull && isMaxRealm(heroProg.breakthroughTier);
   const xiuwei = player.currencies?.xiuwei ?? 0;
   const breakCost = breakthroughCost(heroProg.breakthroughTier);
-  const meetsBreakLevel = heroProg.level >= minLv && !atMaxRealm;
+  const nextNodeMinLv = !nodesFull ? cultivationNodeMinLevel(heroProg.breakthroughTier, nodes) : minLv;
+  const nextNodeCost = !nodesFull ? cultivationNodeCost(heroProg.breakthroughTier, nodes) : breakCost;
+  const nextLayerZh = LAYER_ZH[Math.min(nodes, LAYER_ZH.length - 1)] ?? '一';
+  const nodeLevelMet = !nodesFull && heroProg.level >= nextNodeMinLv;
+  const canCultivateNode = nodeLevelMet && xiuwei >= nextNodeCost;
+  const meetsBreakLevel = nodesFull && heroProg.level >= minLv && !atMaxRealm;
   const canBreak = meetsBreakLevel && xiuwei >= breakCost;
+  const cultivateTakesFocus = canCultivateNode || canBreak;
   const maxAffordLevels = maxAffordablePillLevels(player, 'hero');
-  const maxAffordXiuwei = maxAffordableXiuweiLevels(player, now);
   const wantSteps = upgradeMode === 'max' ? Math.max(1, maxAffordLevels) : upgradeMode;
-  const wantXiuSteps = upgradeMode === 'max' ? Math.max(1, maxAffordXiuwei) : upgradeMode;
   const pillStep = previewPillLevelUp(player, 'hero', wantSteps);
-  const xiuStep = previewXiuweiLevelUp(player, wantXiuSteps, 'hero', now);
   const stepPreview = previewCultivationStep(player, 'hero');
   const power = displayPartyPower(player);
   const nextLvDeltas = (() => {
-    const previewSteps = xiuStep.ready ? Math.max(1, xiuStep.levelsAchieved) : 1;
+    const previewSteps = pillStep.ready ? Math.max(1, upgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps) : 1;
     const tpl = getTemplate('hero');
     if (!tpl) return { stats: [] as { label: string; delta: number }[], powerDelta: 0 };
     const beforeStats = deriveGrowthStats(tpl, heroProg);
@@ -314,13 +344,15 @@ export function HomeSanctuaryScreen({
     };
     return { stats, powerDelta: Math.max(0, displayPartyPower(simPlayer) - power) };
   })();
-  const statDeltas = meetsBreakLevel
+  const showingCultivatePreview = nodeLevelMet || meetsBreakLevel;
+  const statDeltas = showingCultivatePreview
     ? stepPreview.stats
         .map((s) => ({ label: s.label, delta: displayStat(s.after) - displayStat(s.before) }))
         .filter((d) => d.delta > 0)
     : nextLvDeltas.stats;
-  const breakPowerDelta = meetsBreakLevel
-    ? Math.max(
+  const cultivatePowerDelta = (() => {
+    if (meetsBreakLevel) {
+      return Math.max(
         0,
         displayPartyPower({
           ...player,
@@ -329,13 +361,31 @@ export function HomeSanctuaryScreen({
             hero: {
               ...heroProg,
               breakthroughTier: heroProg.breakthroughTier + 1,
+              cultivationNodes: 0,
             },
           },
         }) - power,
-      )
-    : 0;
-  const nodePowerDelta = meetsBreakLevel ? breakPowerDelta : nextLvDeltas.powerDelta;
-  const lvPerRealmLayer = Math.max(1, Math.round(realmLevelSpan(heroProg.breakthroughTier) / CULTIVATION_NODES_PER_TIER));
+      );
+    }
+    if (nodeLevelMet) {
+      return Math.max(
+        0,
+        displayPartyPower({
+          ...player,
+          roster: {
+            ...player.roster,
+            hero: {
+              ...heroProg,
+              cultivationNodes: Math.min(CULTIVATION_NODES_PER_TIER, nodes + 1),
+            },
+          },
+        }) - power,
+      );
+    }
+    return 0;
+  })();
+  const nodePowerDelta = showingCultivatePreview ? cultivatePowerDelta : nextLvDeltas.powerDelta;
+  const nodePctHint = !nodesFull ? formatMainPct(cultivationNodeMainPct(heroProg.breakthroughTier)) : null;
 
   useEffect(() => {
     if (prevPowerRef.current != null && power > prevPowerRef.current) {
@@ -394,11 +444,11 @@ export function HomeSanctuaryScreen({
     pushNotice(res.message);
   };
 
-  const onCultivateWithXiuwei = () => {
-    const res = levelUpWithXiuwei(player, wantXiuSteps, Date.now());
+  const onCultivateNode = () => {
+    const res = tryCultivateNode(player, 'hero');
     if (res.ok) {
       setPlayer(res.state);
-      playSfx(res.newNodes && res.newNodes > 0 ? 'win' : 'coin');
+      playSfx('win');
       pushNotice(res.message);
       return;
     }
@@ -534,8 +584,9 @@ export function HomeSanctuaryScreen({
           <CultivationOrbitSvg
             realmName={realmName}
             nodes={nodes}
+            unlockedNodes={unlockedNodes}
             overLevels={overLevels}
-            canAdvance={canBreak || xiuStep.ready || pillStep.ready}
+            canAdvance={canBreak || canCultivateNode}
             onClick={() => onOpenCharacter('hero')}
           />
 
@@ -548,13 +599,17 @@ export function HomeSanctuaryScreen({
                 <span className="font-mono text-[11px] text-stone-400">
                   {atMaxRealm
                     ? `大罗无境 · Lv.${heroProg.level} → ∞`
-                    : overLevels > 0 && nextRealmName
+                    : overLevels > 0 && nextRealmName && nodesFull
                       ? `压境夯基 +${overLevels} · 可随时破入${nextRealmName}`
                       : meetsBreakLevel && nextRealmName
-                        ? `已达 Lv.${minLv} 门槛 · 可破入${nextRealmName}`
-                        : readyForFirstTribulation
-                          ? `已达炼气 ${nodes} 重 · 0体可渡一重问心劫（Lv.${minLv}破筑基）`
-                          : `每 ${lvPerRealmLayer} 级亮 1 重 · Lv.${minLv} 破入${nextRealmName ?? '极境'}`}
+                        ? `十脉圆满 · 已达 Lv.${minLv} 破境线`
+                        : nodeLevelMet
+                          ? `✦ 已达 Lv.${nextNodeMinLv} 启脉线 · 可冲${realmName}${nextLayerZh}重（${nodePctHint}）`
+                          : !nodesFull
+                            ? `下一脉：Lv.${nextNodeMinLv} 启${realmName}${nextLayerZh}重（差 ${Math.max(0, nextNodeMinLv - heroProg.level)} 级）`
+                            : readyForFirstTribulation
+                              ? `十脉圆满 · 0体可渡一重问心劫（Lv.${minLv}破筑基）`
+                              : `十脉圆满 · 升至 Lv.${minLv} 破入${nextRealmName ?? '极境'}`}
                 </span>
                 {savedFoundationPct > 0 ? (
                   <span className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-200/90">
@@ -581,23 +636,30 @@ export function HomeSanctuaryScreen({
               <h2 className="font-display text-xl font-bold tracking-[0.1em] text-amber-100 sm:text-2xl">
                 {atMaxRealm
                   ? `${realmName}极境 · 无限进境`
-                  : overLevels > 0 && nextRealmName
+                  : overLevels > 0 && nextRealmName && nodesFull
                     ? `${realmName}压境 · Lv.${heroProg.level}`
                     : meetsBreakLevel && nextRealmName
                       ? `破境在即 · 踏入${nextRealmName}`
-                      : `周天吐纳 · ${realmName}${nodes > 0 ? `${nodes}重` : '初境'}`}
+                      : nodeLevelMet
+                        ? `气海圆满 · 冲破${realmName}${nextLayerZh}重`
+                        : nodesFull && nextRealmName
+                          ? `${realmName}十脉圆满 · 蓄势破${nextRealmName}`
+                          : `道脉精进 · ${realmName}${nodes > 0 ? `${nodes}重` : '初境'}`}
               </h2>
               <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 font-mono text-xs text-stone-300/90 sm:justify-start">
-                {overLevels > 0 && nextRealmName ? (
+                {overLevels > 0 && nextRealmName && nodesFull ? (
                   <span className="text-amber-200/90">
-                    破境保留 Lv.{heroProg.level} · 额外凝底蕴 +{pendingFoundationPct}%（亦可继续压境）
+                    破境保留 Lv.{heroProg.level} · 额外凝底蕴 +{pendingFoundationPct}%（亦可继续服丹压境）
                   </span>
                 ) : meetsBreakLevel && nextRealmName ? (
                   <span className="text-amber-200/90">
-                    破入{nextRealmName}保留当前等级，也可不破继续无限升级
+                    破入{nextRealmName}保留当前等级，也可先继续服丹压境无限升级
                   </span>
                 ) : statDeltas.length > 0 ? (
                   <>
+                    <span className="font-sans text-[11px] text-amber-300/80">
+                      {nodeLevelMet ? `亮${nextLayerZh}重：` : '下步升级：'}
+                    </span>
                     {statDeltas.map((d) => (
                       <span key={d.label}>
                         <span className="font-sans text-stone-400">{d.label}</span>{' '}
@@ -617,22 +679,65 @@ export function HomeSanctuaryScreen({
               </p>
             </div>
 
-            {/* 核心修炼操作：修为吐纳升级 + 服丹升级 共用倍率囊（×1 | ×10 | 满），彻底合一等级与重数 */}
+            {/* 流派 1 双节拍操作栏：修为周天吐纳专司冲重与破境；培元丹专司全队共鸣升级（视觉焦点自动切换，绝不撞车） */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:justify-start">
-              <div className="inline-flex items-center overflow-hidden rounded-full border border-amber-400/35 bg-white/[0.03]">
+              {!nodesFull ? (
                 <button
                   type="button"
                   data-guide-id="guide-char-grow"
-                  disabled={!xiuStep.ready}
-                  onClick={onCultivateWithXiuwei}
+                  disabled={!canCultivateNode}
+                  onClick={onCultivateNode}
                   className={
-                    xiuStep.ready
-                      ? 'btn-jade btn-jade--gold rounded-none border-0 px-3.5 py-1.5 text-xs font-semibold'
+                    canCultivateNode
+                      ? 'btn-gilt px-4 py-1.5 text-xs font-semibold'
+                      : nodeLevelMet
+                        ? 'btn-subtle px-3.5 py-1.5 text-xs text-stone-400'
+                        : 'btn-subtle px-3 py-1.5 text-xs text-stone-500 opacity-70'
+                  }
+                  title={
+                    nodeLevelMet
+                      ? `消耗 ${nextNodeCost} 修为点亮${realmName}${nextLayerZh}重（${nodePctHint}）`
+                      : `需先升至 Lv.${nextNodeMinLv} 启脉（当前 Lv.${heroProg.level}）`
+                  }
+                >
+                  {nodeLevelMet
+                    ? `✦ 周天吐纳 · 冲${realmName}${nextLayerZh}重 (${nextNodeCost}修为)`
+                    : `周天吐纳 · 待 Lv.${nextNodeMinLv} 启${nextLayerZh}重`}
+                </button>
+              ) : nextRealmName ? (
+                <button
+                  type="button"
+                  data-guide-id="guide-char-grow"
+                  disabled={!canBreak}
+                  onClick={onBreakthrough}
+                  className={
+                    canBreak
+                      ? 'btn-gilt px-4 py-1.5 text-xs font-semibold'
+                      : 'btn-subtle px-3.5 py-1.5 text-xs text-stone-400'
+                  }
+                >
+                  {meetsBreakLevel
+                    ? `✦ 破入${nextRealmName} (${breakCost}修为)`
+                    : `破入${nextRealmName} · 待 Lv.${minLv}`}
+                </button>
+              ) : null}
+
+              <div className="inline-flex items-center overflow-hidden rounded-full border border-emerald-400/30 bg-white/[0.03]">
+                <button
+                  type="button"
+                  data-guide-id="guide-char-level"
+                  disabled={!pillStep.ready}
+                  onClick={onLevelUp}
+                  className={
+                    pillStep.ready
+                      ? cultivateTakesFocus
+                        ? 'btn-jade rounded-none border-0 px-3.5 py-1.5 text-xs font-medium'
+                        : 'btn-jade btn-jade--gold rounded-none border-0 px-3.5 py-1.5 text-xs font-semibold'
                       : 'cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-500'
                   }
-                  title={xiuStep.costLine}
+                  title={pillStep.costLine}
                 >
-                  ✦ 周天吐纳 · 升 {xiuStep.ready ? xiuStep.levelsAchieved : 1} 级 ({xiuStep.cost}修为)
+                  服丹升 {upgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps} 级
                 </button>
                 <div className="flex items-center border-l border-white/[0.1] px-1 text-[11px] font-mono">
                   {([1, 10, 'max'] as const).map((mode) => (
@@ -652,35 +757,7 @@ export function HomeSanctuaryScreen({
                 </div>
               </div>
 
-              <button
-                type="button"
-                data-guide-id="guide-char-level"
-                disabled={!pillStep.ready}
-                onClick={onLevelUp}
-                className={
-                  pillStep.ready
-                    ? 'btn-jade px-3.5 py-1.5 text-xs'
-                    : 'btn-subtle px-3 py-1.5 text-xs text-stone-500 opacity-75'
-                }
-                title={pillStep.costLine}
-              >
-                服丹升 {upgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps} 级
-              </button>
-
-              {meetsBreakLevel && nextRealmName ? (
-                <button
-                  type="button"
-                  disabled={!canBreak}
-                  onClick={onBreakthrough}
-                  className={
-                    canBreak
-                      ? 'btn-gilt px-4 py-1.5 text-xs font-semibold'
-                      : 'btn-subtle px-4 py-1.5 text-xs'
-                  }
-                >
-                  ✦ 破入{nextRealmName} ({breakCost}修为)
-                </button>
-              ) : readyForFirstTribulation ? (
+              {readyForFirstTribulation && !canBreak ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -698,7 +775,7 @@ export function HomeSanctuaryScreen({
                   type="button"
                   onClick={onQuickAutoEquip}
                   className={
-                    meetsBreakLevel && canBreak
+                    cultivateTakesFocus
                       ? 'btn-subtle px-3 py-1.5 text-xs text-amber-200/90'
                       : 'btn-jade px-3.5 py-1.5 text-xs'
                   }
@@ -707,9 +784,17 @@ export function HomeSanctuaryScreen({
                 </button>
               ) : null}
             </div>
-            {!xiuStep.ready && !pillStep.ready ? (
+            {!canCultivateNode && !canBreak && !pillStep.ready ? (
               <p className="text-center font-mono text-[10px] text-stone-400 sm:text-left">
-                下一级需 {xiuStep.cost} 修为（{pillStep.costLine}）· 探秘境或收洞府灵脉即可获取
+                {!nodesFull && !nodeLevelMet
+                  ? `距${realmName}${nextLayerZh}重启脉还差 ${Math.max(1, nextNodeMinLv - heroProg.level)} 级（${pillStep.costLine}）· 探秘境或收洞府灵脉获取培元丹`
+                  : !nodesFull && nodeLevelMet
+                    ? `已达 Lv.${nextNodeMinLv} 启脉线 · 冲${realmName}${nextLayerZh}重需 ${nextNodeCost} 修为（持有 ${xiuwei}）`
+                    : nodesFull && nextRealmName && !meetsBreakLevel
+                      ? `十脉已圆满 · 距破入${nextRealmName}还差 ${Math.max(1, minLv - heroProg.level)} 级（${pillStep.costLine}）`
+                      : nextRealmName
+                        ? `破入${nextRealmName}需 ${breakCost} 修为（持有 ${xiuwei}）· 探秘境或收洞府灵脉获取`
+                        : `${pillStep.costLine} · 探秘境或收洞府灵脉获取培元丹`}
               </p>
             ) : null}
           </div>
@@ -796,16 +881,19 @@ export function HomeSanctuaryScreen({
               </button>
             ) : curStep.target === 'home' &&
               (curStep.id === 'guide_3_grow' || curStep.id === 'guide_2_artifact' || curStep.id === 'guide_7_ascension') &&
-              xiuStep.ready ? (
+              (canCultivateNode || pillStep.ready) ? (
               <button
                 type="button"
                 onClick={() => {
-                  onCultivateWithXiuwei();
+                  if (canCultivateNode) onCultivateNode();
+                  else onLevelUp();
                   document.querySelector('.game-stage-main')?.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
               >
-                立刻周天吐纳升 {xiuStep.levelsAchieved} 级 →
+                {canCultivateNode
+                  ? `立刻周天吐纳冲${realmName}${nextLayerZh}重 →`
+                  : `立刻服丹升 ${upgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps} 级 →`}
               </button>
             ) : (
               <button
@@ -1131,7 +1219,7 @@ export function HomeSanctuaryScreen({
                     if (progression.features.ascension) {
                       onNavigate('trials:ascension');
                     } else {
-                      pushNotice('周天吐纳升至【Lv.20 · 炼气 2 重】（或再探 1 趟秘境）后开启破劫飞升。');
+                      pushNotice('升至 Lv.18 冲破【炼气 4 重】（或再探 1 趟秘境）后开启破劫飞升。');
                     }
                   }}
                   className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] transition ${
