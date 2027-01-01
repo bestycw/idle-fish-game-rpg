@@ -1,5 +1,7 @@
 import {
+  BREW_PILL_ID,
   ascensionLootMultiplier,
+  brewPreview,
   canClaimDaily,
   cashOutMoyuGamble,
   collectIdleDojo,
@@ -63,6 +65,7 @@ export function IdleDojoPanel({
   const staminaFull = stamina.current >= stamina.max;
   const ascMult = ascensionLootMultiplier(player);
   const dailyAvailable = canClaimDaily(player);
+  const brewablePills = brewPreview(player, BREW_PILL_ID).count;
   const rawProd = view.tier.multiplier * view.daoHeartMultiplier;
   const isCapped = rawProd > view.effectiveMultiplier + 0.01;
   const sealsPer24h = Math.floor(
@@ -85,9 +88,11 @@ export function IdleDojoPanel({
     if (res.ok) {
       setPlayer(res.state);
       playSfx('coin');
-    } else {
-      playSfx('click');
+      onClearNotice?.();
+      setGambleBanner({ kind: 'cashout', text: res.message.replace(/^[✦✓\s]*/, '') });
+      return;
     }
+    playSfx('click');
     pushNotice(res.message);
   };
 
@@ -101,20 +106,19 @@ export function IdleDojoPanel({
       const isBust = 'bust' in res && Boolean(res.bust);
       const isClimax = 'climax' in res && Boolean(res.climax);
       playSfx(isBust ? 'crit' : isClimax ? 'win' : 'coin');
+      onClearNotice?.();
       if (isBust) {
-        onClearNotice?.();
         setGambleBanner({ kind: 'bust', text: res.message.replace(/^[^】]*】\s*/, '') });
         return;
       }
       if (isClimax) {
-        onClearNotice?.();
         setGambleBanner({ kind: 'jackpot', text: res.message.replace(/^[^】]*】\s*/, '') });
         return;
       }
-      setGambleBanner(null);
-    } else {
-      playSfx('click');
+      setGambleBanner({ kind: 'cashout', text: res.message.replace(/^[✦✓\s]*/, '') });
+      return;
     }
+    playSfx('click');
     pushNotice(res.message);
   };
 
@@ -323,9 +327,15 @@ export function IdleDojoPanel({
           <button
             type="button"
             onClick={() => setAlchemyOpen((v) => !v)}
-            className="btn-subtle px-3 py-1.5 text-xs"
+            className={`px-3 py-1.5 text-xs ${brewablePills > 0 && !alchemyOpen ? 'btn-jade btn-jade--gold' : 'btn-subtle'}`}
           >
-            <span>{alchemyOpen ? '收起丹炉 ▲' : '丹炉炼制（培元丹）▼'}</span>
+            <span>
+              {alchemyOpen
+                ? '收起丹炉 ▲'
+                : brewablePills > 0
+                  ? `✦ 丹炉炼制（培元丹 · 可炼 ${brewablePills} 份）▼`
+                  : '丹炉炼制（培元丹）▼'}
+            </span>
           </button>
         </div>
         <div className={alchemyOpen ? 'mt-3 lg:mt-0' : 'hidden lg:block'}>

@@ -2,8 +2,6 @@ import {
   clampRealmTier,
   deriveGrowthStats,
   getProgress,
-  overLevelCount,
-  realmLevelSpan,
 } from '../character/growth.js';
 import { getTemplate } from '../character/templates.js';
 import { normalizeFormation } from '../formation/formation.js';
@@ -165,49 +163,36 @@ export function deployedPartyPower(state: PlayerState): number {
  */
 export const REALM_POWER_MULTIPLIERS: readonly number[] = [
   1,         // 0  炼气
-  4.0,       // 1  筑基
-  14,        // 2  开光
-  48,        // 3  辟谷
-  165,       // 4  金丹
-  600,       // 5  元婴
-  1950,      // 6  化神
-  6000,      // 7  炼虚
+  2.5,       // 1  筑基
+  12,        // 2  开光
+  55,        // 3  辟谷
+  260,       // 4  金丹
+  900,       // 5  元婴
+  2800,      // 6  化神
+  7000,      // 7  炼虚
   17500,     // 8  合体
-  48000,     // 9  大乘
-  125000,    // 10 渡劫
-  310000,    // 11 散仙
-  740000,    // 12 地仙
-  1700000,   // 13 天仙
-  3800000,   // 14 金仙
-  8400000,   // 15 太乙
-  18000000,  // 16 大罗
+  42000,     // 9  大乘
+  100000,    // 10 渡劫
+  240000,    // 11 散仙
+  560000,    // 12 地仙
+  1300000,   // 13 天仙
+  3000000,   // 14 金仙
+  6800000,   // 15 太乙
+  15000000,  // 16 大罗
 ] as const;
 
-function levelPowerMagnitude(level: number): number {
-  const lv = Math.max(1, Math.floor(level));
-  // 平滑无拐点曲线（消除 Lv.20→21 斜率突变），同时温和放大高境仙道威压
-  return Math.pow(1 + (lv - 1) * 0.015, 0.72);
-}
-
-/** 单角色「仙道战力」读数（纳入大境量级、经脉重数、千级等级、压境底蕴、本命法宝、名宿法相与永久道心） */
+/** 单角色「仙道战力」读数（诚实对齐真实战斗力 base：去除纯装饰等级/经脉虚涨乘区，仅保留大境量级与跨系统真实战力倍率） */
 export function displayCharacterPower(state: PlayerState, templateId: string): number {
   const base = characterPower(state, templateId);
   if (base <= 0) return 0;
   const prog = getProgress(state, templateId);
   const tier = clampRealmTier(prog.breakthroughTier ?? 0);
-  const nodes = Math.max(0, Math.min(10, prog.cultivationNodes ?? 0));
-  const lv = Math.max(1, prog.level ?? 1);
   const realmMult = REALM_POWER_MULTIPLIERS[tier] ?? REALM_POWER_MULTIPLIERS[REALM_POWER_MULTIPLIERS.length - 1]!;
-  // 周天吐纳现已通过道脉共鸣实打实提升全队本体属性，此处仅保留克制 +3.5%/重经脉共鸣，让装备强化与突破读数诚实对齐实战
-  const meridianMult = 1 + nodes * 0.035;
-  const lvMult = levelPowerMagnitude(lv);
 
-  // 压境威压（柔和上浮，且始终小于跨大境跃迁，确保破境瞬间永远剧烈暴涨！）
-  const over = overLevelCount(lv, tier);
-  const pressMult = over > 0 ? 1 + 0.14 * Math.log(1 + over / (0.65 * realmLevelSpan(tier))) : 1;
-  const foundationMult = 1 + Math.max(0, prog.foundationPct ?? 0) * 1.5;
+  // 压境破境凝得的永久底蕴（真实生效于战斗基础属性，此处仅附轻量共鸣系数）
+  const foundationMult = 1 + Math.max(0, prog.foundationPct ?? 0) * 0.5;
 
-  // 跨系统仙道加持（本命法宝等级 + 挂载名宿法相阶数 + 斩心魔永久道心）
+  // 跨系统真实仙道加持（本命法宝等级 + 挂载名宿法相阶数 + 斩心魔永久道心）
   const artifactLv = Math.max(0, state.natalArtifact?.level ?? 0);
   const artifactMult = 1 + artifactLv * 0.025;
   const mountedAspectId = state.soulAspects?.mounted?.[templateId];
@@ -221,9 +206,6 @@ export function displayCharacterPower(state: PlayerState, templateId: string): n
     Math.round(
       base *
         realmMult *
-        meridianMult *
-        lvMult *
-        pressMult *
         foundationMult *
         artifactMult *
         aspectMult *

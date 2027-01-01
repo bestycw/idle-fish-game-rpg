@@ -62,26 +62,9 @@ const TAG_REGISTRY: LegendTagDef[] = [
         minCount: 2,
         log: '敕令初颁',
         effects: [
-          { kind: 'tag_members_final_dmg', amount: 0.05 },
-          { kind: 'team_stat_mult', stat: 'maxHp', mult: 1.04 },
-        ],
-      },
-      {
-        minCount: 3,
-        log: '万国来朝',
-        effects: [
-          { kind: 'tag_members_final_dmg', amount: 0.08 },
-          { kind: 'team_final_dmg', amount: 0.04 },
+          { kind: 'tag_members_final_dmg', amount: 0.06 },
+          { kind: 'team_stat_mult', stat: 'maxHp', mult: 1.05 },
           { kind: 'team_start_qi', amount: 4 },
-        ],
-      },
-      {
-        minCount: 4,
-        log: '千秋一统',
-        effects: [
-          { kind: 'tag_members_final_dmg', amount: 0.12 },
-          { kind: 'team_final_dmg', amount: 0.06 },
-          { kind: 'team_stat_mult', stat: 'atk', mult: 1.04 },
         ],
       },
     ],
@@ -235,18 +218,10 @@ const TAG_REGISTRY: LegendTagDef[] = [
         minCount: 3,
         log: '补天续运',
         effects: [
-          { kind: 'team_stat_mult', stat: 'maxHp', mult: 1.08 },
-          { kind: 'tag_members_tenacity_rating', amount: 22 },
-          { kind: 'team_start_qi', amount: 4 },
-        ],
-      },
-      {
-        minCount: 4,
-        log: '万法归宗',
-        effects: [
-          { kind: 'team_stat_mult', stat: 'maxHp', mult: 1.1 },
-          { kind: 'team_final_dmg', amount: 0.05 },
-          { kind: 'tag_members_basic_qi', amount: 2 },
+          { kind: 'team_stat_mult', stat: 'maxHp', mult: 1.09 },
+          { kind: 'tag_members_tenacity_rating', amount: 24 },
+          { kind: 'team_start_qi', amount: 5 },
+          { kind: 'team_final_dmg', amount: 0.04 },
         ],
       },
     ],
@@ -367,18 +342,9 @@ const TAG_REGISTRY: LegendTagDef[] = [
         minCount: 3,
         log: '再顾倾国',
         effects: [
-          { kind: 'tag_members_mastery_rating', amount: 32 },
-          { kind: 'tag_members_final_dmg', amount: 0.05 },
-          { kind: 'team_final_dmg', amount: 0.03 },
-        ],
-      },
-      {
-        minCount: 4,
-        log: '祸国红颜',
-        effects: [
-          { kind: 'tag_members_mastery_rating', amount: 42 },
-          { kind: 'tag_members_final_dmg', amount: 0.09 },
-          { kind: 'team_start_qi', amount: 6 },
+          { kind: 'tag_members_mastery_rating', amount: 36 },
+          { kind: 'tag_members_final_dmg', amount: 0.07 },
+          { kind: 'team_final_dmg', amount: 0.04 },
         ],
       },
     ],
@@ -400,18 +366,9 @@ const TAG_REGISTRY: LegendTagDef[] = [
         minCount: 3,
         log: '妙手回春',
         effects: [
-          { kind: 'tag_members_stat_mult', stat: 'maxHp', mult: 1.09 },
-          { kind: 'team_start_qi', amount: 5 },
-          { kind: 'tag_members_tenacity_rating', amount: 16 },
-        ],
-      },
-      {
-        minCount: 4,
-        log: '悬壶天下',
-        effects: [
-          { kind: 'tag_members_stat_mult', stat: 'maxHp', mult: 1.12 },
-          { kind: 'team_stat_mult', stat: 'def', mult: 1.05 },
-          { kind: 'tag_members_basic_qi', amount: 2 },
+          { kind: 'tag_members_stat_mult', stat: 'maxHp', mult: 1.1 },
+          { kind: 'team_start_qi', amount: 6 },
+          { kind: 'tag_members_tenacity_rating', amount: 18 },
         ],
       },
     ],
@@ -464,19 +421,10 @@ const TAG_REGISTRY: LegendTagDef[] = [
       },
       {
         minCount: 3,
-        log: '围魏救赵',
-        effects: [
-          { kind: 'tag_members_pen_rating', amount: 20 },
-          { kind: 'team_start_qi', amount: 6 },
-          { kind: 'tag_members_final_dmg', amount: 0.05 },
-        ],
-      },
-      {
-        minCount: 4,
         log: '不战屈人',
         effects: [
-          { kind: 'tag_members_pen_rating', amount: 28 },
-          { kind: 'tag_members_mastery_rating', amount: 28 },
+          { kind: 'tag_members_pen_rating', amount: 24 },
+          { kind: 'team_start_qi', amount: 6 },
           { kind: 'team_final_dmg', amount: 0.06 },
         ],
       },

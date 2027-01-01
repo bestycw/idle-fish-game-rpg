@@ -696,6 +696,20 @@ function rollCrit(actor: UnitRuntime, target: UnitRuntime, rng: Rng, skillHit = 
   return rng.next() < p;
 }
 
+function formationMisplacement(state: BattleState, unit: UnitRuntime): 'exposed_front' | 'backline_tank' | null {
+  if (!state.player.units.includes(unit) || unit.shadeOf) return null;
+  const liveAllies = state.player.units.filter((u) => isLiving(u) && !u.shadeOf);
+  if (liveAllies.length < 4) return null;
+  if (!liveAllies.some((u) => u.role === 'tank')) return null;
+  const r = rowOf(unit.slot);
+  if (r === 'front' && unit.role !== 'tank' && unit.role !== 'flex') {
+    const hasFrontTank = liveAllies.some((u) => u.role === 'tank' && rowOf(u.slot) === 'front');
+    if (!hasFrontTank) return 'exposed_front';
+  }
+  if (r === 'back' && unit.role === 'tank') return 'backline_tank';
+  return null;
+}
+
 function computeDamage(
   state: BattleState,
   actor: UnitRuntime,
@@ -759,6 +773,15 @@ function computeDamage(
   let middle = afterDef;
   middle *= tankDamageTakenMult(target);
   middle *= conditionIncomingMult(target, actor);
+  // 九宫阵位职能纪律（4~5 人成编战阵生效，不干扰 2~3 人初入仙途开荒换位，严惩满编反直觉错位站桩）：
+  // 1) 脆皮非坦克/非全能强站前排且队内坦克未守前排：承伤 +55%、出手被压制 -25%、受击不再白嫖回气；
+  // 2) 坦克退缩至后排 7~9 号位放弃前锋阵壁：承伤 +30%、出手 -20%。
+  const targetMisplace = formationMisplacement(state, target);
+  if (targetMisplace === 'exposed_front') middle *= 1.55;
+  else if (targetMisplace === 'backline_tank') middle *= 1.30;
+  const actorMisplace = formationMisplacement(state, actor);
+  if (actorMisplace === 'exposed_front') middle *= 0.75;
+  else if (actorMisplace === 'backline_tank') middle *= 0.80;
 
   let final = Math.max(1, Math.floor(middle * (1 + actor.finalDmgBonus) * (hitKind === 'equipment' ? 1 : outputMasteryMult(actor, opts))));
 
@@ -993,7 +1016,9 @@ function applyDamageToTarget(
   if (dealt > 0 && rng) {
     if (isLiving(target)) {
       onTakeDamage(state, actor, target, dealt, rng);
-      if (!target.shadeOf) applyQiOnHit(target, (u, amt) => gainQi(state, u, amt, unitBattleSide(state, u)));
+      if (!target.shadeOf && formationMisplacement(state, target) !== 'exposed_front') {
+        applyQiOnHit(target, (u, amt) => gainQi(state, u, amt, unitBattleSide(state, u)));
+      }
     }
     const foes = state.player.units.includes(target) ? state.player.units : state.enemy.units;
     if (!equipmentHit) onHitTarget(state, actor, target, dealt, foes, rng, skillHit, singleHit, (victim, multiplier) => {
@@ -1009,7 +1034,9 @@ function applyDamageToTarget(
         if (drain > 0) {
           target.qi -= drain;
           target.t3State[key] = true;
-          state.log.push(`【裂魂抽气】${actor.name} 命中吸取 ${target.name} ${Math.round(drain)} 点灵气！`);
+          const siphonLabel =
+            state.tribulationOrder === 5 && state.enemy.units.includes(actor) ? '裂魂抽气' : '汲灵';
+          state.log.push(`【${siphonLabel}】${actor.name} 命中吸取 ${target.name} ${Math.round(drain)} 点灵气！`);
         }
       }
     }

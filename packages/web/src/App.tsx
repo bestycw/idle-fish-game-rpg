@@ -1,8 +1,12 @@
 import {
+  BREW_PILL_ID,
+  CORE_EQUIP_SLOTS,
   CORE_PULL_FATE_COST,
   CULTIVATION_NODES_PER_TIER,
+  EXPEDITION_TALENTS,
   adventureProgressLabel,
   breakthroughLabel,
+  brewPreview,
   chooseOpeningTechnique,
   claimNoviceGuideStep,
   clearBattleSession,
@@ -12,7 +16,9 @@ import {
   displayPartyPower,
   formatPower,
   formatChapterBattleWaveProgress,
+  getDaoSealBalance,
   getDungeon,
+  getExpeditionTalentLevel,
   getGameProgression,
   getIdleDojoView,
   getItemCount,
@@ -20,15 +26,21 @@ import {
   getProgress,
   isContentUnlocked,
   isGearDungeonId,
+  isItemWorn,
   needsPrologue,
   OPENING_TECHNIQUES,
   overLevelCount,
   pendingChapterBattleWaves,
   performBossKeySilentAction,
+  previewCultivationStep,
+  previewEnhanceTo,
+  previewPillLevelUp,
   recordBossKeyStealth,
   resolveWorldPreset,
   startExpedition,
+  talentUpgradeCost,
   tGearDungeonName,
+  totalTreasureCount,
   type GachaPullItem,
   type GameAct,
   type NoviceGuideTarget,
@@ -267,11 +279,38 @@ export default function App() {
   }, []);
 
   const progression = useMemo(() => getGameProgression(player), [player]);
+  const homeNavBadge = useMemo(() => {
+    const cultReady = previewCultivationStep(player, 'hero').ready;
+    const pillReady = previewPillLevelUp(player, 'hero', 1).ready;
+    const branchReady = progression.availableBranchPoints > 0;
+    return cultReady || pillReady || branchReady;
+  }, [player, progression.availableBranchPoints]);
+  const trialsNavBadge = useMemo(() => {
+    if (!progression.features.expeditionTalents) return false;
+    const seals = getDaoSealBalance(player);
+    return EXPEDITION_TALENTS.some((t) => {
+      const lv = getExpeditionTalentLevel(player, t.id);
+      return lv < t.maxLevel && seals >= talentUpgradeCost(t, lv);
+    });
+  }, [player, progression.features.expeditionTalents]);
   const dojoNavBadge = useMemo(() => {
     if (!progression.tabs.workshop) return false;
     const view = getIdleDojoView(player);
-    return view.active && view.readyMinutes >= 15;
-  }, [player, progression.tabs.workshop]);
+    const dojoSub = progression.features.idleDojo && ((view.active && view.readyMinutes >= 15) || view.quickLeft > 0);
+    const artifactSub =
+      progression.features.natalArtifact &&
+      (!player.natalArtifact || totalTreasureCount(player) > 0);
+    const enhanceSub =
+      progression.features.gearEnhance &&
+      player.inventory.some(
+        (item) =>
+          CORE_EQUIP_SLOTS.includes(item.slot) &&
+          isItemWorn(player, item.id) &&
+          previewEnhanceTo(player, item.id, item.enhanceLevel + 1).ready,
+      );
+    const brewSub = progression.features.idleDojo && brewPreview(player, BREW_PILL_ID).count > 0;
+    return dojoSub || artifactSub || enhanceSub || brewSub;
+  }, [player, progression.tabs.workshop, progression.features.idleDojo, progression.features.natalArtifact, progression.features.gearEnhance]);
   const gachaNavBadge = useMemo(() => {
     if (!progression.features.gacha) return false;
     const pulls =
@@ -436,6 +475,7 @@ export default function App() {
       if (screen === 'prologue' || screen === 'battle' || screen === 'battle_prep' || screen === 'result') return;
       const idx = Number(e.key) - 1;
       if (idx >= 0 && idx < visiblePrimaryTabs.length) {
+        dismissNotice();
         setScreen(visiblePrimaryTabs[idx]!);
       }
     };
@@ -491,6 +531,7 @@ export default function App() {
 
   const handleGuideNavigate = (target: NoviceGuideTarget) => {
     battleCtrl.stopPlayback();
+    dismissNotice();
     const prog = getGameProgression(playerRef.current);
     if (target === 'home') {
       setScreen('home');
@@ -647,6 +688,7 @@ export default function App() {
 
   const onNav = (tab: NavTab) => {
     battleCtrl.stopPlayback();
+    dismissNotice();
     playSfx('click');
     webPlatformAdapter.trackEvent('nav_tab', { tab });
     if (tab !== 'trials' && playerRef.current.expeditionRun?.phase === 'finished') {
@@ -716,7 +758,12 @@ export default function App() {
             active={screenToTab(screen)}
             onChange={onNav}
             unlockedTabs={progression.tabs}
-            badges={{ workshop: dojoNavBadge, characters: gachaNavBadge }}
+            badges={{
+              home: homeNavBadge,
+              trials: trialsNavBadge,
+              workshop: dojoNavBadge,
+              characters: gachaNavBadge,
+            }}
           />
         ) : undefined
       }

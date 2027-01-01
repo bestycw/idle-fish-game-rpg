@@ -19,6 +19,6 @@ export function BattleRecoveryPanel({ recovery, onAction }: {
       <span>{recovery.dangerNote ? `${recovery.gearRoute.title} · ` : ''}{recovery.gearRoute.detail}</span>
       <button type="button" onClick={() => onAction(recovery.gearRoute!)}>前往秘境历练 →</button>
     </div> : null}
-    <small>当前面板收益不包含战斗条件，不代表下一场胜率。准备好后返回仙途或秘境继续整备。</small>
+    <small>调顺站位、补强灵器与道友修为后，随时可重返试炼再战。</small>
   </section>;
 }

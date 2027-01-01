@@ -5,6 +5,7 @@ import { grantDeployedBattleExp } from '../reward/battleExp.js';
 import { isContentUnlocked } from '../chapter/progress.js';
 import { trySpendStamina } from '../stamina/stamina.js';
 import { expToNextLevel, getProgress, grantCurrency } from '../character/growth.js';
+import { grantRecruitChallengeProgress } from '../reward/recruitProgress.js';
 import { realmExpPillFor } from '../reward/expPills.js';
 import { transactItems } from '../items/ledger.js';
 import { deployedHasT3 } from '../equipment/loadout.js';
@@ -120,8 +121,11 @@ export function revisitTower(
   const spend = trySpendStamina(state, 5);
   if (!spend.ok) return { ...spend, gainedXiuwei: 0 };
   const amount = towerRevisitReward(spend.state);
-  const next = grantCurrency(spend.state, 'xiuwei', amount);
+  const withXiuwei = grantCurrency(spend.state, 'xiuwei', amount);
+  const recruit = grantRecruitChallengeProgress(withXiuwei, 5);
+  const next = recruit.state;
   const nextUsed = used + 1;
+  const ticketBit = recruit.tickets > 0 ? ` · 历练赠帖 +${recruit.tickets}` : '';
   return {
     ok: true,
     state: {
@@ -130,7 +134,7 @@ export function revisitTower(
       towerRevisitDay: today,
       towerRevisitCount: nextUsed,
     },
-    message: `复修第${getTowerFloor(state) - 1}层，修为 +${amount}（今日 ${nextUsed}/${TOWER_MAX_REVISIT_PER_DAY}）；通层纪录不变。`,
+    message: `复修第${getTowerFloor(state) - 1}层，修为 +${amount}${ticketBit}（今日 ${nextUsed}/${TOWER_MAX_REVISIT_PER_DAY}）；通层纪录不变。`,
     gainedXiuwei: amount,
   };
 }

@@ -8,6 +8,7 @@ import {
   getGameProgression,
   getItemCount,
   getMountedSoulAspect,
+  isCoreBodyId,
   isPluginInstalled,
   normalizeFormation,
   partnerOverview,
@@ -21,7 +22,7 @@ import {
 } from '@moyu/game-core';
 import { useMemo } from 'react';
 import { RoleSymbol } from '@/components/game/DaoSymbols';
-import { InkPortrait, hasInkPortrait } from '@/components/game/InkArt';
+import { InkPortrait } from '@/components/game/InkArt';
 import { rarityNameTone } from '@/lib/tones';
 import { PartyReadinessStrip } from './PartyReadinessStrip';
 
@@ -55,10 +56,19 @@ export function PartnerRosterScreen({
 }) {
   const summaries = useMemo(
     () =>
-      UNIT_TEMPLATES.filter((t) => hasInkPortrait(t.id) || Boolean(player.roster[t.id]?.owned))
+      UNIT_TEMPLATES.filter((t) => isCoreBodyId(t.id) || Boolean(player.roster[t.id]?.owned))
         .map((template) => partnerOverview(player, template.id)!)
         .filter(Boolean),
     [player],
+  );
+  const availableRarities = useMemo(
+    () =>
+      (['legendary', 'epic', 'rare', 'common'] as const).filter((r) =>
+        r === 'common'
+          ? summaries.some((s) => s.template.rarity === r && !s.template.isHero)
+          : summaries.some((s) => s.template.rarity === r),
+      ),
+    [summaries],
   );
   const visible = useMemo(
     () =>
@@ -196,7 +206,7 @@ export function PartnerRosterScreen({
               className="rounded-md border border-border bg-black/30 px-2 py-1 text-xs text-foreground"
             >
               <option value="all">全品级</option>
-              {(['legendary', 'epic', 'rare', 'common'] as const).map((r) => (
+              {availableRarities.map((r) => (
                 <option key={r} value={r}>
                   {RARITY_LABELS[r]}
                 </option>

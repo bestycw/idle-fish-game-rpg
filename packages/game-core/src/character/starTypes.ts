@@ -462,8 +462,34 @@ export function summarizeStarEffect(fx: StarNodeEffect, ctx?: StarEffectSpeakCtx
     return bits.join('，') || '回能加快';
   }
   if (fx.kind === 'tag_mult') return `${fx.tag}倍率${fx.delta >= 0 ? '+' : ''}${fx.delta.toFixed(2)}`;
-  if (fx.kind === 'focus_policy') return `索敌改为${fx.policy}`;
-  if (fx.kind === 'pattern') return `形状改为${fx.pattern}`;
+  if (fx.kind === 'focus_policy') {
+    const policyMap: Record<string, string> = {
+      lowest_hp: '优先残血',
+      highest_hp: '优先高血',
+      highest_atk: '优先高攻',
+      back_first: '优先后排',
+      front_first: '优先前排',
+      same_col: '优先同列',
+      random: '随机索敌',
+    };
+    return `索敌改为${policyMap[fx.policy] ?? fx.policy}`;
+  }
+  if (fx.kind === 'pattern') {
+    const patternMap: Record<string, string> = {
+      all: '敌方全体',
+      front_row: '敌方前排',
+      back_row: '敌方后排',
+      mid_row: '敌方中排',
+      row: '敌方横排',
+      col: '敌方纵列',
+      cross: '十字范围',
+      single: '敌方单体',
+      lowest_hp: '残血目标',
+      random_two: '随机两名敌人',
+      random_three: '随机三名敌人',
+    };
+    return `目标范围改为${patternMap[fx.pattern] ?? fx.pattern}`;
+  }
   if (fx.kind === 'tag_add') return `追加${fx.tag}`;
   if (fx.kind === 'unit_flag') {
     const map = { secondWind: '残阳', counterFollow: '反击连', linkHeal: '同心' };

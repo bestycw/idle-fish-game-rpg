@@ -1248,14 +1248,14 @@ textarea {
   }
 }
 
-/* 血条内采用 flex 两端对齐，隐藏冗余格号，彻底解决「张. / 主.」名字被挤成一字 */
+/* 血条内采用居中数字展示，名称独立置顶，彻底解决任何 4~6 位血量下魔主名称被截断问题 */
 .expedition-battle-stage .battle-unit-health > div:last-child,
 .battle-tactical-screen .battle-unit-health > div:last-child {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 4px;
-  padding: 0 5px;
+  padding: 0 4px;
 }
 
 .expedition-battle-stage .battle-health-name,
@@ -1526,7 +1526,7 @@ textarea {
 
   .expedition-battle-stage .battle-unit-health,
   .battle-tactical-screen .battle-unit-health {
-    height: 20px !important;
+    height: 15px !important;
   }
 
   .expedition-battle-stage .battle-unit-energy,
@@ -1614,9 +1614,9 @@ textarea {
 /* ═══ 秘境/心魔高光暴击/连锁/击杀微震反馈 ═══ */
 @keyframes arena-impact-shake {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  22% { transform: translate3d(-4px, 1px, 0); }
-  48% { transform: translate3d(4px, -1px, 0); }
-  74% { transform: translate3d(-2px, 0, 0); }
+  22% { transform: translate3d(-2px, 1px, 0); }
+  48% { transform: translate3d(2px, -1px, 0); }
+  74% { transform: translate3d(-1px, 0, 0); }
 }
 
 .arena-impact-shake {

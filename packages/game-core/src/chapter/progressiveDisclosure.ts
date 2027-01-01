@@ -319,11 +319,11 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   const stage4Open =
     stage3Open && (cult.maxTier >= 2 || cult.maxLevel >= 200 || cleared >= 2 || chosenBranches.length >= 2);
 
-  const idleDojoCap24h = stage4Open && (cult.maxTier >= 3 || cult.maxLevel >= 320 || cleared >= 3);
-  const marketDoubleTreasure = stage4Open && (cult.maxTier >= 4 || cult.maxLevel >= 460 || cleared >= 4);
+  const idleDojoCap24h = stage4Open && (cult.maxTier >= 3 || cult.maxLevel >= 320 || cleared >= 4);
+  const marketDoubleTreasure = stage4Open && (cult.maxTier >= 4 || cult.maxLevel >= 460 || cleared >= 5);
   const avatarRoam = stage4Open && (cult.maxTier >= 5 || cult.maxLevel >= 640 || cleared >= 5);
 
-  // 秘境星图按境界/等级/破劫分三段渐进开放（兼容老档已通关卷次）
+  // 秘境星图按境界/等级/破劫分三段渐进开放（兼容老档已通关卷次；防首日破劫 3 重即直通化神级万法归墟）
   const midRealms1Open =
     stage3Open ||
     clearedRealms.includes('realm_oil_cavern') ||
@@ -335,9 +335,9 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   const abyssOpen =
     cult.maxTier >= 6 ||
     cult.maxLevel >= 860 ||
-    cleared >= 3 ||
-    chosenBranches.length >= 3 ||
-    clearedRealms.length >= 3 ||
+    cleared >= 6 ||
+    chosenBranches.length >= 4 ||
+    clearedRealms.length >= 5 ||
     clearedRealms.includes('realm_void_abyss');
 
   const unlockedRealmIds: string[] = ['realm_shield_corridor'];
@@ -365,7 +365,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   } else if (!stage2Open) {
     nextRealmUnlock = {
       stage: 2,
-      requirementLabel: '炼气 4 重（Lv.18+）或 再探 1 趟',
+      requirementLabel: '炼气 4 重（Lv.10+）或 再探 1 趟',
       unlockSummary: '本命法宝 · 坊市货栈 · 秘境灵枢 · 破劫飞升',
       shortTag: '炼气4重 · 本命法宝与坊市',
       readyToBreak: false,
@@ -479,7 +479,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   let actTitle = stage2Open ? '辟府铸宝' : '洞府初开';
   let nextActHint: string | null = stage2Open
     ? '渡过「破劫飞升 · 第一重」获得首枚【大道道果】，从天道四枝中亲手决定你的修仙路线！'
-    : '服丹升至 Lv.18 吐纳冲破【炼气 4 重】（或再探 1 趟秘境），解锁本命法宝、坊市货栈与破劫飞升！';
+    : '服丹升至 Lv.10 吐纳冲破【炼气 4 重】（或再探 1 趟秘境），解锁本命法宝、坊市货栈与破劫飞升！';
 
   if (chosenBranches.length >= 3 || cleared >= 4) {
     act = 4;

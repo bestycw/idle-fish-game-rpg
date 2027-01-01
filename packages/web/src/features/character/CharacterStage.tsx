@@ -1,4 +1,4 @@
-import { characterLoadout, countEquippedSets, getGameProgression, getT3Def, getTemplate, isCoreBodyId, SET_DEFS, type PlayerState } from '@moyu/game-core';
+import { characterLoadout, countEquippedSets, getGameProgression, getProgress, getT3Def, getTemplate, isCoreBodyId, SET_DEFS, type PlayerState } from '@moyu/game-core';
 import { CharacterSheet } from './CharacterScreens';
 import { SoulAspectPanel } from '@/components/game/SoulAspectPanel';
 import { InfoTip } from '@/components/game/InfoTip';
@@ -40,8 +40,9 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
           ← 名录
         </button>
         <span className="h-4 w-px shrink-0 bg-white/10" aria-hidden="true" />
-        {ownedEntries.map(([id, progress]) => {
+        {ownedEntries.map(([id]) => {
           const template = getTemplate(id);
+          const resolvedProgress = getProgress(player, id);
           const active = templateId === id;
           const deployed = Boolean(player.formation[id]);
           return (
@@ -60,7 +61,7 @@ export function CharacterStage({ player, templateId, setPlayer, onBack, onNotice
               {deployed ? (
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" title="出战" />
               ) : null}
-              <span className="font-mono text-[10px] opacity-65">Lv{progress.level}</span>
+              <span className="font-mono text-[10px] opacity-65">Lv{resolvedProgress.level}</span>
             </button>
           );
         })}

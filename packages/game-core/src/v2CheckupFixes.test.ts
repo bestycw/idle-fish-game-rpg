@@ -39,6 +39,15 @@ import {
   bondsFor,
   getExpeditionRealm,
   runAutoBattle,
+  tryBreakthrough,
+  deployedPartyPower,
+  refreshCaveMarket,
+  CORE_BODY_IDS,
+  legendTagsFor,
+  getLegendTagDef,
+  summarizeStarEffect,
+  formatBlessingBlurb,
+  HEART_DEMON_DAILY_LIMIT,
 } from './index.js';
 
 describe('V2 checkup P0 & P1 regression suite', () => {
@@ -99,7 +108,7 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     assert.equal(res.ok, true);
     if (res.ok) {
       const gain = displayPartyPower(res.state) - before;
-      assert.ok(gain >= 25, `meridian 1st node power gain should feel impactful (>=25), got +${gain}`);
+      assert.ok(gain >= 12, `meridian 1st node honest real power gain should be >=12 on 2-man Lv.1, got +${gain}`);
       assert.ok(displayCharacterPower(res.state, 'hero') > displayCharacterPower(p, 'hero'));
     }
   });
@@ -341,5 +350,102 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     assert.ok(b5.log.some((l) => l.includes('裂魂抽气')), 'Order 5 siphon must fire');
     const b10 = runAutoBattle(buildRegionBattle(selectRegionChallenge(makePartyAt(10, 860, 6), listRegionChallenges(makePartyAt(10, 860, 6), 10, 0).find((c) => c.finale)!.id)!)!, 999);
     assert.equal(b10.status, 'won', `Order 10 should be clearable by Lv.860 Huashen, ended ${b10.status} at T${b10.turn}`);
+  });
+
+  it('Round 3→4 regressions: zero over-level +0 deadwater, honest power parity, hero breakthrough sync, Cave Market daily lock, zero dead bonds/code leaks', () => {
+    const heroTpl = getTemplate('hero')!;
+    // 1. 炼气 Lv.16..100 & 压境 Lv.100..120: ZERO +0/+1 ATK, ZERO +0 DEF!
+    for (let lv = 16; lv < 120; lv += 1) {
+      const a = deriveGrowthStats(heroTpl, { templateId: 'hero', level: lv, exp: 0, breakthroughTier: 0, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+      const b = deriveGrowthStats(heroTpl, { templateId: 'hero', level: lv + 1, exp: 0, breakthroughTier: 0, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+      assert.ok(displayStat(b.atk) - displayStat(a.atk) >= 2, `Lv.${lv}→${lv + 1} ATK delta too small: ${displayStat(a.atk)}→${displayStat(b.atk)}`);
+      assert.ok(displayStat(b.def) - displayStat(a.def) >= 1, `Lv.${lv}→${lv + 1} DEF stalled at Lv.${lv}`);
+    }
+    // 筑基 Lv.150→151 & 化神 Lv.950→951 meaningful growth
+    const z150 = deriveGrowthStats(heroTpl, { templateId: 'hero', level: 150, exp: 0, breakthroughTier: 1, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+    const z151 = deriveGrowthStats(heroTpl, { templateId: 'hero', level: 151, exp: 0, breakthroughTier: 1, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+    assert.ok(displayStat(z151.atk) - displayStat(z150.atk) >= 3, `筑基 Lv.150→151 ATK delta should be >=3, got ${displayStat(z151.atk) - displayStat(z150.atk)}`);
+    const h950 = deriveGrowthStats(heroTpl, { templateId: 'hero', level: 950, exp: 0, breakthroughTier: 6, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+    const h951 = deriveGrowthStats(heroTpl, { templateId: 'hero', level: 951, exp: 0, breakthroughTier: 6, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+    assert.ok(displayStat(h951.atk) - displayStat(h950.atk) >= 15, `化神 Lv.950→951 ATK delta should be >=15, got ${displayStat(h951.atk) - displayStat(h950.atk)}`);
+
+    // 2. Hero breakthrough syncs companions to next tier so 筑基 周天吐纳 resonates with whole 5-man squad!
+    let p = { ...createInitialPlayer(801), currencies: { ...createInitialPlayer(801).currencies, xiuwei: 50_000 } };
+    const roster = { ...p.roster };
+    for (const id of ['hero', 'zhangfei', 'zhaoyun', 'guanyu', 'huatuo']) {
+      roster[id] = { ...roster[id]!, owned: true, level: 110, breakthroughTier: 0, cultivationNodes: 10 };
+    }
+    p = { ...p, roster, formation: { zhangfei: 1, hero: 2, guanyu: 3, zhaoyun: 5, huatuo: 8 } };
+    const bt = tryBreakthrough(p, 'hero');
+    assert.equal(bt.ok, true);
+    if (bt.ok) {
+      for (const id of ['hero', 'zhangfei', 'zhaoyun', 'guanyu', 'huatuo']) {
+        assert.equal(bt.state.roster[id]!.breakthroughTier, 1, `${id} must sync to 筑基 on hero breakthrough`);
+      }
+      const beforeReal = deployedPartyPower(bt.state);
+      const beforeDisp = displayPartyPower(bt.state);
+      const cult = tryCultivateNode(bt.state, 'hero');
+      assert.equal(cult.ok, true);
+      if (cult.ok) {
+        const realPct = (deployedPartyPower(cult.state) - beforeReal) / beforeReal;
+        const dispPct = (displayPartyPower(cult.state) - beforeDisp) / beforeDisp;
+        assert.ok(realPct >= 0.02, `筑基周天吐纳 5人实战涨幅应 ≥2%, got ${(realPct * 100).toFixed(2)}%`);
+        assert.ok(Math.abs(dispPct - realPct) < 0.005, `displayPower (${(dispPct * 100).toFixed(2)}%) must align 1:1 with realPower (${(realPct * 100).toFixed(2)}%)`);
+      }
+    }
+
+    // 3. New pull via pullCoreBodies persists synced level, tier & nodes immediately
+    let gp = transactItems(createInitialPlayer(802), { gain: [{ itemId: 'fate_token', count: 200 }] }).state;
+    gp = { ...gp, roster: { ...gp.roster, hero: { ...gp.roster.hero!, level: 12, breakthroughTier: 0, cultivationNodes: 3 } } };
+    const pulled = pullCoreBodies(gp, 1, 'fate_token');
+    assert.equal(pulled.ok, true);
+    if (pulled.ok) {
+      const nid = pulled.items[0]!.templateId;
+      assert.equal(pulled.state.roster[nid]!.level, 12);
+      assert.equal(pulled.state.roster[nid]!.cultivationNodes, 3);
+    }
+
+    // 4. Cave Market refresh preserves daily herb pack limit & prices over-level accounts honestly
+    const now = Date.UTC(2026, 7, 1, 12, 0, 0);
+    let mp = {
+      ...createInitialPlayer(803),
+      gold: 99_999,
+      roster: { ...createInitialPlayer(803).roster, hero: { ...createInitialPlayer(803).roster.hero!, level: 460, breakthroughTier: 0 } },
+    };
+    const stock1 = getCaveMarketStock(mp, now).offers;
+    const herbOffer = stock1.find((o) => o.id === 'offer_plugin_destiny_pack_daily')!;
+    assert.ok(herbOffer && herbOffer.goldCost >= 1000, `Lv.460 over-level herb pack must cost >=1000, got ${herbOffer?.goldCost}`);
+    const boughtHerb = buyCaveMarketOffer(mp, herbOffer.id, now);
+    assert.equal(boughtHerb.ok, true);
+    const refreshed = refreshCaveMarket(boughtHerb.state, now);
+    assert.equal(refreshed.ok, true);
+    const stock2 = getCaveMarketStock(refreshed.state, now).offers;
+    assert.equal(stock2.find((o) => o.id === 'offer_plugin_destiny_pack_daily')?.remaining, 0, 'refresh must NOT reset daily herb pack');
+
+    // 5. Heart demon daily full payout limit is capped at 1
+    assert.equal(HEART_DEMON_DAILY_LIMIT, 1);
+
+    // 6. Zero raw code leak in star summaries, formatBlessingBlurb scales rank 2, zero 1-hero dead bonds on playable 36 core heroes
+    assert.equal(summarizeStarEffect({ kind: 'pattern', pattern: 'all' }), '目标范围改为敌方全体');
+    const qiTide1 = formatBlessingBlurb('blessing_qi_tide', 1);
+    const qiTide2 = formatBlessingBlurb('blessing_qi_tide', 2);
+    assert.ok(qiTide1.includes('10') && qiTide2.includes('15'), `rank 2 blurb must scale: ${qiTide1} vs ${qiTide2}`);
+
+    const coreSet = new Set(CORE_BODY_IDS);
+    const tagCounts = new Map<string, number>();
+    for (const id of CORE_BODY_IDS) {
+      for (const b of bondsFor(id)) {
+        assert.ok(coreSet.has(b.with), `playable hero ${id} leaked unplayable story bond ${b.with}`);
+      }
+      for (const tid of legendTagsFor(id)) {
+        tagCounts.set(tid, (tagCounts.get(tid) ?? 0) + 1);
+      }
+    }
+    for (const [tid, count] of tagCounts.entries()) {
+      assert.ok(count >= 2, `playable legend tag ${tid} has only ${count} hero`);
+      const def = getLegendTagDef(tid as any)!;
+      const maxTierNeed = Math.max(...def.tiers.map((t) => t.minCount));
+      assert.ok(maxTierNeed <= count, `legend tag ${tid} tier ${maxTierNeed} unreachable with ${count} playable heroes`);
+    }
   });
 });

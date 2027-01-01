@@ -493,9 +493,9 @@ const SHA_CN = ['凡尘', '一煞', '二煞', '三煞', '四煞', '五煞', '六
 
 export function getShaTierSpec(tier: number): ShaTierSpec {
   const t = Math.max(0, Math.min(MAX_SHA_TIER, Math.floor(tier)));
-  // 0~3煞线性平稳，4~10煞分段加速承压（消灭后期满配化神 1.4 回合秒杀十煞归墟！）
-  const highShaBoost = t >= 4 ? Math.pow(t - 3, 1.55) * 0.24 : 0;
-  const pressureBonus = Number((t * 0.14 + highShaBoost).toFixed(2));
+  // 0~10 煞平滑递进（配合秘境战场连续煞阶倍率，彻底消除断崖跃升）
+  const highShaBoost = t >= 4 ? Math.pow(t - 3, 1.3) * 0.12 : 0;
+  const pressureBonus = Number((t * 0.12 + highShaBoost).toFixed(2));
   const lootMultiplierBonus = Number((t * 0.14).toFixed(2));
   const pct = Math.round(pressureBonus * 100);
   const lootPct = Math.round(lootMultiplierBonus * 100);

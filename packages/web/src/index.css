@@ -401,14 +401,14 @@
 @keyframes battle-cell-float {
   0% {
     opacity: 0;
-    transform: translate(-50%, 4px);
+    transform: translateY(4px);
   }
   15% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -14px);
+    transform: translateY(-14px);
   }
 }
 

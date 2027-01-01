@@ -82,8 +82,12 @@ export function formatEventLine(ev: BattleEvent, heroName = '云行者'): string
   switch (ev.code) {
     case 'turn_start':
       return `${actor} 行动开始，灵气 +${fmtQiNum(p.qiGain)}（${fmtQiNum(p.qi)}/${fmtQiNum(p.maxQi)}）。`;
-    case 'action':
-      return `${actor} 施展【${p.action}】！`;
+    case 'action': {
+      const rawAct = String(p.action ?? '');
+      if (rawAct === '普攻' || !rawAct) return `${actor} 出手攻敌！`;
+      const skillName = rawAct.replace(/^技能[·:：\s]*/, '');
+      return `${actor} 祭出绝技「${skillName}」！`;
+    }
     case 'hit':
       if (p.source === 'medic_poison') return `${actor}【毒医】毒雾使${target}损失 ${fmtAmt(p.amount)} 生命。`;
       return `${actor} → ${target}，造成 ${fmtAmt(p.amount)} 伤害${p.knockdown ? '，一击斩落！' : '。'}`;

@@ -17,6 +17,7 @@ import {
   overLevelFoundationGain,
   realmLevelSpan,
   realmStartLevel,
+  tierForLevel,
 } from './breakthroughDisplay.js';
 import { listBreakthroughPerks } from './breakthroughPerks.js';
 import {
@@ -69,6 +70,7 @@ export {
   overLevelFoundationGain,
   realmLevelSpan,
   realmStartLevel,
+  tierForLevel,
 } from './breakthroughDisplay.js';
 export type { EffectiveLevelProfile, RealmDef } from './breakthroughDisplay.js';
 export {
@@ -128,14 +130,16 @@ export { STARTER_OWNED_IDS };
 /** 每境小节点数（修为点；满后才能破境） */
 export const CULTIVATION_NODES_PER_TIER = 10;
 
-/** 每个已完成小节点折合主属性（筑基及以上每重 +2.2%，UI 口径与底层结算 100% 统一） */
-export const CULTIVATION_NODE_MAIN_PCT = 0.022;
+/** 每个已完成小节点折合主属性（筑基~化神每重 +3.6%，仙界高境柔和收敛防大罗通胀） */
+export const CULTIVATION_NODE_MAIN_PCT = 0.036;
 
-/** 第一境（炼气）入门周天吐纳加速：每重主属性 +6%（十重满 +60%），配合仙道经脉共鸣冲重反馈显著 */
+/** 第一境（炼气）入门周天吐纳加速：每重主属性 +6%（十重满 +60%），零虚标装饰乘区下全队实打实共鸣涨战 */
 export const CULTIVATION_FIRST_TIER_NODE_MAIN_PCT = 0.06;
 
 export function cultivationNodeMainPct(tier: number): number {
-  return tier === 0 ? CULTIVATION_FIRST_TIER_NODE_MAIN_PCT : CULTIVATION_NODE_MAIN_PCT;
+  if (tier === 0) return CULTIVATION_FIRST_TIER_NODE_MAIN_PCT;
+  if (tier <= 6) return CULTIVATION_NODE_MAIN_PCT;
+  return 0.008;
 }
 
 /** 每破一境的底子（攻防血灵） */
@@ -578,31 +582,15 @@ export function deriveGrowthStats(
   const starNonCultPct = acc.mainPct - cultPct;
   const curNodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
 
-  // Lv.1~79 保持原始公式（严格兼容低级数值测试）；Lv.80+ 启用指数级境界乘区，破境保底锚定在破境门槛处并乘以本境真实等级增益，彻底消灭筑基→化神被扁平对数保底锁死的「攻+0/防+0」死水！
+  // Lv.1~79 保持原始公式（严格兼容低级数值测试）；Lv.80+ 启用本境线性等级推进 × 压境对数增速，彻底消灭筑基→化神任何「+0/+2 微幅死水」并严守大罗万级上限！
   let scale: number;
   if (tier >= 1 && lv >= 80) {
-    const nodePctPerStep = CULTIVATION_NODE_MAIN_PCT;
-    const rawTierScaleAt = (t: number, atLv: number): number => {
-      const tEff = effectiveLevelForStats(atLv, t);
-      const tLvFactor = (1 + (tEff.effectiveLevel - 1) * 0.035) * tEff.overMainMult;
-      const atRamp = atLv >= 20 ? Math.min(1, (atLv - 20) / 80) : 0;
-      const tBonus =
-        (1 + t * REALM_TIER_MAIN_PCT) *
-        (t >= 1 ? Math.pow(1 + 0.26 * atRamp, t) : 1);
-      const tZeroCult =
-        t === 0
-          ? 0
-          : CULTIVATION_NODES_PER_TIER * CULTIVATION_FIRST_TIER_NODE_MAIN_PCT +
-            Math.max(0, (t - 1) * CULTIVATION_NODES_PER_TIER) * CULTIVATION_NODE_MAIN_PCT;
-      return tLvFactor * tBonus * (1 + starNonCultPct + tZeroCult) * foundationMult;
-    };
-
     const lvFactorAt = (t: number, atLv: number): number => {
       const tEff = effectiveLevelForStats(atLv, t);
       return (1 + (tEff.effectiveLevel - 1) * 0.035) * tEff.overMainMult;
     };
 
-    // 逐境在破境门槛（minBreakthroughLevel(t - 1)）计算 1.12× 破境跃迁基准，再乘以本境真实等级增长比（严格每级递增、零压境倒跌、大罗严控在万~数十万级不通胀）
+    // 逐境在破境门槛处稳步跃迁，再按本境真实等级进度线性放量（筑基~化神每境升满 +34%，单级攻+4~+30；炼虚~大罗每境 +8%，严守大罗 10k~500k 区间）
     let prevFullAtNextCap =
       lvFactorAt(0, minBreakthroughLevel(0)) *
       (1 + starNonCultPct + CULTIVATION_NODES_PER_TIER * CULTIVATION_FIRST_TIER_NODE_MAIN_PCT) *
@@ -611,17 +599,20 @@ export function deriveGrowthStats(
     let curBaseScale = prevFullAtNextCap;
     for (let t = 1; t <= tier; t += 1) {
       const enterLv = minBreakthroughLevel(t - 1);
-      const evalLv = t === tier ? lv : Math.max(enterLv, minBreakthroughLevel(t));
-      const baseAtEnter = Math.max(rawTierScaleAt(t, enterLv), prevFullAtNextCap * 1.12);
-      const inTierRatio =
-        evalLv >= enterLv
-          ? lvFactorAt(t, evalLv) / Math.max(0.01, lvFactorAt(t, enterLv))
-          : 1;
-      const baseT = Math.max(rawTierScaleAt(t, evalLv), baseAtEnter * inTierRatio);
+      const capLv = minBreakthroughLevel(t);
+      const span = Math.max(1, capLv - enterLv);
+      const evalLv = t === tier ? lv : capLv;
+      const withinFrac = Math.max(0, Math.min(1, (evalLv - enterLv) / span));
+      const tEff = effectiveLevelForStats(evalLv, t);
+      const jump = t === 1 ? 1.1 : t <= 6 ? 1.05 : t === 7 ? 1.15 : 1.04;
+      const inTierGain = t === 1 ? 0.46 : t <= 6 ? 0.32 : t === 7 ? 0.1 : 0.08;
+      const baseAtEnter = prevFullAtNextCap * jump;
+      const inTierRatio = (1 + inTierGain * withinFrac) * tEff.overMainMult;
+      const baseT = baseAtEnter * inTierRatio;
       curBaseScale = baseT;
-      prevFullAtNextCap = baseT * (1 + CULTIVATION_NODES_PER_TIER * nodePctPerStep);
+      prevFullAtNextCap = baseT * (1 + CULTIVATION_NODES_PER_TIER * cultivationNodeMainPct(t));
     }
-    scale = curBaseScale * (1 + curNodes * nodePctPerStep);
+    scale = curBaseScale * (1 + curNodes * cultivationNodeMainPct(tier));
   } else {
     const starFactor = 1 + acc.mainPct;
     scale = levelFactor * tierBonus * starFactor * foundationMult;
@@ -864,10 +855,24 @@ export function tryBreakthrough(state: PlayerState, templateId: string): GrowthA
       : '';
   const nextUnlocked = maxUnlockedCultivationNodes(progress.level, progress.breakthroughTier);
   const readyNodesBit = nextUnlocked > 0 ? ` · 新境已启 ${nextUnlocked} 重待吐纳` : '';
+  const nextRoster = { ...s.roster, [templateId]: progress };
+  // 道脉共鸣：主角大境破境时，全队所有低境已拥有道友同步踏入新境（零重起步），确保筑基起全队经脉吐纳始终共鸣、无需 5 倍重复破境！
+  if (templateId === 'hero') {
+    for (const [id, entry] of Object.entries(nextRoster)) {
+      if (id === 'hero' || !entry?.owned) continue;
+      if ((entry.breakthroughTier ?? 0) < progress.breakthroughTier) {
+        nextRoster[id] = {
+          ...entry,
+          breakthroughTier: progress.breakthroughTier,
+          cultivationNodes: 0,
+        };
+      }
+    }
+  }
   const nextState = syncRosterResonance({
     ...s,
     currencies: { ...s.currencies, xiuwei: xiuwei - cost },
-    roster: { ...s.roster, [templateId]: progress },
+    roster: nextRoster,
   });
   const ms = grantCrossedMilestones(s, nextState);
   const baseMsg = `破境成功：${breakthroughLabel(progress.breakthroughTier)}（保留 Lv.${progress.level}）${foundationBit}${perkBit}${readyNodesBit}`;

@@ -149,7 +149,7 @@ test('paid victory awards challenge ticket once, including after reload', () => 
   assert.equal(settleBattleSession(restored, won, 'recruit').state, restored);
 });
 
-test('tower victory accumulates paid cost, revisit never accumulates progress', () => {
+test('tower victory and bounded daily revisit accumulate paid stamina progress', () => {
   const player = { ...fixture(), recruitChallengeProgress: 59 };
   const battle = buildTowerBattle(player);
   const opened = startBattleSession(player, battle, { id: 'tower-recruit', source: 'dungeon', dungeonId: 'tower', returnTo: 'trials' });
@@ -158,7 +158,7 @@ test('tower victory accumulates paid cost, revisit never accumulates progress', 
   assert.equal(recruitProgress(result.state), 4);
   const revisited = revisitTower(result.state);
   assert.ok(revisited.ok);
-  assert.equal(recruitProgress(revisited.state), 4);
+  assert.equal(recruitProgress(revisited.state), 9);
   assert.equal(revisited.state.currencies.ticket, result.state.currencies.ticket);
 });
 

@@ -23,6 +23,47 @@ import { specTone } from '@/lib/tones';
 
 const COL_LABELS = ['左列', '中列', '右列'];
 
+function EnemyEmblemSvg({ unit, compact }: { unit: UnitRuntime; compact?: boolean }) {
+  const size = compact ? 15 : 17;
+  const name = unit.name;
+  if (unit.rank === 'boss') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 17L6 7l4 4 2-6 2 6 4-4 2 10H4Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" fill="currentColor" fillOpacity="0.22" />
+        <path d="M7 20h10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (/傀|俑|碑|阵|灵/.test(name)) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <polygon points="12,3 20,12 12,21 4,12" stroke="currentColor" strokeWidth="1.6" fill="currentColor" fillOpacity="0.18" />
+        <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (/雷|蜂|电|狐|妖|兽|狼|龙/.test(name)) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M13 2L5 14h6l-1 8 9-12h-6l0-8Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" fill="currentColor" fillOpacity="0.22" />
+      </svg>
+    );
+  }
+  if (/盾|铁|甲|卫|壁/.test(name)) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" fill="currentColor" fillOpacity="0.18" />
+        <path d="M12 7v9M8.5 11h7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 19L19 5M14 5h5v5M5 5l5 5M14 14l5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function HpBar({
   unit,
   slot,
@@ -61,8 +102,8 @@ function HpBar({
           alt={displayName}
           highlight={unit.isHero}
           className={cn(
-            'shrink-0 rounded-[4px] border border-emerald-400/35',
-            compact ? 'h-6 w-6' : 'h-7 w-7',
+            'shrink-0 rounded-[5px] border border-emerald-400/40',
+            compact ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-8 w-8',
             down && 'grayscale opacity-50',
           )}
           glyphClassName="text-[11px]"
@@ -71,39 +112,54 @@ function HpBar({
         <span
           aria-hidden="true"
           className={cn(
-            'flex shrink-0 items-center justify-center rounded-[4px] border font-display font-bold',
-            compact ? 'h-6 w-6 text-[11px]' : 'h-7 w-7 text-xs',
+            'flex shrink-0 items-center justify-center rounded-[5px] border',
+            compact ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-8 w-8',
             unit.rank === 'boss'
-              ? 'border-amber-400/70 bg-gradient-to-br from-rose-950 via-[#3b1218] to-amber-950 text-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.35)]'
+              ? 'border-amber-400/75 bg-gradient-to-br from-rose-950 via-[#42141a] to-amber-950 text-amber-200 shadow-[0_0_10px_rgba(245,158,11,0.38)]'
               : unit.rank === 'elite'
-                ? 'border-rose-400/55 bg-gradient-to-br from-rose-950 to-[#241216] text-rose-200'
-                : 'border-rose-400/30 bg-[#251518] text-rose-300/90',
+                ? 'border-rose-400/60 bg-gradient-to-br from-rose-950 to-[#271217] text-rose-200'
+                : 'border-rose-400/35 bg-gradient-to-br from-[#2c171b] to-[#1a1014] text-rose-300/95',
             down && 'grayscale opacity-45',
           )}
         >
-          {unit.rank === 'boss' ? '魔' : displayName.slice(0, 1)}
+          <EnemyEmblemSvg unit={unit} compact={compact} />
         </span>
       )}
-      <div
-        className={cn('battle-unit-health relative min-w-0 flex-1 overflow-hidden rounded-sm', compact ? 'h-6' : 'h-7')}
-        role="progressbar"
-        aria-label={`${displayName}生命`}
-        aria-valuemin={0}
-        aria-valuemax={displayStat(Math.max(0, unit.maxHp))}
-        aria-valuenow={displayStat(Math.max(0, Math.min(unit.maxHp, unit.hp)))}
-        aria-valuetext={down ? '已倒下' : `${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
-        title={`${displayName} · 生命 ${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
-      >
-        <div
-          className={cn('absolute inset-y-0 left-0 transition-[width] duration-200', fillTone)}
-          style={{ width: `${pct}%` }}
-        />
-        <div className="absolute inset-0 flex items-center justify-between gap-1 px-1.5">
-          <span className={cn('battle-health-name min-w-0 truncate text-xs font-semibold', down && 'line-through')}>
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="flex items-center justify-between gap-1 leading-none">
+          <span
+            className={cn(
+              'min-w-0 truncate font-display text-[11px] font-semibold tracking-tight sm:text-xs',
+              unit.rank === 'boss' ? 'text-amber-200' : side === 'enemy' ? 'text-rose-100/95' : 'text-stone-100',
+              down && 'line-through opacity-60',
+            )}
+          >
             {displayName}
           </span>
-          <span className="battle-health-value">{formatStat(Math.max(0, unit.hp), { compact: true })}/{formatStat(Math.max(0, unit.maxHp), { compact: true })}</span>
-          <span className="battle-health-slot">{down ? '倒下' : slot}</span>
+          {down ? (
+            <span className="shrink-0 font-mono text-[9px] font-semibold text-rose-300">倒下</span>
+          ) : null}
+        </div>
+        <div
+          className={cn('battle-unit-health battle-unit-health--stacked relative w-full overflow-hidden rounded-sm', compact ? 'h-3.5 sm:h-4' : 'h-4')}
+          role="progressbar"
+          aria-label={`${displayName}生命`}
+          aria-valuemin={0}
+          aria-valuemax={displayStat(Math.max(0, unit.maxHp))}
+          aria-valuenow={displayStat(Math.max(0, Math.min(unit.maxHp, unit.hp)))}
+          aria-valuetext={down ? '已倒下' : `${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
+          title={`${displayName} · 生命 ${formatStat(unit.hp)}/${formatStat(unit.maxHp)}`}
+        >
+          <div
+            className={cn('absolute inset-y-0 left-0 transition-[width] duration-200', fillTone)}
+            style={{ width: `${pct}%` }}
+          />
+          <div className="absolute inset-0 flex items-center justify-center px-1">
+            <span className="font-mono text-[9px] font-semibold leading-none tabular-nums text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)] sm:text-[10px]">
+              {formatStat(Math.max(0, unit.hp), { compact: true })}/{formatStat(Math.max(0, unit.maxHp), { compact: true })}
+            </span>
+          </div>
+          <span className="sr-only">{slot}</span>
         </div>
       </div>
     </div>
@@ -196,18 +252,22 @@ function GridCell({
       {cellFloats?.map((f) => (
         <span
           key={f.id}
-          className={cn(
-            'battle-cell-float pointer-events-none absolute left-1/2 -top-4 z-40 -translate-x-1/2 whitespace-nowrap rounded bg-[#070e12]/90 px-1.5 py-px font-mono font-extrabold tabular-nums ring-1 ring-white/10 shadow-[0_2px_10px_rgba(0,0,0,0.85)]',
-            f.kind === 'crit'
-              ? 'text-[15px] text-amber-200 ring-amber-400/55 drop-shadow-[0_0_10px_rgba(245,158,11,0.9)]'
-              : 'text-[13px]',
-            f.kind === 'heal' && 'text-emerald-300 ring-emerald-400/40',
-            f.kind === 'damage' && 'text-amber-50',
-            f.kind === 'miss' && 'text-stone-300',
-            f.kind === 'block' && 'text-sky-300 ring-sky-400/40',
-          )}
+          className="pointer-events-none absolute inset-x-0 -top-4 z-40 flex justify-center"
         >
-          {f.kind === 'crit' ? `⚡${f.text}` : f.text}
+          <span
+            className={cn(
+              'battle-cell-float whitespace-nowrap rounded bg-[#070e12]/92 px-1.5 py-px font-mono font-extrabold tabular-nums ring-1 ring-white/12 shadow-[0_2px_10px_rgba(0,0,0,0.85)]',
+              f.kind === 'crit'
+                ? 'text-[14px] text-amber-200 ring-amber-400/55 drop-shadow-[0_0_10px_rgba(245,158,11,0.9)] sm:text-[15px]'
+                : 'text-[12px] sm:text-[13px]',
+              f.kind === 'heal' && 'text-emerald-300 ring-emerald-400/40',
+              f.kind === 'damage' && 'text-amber-50',
+              f.kind === 'miss' && 'text-stone-300',
+              f.kind === 'block' && 'text-sky-300 ring-sky-400/40',
+            )}
+          >
+            {f.kind === 'crit' ? `⚡${f.text}` : f.text}
+          </span>
         </span>
       ))}
       <HpBar unit={unit} slot={slot} side={side} compact={compact} />

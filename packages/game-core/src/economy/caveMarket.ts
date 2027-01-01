@@ -398,10 +398,17 @@ export function refreshCaveMarket(
   if (!paid.ok) {
     return { ok: false, state, message: `灵石不足（本次刷新坊市需 ${cost} 灵石）。` };
   }
+  // 保留每日限购（id 以 _daily 结尾）已购记录，防止刷新坊市重置每日特惠灵草秘匣形成套利漏洞
+  const preservedDaily: Record<string, number> = {};
+  for (const [offerId, count] of Object.entries(market.purchased ?? {})) {
+    if (offerId.endsWith('_daily') && count > 0) {
+      preservedDaily[offerId] = count;
+    }
+  }
   const nextMarket: CaveMarketState = {
     day: market.day,
     refreshCount: market.refreshCount + 1,
-    purchased: {},
+    purchased: preservedDaily,
   };
   return {
     ok: true,

@@ -219,11 +219,24 @@ export function riverEraForCircle(circleId: CircleId | null): RiverEra {
   return CIRCLE_RIVER_ERA[circleId] ?? '近世';
 }
 
+/** 现行可养成/可寻访核心名宿白名单（36 核心本体），用于过滤故事圈羁绊中的未登场/已裁撤人物 */
+const PLAYABLE_CORE_BOND_IDS = new Set<string>([
+  'hero', 'zhangfei', 'zhaoyun', 'huatuo', 'guanyu', 'wukong', 'lvbu', 'zhuge',
+  'liubei', 'nezha', 'daji', 'yuefei', 'xiangyu', 'houyi', 'yangjian', 'change',
+  'xishi', 'sunbin', 'pangtong', 'dianwei', 'baigujing', 'niumowang', 'tangseng',
+  'tieshan', 'jiangziya', 'nuwa', 'zhouyu',
+  'machao', 'huangzhong', 'hexiangu', 'quyuan', 'bajie', 'honghaier', 'mozi', 'xuchu',
+  'xushu',
+]);
+
 export function bondsFor(templateId: string): RosterBond[] {
   const out: RosterBond[] = [];
+  const restrictToPlayable = PLAYABLE_CORE_BOND_IDS.has(templateId);
+  const allowPartner = (other: string) =>
+    restrictToPlayable ? PLAYABLE_CORE_BOND_IDS.has(other) : isRoster100KeepId(other);
   for (const b of CIRCLE_BONDS) {
-    if (b.a === templateId && isRoster100KeepId(b.b)) out.push({ with: b.b, label: b.label });
-    else if (b.b === templateId && isRoster100KeepId(b.a)) out.push({ with: b.a, label: b.label });
+    if (b.a === templateId && allowPartner(b.b)) out.push({ with: b.b, label: b.label });
+    else if (b.b === templateId && allowPartner(b.a)) out.push({ with: b.a, label: b.label });
   }
   return out;
 }

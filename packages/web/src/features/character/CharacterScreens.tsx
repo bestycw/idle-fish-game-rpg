@@ -870,7 +870,13 @@ export function CharacterSheet({
                 const bonds = bondsFor(templateId);
                 const tagIds = legendTagsFor(templateId);
                 if (!intro && !meta?.circleId && bonds.length === 0 && tagIds.length === 0) return null;
-                const circle = meta?.circleId ? CIRCLE_LABELS[meta.circleId] : null;
+                const circleOverride: Record<string, string> = {
+                  libai: '盛唐诗剑',
+                  quyuan: '楚辞风骨',
+                };
+                const circle =
+                  circleOverride[templateId] ??
+                  (meta?.circleId ? CIRCLE_LABELS[meta.circleId] : null);
                 const bondText = bonds
                   .slice(0, 4)
                   .map((b) => `${b.label}·${getTemplate(b.with)?.name ?? zhongtuNameById(b.with) ?? b.with}`)
@@ -939,7 +945,6 @@ export function CharacterSheet({
 
       {/* 常驻「双节拍养成条」：在境界页不重复摆第二枚吐纳按钮；落后道友有折价追赶时不并列原价吐纳避免动词撞车 */}
       {owned ? (() => {
-        const pill1 = previewPillLevelUp(player, templateId, 1);
         const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
         const atMax = isMaxRealm(progress.breakthroughTier);
         const nextNodeMinLv = !nodesFull ? cultivationNodeMinLevel(progress.breakthroughTier, nodes) : minBreakLv;
@@ -991,27 +996,6 @@ export function CharacterSheet({
                     : nodeLevelMet
                       ? `✦ 吐纳·冲${nextLayerZh}重 (${xiuweiNeed}修为)`
                       : `待 Lv.${nextNodeMinLv} 启${nextLayerZh}重`}
-                </button>
-              ) : null}
-              {templateId !== 'hero' && pill1.ready ? (
-                <button
-                  type="button"
-                  data-guide-id="guide-char-level"
-                  onClick={() => {
-                    setPlayer((p) => {
-                      const r = levelUpWithExpPills(p, templateId, 1);
-                      notice(r.message);
-                      return r.ok ? r.state : p;
-                    });
-                  }}
-                  className={
-                    cultFocus
-                      ? 'btn-jade cursor-pointer px-3 py-1 text-xs'
-                      : 'btn-jade btn-jade--gold cursor-pointer px-3 py-1 text-xs'
-                  }
-                  title={pill1.costLine}
-                >
-                  服丹升1级
                 </button>
               ) : null}
             </div>

@@ -275,7 +275,7 @@ export function StatusBar({
             onClick={onBossKey}
             aria-label="摸鱼老板键伪装"
             title="摸鱼老板键（快捷键 Alt+B / Option+B）"
-            className="inline-flex min-h-[40px] min-w-[44px] items-center justify-center rounded-md px-2.5 py-1 text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:min-h-0 md:min-w-0 md:px-2"
+            className="inline-flex min-h-[40px] min-w-[44px] items-center justify-center rounded-md px-2.5 py-1 text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:min-h-[34px] md:min-w-0 md:px-2.5"
           >
             <span className="text-xs md:text-[11px]">伪装</span>
             <kbd className="ml-1 hidden font-mono text-[9px] opacity-60 md:inline">Alt+B</kbd>
@@ -296,7 +296,7 @@ export function StatusBar({
             onClick={onSettings}
             aria-label="系统设置"
             title="设置"
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:min-h-0 md:min-w-0 md:gap-1 md:px-2 md:py-1"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md text-muted-foreground transition hover:bg-white/6 hover:text-amber-200 md:min-h-[34px] md:min-w-0 md:gap-1 md:px-2.5 md:py-1"
           >
             <Settings size={16} strokeWidth={1.7} aria-hidden="true" />
             <span className="hidden md:inline">设置</span>

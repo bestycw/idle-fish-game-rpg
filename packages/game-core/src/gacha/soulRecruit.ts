@@ -1,4 +1,4 @@
-import { ensureRoster, getProgress, isOwned, maxStarForTemplate } from '../character/growth.js';
+import { ensureRoster, getProgress, isOwned, maxStarForTemplate, syncRosterResonance } from '../character/growth.js';
 import { getTemplate } from '../character/templates.js';
 import {
   CORE_BODY_IDS,
@@ -100,10 +100,18 @@ function applyCoreOnePull(
   const t = getTemplate(templateId)!;
   const progress = { ...getProgress(state, templateId) };
   if (!progress.owned) {
+    const hero = getProgress(state, 'hero');
     progress.owned = true;
+    progress.level = Math.max(progress.level, hero.level);
+    progress.exp = hero.exp;
+    progress.breakthroughTier = Math.max(progress.breakthroughTier ?? 0, hero.breakthroughTier ?? 0);
+    progress.cultivationNodes =
+      progress.breakthroughTier === hero.breakthroughTier
+        ? Math.max(progress.cultivationNodes ?? 0, hero.cultivationNodes ?? 0)
+        : 0;
     progress.cardShards = progress.cardShards ?? 0;
     return {
-      state: { ...state, roster: { ...state.roster, [templateId]: progress } },
+      state: syncRosterResonance({ ...state, roster: { ...state.roster, [templateId]: progress } }),
       item: { templateId, name: t.name, rarity: t.rarity, kind: 'new', shardsGained: 0 },
     };
   }

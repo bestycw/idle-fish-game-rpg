@@ -1,5 +1,6 @@
 import { scaleChainValue } from '../combat/ruleBus.js';
 import { isLiving } from '../combat/lifecycle.js';
+import { tierForLevel } from '../character/realmLadder.js';
 import { isPluginInstalled, registerPlugin, type GamePlugin } from './pluginHost.js';
 
 export interface DestinyDuoDef {
@@ -147,16 +148,18 @@ export const DESTINY_DUOS_PLUGIN: GamePlugin = {
       },
     });
 
-    // 3. 洞府坊市扩展钩子：注入宿命灵草秘匣（每日限购 1 份，随境界定价且刷新不重置，杜绝高境套利击穿培元丹定价）
+    // 3. 洞府坊市扩展钩子：注入宿命灵草秘匣（每日限购 1 份，按 max(大境, 等级映射境) 阶梯定价且刷新不重置，彻底封死全境与压境套利！）
     ctx.registerCaveMarketOfferProvider((state, _marketCtx) => {
       const heroTier = Math.max(0, state.roster?.hero?.breakthroughTier ?? 0);
-      const scaledCost = 160 + heroTier * 110;
+      const heroLevel = Math.max(1, state.roster?.hero?.level ?? 1);
+      const effectiveTier = Math.max(heroTier, tierForLevel(heroLevel));
+      const scaledCost = 380 + effectiveTier * 160;
       return [
         {
           id: 'offer_plugin_destiny_pack_daily',
           kind: 'item',
           title: '宿命灵草秘匣 (+8)',
-          subtitle: '由【宿命合击扩展包】注入的每日特惠炼丹灵草（每日限购 1 份）',
+          subtitle: '由【宿命合击扩展包】注入的每日特惠炼丹灵草（每日限购 1 份 · 刷新不重置）',
           goldCost: scaledCost,
           maxStock: 1,
           itemId: 'mat_herb_mist',

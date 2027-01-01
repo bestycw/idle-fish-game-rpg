@@ -65,12 +65,12 @@ export function AlchemyPanel({ onGear, ...props }: Props & { onGear: () => void 
     </dl>
     <div className="brew-stock"><strong>{herb} ×{herbs}</strong><button type="button" className="stage-text-link" onClick={onGear}>秘境探索获取 ›</button></div>
     <div className="brew-actions">
-      <button type="button" disabled={!count || !!player.battleSession} onClick={() => brew(1)}>炼制 1 份（用 {unitCost} {herb}）</button>
-      <button type="button" disabled={!count || !!player.battleSession} onClick={() => brew(count)}>
-        {count ? `全部炼制 ${count} 份 · 用 ${cost}` : `还差 ${Math.max(0, unitCost - herbs)} 份原料`}
+      <button type="button" className="whitespace-nowrap" disabled={!count || !!player.battleSession} onClick={() => brew(1)}>炼制 1 份 · {unitCost}草</button>
+      <button type="button" className="whitespace-nowrap" disabled={!count || !!player.battleSession} onClick={() => brew(count)}>
+        {count ? `全部炼制 ${count} 份 · ${cost}草` : `还差 ${Math.max(0, unitCost - herbs)} 份原料`}
       </button>
     </div>
-    <p className="stage-help">道脉共鸣已自动同步全队等级，炼成培元丹后在【仙途】一键服用即可全员同升。</p>
+    <p className="stage-help">道脉共鸣自动同步全队等级，炼成培元丹后在<span className="whitespace-nowrap">【仙途】</span>一键服用即可全员同升。</p>
     </div>
     {player.weaponSpirit ? <section className="mirror-bait-recipe" aria-label="镜饵配方">
       <header><div><p>探索配方 · 秘境奇物</p><strong>镜饵</strong></div>

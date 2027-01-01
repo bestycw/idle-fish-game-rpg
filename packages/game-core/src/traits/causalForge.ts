@@ -868,7 +868,7 @@ function executeCustomLaw(
     (oneSwordActive ? 1.6 : 1) *
     (flawlessActive ? 1.15 : 1);
   const effectiveScale =
-    mod.scale * chainBoost * pactBoost * primordialBoost * synergyBoost * realmBoost * natalBoost * topologyBoost;
+    1.38 * mod.scale * chainBoost * pactBoost * primordialBoost * synergyBoost * realmBoost * natalBoost * topologyBoost;
   const scaleOpts = {
     noDecay: Boolean(slotIndex === 0 && ctx.state.playerOverclockSlot0),
     overdrive4: Boolean(ctx.state.playerOverdrive4),

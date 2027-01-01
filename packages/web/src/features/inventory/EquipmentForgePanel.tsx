@@ -14,6 +14,18 @@ import { EquipmentFitPanel } from '@/components/game/EquipmentFitPanel';
 import { unitDisplayName } from '@/lib/unitName';
 import { equipmentWearReason } from '@/lib/equipmentComparison';
 
+const FORGE_CATEGORY_LABELS: Record<string, string> = {
+  gear_break_wall: '破军攻装',
+  gear_shield_vault: '铁壁防装',
+  gear_oil_well: '济世辅助',
+  gear_arrow_lane: '穿云暴击',
+  gear_raider_trail: '锁心控场',
+};
+
+function forgeSourceLabel(dungeonId: string, preset: ReturnType<typeof resolveWorldPreset>): string {
+  return FORGE_CATEGORY_LABELS[dungeonId] ?? tGearDungeonName(dungeonId, preset);
+}
+
 function defaultTarget(source: string): string {
   return signatureGearForDungeon(source)[0]?.id ?? SET_DEFS[0]?.id ?? '';
 }
@@ -157,8 +169,8 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
     <div className="forge-catalog">
     <div className="forge-catalog-heading"><strong>配方目录</strong><span>来源特色 · 套装补缺</span></div>
     <div className="forge-recipe-browser">
-      <div className="forge-source-tabs" aria-label="锻造来源">{sources.map(def => <button type="button" key={def.id}
-        aria-pressed={source === def.id} onClick={() => { setSource(def.id); setTarget(defaultTarget(def.id)); setCraftedId(undefined); }}>{tGearDungeonName(def.id, preset)}</button>)}</div>
+      <div className="forge-source-tabs" aria-label="锻造分类">{sources.map(def => <button type="button" key={def.id}
+        aria-pressed={source === def.id} onClick={() => { setSource(def.id); setTarget(defaultTarget(def.id)); setCraftedId(undefined); }}>{forgeSourceLabel(def.id, preset)}</button>)}</div>
       <div className="forge-recipe-grid" aria-label="锻造配方">
         {signatures.map(def => <button type="button" key={def.id} aria-pressed={target === def.id} onClick={() => { setTarget(def.id); setCraftedId(undefined); }}>
           <EquipmentArt slot={def.slot} preset={preset} itemName={def.name} /><strong>{def.name}</strong><small>固定特技 · {SIGNATURE_FORGE_COST}碎片</small></button>)}

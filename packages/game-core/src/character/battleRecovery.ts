@@ -109,11 +109,11 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
     player.battleSession?.regionChallenge?.regionOrder ?? worldView(player).selectedRegion) ?? (gear ? {
     kind: 'gear', title: '探索积累灵器与经验', button: '前往秘境历练', cost: gearCost,
     dungeonId: gear.id,
-    detail: `已开放来源 · ${stamina < gearCost ? `体力不足（${stamina}/${gearCost}）` : `体力 ${gearCost}`} · 装备随机，不保证替换当前装。`,
+    detail: `已开放秘境 · ${stamina < gearCost ? `体力不足（${stamina}/${gearCost}）` : `体力 ${gearCost}`} · 探索获取更高装等灵器与器纹。`,
   } : null);
   if (tickets > 0) {
     actions.push({ kind: 'gacha', title: '现有寻访帖可用', button: '去寻访',
-      detail: `${tickets}张可用 · 招募增加搭配选择，随机收获，不保证解决本场。` });
+      detail: `${tickets}张可用 · 寻访新名宿拓展阵容与羁绊搭配。` });
   } else if (isContentUnlocked(player, 'dungeon', 'tower') && battle.towerFloor == null) {
     const floor = getTowerFloor(player), cost = getDungeon('tower').staminaCost;
     const reward = Math.round(xiuweiForFloor(floor) * (deployedHasT3(player, 'fx_tower_xp') ? 1.1 : 1));

@@ -70,6 +70,20 @@ export function clampRealmTier(tier: number): number {
   return Math.min(tier, maxRealmTier());
 }
 
+/** 按当前角色等级反推所处最高境界门槛下标（0..maxRealmTier，供坊市防压境套利定价用） */
+export function tierForLevel(level: number): number {
+  const lv = Math.max(1, Math.floor(level));
+  let matched = 0;
+  for (let i = 0; i < LEVEL_CAP_BY_TIER.length; i += 1) {
+    if (lv >= LEVEL_CAP_BY_TIER[i]!) {
+      matched = Math.min(maxRealmTier(), i + 1);
+    } else {
+      break;
+    }
+  }
+  return matched;
+}
+
 /** 破入下一境的最低等级门槛（如炼气→筑基最低 Lv.100） */
 export function minBreakthroughLevel(tier: number): number {
   return LEVEL_CAP_BY_TIER[clampRealmTier(tier)]!;
@@ -125,13 +139,13 @@ export function mapLevelToLegacyLevel(level: number): number {
   if (lv <= 16) return 6 + (lv - 6) * 0.52;
   const knots: readonly [number, number][] = [
     [16, 11.2],
-    [100, 38.0],
-    [200, 56.0],
-    [320, 70.0],
-    [460, 82.0],
-    [640, 93.0],
-    [860, 102.5],
-    [1120, 111.5],
+    [100, 56.0],
+    [200, 74.0],
+    [320, 86.0],
+    [460, 95.0],
+    [640, 102.0],
+    [860, 108.0],
+    [1120, 112.5],
     [LEVEL_CAP_BY_TIER[LEVEL_CAP_BY_TIER.length - 1]!, LEGACY_LEVEL_CAP_BY_TIER[LEGACY_LEVEL_CAP_BY_TIER.length - 1]!],
   ];
   for (let i = 1; i < knots.length; i += 1) {
@@ -171,11 +185,14 @@ export function effectiveLevelForStats(level: number, tier: number): EffectiveLe
   const overLevels = lv - threshold;
   const span = realmLevelSpan(t);
   // 严格锚定当前境破境线处的连续映射值，杜绝 Lv.100→101 / Lv.200→201 压境倒跌！
+  // 炼气~化神压境每级均具显性攻防增长（零 +0 死水），仙界高境柔和封顶防大罗通胀
   const legacyAtCap = mapLevelToLegacyLevel(threshold);
+  const overCoeff = t === 0 ? 0.28 : t <= 5 ? 0.24 : t === 6 ? 0.16 : 0.07;
+  const overScale = t === 0 ? 0.4 : t <= 6 ? 0.45 : 0.55;
   return {
     effectiveLevel: legacyAtCap,
     overLevels,
-    overMainMult: 1 + 0.095 * Math.log(1 + overLevels / (0.65 * span)),
+    overMainMult: 1 + overCoeff * Math.log(1 + overLevels / (overScale * span)),
     overSpdMult: 1 + 0.02 * Math.log(1 + overLevels / span),
   };
 }

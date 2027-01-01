@@ -44,7 +44,14 @@ export function BottomNav({
       {visibleTabs.map(({ id, label, Icon }, idx) => {
         const shortcut = String(idx + 1);
         const hasBadge = Boolean(badges?.[id]);
-        const badgeTip = id === 'characters' ? ' · 可寻访新名宿' : ' · 有待收收益';
+        const badgeTip =
+          id === 'home'
+            ? ' · 可吐纳或升级'
+            : id === 'trials'
+              ? ' · 灵枢可强化'
+              : id === 'characters'
+                ? ' · 可寻访新名宿'
+                : ' · 洞府有可办事项';
         return (
           <button
             key={id}
@@ -58,7 +65,7 @@ export function BottomNav({
               <Icon size={20} strokeWidth={1.6} aria-hidden="true" />
               {hasBadge ? (
                 <span
-                  aria-label={id === 'characters' ? '可寻访提醒' : '可收取提醒'}
+                  aria-label={badgeTip.replace(/^ · /, '')}
                   className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.95)] ring-1 ring-[#081318]"
                 />
               ) : null}

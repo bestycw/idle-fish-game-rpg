@@ -145,8 +145,8 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               title="寻访卡池说明"
               body={
                 canAspectBanner
-                  ? '「核心本体」35 位各具独门机制的历代名宿道友；「名宿法相」72 尊古圣英灵零养成随时附体并激活传说羁绊；重复自动升星，满星化作命缘币。'
-                  : '「核心本体」35 位各具独门机制的历代名宿道友，重复自动升星，满星化作命缘币。破境择选【诸圣法相道】后将再启名宿法相池。'
+                  ? '「名宿寻访」35 位各具独门机制的历代名宿道友；「名宿法相」72 尊古圣英灵零养成随时附体并激活传说羁绊；重复自动升星，满星化作命缘币。'
+                  : '「名宿寻访」35 位各具独门机制的历代名宿道友，重复自动升星，满星化作命缘币。破境择选【诸圣法相道】后将再启名宿法相池。'
               }
             />
           </div>
@@ -166,7 +166,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
 
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {([
-            ['core', '核心本体', true],
+            ['core', '名宿寻访', true],
             ['aspect', '名宿法相', canAspectBanner],
           ] as const)
             .filter(([, , visible]) => visible)
@@ -274,7 +274,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
           </div>
         </main>
 
-        <footer className="partner-recruit-actions sticky -bottom-8 z-20 -mx-2.5 bg-[#0e2026] px-2.5 pb-4 pt-2.5 shadow-[0_-8px_20px_rgba(7,14,18,0.85)] sm:bottom-0 sm:mx-0 sm:px-0 sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:shadow-none">
+        <footer className="partner-recruit-actions sticky -bottom-8 z-20 rounded-t-xl border-t border-white/[0.08] bg-[#0e2026] px-2.5 pb-4 pt-2.5 shadow-[0_-8px_20px_rgba(7,14,18,0.85)] sm:bottom-0 sm:rounded-none sm:border-t-0 sm:px-0 sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:shadow-none">
           {!revealing && (ticketFocus || tickets > 0) ? (
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
               {ticketFocus ? (
@@ -323,7 +323,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                 teachPull && 'border-teal-400/50',
               )}
             >
-              {teachPull ? '教学寻访' : banner === 'aspect' ? '唤醒法相 ×1' : '核心寻访 ×1'}
+              {teachPull ? '教学寻访' : banner === 'aspect' ? '唤醒法相 ×1' : '寻访名宿 ×1'}
               <span className="mt-0.5 block text-[10px] font-normal opacity-80">
                 {teachPull
                   ? `${GACHA_TICKET_COST} ${ticketName}`

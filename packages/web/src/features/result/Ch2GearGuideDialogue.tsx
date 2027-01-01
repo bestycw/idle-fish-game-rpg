@@ -41,7 +41,7 @@ export function Ch2GearGuideDialogue({ onGoGear, onDismiss }: Ch2GearGuideDialog
               系统接入 · 变强指引
             </p>
             <h2 id="ch2-gear-guide-title" className="font-display mt-0.5 text-lg tracking-wide">
-              {tipBeat ? '去猎装刷装' : '第二章碰壁'}
+              {tipBeat ? '前往秘境历练' : '天劫遇阻 · 破局指引'}
             </h2>
           </div>
           <button
@@ -90,7 +90,7 @@ export function Ch2GearGuideDialogue({ onGoGear, onDismiss }: Ch2GearGuideDialog
                 : 'bg-primary text-primary-foreground hover:brightness-110',
             )}
           >
-            {isLast ? '打开猎装试炼' : '下一句'}
+            {isLast ? '前往秘境历练' : '下一句'}
           </button>
         </footer>
       </div>

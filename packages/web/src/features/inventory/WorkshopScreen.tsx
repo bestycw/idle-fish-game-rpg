@@ -200,11 +200,6 @@ export function WorkshopScreen({
                 </header>
                 <EquipmentForgePanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
                 <MedicChoice player={player} setPlayer={setPlayer} />
-                {progression.features.dungeonsTower ? (
-                  <button type="button" className="stage-text-link" onClick={onGear}>
-                    去猎装攒碎片 ›
-                  </button>
-                ) : null}
               </>
             ) : (
               <>

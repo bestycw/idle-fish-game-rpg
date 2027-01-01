@@ -402,22 +402,52 @@ interface LayerGenContext {
   hasCausalForge?: boolean;
 }
 
-/** 按玩家当前已解锁的进阶系统，过滤尚未开放机制对应的死牌（未开因果法阵/名宿法相/万物分身前绝不抽到无效白板牌！） */
+/** 按玩家当前已解锁系统 + 实际出战阵容配置过滤无效死牌（无奶/无异常/0自编法阵/0挂法相/无分身绝不推送白板或纯扣血魔契！） */
 function computeLockedBlessingIds(player: PlayerState): Set<string> {
   const prog = getGameProgression(player);
   const locked = new Set<string>();
-  if (!prog.features.causalForge) {
+  const activeCustomLaws = (player.customLaws ?? []).filter((l) => l && l.enabled !== false);
+  if (!prog.features.causalForge || activeCustomLaws.length === 0) {
     locked.add('blessing_law_overclock');
     locked.add('blessing_pact_blood_law');
     locked.add('blessing_chain_no_decay');
     locked.add('blessing_primordial_all_in_one');
     locked.add('blessing_primordial_echo');
   }
-  if (!prog.features.soulAspects) {
+  const deployedIds = Object.keys(normalizeFormation(player.formation));
+  const hasMountedAspect =
+    prog.features.soulAspects &&
+    deployedIds.some((id) => Boolean(player.soulAspects?.mounted?.[id]));
+  if (!hasMountedAspect) {
     locked.add('blessing_aspect_echo');
   }
-  if (!prog.features.twinForge && !player.twin?.hasTwin) {
+  const hasShadowBuild =
+    Boolean(player.twin?.hasTwin) &&
+    ((player.twin?.arts?.length ?? 0) > 0 || activeCustomLaws.some((l) => l.effect === 'summon_shade'));
+  if (!hasShadowBuild) {
     locked.add('blessing_shadow_bloom');
+  }
+  // 检查出战阵容是否具备治疗/回春能力与异常（流血/中毒/灼烧）施加能力
+  const party = buildPlayerParty(player);
+  const hasHealerOrRegen =
+    party.some(
+      (u) =>
+        u.skill?.tags?.includes('heal') ||
+        u.skill?.effects?.some((fx) => fx.kind === 'heal' || fx.kind === 'self_regen' || fx.kind === 'follow_heal' || fx.kind === 'heal_on_skill'),
+    ) ||
+    activeCustomLaws.some((l) => l.effect === 'heal_party') ||
+    Boolean(player.natalArtifact?.equippedPowers?.includes('treasure_crimson_heart'));
+  if (!hasHealerOrRegen) {
+    locked.add('blessing_overheal_spear');
+  }
+  const hasDotApplier =
+    party.some((u) =>
+      u.skill?.applyStatus?.some((st) => st.statusId === 'bleed' || st.statusId === 'poison' || st.statusId === 'burn'),
+    ) ||
+    activeCustomLaws.some((l) => l.effect === 'apply_bleed' || l.effect === 'apply_poison') ||
+    Boolean(player.natalArtifact?.equippedPowers?.includes('treasure_blood_orb'));
+  if (!hasDotApplier) {
+    locked.add('blessing_venom_surge');
   }
   return locked;
 }
@@ -750,7 +780,9 @@ function buildCuratedSteleNode(
         {
           id: 'meditate',
           label: '静坐参碑 · 悟道印 +3',
-          blurb: '无损恢复全队 10% 血量并积累 3 点悟道印（用于《道藏》揭秘）。',
+          blurb: ctx.hasCausalForge
+            ? '无损恢复全队 10% 血量并积累 3 点悟道印（用于秘境灵枢与《道藏》推演）。'
+            : '无损恢复全队 10% 血量并积累 3 点悟道印（用于秘境灵枢强化）。',
           effect: 'meditate_mindset',
         },
         {
@@ -959,23 +991,33 @@ function buildNodeByKind(
       lane,
       kind: 'elite',
       title: rng.pick(titles),
-      hint: '强敌镇守；胜后按当前气运概率弹出六阶天道秘宝三选一（支持洗签与升重）！',
+      hint: ctx.maidenFree
+        ? '强敌镇守；胜后弹出天道秘宝三选一（可叠重进阶）！'
+        : '强敌镇守；胜后按当前气运概率弹出六阶天道秘宝三选一（支持洗签与升重）！',
       encounterId: eliteEnc,
     };
   }
   if (kind === 'anomaly') {
+    const anomalyPoolCopy =
+      ctx.maidenFree || ctx.maxTier === 'mystic'
+        ? '玄/灵品高阶秘宝概率抬升'
+        : ctx.maxTier === 'earth'
+          ? '地/玄品高阶秘宝概率抬升'
+          : ctx.maxTier === 'immortal'
+            ? '仙/地品秘宝掉率飙升'
+            : '仙/鸿蒙掉率飙升';
     return {
       id: `d${depth}_anomaly_${lane}`,
       depth,
       lane,
       kind: 'anomaly',
       title: realm.anomalyField === 'regen' ? '异象阵眼·归墟' : '异象阵眼·雷巢',
-      hint: '激发异象迎战强敌，风险倍率 +35% 并抬高仙品/鸿蒙掉率；亦可绕行避战。',
+      hint: `激发异象迎战强敌，风险倍率 +35% 并${anomalyPoolCopy}；亦可绕行避战。`,
       encounterId: eliteEnc,
       eventOptions: [
         {
           id: 'trigger_anomaly',
-          label: '激发异象迎战（倍率 +35% · 仙/鸿蒙掉率飙升）',
+          label: `激发异象迎战（倍率 +35% · ${anomalyPoolCopy}）`,
           blurb: '敌方开启归墟/蜂巢异象；胜利必获高气运三选一秘宝并大幅抬升本趟奖励！',
           effect: 'trigger_anomaly',
           blessingId: b1,
@@ -1954,13 +1996,67 @@ function executeExpeditionBattle(
     battle.enemy.units.forEach((foe, idx) => {
       foe.name = foe.rank === 'boss' ? '古碑煞主' : (guardNames[idx % guardNames.length] ?? foe.name);
     });
+  } else if (node.title.includes('古道前哨')) {
+    const scoutNames = ['玄铁哨卒', '重盾前锋', '古道游骑'];
+    battle.enemy.units.forEach((foe, idx) => {
+      foe.name = scoutNames[idx % scoutNames.length] ?? foe.name;
+    });
+  } else if (node.title.includes('秘境伏兵')) {
+    const ambushNames = ['暗廊刺客', '煞甲伏兵', '阴煞弩手'];
+    battle.enemy.units.forEach((foe, idx) => {
+      foe.name = ambushNames[idx % ambushNames.length] ?? foe.name;
+    });
+  } else if (node.title.includes('残阵巡卫')) {
+    const patrolNames = ['残阵铁卫', '青铜巡傀', '断剑卫士'];
+    battle.enemy.units.forEach((foe, idx) => {
+      foe.name = patrolNames[idx % patrolNames.length] ?? foe.name;
+    });
+  } else if (node.title.includes('异象阵眼·归墟')) {
+    const voidNames = ['归墟噬影', '裂隙阵灵', '幽渊守魂'];
+    battle.enemy.units.forEach((foe, idx) => {
+      foe.name = foe.rank === 'boss' ? '归墟阵主' : (voidNames[idx % voidNames.length] ?? foe.name);
+    });
+  } else if (node.title.includes('异象阵眼·雷巢')) {
+    const thunderNames = ['雷巢妖蜂', '电弧灵兽', '紫霄雷傀'];
+    battle.enemy.units.forEach((foe, idx) => {
+      foe.name = foe.rank === 'boss' ? '雷巢妖主' : (thunderNames[idx % thunderNames.length] ?? foe.name);
+    });
   }
 
-  // 煞阶词缀与天机劫盾：四煞起敌军开战附带递增护盾与高阶抗暴；七煞起先手蓄气
+  // 中后期三卷（血煞古陵/镜花幻界/万法归墟）按对应大境标定基础强度，并全程按 shaTier 0..10 平滑爬坡（彻底消灭 0~7 煞 1 回合瞬秒与 7→8 煞 +161% 断崖！）
+  const endgameRealmMult =
+    run.realmId === 'realm_void_abyss'
+      ? { hp: 16.5, atk: 10.0, def: 8.8 }
+      : run.realmId === 'realm_mirror_realm'
+        ? { hp: 8.5, atk: 5.5, def: 4.8 }
+        : run.realmId === 'realm_blood_tomb'
+          ? { hp: 5.2, atk: 3.6, def: 3.3 }
+          : null;
+  const smoothShaHpMult = shaTier > 0 ? Math.pow(1.14, shaTier) : 1;
+  const smoothShaAtkMult = shaTier > 0 ? Math.pow(1.09, shaTier) : 1;
+  const smoothShaDefMult = shaTier > 0 ? Math.pow(1.07, shaTier) : 1;
   const enemyShieldPct = (shaTier >= 4 ? 0.1 + (shaTier - 4) * 0.03 : 0) + karmaTier.enemyStartShieldPct;
-  if (enemyShieldPct > 0 || shaTier >= 5) {
+
+  if (endgameRealmMult || shaTier > 0 || enemyShieldPct > 0) {
     for (const foe of battle.enemy.units) {
       if (foe.shadeOf) continue;
+      const rHp = endgameRealmMult ? endgameRealmMult.hp : 1;
+      const rAtk = endgameRealmMult ? endgameRealmMult.atk : 1;
+      const rDef = endgameRealmMult ? endgameRealmMult.def : 1;
+      const totalHpMult = rHp * smoothShaHpMult;
+      const totalAtkMult = rAtk * smoothShaAtkMult;
+      const totalDefMult = rDef * smoothShaDefMult;
+      if (totalHpMult > 1) {
+        foe.maxHp = Math.round(foe.maxHp * totalHpMult);
+        foe.hp = foe.maxHp;
+      }
+      if (totalAtkMult > 1) {
+        foe.atk = Math.max(foe.atk, Math.round(foe.atk * totalAtkMult));
+      }
+      if (totalDefMult > 1) {
+        foe.def = Math.max(foe.def, Math.round(foe.def * totalDefMult));
+        foe.res = Math.max(foe.res, Math.round(foe.res * totalDefMult));
+      }
       if (enemyShieldPct > 0) {
         foe.shield += Math.max(1, Math.floor(foe.maxHp * enemyShieldPct));
       }
@@ -1968,23 +2064,11 @@ function executeExpeditionBattle(
         foe.critResist = Math.min(0.45, (foe.critResist ?? 0) + (shaTier - 4) * 0.035);
       }
       if (shaTier >= 7) {
-        foe.qi = Math.min(foe.maxQi, foe.qi + 15);
-        // 极境高煞（七~十煞，尤其十煞万法归墟）同步抬升敌军血量、防御与爆发压迫，杜绝满配化神 3 回合速融木桩
-        const highShaHpMult =
-          shaTier >= 8
-            ? 1 + (shaTier - 7) * (isBoss ? 0.55 : 0.3) + (run.realmId === 'realm_void_abyss' && isBoss ? 0.55 : 0)
-            : 1;
-        if (highShaHpMult > 1) {
-          foe.maxHp = Math.round(foe.maxHp * highShaHpMult);
-          foe.hp = foe.maxHp;
-        }
-        const highShaAtkMult =
-          1 + (shaTier - 6) * 0.34 + (isBoss ? 0.28 : 0) + (run.realmId === 'realm_void_abyss' && shaTier >= 9 ? 0.22 : 0);
-        foe.atk = Math.max(foe.atk, Math.round(foe.atk * highShaAtkMult));
-        foe.critRating = (foe.critRating ?? 0) + (shaTier - 6) * 24;
+        foe.qi = Math.min(foe.maxQi, foe.qi + 14);
+        foe.critRating = (foe.critRating ?? 0) + (shaTier - 6) * 20;
         if (shaTier >= 9 && isBoss) {
-          foe.shield += Math.floor(foe.maxHp * 0.2);
-          foe.critResist = Math.min(0.5, (foe.critResist ?? 0) + 0.12);
+          foe.shield += Math.floor(foe.maxHp * 0.14);
+          foe.critResist = Math.min(0.5, (foe.critResist ?? 0) + 0.08);
         }
       }
     }
@@ -2016,11 +2100,16 @@ function executeExpeditionBattle(
     const lerp = (a: number, b: number) => a + (b - a) * t;
     const shieldCapPct = lerp(0.1, 0.22);
     const minionHpMult = lerp(0.78, 1.0);
-    const minionDefMult = lerp(0.8, 1.0);
+    const minionDefMult = run.maidenFree ? 0.68 : lerp(0.8, 1.0);
     const bossHpMult = lerp(0.64, 1.0);
-    const bossDefMult = lerp(0.74, 1.0);
+    const bossDefMult = run.maidenFree ? 0.56 : lerp(0.74, 1.0);
+    // 首探与前 2 趟适度抬升敌军攻势，使敌军能打出真实削盾与有感伤害（告别暴击仅 -10 的零压迫木桩），同时确保首探 100% 稳通
+    const noviceAtkBoost = run.maidenFree ? (isBoss ? 1.05 : 1.12) : winsNow <= 2 ? 1.12 : 1;
     for (const foe of battle.enemy.units) {
       if (foe.shadeOf) continue;
+      if (noviceAtkBoost > 1) {
+        foe.atk = Math.max(foe.atk, Math.round(foe.atk * noviceAtkBoost));
+      }
       if (foe.rank !== 'boss') {
         foe.maxHp = Math.max(20, Math.round(foe.maxHp * minionHpMult));
         foe.hp = Math.min(foe.hp, foe.maxHp);

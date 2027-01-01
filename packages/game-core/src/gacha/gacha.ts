@@ -3,7 +3,7 @@ import {
   pickCh1TeachRareId,
   shouldForceCh1TeachRare,
 } from '../chapter/ch1TeachGate.js';
-import { ensureRoster, getProgress, isOwned, maxStarForTemplate } from '../character/growth.js';
+import { ensureRoster, getProgress, isOwned, maxStarForTemplate, syncRosterResonance } from '../character/growth.js';
 import { MAX_STAR_DUPLICATE_DUST } from './duplicateConversion.js';
 import { getTemplate, UNIT_TEMPLATES } from '../character/templates.js';
 import { createRng } from '../shared/rng.js';
@@ -128,13 +128,16 @@ function applyOnePull(state: PlayerState, templateId: string): { state: PlayerSt
   const t = getTemplate(templateId)!;
   const progress = { ...getProgress(state, templateId) };
   if (!progress.owned) {
+    const hero = getProgress(state, 'hero');
     progress.owned = true;
+    progress.level = Math.max(progress.level, hero.level);
+    progress.exp = hero.exp;
     progress.cardShards = progress.cardShards ?? 0;
     return {
-      state: {
+      state: syncRosterResonance({
         ...state,
         roster: { ...state.roster, [templateId]: progress },
-      },
+      }),
       item: { templateId, name: t.name, rarity: t.rarity, kind: 'new', shardsGained: 0 },
     };
   }

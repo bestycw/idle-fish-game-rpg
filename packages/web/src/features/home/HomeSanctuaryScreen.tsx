@@ -1,4 +1,5 @@
 import {
+  BREW_PILL_ID,
   CORE_PULL_FATE_COST,
   CULTIVATION_NODES_PER_TIER,
   DAO_BRANCHES,
@@ -7,6 +8,7 @@ import {
   autoEquipBest,
   breakthroughCost,
   breakthroughLabel,
+  brewPreview,
   checkOverLevelSecrets,
   chooseDaoBranch,
   claimNoviceGuideStep,
@@ -81,7 +83,7 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     label: '炼气',
     minLevel: 1,
     unlockTitle: '洞府初开 · 千级起步',
-    unlockDetail: 'Lv.1/5/10/18/28/40/55/70/85/95 逐重启脉炼气十重（服丹/实战冲等级，修为周天吐纳冲重爆战力）。Lv.10 或首探启洞府与寻访；炼气 4 重或再探 1 趟启本命法宝、坊市与破劫飞升；十重圆满且满 Lv.100 破入筑基，亦可压境无限升级。',
+    unlockDetail: 'Lv.1/3/6/10/19/33/49/65/82/95 逐重启脉炼气十重（服丹/实战冲等级，修为周天吐纳冲重爆战力）。Lv.10 或首探启洞府与寻访；炼气 4 重或再探 1 趟启本命法宝、坊市与破劫飞升；十重圆满且满 Lv.100 破入筑基，亦可压境无限升级。',
     echo: '初引灵气入体，工位方寸之间已悄然生变。',
   },
   {
@@ -314,39 +316,23 @@ export function HomeSanctuaryScreen({
     return Math.max(0, displayPartyPower(simPlayer) - power);
   })();
   const cultivatePowerDelta = (() => {
+    const richSim: PlayerState = {
+      ...player,
+      currencies: { ...player.currencies, xiuwei: Math.max(player.currencies?.xiuwei ?? 0, 999_999) },
+    };
     if (meetsBreakLevel) {
-      return Math.max(
-        0,
-        displayPartyPower({
-          ...player,
-          roster: {
-            ...player.roster,
-            hero: {
-              ...heroProg,
-              breakthroughTier: heroProg.breakthroughTier + 1,
-              cultivationNodes: 0,
-            },
-          },
-        }) - power,
-      );
+      const sim = tryBreakthrough(richSim, 'hero');
+      if (sim.ok) return Math.max(0, displayPartyPower(sim.state) - power);
+      return 0;
     }
     if (nodeLevelMet) {
-      return Math.max(
-        0,
-        displayPartyPower({
-          ...player,
-          roster: {
-            ...player.roster,
-            hero: {
-              ...heroProg,
-              cultivationNodes: Math.min(CULTIVATION_NODES_PER_TIER, nodes + 1),
-            },
-          },
-        }) - power,
-      );
+      const sim = tryCultivateNode(richSim, 'hero');
+      if (sim.ok) return Math.max(0, displayPartyPower(sim.state) - power);
+      return 0;
     }
     return 0;
   })();
+  const brewablePills = progression.tabs.workshop ? brewPreview(player, BREW_PILL_ID).count : 0;
   const nodePowerDelta = nodeLevelMet || meetsBreakLevel ? cultivatePowerDelta : nextLvPowerDelta;
   const nodePctHint = !nodesFull ? formatMainPct(cultivationNodeMainPct(heroProg.breakthroughTier)) : null;
   const showDaoScroll =
@@ -742,6 +728,19 @@ export function HomeSanctuaryScreen({
                 </button>
               )}
 
+              {!pillStep.ready && brewablePills > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    onNavigate('workshop:dojo');
+                  }}
+                  className="btn-subtle px-3 py-1.5 text-xs text-emerald-300"
+                >
+                  灵草可炼丹 ×{brewablePills} → 洞府
+                </button>
+              ) : null}
+
               {readyForFirstTribulation && !canBreak ? (
                 <button
                   type="button"
@@ -851,28 +850,15 @@ export function HomeSanctuaryScreen({
               >
                 收下机缘礼赏 →
               </button>
-            ) : curStep.target === 'home' &&
-              (curStep.id === 'guide_3_grow' || curStep.id === 'guide_2_artifact' || curStep.id === 'guide_7_ascension') &&
-              (canCultivateNode || canBreak || pillStep.ready) ? (
-              <button
-                type="button"
-                onClick={() => {
-                  if (canBreak) onBreakthrough();
-                  else if (canCultivateNode) onCultivateNode();
-                  else onLevelUp();
-                }}
-                className="btn-gilt shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm"
-              >
-                ✦ 立即{canBreak ? `破入${nextRealmName}` : canCultivateNode ? '周天吐纳' : '服丹升级'}
-              </button>
+            ) : curStep.target === 'home' ? (
+              <span className="shrink-0 rounded-full border border-amber-400/25 bg-amber-500/[0.06] px-3 py-1.5 font-mono text-[11px] text-amber-200/85">
+                ↑ 请于上方修炼台完成
+              </span>
             ) : (
               <button
                 type="button"
                 onClick={() => {
                   playSfx('click');
-                  if (curStep.target === 'home') {
-                    document.querySelector('.game-stage-main')?.scrollTo({ top: 0, behavior: 'smooth' });
-                  }
                   onNavigate(curStep.target);
                 }}
                 className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
@@ -974,7 +960,9 @@ export function HomeSanctuaryScreen({
           >
             九宫阵盘 ({deployedIds.length}人) ›
           </button>
-          {progression.features.gacha && availableGachaPulls >= 1 ? (
+          {progression.features.gacha &&
+          availableGachaPulls >= 1 &&
+          !(curStep && !curStep.ready && curStep.target === 'gacha') ? (
             <button
               type="button"
               onClick={() => onNavigate('gacha')}
@@ -1027,7 +1015,8 @@ export function HomeSanctuaryScreen({
           ) : null}
         </div>
 
-        {progression.features.natalArtifact ? (
+        {progression.features.natalArtifact &&
+        !(curStep && !curStep.ready && curStep.target === 'workshop:artifact' && !artifact) ? (
           <button
             type="button"
             onClick={() => onNavigate('workshop:artifact')}
@@ -1203,7 +1192,7 @@ export function HomeSanctuaryScreen({
                     if (progression.features.ascension) {
                       onNavigate('trials:ascension');
                     } else {
-                      pushNotice('升至 Lv.18 冲破【炼气 4 重】（或再探 1 趟秘境）后开启破劫飞升。');
+                      pushNotice('升至 Lv.10 冲破【炼气 4 重】（或再探 1 趟秘境）后开启破劫飞升。');
                     }
                   }}
                   className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] transition ${

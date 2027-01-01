@@ -1,6 +1,7 @@
 import { extractBattleTelemetry, formatStat, type BattleEvent, type BattleState, type UnitRuntime } from '@moyu/game-core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { InkPortrait } from '@/components/game/InkArt';
 import { BattleGrid } from '@/features/battle/BattleGrid';
 import { useBattleGridFx } from '@/features/battle/useBattleGridFx';
 import { formatEventLine } from '@/features/shared/battleLog';
@@ -315,10 +316,10 @@ export function ExpeditionMiniBattleModal({
       aria-modal="true"
       aria-label={title}
     >
-      <section className="expedition-battle-stage reveal-up mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-1.5 py-2 sm:my-auto sm:h-auto sm:max-h-[min(640px,92dvh)] sm:rounded-2xl sm:border sm:border-amber-400/20 sm:bg-[#0a161d]/92 sm:px-6 sm:py-4 sm:shadow-[0_0_64px_rgba(0,0,0,0.68)]">
-        {/* 一、极简单行战盘顶栏（固定不滚，彻底遮盖秘境与导航） */}
-        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] pb-1.5 sm:pb-2">
-          <div className="flex min-w-0 items-center gap-2">
+      <section className="expedition-battle-stage reveal-up mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-2.5 py-2 sm:my-auto sm:h-auto sm:max-h-[min(640px,92dvh)] sm:rounded-2xl sm:border sm:border-amber-400/20 sm:bg-[#0a161d]/92 sm:px-6 sm:py-4 sm:shadow-[0_0_64px_rgba(0,0,0,0.68)]">
+        {/* 一、极简单行战盘顶栏（固定不滚，移动端放大热区至 38px 防偷窥误触） */}
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <strong className="truncate font-display text-sm text-amber-100 sm:text-base">{title}</strong>
             <span className="meta-pill shrink-0 font-mono text-[10px]">
               第 {snapshot.turn} 回合
@@ -330,14 +331,14 @@ export function ExpeditionMiniBattleModal({
               onClick={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
               aria-label="摸鱼老板键伪装"
               title="老板键一键伪装（Alt+B / Option+B）"
-              className="btn-subtle px-2 py-1 text-[11px] text-stone-300"
+              className="btn-subtle min-h-[38px] min-w-[48px] px-3 py-1.5 text-xs text-stone-200 sm:min-h-[32px] sm:min-w-0 sm:px-2.5 sm:py-1 sm:text-[11px]"
             >
               伪装
             </button>
             <button
               type="button"
               onClick={() => setSpeedMult((s) => (s === 2 ? 3 : s === 3 ? 1 : 2))}
-              className="btn-subtle px-2.5 py-1 font-mono text-[11px]"
+              className="btn-subtle min-h-[38px] px-3 py-1.5 font-mono text-xs sm:min-h-[32px] sm:px-2.5 sm:py-1 sm:text-[11px]"
             >
               {speedMult === 3 ? '3× 极速' : speedMult === 2 ? '2× 疾战' : '1× 细看'}
             </button>
@@ -349,7 +350,7 @@ export function ExpeditionMiniBattleModal({
                     setCursor(replayEvents.length);
                     setPlaying(false);
                   }}
-                  className="btn-jade px-2.5 py-1 text-[11px]"
+                  className="btn-jade min-h-[32px] px-2.5 py-1 text-[11px]"
                 >
                   跳过 ››
                 </button>
@@ -361,7 +362,7 @@ export function ExpeditionMiniBattleModal({
                   setCursor(0);
                   setPlaying(true);
                 }}
-                className="btn-subtle px-2.5 py-1 text-[11px]"
+                className="btn-subtle min-h-[38px] px-3 py-1.5 text-xs sm:min-h-[32px] sm:px-2.5 sm:py-1 sm:text-[11px]"
               >
                 重播
               </button>
@@ -369,15 +370,15 @@ export function ExpeditionMiniBattleModal({
           </div>
         </header>
 
-        {/* 二、中央玄墨九宫对峙舞台（水墨月夜微光背底 + 紧贴战盘上方的绝技/连携横幅 + 140ms 微震冲击） */}
+        {/* 二、中央玄墨九宫对峙舞台（移动端顶齐收紧消灭顶部黑洞 + 绝技立绘横幅 + 边界安全微震） */}
         <div
-          className="relative flex min-h-0 w-full min-w-0 flex-1 flex-col items-center justify-center overflow-x-hidden overflow-y-auto py-1 sm:py-3"
+          className="relative flex min-h-0 w-full min-w-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto pt-2 pb-1 sm:justify-center sm:py-3"
           style={{
             backgroundImage:
-              'radial-gradient(ellipse 68% 54% at 50% 42%, rgba(212,163,89,0.11) 0%, rgba(24,52,64,0.22) 48%, transparent 80%), linear-gradient(180deg, rgba(16,32,40,0.42) 0%, transparent 22%, transparent 78%, rgba(12,24,30,0.45) 100%)',
+              'radial-gradient(ellipse 68% 54% at 50% 42%, rgba(212,163,89,0.12) 0%, rgba(24,52,64,0.24) 48%, transparent 80%), linear-gradient(180deg, rgba(16,32,40,0.42) 0%, transparent 22%, transparent 78%, rgba(12,24,30,0.45) 100%)',
           }}
         >
-          <div className="mb-2 flex min-h-[32px] shrink-0 w-full items-center justify-center py-0.5">
+          <div className="mb-2 flex min-h-[36px] shrink-0 w-full items-center justify-center px-1 py-0.5">
             {!done &&
             (chainName ||
               allySkillBanner ||
@@ -386,9 +387,18 @@ export function ExpeditionMiniBattleModal({
                 Boolean(currentAllyUnit))) ? (
               <div
                 key={`callout-${cursor}`}
-                className="pointer-events-none animate-pulse rounded-full border border-amber-400/70 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3.5 py-1 text-center shadow-[0_0_24px_rgba(245,158,11,0.45)]"
+                className="pointer-events-none inline-flex max-w-full animate-pulse items-center gap-2 rounded-full border border-amber-400/75 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3 py-1 text-center shadow-[0_0_24px_rgba(245,158,11,0.45)]"
               >
-                <span className="font-display text-xs font-bold tracking-wider text-amber-200 sm:text-sm">
+                {currentAllyUnit ? (
+                  <InkPortrait
+                    id={currentAllyUnit.isHero ? 'hero' : currentAllyUnit.templateId}
+                    fallbackGlyph={currentAllyUnit.name.slice(0, 1)}
+                    alt={currentAllyUnit.name}
+                    className="h-6 w-6 shrink-0 rounded-full border border-amber-300/70"
+                    glyphClassName="text-[10px]"
+                  />
+                ) : null}
+                <span className="truncate font-display text-xs font-bold tracking-wider text-amber-200 sm:text-sm">
                   {chainName
                     ? `✦ ${chainDepth >= 2 ? `${chainDepth}段连锁 · ` : ''}${chainName}`
                     : allySkillBanner
@@ -396,13 +406,23 @@ export function ExpeditionMiniBattleModal({
                       : `✦ 会心暴击 · ${String(currentEv?.payload.actor ?? '').replace(/^主角$/, resolvedHeroName)} 轰出 ${formatStat(Number(currentEv?.payload.amount ?? 0))}`}
                 </span>
               </div>
-            ) : null}
+            ) : (
+              <div className="flex items-center gap-2 text-[11px] text-amber-200/65">
+                <span className="h-px w-6 bg-amber-400/25" aria-hidden="true" />
+                <span className="font-display tracking-[0.18em]">
+                  {done ? (won ? '✦ 战局已定 · 胜券在握 ✦' : '战局已定') : '九宫交锋 · 实况演算中'}
+                </span>
+                <span className="h-px w-6 bg-amber-400/25" aria-hidden="true" />
+              </div>
+            )}
           </div>
-          <div
-            key={shakeTick > 0 ? `shake-${shakeTick}` : 'arena-steady'}
-            className={shakeTick > 0 ? 'w-full min-w-0 max-w-full arena-impact-shake' : 'w-full min-w-0 max-w-full'}
-          >
-            <BattleGrid battle={snapshot} compact layout="focus" fx={fx} floats={floats} />
+          <div className="w-full min-w-0 max-w-full overflow-hidden px-0.5">
+            <div
+              key={shakeTick > 0 ? `shake-${shakeTick}` : 'arena-steady'}
+              className={shakeTick > 0 ? 'w-full min-w-0 max-w-full arena-impact-shake' : 'w-full min-w-0 max-w-full'}
+            >
+              <BattleGrid battle={snapshot} compact layout="focus" fx={fx} floats={floats} />
+            </div>
           </div>
         </div>
 

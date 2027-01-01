@@ -36,7 +36,7 @@ export const KARMA_STOKE_GAIN = 25;
 export const KARMA_PACIFY_GOLD = 80;
 export const KARMA_PACIFY_DROP = 30;
 export const MAX_DAO_HEART_CLEARS = 10;
-export const HEART_DEMON_DAILY_LIMIT = 3;
+export const HEART_DEMON_DAILY_LIMIT = 1;
 
 function karmaDayKey(now = Date.now()): string {
   const d = new Date(now);

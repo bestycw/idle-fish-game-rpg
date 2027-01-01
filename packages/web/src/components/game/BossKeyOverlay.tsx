@@ -139,16 +139,14 @@ export function BossKeyOverlay({
         </article>
 
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 font-mono text-[11px] !text-slate-500 sm:mt-10">
-          <span className="min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className="whitespace-nowrap">status: {diagStatus}</span>
-            <span aria-hidden="true">·</span>
             {statusSummary
               .replace(/(\d+(?:\.\d+)?)万/g, '$1w')
               .replace(/(\d+(?:\.\d+)?)亿/g, '$1e')
               .split(' · ')
               .map((seg, idx) => (
-                <span key={idx} className="whitespace-nowrap">
-                  {idx > 0 ? '· ' : ''}
+                <span key={idx} className="whitespace-nowrap border-l border-slate-200 pl-2">
                   {seg}
                 </span>
               ))}

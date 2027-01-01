@@ -13,20 +13,20 @@ export type Ch2GearGuideBeat = {
 export function ch2GearGuideDialogueBeats(): Ch2GearGuideBeat[] {
   return [
     {
-      speaker: '系统',
-      text: '又撞墙了？第二章可不吃「只靠抽卡」这一套。',
+      speaker: '剑灵',
+      text: '初渡高重天劫遇阻？单凭寻访人手已难硬撼劫主护阵。',
     },
     {
       speaker: '你',
-      text: '……第一章那套不够用了？',
+      text: '……看来单靠先前那套阵势，确实不够用了。',
     },
     {
-      speaker: '系统',
-      text: '人补齐了，装还没跟上。历练里有猎装试炼——对症刷器纹，比干刚主线省事。',
+      speaker: '剑灵',
+      text: '阵位已齐，灵器尚浅。秘境行中历练可刷出高阶词缀与套装，再去洞府淬炼强化，比硬刚雷劫省力得多。',
     },
     {
-      speaker: '系统',
-      text: '第一本盾鸣廊通关第一章就开了。去刷两件破甲，再回来打主线。',
+      speaker: '剑灵',
+      text: '先去盾鸣古廊或油火丹窟攒两件称手灵器，调顺站位后再来渡劫破关！',
     },
   ];
 }

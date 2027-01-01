@@ -111,6 +111,71 @@ export function rankScale(rank: number): number {
   return 1;
 }
 
+/** 根据当前重数（1~3重）动态缩放天道秘宝描述中的真实数值，确保升重预览与详情气泡名实相符 */
+export function formatBlessingBlurb(defOrId: ExpeditionBlessingDef | string, rank = 1): string {
+  const def = typeof defOrId === 'string' ? EXPEDITION_BLESSING_MAP.get(defOrId) : defOrId;
+  if (!def) return '';
+  const r = Math.max(1, Math.min(def.maxRank ?? 3, Math.floor(rank)));
+  if (r <= 1) return def.blurb;
+  const s = rankScale(r);
+  const pct = (base: number) => Math.round(base * s);
+  const num = (base: number) => Math.round(base * s);
+  switch (def.id) {
+    case 'blessing_first_strike':
+      return `开战全员初始灵气 +${num(28)}、身法 +${num(5)}（${['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][r]}重强化）。`;
+    case 'blessing_thorns_aegis':
+      return `开战全员获 ${pct(22)}% 生命护盾，受击反震攻击者 ${pct(30)}% 攻伤害。`;
+    case 'blessing_spirit_breath':
+      return `回合末全队存活本体回复 ${pct(7)}% 最大生命并补 ${num(8)} 点灵气（触发溢疗连锁）。`;
+    case 'blessing_edge_honing':
+      return `开战全员攻击 +${pct(18)}%、穿透 +${num(20)}，打盾与直伤同步抬升。`;
+    case 'blessing_blood_frenzy':
+      return `开战血量低于 70% 单位攻击 +${pct(28)}%，直击附带 ${pct(25)}% 攻燃血追伤。`;
+    case 'blessing_opening_spark':
+      return `开战全队暴击 +${num(25)}、获 ${pct(15)}% 护盾并立刻 +${num(15)} 气，瞬间点燃法阵！`;
+    case 'blessing_qi_tide':
+      return `任意追击或破盾触发时，全队存活本体立刻回复 ${num(10)} 气。`;
+    case 'blessing_venom_surge':
+      return `回合末，所有携带中毒或流血的敌人承受 ${pct(35)}% 最高攻穿盾蚀伤。`;
+    case 'blessing_shatter_nova':
+      return `破敌盾时，对敌方全体溅射 ${pct(45)}% 破盾量（至少 ${pct(35)}% 攻）穿甲雷伤。`;
+    case 'blessing_overheal_spear':
+      return `触发溢疗时，将 ${pct(80)}% 溢疗凝成雷矛贯射敌方最高血单位（上限 ${pct(120)}% 攻）。`;
+    case 'blessing_chain_overload':
+      return `直击扣血时，向目标相邻的 1 名敌人传导 ${pct(35)}% 雷伤。`;
+    case 'blessing_echo_blade':
+      return `技能直击敌人时，向最低血敌追加一记 ${pct(45)}% 攻剑气追斩。`;
+    case 'blessing_shadow_bloom':
+      return `己方分身消散时，炸伤最低血敌人（${pct(65)}% 攻）并为主人补 ${num(12)} 气。`;
+    case 'blessing_greed_banner':
+      return `【双刃魔契】敌方攻击 +${18 * r}%，但本趟秘境暂存灵石、碎片与灵印收益 +${45 + (r - 1) * 20}%！`;
+    case 'blessing_pact_blood_law':
+      return `【双刃魔契】开战全队扣除 ${15 + (r - 1) * 5}% 当前血，但全部自编因果法阵威力暴涨 +${85 + (r - 1) * 25}%！`;
+    case 'blessing_pact_berserk_oath':
+      return `【双刃魔契】我方防御 -25%，换取全员暴击 +${num(55)}、最终伤害 +${pct(32)}%！`;
+    case 'blessing_law_overclock':
+      return `本局秘境内，你的【自编法阵 1】每回合触发上限提升至 ${r + 1} 次！`;
+    case 'blessing_chain_no_decay':
+      return `本局秘境内，所有 2~3 段因果法阵连携伤害额外增幅 +${pct(35)}%！`;
+    case 'blessing_aspect_echo':
+      return `附体名宿法相友军开战 +${num(20)} 气、终伤 +${pct(14)}%，直击引动 ${pct(40)}% 攻天雷！`;
+    case 'blessing_heaven_rebound':
+      return `回合末，我方全员剩余护盾总量的 ${pct(30)}%（至少 ${pct(35)}% 攻）化作天劫真伤劈向敌方全体！`;
+    case 'blessing_phoenix_ember':
+      return `开战赋予全员一次「涅槃」火种（首次致死保留 ${Math.min(60, 25 + (r - 1) * 12)}% 血起死回生）。`;
+    case 'blessing_primordial_all_in_one':
+      return `【鸿蒙神物】全部自编因果法阵威力 +${45 * r}%，且 2~3 段接力连携额外增幅 +55%！`;
+    case 'blessing_primordial_echo':
+      return `【鸿蒙神物】你的【自编法阵 1】每次触发额外回响 ${r} 次，且开战全队 +${35 * r} 灵气！`;
+    case 'blessing_primordial_immortal_vow':
+      return `【鸿蒙神物】全队获 45% 血涅槃火种与 ${pct(35)}% 护盾，首次濒死复活立刻满气反杀！`;
+    case 'blessing_primordial_heaven_verdict':
+      return `【鸿蒙神物】回合末降下穿盾天劫，按敌方已损生命 ${pct(16)}% + 我方最高攻 ${pct(75)}% 轰杀敌方全体！`;
+    default:
+      return `${def.blurb}（${['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][r]}重倍率 ×${s.toFixed(2)}）`;
+  }
+}
+
 /** 计算当前本局已激活的同系羁绊列表 */
 export function computeActiveSynergies(blessingIds: readonly string[]): ExpeditionSynergyDef[] {
   const counts = new Map<BlessingTag, number>();
@@ -652,7 +717,7 @@ export function applyExpeditionBlessingsOnStart(
     def?.onBattleStart?.(state, rank);
     if (def) {
       const rankMark = rank > 1 ? `（${['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][rank]}重）` : '';
-      state.log.push(`天道秘宝【${def.name}${rankMark}】：${def.blurb}`);
+      state.log.push(`天道秘宝【${def.name}${rankMark}】：${formatBlessingBlurb(def, rank)}`);
     }
   }
 

@@ -20,5 +20,6 @@ export {
   overLevelFoundationGain,
   realmLevelSpan,
   realmStartLevel,
+  tierForLevel,
 } from './realmLadder.js';
 export type { EffectiveLevelProfile, RealmDef } from './realmLadder.js';
