@@ -187,12 +187,17 @@ export function effectiveLevelForStats(level: number, tier: number): EffectiveLe
   // 严格锚定当前境破境线处的连续映射值，杜绝 Lv.100→101 / Lv.200→201 压境倒跌！
   // 炼气~化神压境每级均具显性攻防增长（零 +0 死水），仙界高境柔和封顶防大罗通胀
   const legacyAtCap = mapLevelToLegacyLevel(threshold);
-  const overCoeff = t === 0 ? 0.28 : t <= 5 ? 0.24 : t === 6 ? 0.16 : 0.07;
-  const overScale = t === 0 ? 0.4 : t <= 6 ? 0.45 : 0.55;
+  // 压境软倍率上限严守 < 下一境 jump，确保任意压境级数破入下一境永远带来实打实的 +12%~+32% 真实属性跃迁！
+  const overCoeff = t === 0 ? 0.14 : t <= 5 ? 0.11 : t === 6 ? 0.06 : 0.025;
+  const overScale = t === 0 ? 0.45 : t <= 5 ? 0.5 : 0.65;
+  const linearTail = Math.min(
+    t <= 5 ? 0.24 : t === 6 ? 0.12 : 0.055,
+    overLevels * (t <= 5 ? 0.0007 : t === 6 ? 0.0003 : 0.00009),
+  );
   return {
     effectiveLevel: legacyAtCap,
     overLevels,
-    overMainMult: 1 + overCoeff * Math.log(1 + overLevels / (overScale * span)),
+    overMainMult: 1 + overCoeff * Math.log(1 + overLevels / (overScale * span)) + linearTail,
     overSpdMult: 1 + 0.02 * Math.log(1 + overLevels / span),
   };
 }

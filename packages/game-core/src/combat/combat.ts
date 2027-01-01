@@ -696,18 +696,22 @@ function rollCrit(actor: UnitRuntime, target: UnitRuntime, rng: Rng, skillHit = 
   return rng.next() < p;
 }
 
-function formationMisplacement(state: BattleState, unit: UnitRuntime): 'exposed_front' | 'backline_tank' | null {
-  if (!state.player.units.includes(unit) || unit.shadeOf) return null;
-  const liveAllies = state.player.units.filter((u) => isLiving(u) && !u.shadeOf);
-  if (liveAllies.length < 4) return null;
-  if (!liveAllies.some((u) => u.role === 'tank')) return null;
-  const r = rowOf(unit.slot);
-  if (r === 'front' && unit.role !== 'tank' && unit.role !== 'flex') {
-    const hasFrontTank = liveAllies.some((u) => u.role === 'tank' && rowOf(u.slot) === 'front');
-    if (!hasFrontTank) return 'exposed_front';
-  }
-  if (r === 'back' && unit.role === 'tank') return 'backline_tank';
-  return null;
+/** 查找与目标同列且站在前排的存活己方护卫（自然护列分摊穿透/切后伤） */
+function findColumnFrontTank(state: BattleState, target: UnitRuntime): UnitRuntime | null {
+  if (!state.player.units.includes(target) || target.shadeOf) return null;
+  if (rowOf(target.slot) === 'front') return null;
+  const targetCol = ((target.slot - 1) % 3) + 1;
+  return (
+    state.player.units.find(
+      (u) =>
+        isLiving(u) &&
+        !u.shadeOf &&
+        u.uid !== target.uid &&
+        u.role === 'tank' &&
+        rowOf(u.slot) === 'front' &&
+        ((u.slot - 1) % 3) + 1 === targetCol,
+    ) ?? null
+  );
 }
 
 function computeDamage(
@@ -773,15 +777,28 @@ function computeDamage(
   let middle = afterDef;
   middle *= tankDamageTakenMult(target);
   middle *= conditionIncomingMult(target, actor);
-  // 九宫阵位职能纪律（4~5 人成编战阵生效，不干扰 2~3 人初入仙途开荒换位，严惩满编反直觉错位站桩）：
-  // 1) 脆皮非坦克/非全能强站前排且队内坦克未守前排：承伤 +55%、出手被压制 -25%、受击不再白嫖回气；
-  // 2) 坦克退缩至后排 7~9 号位放弃前锋阵壁：承伤 +30%、出手 -20%。
-  const targetMisplace = formationMisplacement(state, target);
-  if (targetMisplace === 'exposed_front') middle *= 1.55;
-  else if (targetMisplace === 'backline_tank') middle *= 1.30;
-  const actorMisplace = formationMisplacement(state, actor);
-  if (actorMisplace === 'exposed_front') middle *= 0.75;
-  else if (actorMisplace === 'backline_tank') middle *= 0.80;
+  // 自然九宫阵位规则（成阵 ≥4 人启用，总伤守恒无免费数值膨胀，直观看见“坦护后排”战棋联动）：
+  // 1) 中/后排若同列前排有存活护卫，护卫自然分摊 35% 伤害（目标吃 65%、护卫吃 35%，总伤守恒 100%）；
+  // 2) 后排若同列前方无任何存活屏障直面敌方攻击，额外承受 +16% 暴露伤；
+  // 3) 队内护卫全部龟缩后排却让脆皮顶在前排时，孤立前排脆皮额外承受 +25% 正面压制伤。
+  const playerOriginals = state.player.units.filter((u) => !u.shadeOf).length;
+  if (playerOriginals >= 4 && state.player.units.includes(target) && !target.shadeOf) {
+    const r = rowOf(target.slot);
+    const liveAllies = state.player.units.filter((u) => isLiving(u) && !u.shadeOf);
+    const hasAnyTank = liveAllies.some((u) => u.role === 'tank');
+    const hasFrontTank = liveAllies.some((u) => u.role === 'tank' && rowOf(u.slot) === 'front');
+    const hasAnyFront = liveAllies.some((u) => rowOf(u.slot) === 'front');
+    if (r === 'front' && target.role !== 'tank' && target.role !== 'flex') {
+      if (hasAnyTank && !hasFrontTank) middle *= 1.35;
+    } else if (r !== 'front') {
+      const colTank = findColumnFrontTank(state, target);
+      if (colTank) {
+        middle *= 0.65;
+      } else if (r === 'back' && hitKind !== 'equipment' && !hasAnyFront) {
+        middle *= 1.25;
+      }
+    }
+  }
 
   let final = Math.max(1, Math.floor(middle * (1 + actor.finalDmgBonus) * (hitKind === 'equipment' ? 1 : outputMasteryMult(actor, opts))));
 
@@ -1016,8 +1033,21 @@ function applyDamageToTarget(
   if (dealt > 0 && rng) {
     if (isLiving(target)) {
       onTakeDamage(state, actor, target, dealt, rng);
-      if (!target.shadeOf && formationMisplacement(state, target) !== 'exposed_front') {
+      if (!target.shadeOf) {
         applyQiOnHit(target, (u, amt) => gainQi(state, u, amt, unitBattleSide(state, u)));
+      }
+    }
+    // 同列前排护卫分摊被切后排的部分实伤（经护卫自身重甲减免，优先吃护盾，直观看见“坦护后排”战棋联动）
+    if (!equipmentHit && dealt > 0 && state.player.units.filter((u) => !u.shadeOf).length >= 4) {
+      const colTank = findColumnFrontTank(state, target);
+      if (colTank && isLiving(colTank)) {
+        const share = Math.max(1, Math.round(dealt * 0.28));
+        const fromShield = Math.min(colTank.shield, share);
+        colTank.shield = Math.max(0, Math.round((colTank.shield - fromShield) * 10) / 10);
+        const rem = Math.max(0, share - fromShield);
+        if (rem > 0 && colTank.hp > 1) {
+          colTank.hp = Math.max(1, Math.round((colTank.hp - rem) * 10) / 10);
+        }
       }
     }
     const foes = state.player.units.includes(target) ? state.player.units : state.enemy.units;

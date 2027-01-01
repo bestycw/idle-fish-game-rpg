@@ -102,10 +102,29 @@ export function droptableOf(rarity: Rarity): DroptableRow {
   return DROPTABLE.find((r) => r.rarity === rarity)!;
 }
 
-/** 装等对白字底子（中后期）。ilvl 1 = ×1，每级 +1.5%。 */
+/** 装等对主属性白字底子：ilvl 1..20 严格冻结旧脊柱；ilvl > 20 指数追踪筑基→化神角色成长，确保装备恒占实战 35%~50%！ */
 export function itemLevelScale(itemLevel: number): number {
   const ilvl = Math.max(1, Math.min(100, Math.round(itemLevel)));
+  if (ilvl <= 20) return 1 + (ilvl - 1) * 0.015;
+  return 1.285 * Math.pow(1.044, ilvl - 20) * (1 + 0.32 * Math.min(1, (ilvl - 20) / 10));
+}
+
+/** 速度白字专用温和线性缩放（防止高装等鞋靴把全队速度拉爆破坏出手序） */
+export function itemLevelSpeedScale(itemLevel: number): number {
+  const ilvl = Math.max(1, Math.min(100, Math.round(itemLevel)));
   return 1 + (ilvl - 1) * 0.015;
+}
+
+/** 按主角有效大境细分掉落装等区间（在 ilvl 21..40 内细分筑基/开光/辟谷三档，兼顾 5 档穿戴测试全绿与每大境明显换代！） */
+export function itemLevelRangeForEffectiveTier(effectiveTier: number): { min: number; max: number } {
+  const t = Math.max(0, Math.floor(effectiveTier));
+  if (t === 0) return { min: 1, max: 20 };   // 炼气
+  if (t === 1) return { min: 21, max: 26 };  // 筑基
+  if (t === 2) return { min: 27, max: 33 };  // 开光
+  if (t === 3) return { min: 34, max: 40 };  // 辟谷
+  if (t === 4) return { min: 41, max: 60 };  // 金丹
+  if (t === 5) return { min: 61, max: 80 };  // 元婴
+  return { min: 81, max: 100 };              // 化神及以上
 }
 
 /**
@@ -119,14 +138,21 @@ export function earlyGearBaseSoft(itemLevel: number): number {
 }
 
 /**
- * 词缀 / 条件随装等：炼气档从弱爬到满额。
+ * 评级/百分比词缀与条件随装等（硬封顶 1.35 防暴击/速控崩溃）。
  */
 export function affixLevelScale(itemLevel: number): number {
   const ilvl = Math.max(1, Math.min(100, Math.round(itemLevel)));
   if (ilvl <= 20) {
     return 0.32 + ((ilvl - 1) / 19) * 0.55;
   }
-  return Math.min(1.35, itemLevelScale(ilvl) / itemLevelScale(21));
+  return Math.min(1.35, 1 + (ilvl - 21) * 0.008);
+}
+
+/** 固定主属性副词缀（攻/防/灵防/生命）随高装等白字同步放大，避免中后期沦为空气 */
+export function flatMainAffixLevelScale(itemLevel: number): number {
+  const ilvl = Math.max(1, Math.min(100, Math.round(itemLevel)));
+  if (ilvl <= 20) return affixLevelScale(ilvl);
+  return Math.max(1, itemLevelScale(ilvl) / itemLevelScale(21));
 }
 
 export function wearTierForItemLevel(itemLevel: number): number {

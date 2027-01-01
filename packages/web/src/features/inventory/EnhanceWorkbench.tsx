@@ -47,7 +47,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
       return (b.itemLevel ?? 1) - (a.itemLevel ?? 1) || b.enhanceLevel - a.enhanceLevel;
     });
   const selected = items.find(item => item.id === selectedId) ?? items[0];
-  if (!selected) return <p className="stage-empty">暂无装备。先去副本收获第一件器物。</p>;
+  if (!selected) return <p className="stage-empty">暂无装备。先去山海秘境收获第一件器物。</p>;
   const targets = items.filter(item => item.slot === selected.slot && item.id !== selected.id && item.enhanceLevel < selected.enhanceLevel);
   const target = targets.find(item => item.id === targetId) ?? targets[0];
   const milestone = Math.min(ENHANCE_MAX, (Math.floor(selected.enhanceLevel / 5) + 1) * 5);

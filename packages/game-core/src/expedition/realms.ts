@@ -20,6 +20,8 @@ export interface ExpeditionRealmDef {
   subtitle: string;
   depth: number;
   baseDungeonId: string;
+  /** 可选：覆盖本卷掉落与预览的 75% 主倾向套装（与旧猎装副本线解耦，确保 6 卷涵盖 4 大套装！） */
+  preferredSetId?: string;
   bossEncounterId: string;
   skirmishEncounterIds: readonly string[];
   eliteEncounterIds: readonly string[];
@@ -84,9 +86,9 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
   {
     id: 'realm_blood_tomb',
     name: '血煞古陵',
-    subtitle: '暴击血潮 · 蚀骨连斩',
+    subtitle: '暴击血潮 · 济世净疗',
     depth: 7,
-    baseDungeonId: 'gear_oil_well',
+    baseDungeonId: 'gear_raider_trail',
     bossEncounterId: 'boss_chaos_rite',
     skirmishEncounterIds: ['raiders', 'oil_cask'],
     eliteEncounterIds: ['boss_raiders', 'boss_chaos_rite'],
@@ -95,14 +97,15 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
     pressureStep: 0.19,
     baseGoldPerDepth: 24,
     baseFragmentsPerDepth: 3,
-    themeBlurb: '古战煞气凝结成陵。暴击叠流血、引爆异常与击杀滚雪球在此如鱼得水。',
+    themeBlurb: '古战煞气凝结成陵。主产【济世】套装与净疗引气神装，暴击叠流血与续航净化在此如鱼得水。',
   },
   {
     id: 'realm_mirror_realm',
     name: '镜花幻界',
-    subtitle: '万影分身 · 折阵反震',
+    subtitle: '万影分身 · 锁心叠盾',
     depth: 7,
-    baseDungeonId: 'gear_break_wall',
+    baseDungeonId: 'gear_shield_vault',
+    preferredSetId: 'set_suoxin',
     bossEncounterId: 'boss_shield_stack',
     skirmishEncounterIds: ['wall', 'archers'],
     eliteEncounterIds: ['boss_shield_stack', 'boss_archers'],
@@ -111,7 +114,7 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
     pressureStep: 0.21,
     baseGoldPerDepth: 26,
     baseFragmentsPerDepth: 4,
-    themeBlurb: '虚实倒映的九宫幻境。借影铺场、折阵改邻格与护盾反震能打出离奇连携。',
+    themeBlurb: '虚实倒映的九宫幻境。主产【锁心】套装与蚀界驱盾/应激甲神装，借影与折阵能打出离奇连携。',
   },
   {
     id: 'realm_void_abyss',
@@ -592,6 +595,8 @@ export interface ExpeditionMetaState {
   highestClearedTierByRealm: Partial<Record<ExpeditionRealmId, number>>;
   /** 已点亮的秘境灵枢天赋等级 */
   talents: Partial<Record<ExpeditionTalentId, number>>;
+  /** 每卷魔主连续未出命名神装的保底计数（达 2 次后第 3 趟必出本卷专属命名器纹！） */
+  signaturePityByRealm?: Partial<Record<ExpeditionRealmId, number>>;
   /** 是否已消耗过新手「首探免费」机会（任何实际结算——通关/撤离/战败——都会消耗，1层未操作返回选卷不消耗） */
   maidenUsed?: boolean;
   /** 未迈出第一步取消返回时锁定的开局随机种子（防止 0 消耗反复进退白嫖刷新开局赐福与第 1 层岔路） */
@@ -625,10 +630,19 @@ export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
     typeof o.lockedEntrySeed === 'number' && Number.isInteger(o.lockedEntrySeed) && o.lockedEntrySeed > 0
       ? o.lockedEntrySeed
       : undefined;
+  const signaturePityByRealm: Partial<Record<ExpeditionRealmId, number>> = {};
+  if (o.signaturePityByRealm && typeof o.signaturePityByRealm === 'object') {
+    for (const [k, v] of Object.entries(o.signaturePityByRealm)) {
+      if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 10) {
+        signaturePityByRealm[k as ExpeditionRealmId] = v;
+      }
+    }
+  }
   return {
     seals,
     highestClearedTierByRealm,
     talents,
+    ...(Object.keys(signaturePityByRealm).length ? { signaturePityByRealm } : {}),
     ...(o.maidenUsed ? { maidenUsed: true } : {}),
     ...(lockedEntrySeed != null ? { lockedEntrySeed } : {}),
   };

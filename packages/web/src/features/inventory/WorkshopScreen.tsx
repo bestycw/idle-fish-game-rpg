@@ -1,4 +1,4 @@
-import { CORE_EQUIP_SLOTS, characterPower, displayCharacterPower, isItemWorn, previewEnhanceTo, tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
+import { BREW_PILL_ID, CORE_EQUIP_SLOTS, brewPreview, characterPower, displayCharacterPower, isItemWorn, previewEnhanceTo, tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
 import { useState } from 'react';
 import { unitDisplayName } from '@/lib/unitName';
 import { EquipmentForgePanel } from './EquipmentForgePanel';
@@ -21,6 +21,7 @@ export function WorkshopScreen({
   pushNotice,
   onClearNotice,
   onGear,
+  openAlchemySeq = 0,
 }: {
   player: PlayerState;
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
@@ -30,6 +31,7 @@ export function WorkshopScreen({
   onClearNotice?: () => void;
   onGear: () => void;
   onBag?: () => void;
+  openAlchemySeq?: number;
 }) {
   const preset = resolveWorldPreset(player);
   const progression = getGameProgression(player);
@@ -82,7 +84,10 @@ export function WorkshopScreen({
   }
   const heroPowerScale = displayCharacterPower(player, 'hero') / Math.max(1, characterPower(player, 'hero'));
   const dojo = getIdleDojoView(player);
-  const dojoReady = dojo.readyHours > 0 || dojo.quickLeft > 0;
+  const dojoReady =
+    dojo.readyHours > 0 ||
+    dojo.quickLeft > 0 ||
+    brewPreview(player, BREW_PILL_ID).count > 0;
   const treasureCount = totalTreasureCount(player);
   const canEnhanceWorn =
     progression.features.gearEnhance &&
@@ -150,11 +155,13 @@ export function WorkshopScreen({
         <CaveMarketPanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
       ) : tab === 'dojo' ? (
         <IdleDojoPanel
+          key={`dojo-${openAlchemySeq}`}
           player={player}
           setPlayer={setPlayer}
           pushNotice={pushNotice}
           onClearNotice={onClearNotice}
           onGear={onGear}
+          initialAlchemyOpen={openAlchemySeq > 0}
         />
       ) : tab === 'artifact' ? (
         <NatalArtifactPanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
@@ -246,7 +253,7 @@ export function WorkshopScreen({
                     ) : null}
                   </>
                 ) : (
-                  <p className="stage-empty">还没有可加工的词缀装备。先去副本获得装备。</p>
+                  <p className="stage-empty">还没有可加工的词缀装备。先去山海秘境获取装备。</p>
                 )}
               </>
             )}

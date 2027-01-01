@@ -1,9 +1,12 @@
-import type { BattleState, PlayerState } from '../shared/types.js';
+import type { BattleState, GridSlot, PlayerState } from '../shared/types.js';
 import { registerBusRule } from '../combat/ruleBus.js';
 import { isLiving } from '../combat/lifecycle.js';
 import { createBattle, runAutoBattle } from '../combat/combat.js';
 import { buildPlayerParty } from '../formation/formation.js';
+import { ALL_SLOTS } from '../formation/grid.js';
 import { ENCOUNTERS } from '../dungeon/encounters.js';
+import { getProgress } from '../character/growth.js';
+import { tierForLevel } from '../character/realmLadder.js';
 import { prepareShadows } from './shadows.js';
 import { prepareTwin } from './twin.js';
 import { extractBattleTelemetry, type BattleTelemetry } from './combatDummy.js';
@@ -53,16 +56,14 @@ export function applyTribulationMechanicOnBattle(battle: BattleState, order: num
       break;
     }
     case 2: {
-      // 荆棘毒壳：劫主自带 6% 反伤荆棘，受直击反挂流血（真实反制直伤硬拼）
+      // 荆棘毒壳：劫主自带 14% 反伤荆棘（护卫 8%），受直击反挂流血（真实反制直伤硬拼）
       for (const f of foes) {
-        if (f.rank === 'boss') {
-          f.thorns = Math.max(f.thorns ?? 0, 0.06);
-        }
+        f.thorns = Math.max(f.thorns ?? 0, f.rank === 'boss' ? 0.14 : 0.08);
       }
       break;
     }
     case 3: {
-      // 生泉自愈：每 2 回合末劫主为己方回复 6% 生命（可被禁疗/封生完美反制，且不卡死未带禁疗的标准开荒队）
+      // 生泉自愈：每 2 回合末劫主为己方回复 8% 生命（可被禁疗/封生完美反制！）
       if (boss) boss.t3State = { ...(boss.t3State ?? {}), tribulationHeal: true };
       break;
     }
@@ -314,7 +315,7 @@ const DAILY_THEMES: readonly Omit<DailyTrialSpec, 'day' | 'seed'>[] = [
     title: '血棘反噬劫阵',
     affixName: '万棘反刺',
     affixBlurb: '敌全体自带 30% 反伤荆棘，常规直击自损极重，奶转伤/流血毒爆大显神威！',
-    encounterId: 'boss_oil_lord',
+    encounterId: 'boss_oil',
     pressure: 1.2,
     applyModifier(b) {
       for (const f of b.enemy.units) f.thorns = Math.max(f.thorns ?? 0, 0.3);
@@ -324,12 +325,31 @@ const DAILY_THEMES: readonly Omit<DailyTrialSpec, 'day' | 'seed'>[] = [
     title: '狂潮群魔劫阵',
     affixName: '五魔合击',
     affixBlurb: '敌全员身法 +8 且满编五怪，检验十字溅射、全体扩散与击杀滚雪球！',
-    encounterId: 'mix_crowd_01',
+    encounterId: 'boss_raiders',
     pressure: 1.25,
     applyModifier(b) {
+      // 补足满编 5 魔，保证真正五魔合击而非 3 怪替补
+      const occupied = new Set<GridSlot>(b.enemy.units.map((u) => u.slot));
+      const freeSlots = ALL_SLOTS.filter((s) => !occupied.has(s));
+      const templateUnit = b.enemy.units.find((u) => u.rank !== 'boss') ?? b.enemy.units[0];
+      let extraIdx = 0;
+      while (b.enemy.units.length < 5 && freeSlots.length > 0 && templateUnit) {
+        const slot = freeSlots.shift()!;
+        extraIdx += 1;
+        b.enemy.units.push({
+          ...templateUnit,
+          uid: `daily_crowd_extra_${extraIdx}_${slot}`,
+          name: `狂潮魔卒${extraIdx}`,
+          slot,
+          rank: 'normal',
+          hp: templateUnit.maxHp,
+          statuses: [],
+          t3State: {},
+        });
+      }
       for (const f of b.enemy.units) {
         f.spd += 8;
-        f.maxHp = Math.round(f.maxHp * 1.25);
+        f.maxHp = Math.round(f.maxHp * 1.18);
         f.hp = f.maxHp;
       }
     },
@@ -390,23 +410,34 @@ export function runDailyTrial(
     pressure: spec.pressure,
     encounterDisplayName: `每日天劫 · ${spec.title}`,
   });
-  prepareTwin(player, battle);
-  prepareShadows(player, battle);
-  spec.applyModifier(battle);
-  // 中后期每日天劫按出战总攻设血量底线，让 Lv.500+ 高配队也能打出 4~6 回合完整因果连携
-  const heroLv = player.roster?.hero?.level ?? 1;
-  if (heroLv >= 160) {
-    const partyTotalAtk = battle.player.units.reduce((sum, u) => sum + (u.shadeOf ? 0 : u.atk), 0);
-    const desiredTotalHp = Math.round(partyTotalAtk * 11.5);
-    const currentTotalHp = battle.enemy.units.reduce((sum, u) => sum + u.maxHp, 0);
-    if (currentTotalHp > 0 && desiredTotalHp > currentTotalHp) {
-      const boost = desiredTotalHp / currentTotalHp;
-      for (const foe of battle.enemy.units) {
-        foe.maxHp = Math.round(foe.maxHp * boost);
-        foe.hp = foe.maxHp;
+  // 每日天劫按主角离散大境查 7 档固定静态表缩放攻防血（彻底删除橡皮筋 partyTotalAtk 追踪，且必须在 applyModifier 之前缩放，让 55% 寒甲厚盾与反伤/先手劫雷全部真实匹配当前大境！）
+  const DAILY_TIER_SCALE: Record<number, { hp: number; atk: number; def: number }> = {
+    0: { hp: 1.0, atk: 1.0, def: 1.0 },     // 炼气
+    1: { hp: 3.2, atk: 2.4, def: 2.1 },     // 筑基
+    2: { hp: 7.5, atk: 4.5, def: 3.8 },     // 开光
+    3: { hp: 15.0, atk: 7.8, def: 6.4 },    // 辟谷
+    4: { hp: 32.0, atk: 14.0, def: 11.2 },  // 金丹
+    5: { hp: 64.0, atk: 24.0, def: 18.5 },  // 元婴
+    6: { hp: 120.0, atk: 38.0, def: 28.0 }, // 化神及以上
+  };
+  const heroProg = getProgress(player, 'hero');
+  const effTier = Math.min(6, Math.max(heroProg.breakthroughTier, tierForLevel(heroProg.level)));
+  const tierScale = DAILY_TIER_SCALE[effTier]!;
+  if (effTier > 0) {
+    for (const foe of battle.enemy.units) {
+      foe.maxHp = Math.round(foe.maxHp * tierScale.hp);
+      foe.hp = foe.maxHp;
+      foe.atk = Math.max(foe.atk, Math.round(foe.atk * tierScale.atk));
+      foe.def = Math.max(foe.def, Math.round(foe.def * tierScale.def));
+      foe.res = Math.max(foe.res, Math.round(foe.res * tierScale.def));
+      if (foe.shield > 0) {
+        foe.shield = Math.round(foe.shield * tierScale.hp);
       }
     }
   }
+  prepareTwin(player, battle);
+  prepareShadows(player, battle);
+  spec.applyModifier(battle);
 
   const finished = runAutoBattle(battle, spec.seed);
   const telemetry = extractBattleTelemetry(finished);

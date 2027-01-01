@@ -1,5 +1,6 @@
 import { EQUIP_SLOTS, type Equipment, type EquipSlot, type PlayerState, type Rarity, type Rng } from '../shared/types.js';
 import { getProgress } from '../character/growth.js';
+import { tierForLevel } from '../character/realmLadder.js';
 import { getGearDungeon, itemLevelForGearTier } from '../dungeon/gearDungeons.js';
 import { getLineForGearDungeonId } from '../dungeon/gearDungeonLines.js';
 import { gearDungeonScaleChapterCleared } from '../chapter/powerSpine.js';
@@ -7,6 +8,7 @@ import { isContentUnlocked } from '../chapter/progress.js';
 import { generateEquipment, type GenerateEquipmentOptions } from './generate.js';
 import { equipmentDisplayName } from './displayName.js';
 import { getT3Def, listRandomT3ForSlot, listT3ForSlot } from './catalog/t3.js';
+import { itemLevelRangeForEffectiveTier } from './catalog/rarity.js';
 import { CORE_EQUIP_SLOTS } from './coreSlots.js';
 import { wearBandFromRealm } from './wear.js';
 import { getSetDef } from './sets.js';
@@ -131,36 +133,97 @@ function sourceSlot(rng: Rng, profile: SourceDropProfile | undefined): EquipSlot
   return EQUIP_SLOTS[EQUIP_SLOTS.length - 1]!;
 }
 
-/** 只由来源与难度决定；不读取玩家目标。非猎装来源保持原生成路径。 */
-export function generateSourceDrop(dungeonId: string, rng: Rng, opts: GenerateEquipmentOptions, rollEffect: boolean | Rng = true, forcedSlot?: EquipSlot): Equipment {
+export interface SourceDropExtras {
+  /** 覆盖命名神装自然概率（如魔主 25%/40%，3趟保底传 1.0） */
+  signatureChanceOverride?: number;
+  /** 仅在未命中命名装时将槽位收束到 6 核心槽（避免先随机槽位把命名池砍剩 1/6！） */
+  coreSlotsOnly?: boolean;
+  /** 软防歪：主角当前尚未凑齐套装的优先槽位（权重 ×2） */
+  missingSetSlots?: readonly EquipSlot[];
+  /** 可选：覆盖来源 75% 主倾向套装（如秘境卷 5 镜花幻界→锁心套） */
+  preferredSetIdOverride?: string;
+}
+
+/** 只由来源与难度决定；可选传入秘境四层金字塔参数（先判命名池再走 6 核槽，避免命名率被强制槽位腰斩）。 */
+export function generateSourceDrop(
+  dungeonId: string,
+  rng: Rng,
+  opts: GenerateEquipmentOptions,
+  rollEffect: boolean | Rng = true,
+  forcedSlot?: EquipSlot,
+  extras?: SourceDropExtras,
+): Equipment {
   const gear = getGearDungeon(dungeonId);
-  if (!gear) return generateEquipment(rng, undefined, opts);
-  const pool = signatureGearForDungeon(dungeonId).filter(x=>!forcedSlot || x.slot===forcedSlot);
-  const total = naturalSignatureChance(dungeonId);
-  if (pool.length && rng.next() < total) {
-    // 保留原先“先入池、再选件”的两次抽取，基础来源的种子路径不变；若调用方传入高品权重（如一煞以上魔主排除白/绿装），绝不强降绿装
-    let roll = rng.next() * total;
-    const selected = pool.find(def => { roll -= def.chance; return roll < 0; }) ?? pool[pool.length - 1]!;
+  if (!gear) return generateEquipment(rng, forcedSlot, opts);
+  const pool = signatureGearForDungeon(dungeonId).filter((x) => !forcedSlot || x.slot === forcedSlot);
+  const baseTotal = naturalSignatureChance(dungeonId);
+  const effectiveChance = extras?.signatureChanceOverride != null ? extras.signatureChanceOverride : baseTotal;
+  if (pool.length && effectiveChance > 0 && rng.next() < effectiveChance) {
+    // 保留原先“先入池、再选件”的两次抽取；高品权重或秘境魔主绝不强降绿装
+    const sumPoolChance = pool.reduce((s, d) => s + d.chance, 0) || pool.length;
+    let roll = rng.next() * sumPoolChance;
+    const selected = pool.find((def) => {
+      roll -= def.chance || 1;
+      return roll < 0;
+    }) ?? pool[pool.length - 1]!;
     const explicitHighWeights =
       Boolean(opts.rarityWeights) &&
       (opts.rarityWeights!.common ?? 0) === 0 &&
       (opts.rarityWeights!.uncommon ?? 0) === 0;
     const pureEpicOrHigher = explicitHighWeights && (opts.rarityWeights!.rare ?? 0) === 0;
-    const useHigherTier = gear.tier !== 'normal' || explicitHighWeights;
-    return generateSignature(rng, selected.id, {
-      ...opts, rarityWeights: opts.rarityWeights ?? resolveGearRarityWeights(gear),
-    }, useHigherTier, selected.hardExclusive && !pureEpicOrHigher ? 'rare' : undefined, rollEffect);
+    const useHigherTier = gear.tier !== 'normal' || explicitHighWeights || extras?.signatureChanceOverride != null;
+    return generateSignature(
+      rng,
+      selected.id,
+      {
+        ...opts,
+        rarityWeights: opts.rarityWeights ?? resolveGearRarityWeights(gear),
+      },
+      useHigherTier,
+      selected.hardExclusive && !pureEpicOrHigher ? 'rare' : undefined,
+      rollEffect,
+    );
   }
   const profile = getSourceDropProfile(dungeonId);
+  const defaultFourSets = [
+    { id: 'set_pojun', weight: 1 },
+    { id: 'set_tiebi', weight: 1 },
+    { id: 'set_jishi', weight: 1 },
+    { id: 'set_suoxin', weight: 1 },
+  ];
   let setIdWeights = opts.setIdWeights;
-  if (profile?.preferredSetId && opts.setIdWeights?.length) {
-    // 本线套装占 75%：按其余套装权重之和的 3 倍计算，各难度底数不同也保持一致。
-    const others = opts.setIdWeights.filter(entry => entry.weight > 0 && entry.id !== profile.preferredSetId).length;
-    setIdWeights = opts.setIdWeights.filter(entry => entry.weight > 0).map(entry => ({
-      id: entry.id, weight: entry.id === profile.preferredSetId ? others * 3 : 1,
+  const effectivePreferredSetId =
+    extras?.preferredSetIdOverride === '__balanced__'
+      ? undefined
+      : (extras?.preferredSetIdOverride ?? profile?.preferredSetId);
+  if (effectivePreferredSetId) {
+    const baseWeights = (opts.setIdWeights?.length ? opts.setIdWeights : defaultFourSets).filter((e) => e.weight > 0);
+    const others = baseWeights.filter((entry) => entry.id !== effectivePreferredSetId).length;
+    setIdWeights = baseWeights.map((entry) => ({
+      id: entry.id,
+      weight: entry.id === effectivePreferredSetId ? Math.max(1, others * 3) : 1,
     }));
+  } else if (extras?.preferredSetIdOverride === '__balanced__') {
+    setIdWeights = defaultFourSets;
   }
-  return generateEquipment(rng, forcedSlot ?? sourceSlot(rng, profile), {
+  let chosenSlot = forcedSlot;
+  if (!chosenSlot && extras?.coreSlotsOnly) {
+    const missing = new Set(extras.missingSetSlots ?? []);
+    const weighted = CORE_EQUIP_SLOTS.map((s) => ({
+      slot: s,
+      w: (missing.has(s) ? 2 : 1) * (profile?.preferredSlots.includes(s) ? 1.5 : 1),
+    }));
+    let r = rng.next() * weighted.reduce((sum, x) => sum + x.w, 0);
+    for (const entry of weighted) {
+      r -= entry.w;
+      if (r <= 0) {
+        chosenSlot = entry.slot;
+        break;
+      }
+    }
+    chosenSlot = chosenSlot ?? CORE_EQUIP_SLOTS[0]!;
+  }
+  return generateEquipment(rng, chosenSlot ?? sourceSlot(rng, profile), {
     ...opts,
     setIdWeights,
   });
@@ -213,12 +276,14 @@ export function forgeMasterEquipment(
   slot: EquipSlot,
   tier: MasterForgeTier,
   desiredT3Id?: string,
+  desiredSetId?: string,
 ): { ok: boolean; state: PlayerState; item?: Equipment; message: string } {
   if (state.battleSession) return { ok: false, state, message: '请先完成战斗与结算，再来神锻。' };
   if (!CORE_EQUIP_SLOTS.includes(slot)) return { ok: false, state, message: '高阶神锻仅支持 6 核心槽位。' };
   const cfg = MASTER_FORGE_TIERS[tier];
   const hero = getProgress(state, 'hero');
-  if (hero.breakthroughTier < cfg.minRealmTier && (state.chapterCleared ?? 0) < cfg.minRealmTier) {
+  const effectiveTier = Math.max(hero.breakthroughTier, tierForLevel(hero.level));
+  if (effectiveTier < cfg.minRealmTier && (state.chapterCleared ?? 0) < cfg.minRealmTier) {
     return { ok: false, state, message: `需达到对应大境（${tier === 'legendary' ? '金丹境' : '开光境'}）方可开启${cfg.label}。` };
   }
   const haveFrag = state.equipmentFragments ?? 0;
@@ -228,8 +293,9 @@ export function forgeMasterEquipment(
   if (state.gold < cfg.gold) {
     return { ok: false, state, message: `灵石不足（${state.gold}/${cfg.gold}）。` };
   }
-  const band = wearBandFromRealm(hero.breakthroughTier);
-  const itemLevel = Math.min(100, Math.max(20, (band + 1) * 20));
+  const band = Math.max(wearBandFromRealm(hero.breakthroughTier), wearBandFromRealm(effectiveTier));
+  const maxWearable = Math.min(100, (band + 1) * 20);
+  const itemLevel = Math.min(maxWearable, Math.max(20, itemLevelRangeForEffectiveTier(effectiveTier).max));
   const rng = createRng(state.seed * 41 + state.inventory.length * 19 + (tier === 'legendary' ? 997 : 311));
   const validT3Pool = listRandomT3ForSlot(slot);
   const chosenT3 =
@@ -238,10 +304,12 @@ export function forgeMasterEquipment(
       : validT3Pool.length > 0
         ? rng.pick(validT3Pool).id
         : undefined;
+  const validSetId = desiredSetId && getSetDef(desiredSetId) ? desiredSetId : undefined;
   const base = generateEquipment(rng, slot, {
     rarity: cfg.rarity,
     itemLevel,
-    setIdChance: tier === 'legendary' ? 0.9 : 0.55,
+    setIdChance: validSetId ? 1 : tier === 'legendary' ? 0.9 : 0.55,
+    ...(validSetId ? { setIdWeights: [{ id: validSetId, weight: 1 }] } : {}),
   });
   // 传说心愿神锻确保底子高于史诗精锻（主属性 +20%，副词缀保底 75% 高区间），匹配 3~4 倍造价
   const polishedBaseStats =

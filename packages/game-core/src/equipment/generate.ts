@@ -18,7 +18,9 @@ import {
   droptableOf,
   affixLevelScale,
   earlyGearBaseSoft,
+  flatMainAffixLevelScale,
   itemLevelScale,
+  itemLevelSpeedScale,
   listConditionsForSlot,
   listTempoConditionsForSlot,
   listRandomT3ForSlot,
@@ -200,10 +202,12 @@ function scaleBase(
   itemLevel: number,
   baseSoft: number,
 ) {
-  const mult = RARITY_MULTIPLIER[rarity] * itemLevelScale(itemLevel) * baseSoft;
+  const mainMult = RARITY_MULTIPLIER[rarity] * itemLevelScale(itemLevel) * baseSoft;
+  const spdMult = RARITY_MULTIPLIER[rarity] * itemLevelSpeedScale(itemLevel) * baseSoft;
   const raw = WHITE_BASE[slot];
   const baseStats: Partial<Record<'atk' | 'def' | 'res' | 'maxHp' | 'spd', number>> = {};
   for (const [k, v] of Object.entries(raw)) {
+    const mult = k === 'spd' ? spdMult : mainMult;
     baseStats[k as 'atk' | 'def' | 'res' | 'maxHp' | 'spd'] = Math.max(
       1,
       Math.round(v * mult),
@@ -212,9 +216,14 @@ function scaleBase(
   return baseStats;
 }
 
-/** 词缀/条件随装等缩放（原先只缩白字，低装等蓝装 affix 满额会战力起飞） */
-function scaleRolledValue(value: number, itemLevel: number): number {
-  const scaled = value * affixLevelScale(itemLevel);
+const FLAT_MAIN_AFFIX_STATS = new Set(['atk', 'def', 'res', 'maxHp']);
+
+/** 词缀/条件随装等缩放（固定主属性随中后期白字同放，评级/速度封顶 ≤1.35） */
+function scaleRolledValue(value: number, itemLevel: number, stat?: string): number {
+  const factor = stat && FLAT_MAIN_AFFIX_STATS.has(stat)
+    ? flatMainAffixLevelScale(itemLevel)
+    : affixLevelScale(itemLevel);
+  const scaled = value * factor;
   if (Number.isInteger(value)) return Math.max(1, Math.round(scaled));
   return Math.round(scaled * 1000) / 1000;
 }
@@ -224,9 +233,9 @@ function scaledAffix(affix: AffixInstance, itemLevel: number): AffixInstance {
   const unit = isPercentRare(affix.stat) ? 0.01 : 1;
   return {
     ...affix,
-    value: scaleRolledValue(affix.value, itemLevel),
-    min: def ? scaleRolledValue(def.min * unit, itemLevel) : affix.value,
-    max: def ? scaleRolledValue(def.max * unit, itemLevel) : affix.value,
+    value: scaleRolledValue(affix.value, itemLevel, affix.stat),
+    min: def ? scaleRolledValue(def.min * unit, itemLevel, affix.stat) : affix.value,
+    max: def ? scaleRolledValue(def.max * unit, itemLevel, affix.stat) : affix.value,
   };
 }
 
@@ -291,6 +300,7 @@ export function generateEquipment(
     { id: 'set_pojun', weight: 1 },
     { id: 'set_tiebi', weight: 1 },
     { id: 'set_jishi', weight: 1 },
+    { id: 'set_suoxin', weight: 1 },
   ];
   const setId = rng.next() < setIdChance ? pickWeightedSetId(rng, setIdWeights) : undefined;
 

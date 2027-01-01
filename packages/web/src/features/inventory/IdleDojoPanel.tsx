@@ -43,15 +43,17 @@ export function IdleDojoPanel({
   pushNotice,
   onClearNotice,
   onGear,
+  initialAlchemyOpen = false,
 }: {
   player: PlayerState;
   setPlayer: Dispatch<SetStateAction<PlayerState>>;
   pushNotice: (msg: string) => void;
   onClearNotice?: () => void;
   onGear: () => void;
+  initialAlchemyOpen?: boolean;
 }) {
   const [now, setNow] = useState(() => Date.now());
-  const [alchemyOpen, setAlchemyOpen] = useState(false);
+  const [alchemyOpen, setAlchemyOpen] = useState(initialAlchemyOpen);
   const [gambleBanner, setGambleBanner] = useState<{ kind: 'bust' | 'jackpot' | 'cashout'; text: string } | null>(null);
 
   useEffect(() => {
@@ -68,10 +70,10 @@ export function IdleDojoPanel({
   const brewablePills = brewPreview(player, BREW_PILL_ID).count;
   const rawProd = view.tier.multiplier * view.daoHeartMultiplier;
   const isCapped = rawProd > view.effectiveMultiplier + 0.01;
-  const sealsPer24h = Math.floor(
+  const sealsAtCap = Math.floor(
     ((view.effectiveMultiplier >= 2.2 ? 0.75 : 0.5) *
       (progression.chosenBranches.slice(0, 2).includes('causal') ? 1.15 : 1)) *
-      24,
+      view.capHours,
   );
 
   const onClaimDaily = () => {
@@ -278,7 +280,7 @@ export function IdleDojoPanel({
               <span>灵石 <b className="text-stone-100">+{view.hourlyYield.gold}</b></span>
               <span>淬灵石 <b className="text-stone-100">+{view.hourlyYield.enhanceStones}</b></span>
               <span>碎片 <b className="text-stone-100">+{view.hourlyYield.fragments}</b></span>
-              <span className="text-amber-200/90">满仓 +{sealsPer24h} 印 · 8时辰 +1 丹</span>
+              <span className="text-amber-200/90">满仓({view.capHours}h) +{sealsAtCap} 印 · 8时辰 +1 丹</span>
             </div>
           </div>
 

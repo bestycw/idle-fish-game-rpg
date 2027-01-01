@@ -646,8 +646,16 @@ const RARITY_FEED_EXP: Record<Rarity, number> = {
 
 export function equipmentFeedExp(item: Equipment): number {
   const base = RARITY_FEED_EXP[item.rarity] ?? 30;
-  return base + Math.floor(item.itemLevel * 2.2) + item.enhanceLevel * 12;
+  return base + Math.floor(Math.min(100, item.itemLevel) * 2.2) + item.enhanceLevel * 12;
 }
+
+const RARITY_FEED_FRAG_BASE: Record<Rarity, number> = {
+  common: 1,
+  uncommon: 2,
+  rare: 4,
+  epic: 7,
+  legendary: 12,
+};
 
 const FENG_SLOTS = new Set<EquipSlot>(['weapon', 'hands']);
 const GANG_SLOTS = new Set<EquipSlot>(['chest', 'legs', 'feet', 'offhand']);
@@ -719,10 +727,24 @@ function summarizeAffinityGain(delta: ArtifactAffinities): string {
 export function feedEquipmentToArtifact(
   player: PlayerState,
   itemIds: readonly string[],
-): { ok: boolean; state: PlayerState; message: string; expGained: number; affinityGained: ArtifactAffinities } {
+): {
+  ok: boolean;
+  state: PlayerState;
+  message: string;
+  expGained: number;
+  affinityGained: ArtifactAffinities;
+  fragmentsRefunded: number;
+} {
   const art = normalizeNatalArtifact(player.natalArtifact);
   if (!art) {
-    return { ok: false, state: player, message: '请先认主铸就本命法宝。', expGained: 0, affinityGained: emptyAffinities() };
+    return {
+      ok: false,
+      state: player,
+      message: '请先认主铸就本命法宝。',
+      expGained: 0,
+      affinityGained: emptyAffinities(),
+      fragmentsRefunded: 0,
+    };
   }
   const allowed = new Set(artifactFeedableEquipment(player).map((i) => i.id));
   const targetIds = new Set(itemIds.filter((id) => allowed.has(id)));
@@ -733,19 +755,24 @@ export function feedEquipmentToArtifact(
       message: '没有可吞噬的闲置装备（已自动保护穿戴/收藏装）。',
       expGained: 0,
       affinityGained: emptyAffinities(),
+      fragmentsRefunded: 0,
     };
   }
   let expGained = 0;
+  let rawFragSum = 0;
   let affinityGained = emptyAffinities();
   const remaining: Equipment[] = [];
   for (const item of player.inventory) {
     if (targetIds.has(item.id)) {
       expGained += equipmentFeedExp(item);
+      rawFragSum += RARITY_FEED_FRAG_BASE[item.rarity] ?? 1;
       affinityGained = addAffinities(affinityGained, equipmentAffinityGain(item));
     } else {
       remaining.push(item);
     }
   }
+  // 吞噬闲置装同时返还 50% 装备碎片，彻底终结「喂法宝 vs 拆碎片锻造」的内耗互抢！
+  const fragmentsRefunded = Math.max(1, Math.round(rawFragSum * 0.5));
   const veinMult = isPrimaryDaoBranch(player, 'artifact') ? 1.25 : 1;
   const scaledAffinity: ArtifactAffinities = {
     feng: Math.round(affinityGained.feng * veinMult),
@@ -763,6 +790,10 @@ export function feedEquipmentToArtifact(
   const veinText = summarizeAffinityGain(scaledAffinity);
 
   let nextState: PlayerState = { ...player, inventory: remaining, natalArtifact: nextArt };
+  if (fragmentsRefunded > 0) {
+    const fragTx = transactItems(nextState, { gain: [{ itemId: 'equipment_fragments', count: fragmentsRefunded }] });
+    if (fragTx.ok) nextState = fragTx.state;
+  }
   let secretNote = '';
   const hiddenRecipe = detectHiddenArtifactRecipe(nextAffinities);
   if (hiddenRecipe === 'extremist') {
@@ -775,18 +806,20 @@ export function feedEquipmentToArtifact(
     if (disc.newlyDiscovered) secretNote = ' ✦ 触发隐藏食谱【混沌道胎·四脉绝衡】！';
   }
 
+  const fragNote = fragmentsRefunded > 0 ? ` · 返还装备碎片 +${fragmentsRefunded}` : '';
   const note =
     (tierUp
-      ? `✦ 【${nextArt.name}】吞噬 ${targetIds.size} 件器物晋升【${getNatalArtifactTier(nextArt.level).label} Lv.${nextArt.level}】（${veinText}）！`
+      ? `✦ 【${nextArt.name}】吞噬 ${targetIds.size} 件器物晋升【${getNatalArtifactTier(nextArt.level).label} Lv.${nextArt.level}】（${veinText}${fragNote}）！`
       : tempChanged
-        ? `✦ 【${nextArt.name}】灵性蜕变为【${nextTemp.name}】！（${veinText}）`
-        : `✦ 【${nextArt.name}】吞噬 ${targetIds.size} 件装备：灵蕴 +${expGained}（${veinText}）。`) + secretNote;
+        ? `✦ 【${nextArt.name}】灵性蜕变为【${nextTemp.name}】！（${veinText}${fragNote}）`
+        : `✦ 【${nextArt.name}】吞噬 ${targetIds.size} 件装备：灵蕴 +${expGained}（${veinText}${fragNote}）。`) + secretNote;
 
   return {
     ok: true,
     state: nextState,
     expGained,
     affinityGained: scaledAffinity,
+    fragmentsRefunded,
     message: note,
   };
 }

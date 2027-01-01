@@ -1,11 +1,20 @@
 import { getProgress } from '../character/growth.js';
+import { getTemplate } from '../character/templates.js';
+import { normalizeFormation } from '../formation/formation.js';
 import { EQUIP_SLOTS } from '../shared/types.js';
 import { assignedArts } from '../traits/shadows.js';
 import type { Equipment, EquipSlot, PlayerState } from '../shared/types.js';
-import { characterPower } from './power.js';
+import { characterPower, displayCharacterPower } from './power.js';
 import { markItemSeen } from './unseen.js';
 import { canWearEquipment, unavailableEquipment } from './wear.js';
 import { activeEquipmentBuildKeys, equipmentContextState } from './buildSafety.js';
+import { itemBonuses } from './bonuses.js';
+import { getSetDef } from './sets.js';
+import { getT3Def } from './catalog/t3.js';
+import { RARITY_MULTIPLIER } from './catalog/rarity.js';
+import { tEquipSlot } from './equipLocale.js';
+import { equipmentDisplayName } from './displayName.js';
+import { isNamedGear } from './sourceLoot.js';
 
 export { generateEquipment, createEquipmentId } from './generate.js';
 export type { GenerateEquipmentOptions } from './generate.js';
@@ -143,4 +152,295 @@ export function autoEquipBest(state: PlayerState, templateId: string, candidates
     state: next,
     changed,
   };
+}
+
+export interface EquipStatDiff {
+  label: string;
+  delta: number;
+}
+
+export interface PartyEquipRecommendation {
+  templateId: string;
+  heroName: string;
+  slot: EquipSlot;
+  slotLabel: string;
+  item: Equipment;
+  displayName: string;
+  replacedItem?: Equipment;
+  replacedDisplayName?: string;
+  displayPowerBefore: number;
+  displayPowerAfter: number;
+  displayPowerDelta: number;
+  statDiffs: EquipStatDiff[];
+  activatedSetLabel?: string;
+  signatureName?: string;
+  tradeoffReason?: string;
+  category: 'safe' | 'build_choice';
+}
+
+export interface PartyAutoEquipPlan {
+  safeSwaps: PartyEquipRecommendation[];
+  buildChoices: PartyEquipRecommendation[];
+  totalSafePowerDelta: number;
+}
+
+function roleWeightedItemBonus(item: Equipment, role: string | undefined): number {
+  const b = itemBonuses(item);
+  if (role === 'tank') {
+    return b.maxHp * 0.14 + (b.def + b.res) * 1.35 + b.atk * 0.45 + b.spd * 0.6;
+  }
+  if (role === 'healer' || role === 'support') {
+    return b.atk * 0.85 + b.maxHp * 0.12 + b.res * 0.9 + b.spd * 1.2 + b.def * 0.5;
+  }
+  return b.atk * 1.3 + b.critRating * 0.85 + b.penRating * 0.75 + b.spd * 0.7 + b.maxHp * 0.05;
+}
+
+function computeStatDiffs(nextItem: Equipment, prevItem?: Equipment): EquipStatDiff[] {
+  const nb = itemBonuses(nextItem);
+  const pb = prevItem ? itemBonuses(prevItem) : undefined;
+  const rows: { label: string; d: number }[] = [
+    { label: '攻', d: Math.round(nb.atk - (pb?.atk ?? 0)) },
+    { label: '血', d: Math.round(nb.maxHp - (pb?.maxHp ?? 0)) },
+    { label: '防', d: Math.round(nb.def - (pb?.def ?? 0)) },
+    { label: '抗', d: Math.round(nb.res - (pb?.res ?? 0)) },
+    { label: '速', d: Math.round(nb.spd - (pb?.spd ?? 0)) },
+    { label: '暴', d: Math.round(nb.critRating - (pb?.critRating ?? 0)) },
+  ];
+  return rows
+    .filter((r) => r.d !== 0)
+    .sort((a, b) => Math.abs(b.d) - Math.abs(a.d))
+    .slice(0, 3)
+    .map((r) => ({ label: r.label, delta: r.d }));
+}
+
+function detectNewlyActivatedSet(
+  state: PlayerState,
+  templateId: string,
+  slot: EquipSlot,
+  item: Equipment,
+): string | undefined {
+  if (!item.setId) return undefined;
+  const slots = state.characterEquip?.[templateId] ?? {};
+  const countSet = (overrideId?: string) => {
+    let n = 0;
+    for (const s of EQUIP_SLOTS) {
+      const id = s === slot && overrideId ? overrideId : slots[s];
+      if (!id) continue;
+      const eq = state.inventory.find((x) => x.id === id);
+      if (eq?.setId === item.setId) n += 1;
+    }
+    return n;
+  };
+  const before = countSet();
+  const after = countSet(item.id);
+  const setDef = getSetDef(item.setId);
+  if (!setDef) return undefined;
+  if (before < 4 && after >= 4) return `激活【${setDef.name}】4件套`;
+  if (before < 2 && after >= 2) return `激活【${setDef.name}】2件套`;
+  return undefined;
+}
+
+/**
+ * 全队两轨智能换装规划（保留「一键全队披挂」零负担，同时给出清晰的替换高光与构筑抉择卡）：
+ * - safeSwaps：纯属性/套装升级且不破坏已生效套装或器纹 → 「一键全队披挂」直接穿戴
+ * - buildChoices：强力新装（命名/器纹/高品/高分）但会顶掉已穿套装、特技或强化件 → 明示对比供玩家单点确认
+ */
+export function planPartyAutoEquip(
+  state: PlayerState,
+  candidatesOnly?: ReadonlySet<string>,
+): PartyAutoEquipPlan {
+  const formation = normalizeFormation(state.formation);
+  const deployedIds = Object.keys(formation).filter((id) => state.roster?.[id]?.owned);
+  const orderedIds = deployedIds.length
+    ? [...deployedIds].sort((a, b) => (a === 'hero' ? -1 : b === 'hero' ? 1 : (formation[a] ?? 9) - (formation[b] ?? 9)))
+    : state.roster?.hero?.owned
+      ? ['hero']
+      : [];
+
+  const bound = new Set(assignedArts(state).map((a) => a.id));
+  const claimed = new Set<string>();
+  const safeSwaps: PartyEquipRecommendation[] = [];
+  const buildChoices: PartyEquipRecommendation[] = [];
+
+  // 用模拟状态按人顺次规划，避免两个角色争抢同一件背包装备
+  let simState = state;
+  let totalSafePowerDelta = 0;
+
+  for (const templateId of orderedIds) {
+    const progress = getProgress(simState, templateId);
+    const tpl = getTemplate(templateId);
+    const heroName =
+      templateId === 'hero'
+        ? (state.narrative?.heroName?.trim() || tpl?.name || '主角')
+        : (tpl?.name ?? templateId);
+    const taken = unavailableEquipment(simState, [templateId]);
+
+    for (const slot of EQUIP_SLOTS) {
+      const wornId = simState.characterEquip?.[templateId]?.[slot];
+      if (wornId && bound.has(wornId)) continue;
+      const worn = wornId ? simState.inventory.find((e) => e.id === wornId) : undefined;
+
+      const candidates = simState.inventory.filter(
+        (e) =>
+          e.slot === slot &&
+          e.id !== wornId &&
+          !bound.has(e.id) &&
+          !claimed.has(e.id) &&
+          !taken.has(e.id) &&
+          (!candidatesOnly || candidatesOnly.has(e.id)) &&
+          canWearEquipment(e, progress.breakthroughTier, progress.level),
+      );
+      if (!candidates.length) continue;
+
+      const currentCtx = equipmentContextState(simState, templateId);
+      const protectedKeys = activeEquipmentBuildKeys(currentCtx, templateId);
+      const basePower = characterPower(currentCtx, templateId);
+      const dispBefore = displayCharacterPower(simState, templateId);
+      const wornRoleScore = worn ? roleWeightedItemBonus(worn, tpl?.role) : 0;
+
+      const wornProtectedReason = worn
+        ? worn.ruleId || worn.inheritance
+          ? '已穿规则/传承件'
+          : worn.effectAffixId
+            ? `已穿特技「${getT3Def(worn.effectAffixId)?.name ?? '器纹'}」`
+            : worn.favorite
+              ? '已收藏保护件'
+              : candidatesOnly && worn.enhanceLevel > 0
+                ? `已穿 +${worn.enhanceLevel} 强化件`
+                : undefined
+        : undefined;
+
+      let bestSafe: { item: Equipment; score: number; dispAfter: number } | null = null;
+      let bestChoice: { item: Equipment; score: number; dispAfter: number; reason: string } | null = null;
+
+      for (const item of candidates) {
+        const candCtx = previewLoadout(
+          { ...currentCtx, inventory: [...currentCtx.inventory.filter((x) => x.id !== item.id), item] },
+          templateId,
+          { [slot]: item.id },
+        );
+        const candKeys = activeEquipmentBuildKeys(candCtx, templateId);
+        const breaksProtected = [...protectedKeys].some((k) => !candKeys.has(k));
+        const candPower = characterPower(candCtx, templateId);
+        const roleGain = roleWeightedItemBonus(item, tpl?.role) - wornRoleScore;
+        const compositeScore = candPower + roleGain * 0.25;
+        const baseComposite = basePower;
+        const candFull = previewLoadout(simState, templateId, { [slot]: item.id });
+        const dispAfter = displayCharacterPower(candFull, templateId);
+        const isNotableNew =
+          isNamedGear(item) ||
+          Boolean(item.effectAffixId) ||
+          Boolean(detectNewlyActivatedSet(simState, templateId, slot, item)) ||
+          (worn ? RARITY_MULTIPLIER[item.rarity] > RARITY_MULTIPLIER[worn.rarity] : true);
+
+        if (!breaksProtected && !wornProtectedReason) {
+          if (candPower > basePower || (candPower >= basePower * 0.99 && roleGain > 2)) {
+            if (!bestSafe || compositeScore > bestSafe.score) {
+              bestSafe = { item, score: compositeScore, dispAfter };
+            }
+          }
+        } else {
+          const reason =
+            wornProtectedReason ??
+            (worn?.setId ? `会拆开【${getSetDef(worn.setId)?.name ?? '套装'}】效果` : '会替换已生效构筑件');
+          if (
+            (compositeScore > baseComposite * 1.03 || isNotableNew) &&
+            dispAfter >= dispBefore * 0.94
+          ) {
+            if (!bestChoice || compositeScore > bestChoice.score) {
+              bestChoice = { item, score: compositeScore, dispAfter, reason };
+            }
+          }
+        }
+      }
+
+      if (bestSafe) {
+        const chosen = bestSafe.item;
+        claimed.add(chosen.id);
+        const sigName = isNamedGear(chosen)
+          ? chosen.name
+          : chosen.effectAffixId
+            ? getT3Def(chosen.effectAffixId)?.name
+            : undefined;
+        const delta = Math.max(0, bestSafe.dispAfter - dispBefore);
+        safeSwaps.push({
+          templateId,
+          heroName,
+          slot,
+          slotLabel: tEquipSlot(slot, 'xianxia'),
+          item: chosen,
+          displayName: equipmentDisplayName(chosen),
+          replacedItem: worn,
+          replacedDisplayName: worn ? equipmentDisplayName(worn) : undefined,
+          displayPowerBefore: dispBefore,
+          displayPowerAfter: bestSafe.dispAfter,
+          displayPowerDelta: delta,
+          statDiffs: computeStatDiffs(chosen, worn),
+          activatedSetLabel: detectNewlyActivatedSet(simState, templateId, slot, chosen),
+          signatureName: sigName,
+          category: 'safe',
+        });
+        totalSafePowerDelta += delta;
+        simState = equipItem(simState, chosen.id, templateId);
+      } else if (bestChoice) {
+        const chosen = bestChoice.item;
+        claimed.add(chosen.id);
+        const sigName = isNamedGear(chosen)
+          ? chosen.name
+          : chosen.effectAffixId
+            ? getT3Def(chosen.effectAffixId)?.name
+            : undefined;
+        buildChoices.push({
+          templateId,
+          heroName,
+          slot,
+          slotLabel: tEquipSlot(slot, 'xianxia'),
+          item: chosen,
+          displayName: equipmentDisplayName(chosen),
+          replacedItem: worn,
+          replacedDisplayName: worn ? equipmentDisplayName(worn) : undefined,
+          displayPowerBefore: dispBefore,
+          displayPowerAfter: bestChoice.dispAfter,
+          displayPowerDelta: bestChoice.dispAfter - dispBefore,
+          statDiffs: computeStatDiffs(chosen, worn),
+          activatedSetLabel: detectNewlyActivatedSet(simState, templateId, slot, chosen),
+          signatureName: sigName,
+          tradeoffReason: bestChoice.reason,
+          category: 'build_choice',
+        });
+      }
+    }
+  }
+
+  safeSwaps.sort((a, b) => {
+    const prio = (x: PartyEquipRecommendation) =>
+      (x.signatureName ? 5000 : 0) + (x.activatedSetLabel ? 3000 : 0) + x.displayPowerDelta;
+    return prio(b) - prio(a);
+  });
+  buildChoices.sort((a, b) => {
+    const prio = (x: PartyEquipRecommendation) =>
+      (x.signatureName ? 5000 : 0) + (x.activatedSetLabel ? 3000 : 0) + x.displayPowerDelta;
+    return prio(b) - prio(a);
+  });
+
+  return { safeSwaps, buildChoices, totalSafePowerDelta };
+}
+
+/** 一键执行全队安全换装（不破坏已生效套装与特技；构筑抉择装保留在 buildChoices 供单点确认） */
+export function applySafePartyAutoEquip(
+  state: PlayerState,
+  candidatesOnly?: ReadonlySet<string>,
+): { state: PlayerState; changed: number; plan: PartyAutoEquipPlan } {
+  const plan = planPartyAutoEquip(state, candidatesOnly);
+  if (!plan.safeSwaps.length) return { state, changed: 0, plan };
+  let next = state;
+  let changed = 0;
+  for (const swap of plan.safeSwaps) {
+    const before = next.characterEquip?.[swap.templateId]?.[swap.slot];
+    next = equipItem(next, swap.item.id, swap.templateId);
+    if (next.characterEquip?.[swap.templateId]?.[swap.slot] === swap.item.id && before !== swap.item.id) {
+      changed += 1;
+    }
+  }
+  return { state: next, changed, plan };
 }

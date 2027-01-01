@@ -35,7 +35,7 @@ export function TowerTrialPanel({ player, setPlayer, onChallenge, onCharacter, p
         <p className="stage-help">
           {floor > 30
             ? '已踏入 30 层之上的无尽天劫域：敌势随层数持续攀升，通层兼得丰厚修为与道脉经验。'
-            : '真实布阵战斗。胜利升层，失败不发奖；30 层之上开启无尽天劫，刷宝请去秘境与副本。'}
+            : '真实布阵战斗。胜利升层，失败不发奖；30 层之上开启无尽天劫，刷宝请去山海秘境。'}
         </p>
         <button type="button" className="stage-primary" disabled={!open || stamina.current < 5} onClick={onChallenge}>
           {!open ? '尚未开放' : stamina.current < 5 ? '体力不足' : `挑战第${floor}层 →`}</button>

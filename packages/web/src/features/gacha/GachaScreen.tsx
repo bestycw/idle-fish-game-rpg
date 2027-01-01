@@ -1,20 +1,27 @@
 import {
   ASPECT_PULL_FATE_COST,
+  CORE_BODY_IDS,
   CORE_LEGENDARY_PITY,
   CORE_PULL_FATE_COST,
   GACHA_TICKET_COST,
   SOUL_ASPECT_REGISTRY,
   autoDeployCompanion,
+  characterIntro,
   exchangeLegacyToFateTokens,
   GACHA_LEGENDARY_PITY,
   getGameProgression,
   getItemCount,
+  getSkill,
+  getTemplate,
+  isOwned,
   normalizeSoulAspects,
   primaryFreeTicketFocus,
   pullCoreBodies,
   pullGacha,
   pullSoulAspects,
   resolveWorldPreset,
+  riverEraForTemplate,
+  roleLabel,
   shouldForceCh1TeachRare,
   tItem,
   type AspectPullItem,
@@ -22,8 +29,6 @@ import {
   type PlayerState,
   recruitProgress,
   RECRUIT_PROGRESS_PER_TICKET,
-  partnerOverview,
-  UNIT_TEMPLATES,
 } from '@moyu/game-core';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -66,6 +71,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
   const [deployHint, setDeployHint] = useState<string | undefined>();
   const [routesOpen, setRoutesOpen] = useState(false);
   const [poolOpen, setPoolOpen] = useState(false);
+  const [showcaseIdx, setShowcaseIdx] = useState(0);
 
   const preset = resolveWorldPreset(player);
   const ticketName = tItem('ticket', preset);
@@ -78,7 +84,12 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
     0,
     (banner === 'core' ? CORE_LEGENDARY_PITY : GACHA_LEGENDARY_PITY) - (player.gachaLegendaryPity ?? 0),
   );
-  const ownedPartners = UNIT_TEMPLATES.filter(template => !template.isHero && player.roster[template.id]?.owned).slice(0, 5);
+  const featuredCoreIds = ['wukong', 'zhugeliang', 'zhaoyun', 'lvbu', 'huatuo', 'guanyu'].filter((id) =>
+    (CORE_BODY_IDS as readonly string[]).includes(id) && Boolean(getTemplate(id)),
+  );
+  const featuredAspectList = SOUL_ASPECT_REGISTRY.filter((a) => a.rarity === 'legendary').slice(0, 6);
+  const activeCoreShowcase = getTemplate(featuredCoreIds[showcaseIdx % Math.max(1, featuredCoreIds.length)] ?? 'wukong');
+  const activeAspectShowcase = featuredAspectList[showcaseIdx % Math.max(1, featuredAspectList.length)] ?? SOUL_ASPECT_REGISTRY[0];
 
   const startPull = (times: number) => {
     if (revealing) return;
@@ -262,15 +273,140 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
             <GachaReceiptPanel player={player} items={lastItems} onOpen={onOpenCharacter} onFormation={onFormation}
               setPlayer={setPlayer} pushNotice={pushNotice}
               onDeploy={id => setPlayer(current => autoDeployCompanion(current, id))} />
-          ) : (
-            <section className="partner-receipt-panel" aria-label="已有道友培养">
-              <header><div><h3>已有道友</h3></div><small>{ownedPartners.length} 名</small></header>
-              <div className="partner-owned-preview">{ownedPartners.map(template => {
-                const summary = partnerOverview(player, template.id)!;
-                return <button type="button" key={template.id} onClick={() => onOpenCharacter(template.id)}><strong>{template.name}<small>Lv{summary.progress.level} · {summary.skill.name}</small></strong><span>{summary.canStarUp ? '可升星' : summary.training.ready ? '可训练' : '配装'} →</span></button>;
-              })}</div>
+          ) : banner === 'aspect' && activeAspectShowcase ? (
+            <section
+              className="folio-frame reveal-up relative overflow-hidden rounded-2xl border border-amber-400/35 bg-gradient-to-br from-amber-500/[0.12] via-[#132229]/95 to-[#0b1419]/98 p-4 sm:p-5"
+              aria-label="当期传说诸圣法相海报"
+            >
+              <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+                <div className="relative shrink-0">
+                  <InkPortrait
+                    id={activeAspectShowcase.id}
+                    fallbackGlyph={activeAspectShowcase.name.slice(0, 1)}
+                    alt={activeAspectShowcase.name}
+                    highlight
+                    transparentFallback
+                    className="h-28 w-28 sm:h-36 sm:w-36"
+                  />
+                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-300/60 bg-[#1a1308]/95 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200 shadow">
+                    ✦ 传说英灵法相
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
+                    <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] text-amber-200">
+                      {activeAspectShowcase.shortTitle}
+                    </span>
+                    <span className="font-mono text-[10px] text-stone-400">
+                      已醒 {ownedAspectCount}/{SOUL_ASPECT_REGISTRY.length}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-2xl font-bold tracking-[0.14em] text-amber-100">
+                    {activeAspectShowcase.name}
+                  </h3>
+                  <p className="text-xs italic text-amber-100/80">「{activeAspectShowcase.lore}」</p>
+                  <p className="text-xs leading-relaxed text-stone-300/95">
+                    {activeAspectShowcase.rankCopy[0]}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 sm:justify-start">
+                    {featuredAspectList.map((a, idx) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => setShowcaseIdx(idx)}
+                        className={cn(
+                          'rounded-full border px-2.5 py-0.5 text-[11px] transition',
+                          a.id === activeAspectShowcase.id
+                            ? 'border-amber-400/75 bg-amber-500/20 font-medium text-amber-100'
+                            : 'border-white/10 bg-white/[0.03] text-stone-400 hover:text-stone-200',
+                        )}
+                      >
+                        {a.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </section>
-          )}
+          ) : activeCoreShowcase ? (() => {
+            const skill = getSkill(activeCoreShowcase.skillId);
+            const alreadyOwned = isOwned(player, activeCoreShowcase.id);
+            return (
+              <section
+                className="folio-frame reveal-up relative overflow-hidden rounded-2xl border border-amber-400/35 bg-gradient-to-br from-amber-500/[0.12] via-[#13232a]/95 to-[#0b151a]/98 p-4 sm:p-5"
+                aria-label="当期传说名宿海报"
+              >
+                <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+                  <div className="relative shrink-0">
+                    <InkPortrait
+                      id={activeCoreShowcase.id}
+                      fallbackGlyph={activeCoreShowcase.name.slice(0, 1)}
+                      alt={activeCoreShowcase.name}
+                      highlight
+                      className="h-28 w-28 rounded-xl border border-amber-400/55 shadow-[0_0_28px_rgba(245,158,11,0.24)] sm:h-36 sm:w-36"
+                    />
+                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-300/65 bg-[#1b1307]/95 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200 shadow">
+                      ✦ 传说名宿 · {roleLabel(activeCoreShowcase.role)}
+                    </span>
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] sm:justify-start">
+                      <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-amber-200">
+                        {riverEraForTemplate(activeCoreShowcase.id)}
+                      </span>
+                      <span className="font-mono text-stone-400">
+                        35 位历代名宿 · 前几抽必出新道友
+                      </span>
+                      {alreadyOwned ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenCharacter(activeCoreShowcase.id)}
+                          className="rounded border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-200 hover:bg-emerald-500/25"
+                        >
+                          已入阵 · 查看 →
+                        </button>
+                      ) : null}
+                    </div>
+                    <h3 className="font-display text-2xl font-bold tracking-[0.14em] text-amber-100 sm:text-3xl">
+                      {activeCoreShowcase.name}
+                    </h3>
+                    <p className="text-xs italic text-amber-100/80">
+                      「{characterIntro(activeCoreShowcase.id)}」
+                    </p>
+                    <div className="rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2 text-left text-xs">
+                      <span className="font-semibold text-amber-200">招牌绝学 · {skill.name}</span>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-stone-300/90">
+                        {skill.blurb || '释放独门秘术扭转九宫战局。'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5 sm:justify-start">
+                      {featuredCoreIds.map((fid, idx) => {
+                        const tpl = getTemplate(fid);
+                        if (!tpl) return null;
+                        const active = fid === activeCoreShowcase.id;
+                        return (
+                          <button
+                            key={fid}
+                            type="button"
+                            onClick={() => setShowcaseIdx(idx)}
+                            className={cn(
+                              'rounded-full border px-2.5 py-0.5 text-[11px] transition',
+                              active
+                                ? 'border-amber-400/75 bg-amber-500/20 font-medium text-amber-100'
+                                : 'border-white/10 bg-white/[0.03] text-stone-400 hover:text-stone-200',
+                            )}
+                          >
+                            {tpl.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            );
+          })() : null}
           </div>
         </main>
 
@@ -305,7 +441,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               ) : null}
             </div>
           ) : null}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               data-guide-id="guide-gacha-pull"
@@ -319,12 +455,12 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               }
               onClick={() => startPull(1)}
               className={cn(
-                'rounded-lg border border-primary/40 bg-primary/15 py-2.5 text-sm font-medium text-primary hover:bg-primary/25 disabled:opacity-40',
-                teachPull && 'border-teal-400/50',
+                'btn-seal min-h-[48px] rounded-xl py-2.5 text-sm font-semibold disabled:opacity-40',
+                teachPull && 'ring-1 ring-amber-300/60',
               )}
             >
-              {teachPull ? '教学寻访' : banner === 'aspect' ? '唤醒法相 ×1' : '寻访名宿 ×1'}
-              <span className="mt-0.5 block text-[10px] font-normal opacity-80">
+              {teachPull ? '✦ 教学寻访 ×1' : banner === 'aspect' ? '✦ 唤醒法相 ×1' : '✦ 寻访名宿 ×1'}
+              <span className="mt-0.5 block text-[10px] font-normal opacity-90">
                 {teachPull
                   ? `${GACHA_TICKET_COST} ${ticketName}`
                   : banner === 'core'
@@ -332,33 +468,42 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                     : `1 ${ticketName} / ${ASPECT_PULL_FATE_COST} 命缘币`}
               </span>
             </button>
-            <button
-              type="button"
-              disabled={
+            {(() => {
+              const tenDisabled =
                 revealing ||
                 (teachPull
                   ? tickets < 10
                   : banner === 'core'
                     ? fateTokens < CORE_PULL_FATE_COST * 10 && tickets < 10
-                    : fateTokens < ASPECT_PULL_FATE_COST * 10 && tickets < 10)
-              }
-              onClick={() => startPull(10)}
-              className="rounded-lg border border-border/70 bg-card/60 py-2.5 text-sm font-medium hover:border-primary/35 disabled:opacity-40"
-            >
-              十连
-              <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
-                {teachPull
-                  ? `${GACHA_TICKET_COST * 10} ${ticketName}`
-                  : banner === 'core'
-                    ? `10 ${ticketName} / ${CORE_PULL_FATE_COST * 10} 命缘币`
-                    : `10 ${ticketName} / ${ASPECT_PULL_FATE_COST * 10} 命缘币`}
-              </span>
-            </button>
+                    : fateTokens < ASPECT_PULL_FATE_COST * 10 && tickets < 10);
+              return (
+                <button
+                  type="button"
+                  disabled={tenDisabled}
+                  onClick={() => startPull(10)}
+                  className={cn(
+                    'min-h-[48px] rounded-xl py-2.5 text-sm font-semibold transition',
+                    tenDisabled
+                      ? 'cursor-not-allowed border border-white/12 bg-white/[0.04] text-stone-300/80'
+                      : 'btn-gilt',
+                  )}
+                >
+                  ✦ 十连寻访
+                  <span className="mt-0.5 block text-[10px] font-normal opacity-85">
+                    {teachPull
+                      ? `${GACHA_TICKET_COST * 10} ${ticketName}`
+                      : banner === 'core'
+                        ? `10 ${ticketName} / ${CORE_PULL_FATE_COST * 10} 命缘币`
+                        : `10 ${ticketName} / ${ASPECT_PULL_FATE_COST * 10} 命缘币`}
+                  </span>
+                </button>
+              );
+            })()}
           </div>
         </footer>
 
         <TicketObtainRoutesModal player={player} open={routesOpen} onClose={() => setRoutesOpen(false)} />
-        <GachaPoolPreviewModal player={player} open={poolOpen} onClose={() => setPoolOpen(false)} />
+        <GachaPoolPreviewModal player={player} banner={banner} open={poolOpen} onClose={() => setPoolOpen(false)} />
       </div>
 
       {revealItems.length > 0 ? (

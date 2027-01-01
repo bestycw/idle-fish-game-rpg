@@ -151,7 +151,7 @@ export function ExpeditionTalentDrawer({
                     type="button"
                     disabled={maxed || !canAfford}
                     onClick={() => onUpgrade(def.id)}
-                    className={`shrink-0 px-3 py-1 text-xs ${
+                    className={`min-h-[36px] shrink-0 px-3 py-1 text-xs ${
                       maxed
                         ? 'btn-subtle !border-emerald-500/35 !text-emerald-300'
                         : canAfford
@@ -186,7 +186,7 @@ export function ExpeditionTalentDrawer({
                     type="button"
                     disabled={!canAfford}
                     onClick={() => onExchange(offer.id)}
-                    className={canAfford ? 'btn-gilt shrink-0 px-3 py-1 text-xs' : 'btn-subtle shrink-0 px-3 py-1 text-xs opacity-45'}
+                    className={canAfford ? 'btn-gilt min-h-[36px] shrink-0 px-3 py-1 text-xs' : 'btn-subtle min-h-[36px] shrink-0 px-3 py-1 text-xs opacity-45'}
                   >
                     兑换 · {offer.costSeals} 印
                   </button>

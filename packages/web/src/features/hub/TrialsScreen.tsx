@@ -3,7 +3,7 @@ import {
   getGameProgression,
   resolveWorldPreset,
   canChooseOpeningTechnique, OPENING_TECHNIQUES, tGearDungeonName,
-  worldFrontier, worldView, type PlayerState,
+  worldFrontier, worldView, type NoviceGuideTarget, type PlayerState,
 } from '@moyu/game-core';
 import { lazy, Suspense } from 'react';
 import { GearDungeonBrowser, type EnterHunt, type StartHunt } from './GearDungeonBrowser';
@@ -25,6 +25,7 @@ type Props = {
   onOpeningTechnique: (key: keyof typeof OPENING_TECHNIQUES) => void;
   onFormation: () => void;
   onCharacter: (id: string) => void;
+  onNavigate?: (target: NoviceGuideTarget) => void;
   onReality?: () => void;
   pushNotice: (message: string) => void;
   onClearNotice?: () => void;
@@ -43,6 +44,7 @@ export function TrialsScreen({
   onOpeningTechnique,
   onFormation,
   onCharacter,
+  onNavigate,
   onReality,
   pushNotice,
   onClearNotice,
@@ -74,8 +76,7 @@ export function TrialsScreen({
     effectiveCategory === 'dungeons';
   const inActiveExpeditionRun = Boolean(
     effectiveCategory === 'expedition' &&
-      player.expeditionRun &&
-      player.expeditionRun.phase !== 'finished',
+      player.expeditionRun,
   );
   const showSubnav = !inActiveExpeditionRun && (progression.features.ascension || canTower || canDungeons);
 
@@ -166,7 +167,15 @@ export function TrialsScreen({
           </div>
           {effectiveCategory === 'expedition' ? (
             <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在展开秘境图卷…</div>}>
-              <ExpeditionScreen player={player} setPlayer={setPlayer} pushNotice={pushNotice} onClearNotice={onClearNotice} />
+              <ExpeditionScreen
+                player={player}
+                setPlayer={setPlayer}
+                pushNotice={pushNotice}
+                onClearNotice={onClearNotice}
+                onOpenFormation={onFormation}
+                onOpenCharacter={onCharacter}
+                onNavigate={onNavigate}
+              />
             </Suspense>
           ) : null}
           {effectiveCategory === 'ascension' ? (

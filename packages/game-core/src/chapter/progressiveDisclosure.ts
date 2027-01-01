@@ -332,12 +332,14 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
     stage4Open ||
     clearedRealms.includes('realm_blood_tomb') ||
     clearedRealms.includes('realm_mirror_realm');
+  const maxClearedSha = Object.values(metaMap).reduce<number>(
+    (m, v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(m, v) : m),
+    -1,
+  );
   const abyssOpen =
     cult.maxTier >= 6 ||
     cult.maxLevel >= 860 ||
-    cleared >= 6 ||
-    chosenBranches.length >= 4 ||
-    clearedRealms.length >= 5 ||
+    (cleared >= 7 && maxClearedSha >= 3) ||
     clearedRealms.includes('realm_void_abyss');
 
   const unlockedRealmIds: string[] = ['realm_shield_corridor'];
@@ -413,7 +415,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   } else if (!abyssOpen) {
     nextRealmUnlock = {
       stage: 8,
-      requirementLabel: '化神境（Lv.860）或 通关三卷秘境',
+      requirementLabel: '化神境（Lv.860）或 破劫七重且征服三煞',
       unlockSummary: '万法归墟 · 八层深渊',
       shortTag: '化神 / Lv.860 · 万法归墟',
       readyToBreak: readyToBreakNow,

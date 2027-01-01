@@ -209,7 +209,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
       {selectedSlot.availableId ? <button type="button" className="stage-text-link" onClick={() => setCraftedId(selectedSlot.availableId)}>行囊已有此部位 · 查看比较</button> : null}
     </div> : null}
     <p className="equipment-forge-rules">{set && owned?.has(slot) && !selectedSlot?.equipped && !selectedSlot?.availableId
-      ? '该部位已有队友穿戴或暂不能穿戴，未计入可用行囊。' : '精良成品，副属性随机；换装可能损失面板或器纹，不改变副本掉落。'}</p>
+      ? '该部位已有队友穿戴或暂不能穿戴，未计入可用行囊。' : '精良成品，副属性随机；换装可能损失面板或器纹，不改变秘境掉落。'}</p>
     <div className="forge-cost-line"><span>本次消耗</span><b>装备碎片 {cost}</b><small>持有 {fragments}</small></div>
     <div className="equipment-forge-actions"><button type="button" disabled={Boolean(reason)} onClick={() => {
       const result = forgeSourceEquipment(player, source, signature?.slot ?? slot,

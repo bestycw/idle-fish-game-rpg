@@ -252,7 +252,7 @@ function GridCell({
       {cellFloats?.map((f) => (
         <span
           key={f.id}
-          className="pointer-events-none absolute inset-x-0 -top-4 z-40 flex justify-center"
+          className="pointer-events-none absolute inset-x-0 top-0.5 z-40 flex justify-center"
         >
           <span
             className={cn(

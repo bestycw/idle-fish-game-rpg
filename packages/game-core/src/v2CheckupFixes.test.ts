@@ -48,6 +48,21 @@ import {
   summarizeStarEffect,
   formatBlessingBlurb,
   HEART_DEMON_DAILY_LIMIT,
+  characterPower,
+  itemLevelScale,
+  awakenNatalArtifact,
+  generateEquipment,
+  createRng,
+  feedEquipmentToArtifact,
+  getRealmLootPreview,
+  normalizeExpeditionMeta,
+  isNamedGear,
+  planPartyAutoEquip,
+  applySafePartyAutoEquip,
+  runDailyTrial,
+  inspectLivingDemonCounter,
+  getGameProgression,
+  buildGrowthCompass,
 } from './index.js';
 
 describe('V2 checkup P0 & P1 regression suite', () => {
@@ -387,10 +402,16 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       const cult = tryCultivateNode(bt.state, 'hero');
       assert.equal(cult.ok, true);
       if (cult.ok) {
-        const realPct = (deployedPartyPower(cult.state) - beforeReal) / beforeReal;
-        const dispPct = (displayPartyPower(cult.state) - beforeDisp) / beforeDisp;
+        const realAfter = deployedPartyPower(cult.state);
+        const dispAfter = displayPartyPower(cult.state);
+        const realPct = (realAfter - beforeReal) / beforeReal;
+        const dispRatio = dispAfter / beforeDisp;
+        const expectedLanchesterRatio = Math.pow(realAfter / beforeReal, 2);
         assert.ok(realPct >= 0.02, `筑基周天吐纳 5人实战涨幅应 ≥2%, got ${(realPct * 100).toFixed(2)}%`);
-        assert.ok(Math.abs(dispPct - realPct) < 0.005, `displayPower (${(dispPct * 100).toFixed(2)}%) must align 1:1 with realPower (${(realPct * 100).toFixed(2)}%)`);
+        assert.ok(
+          Math.abs(dispRatio - expectedLanchesterRatio) < 0.02,
+          `Lanchester displayPower ratio (${dispRatio.toFixed(4)}) must track realPower² (${expectedLanchesterRatio.toFixed(4)})`,
+        );
       }
     }
 
@@ -447,5 +468,132 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       const maxTierNeed = Math.max(...def.tiers.map((t) => t.minCount));
       assert.ok(maxTierNeed <= count, `legend tag ${tid} tier ${maxTierNeed} unreachable with ${count} playable heroes`);
     }
+  });
+
+  it('Round 4→5 regressions: Lanchester power, unfrozen ilvl & 50% fragment refund, 6-realm 4-set/signature pity, two-track autoEquip, Daily Trial static 7-tier, Living Demon weighted counter, abyss gate & GrowthCompass', () => {
+    // 1. Lanchester quadratic power law holds across breakthrough & level-up (zero fake step multiplier!)
+    let p = { ...createInitialPlayer(901), currencies: { ...createInitialPlayer(901).currencies, xiuwei: 50_000 } };
+    p = { ...p, roster: { ...p.roster, hero: { ...p.roster.hero!, level: 100, breakthroughTier: 0, cultivationNodes: 10 } } };
+    const r0 = characterPower(p, 'hero');
+    const d0 = displayCharacterPower(p, 'hero');
+    const bt = tryBreakthrough(p, 'hero');
+    assert.equal(bt.ok, true);
+    if (bt.ok) {
+      const r1 = characterPower(bt.state, 'hero');
+      const d1 = displayCharacterPower(bt.state, 'hero');
+      assert.ok(r1 > r0 * 1.15, `real breakthrough must jump >= +15%, got ${(r1 / r0).toFixed(3)}`);
+      assert.ok(Math.abs(d1 / d0 - Math.pow(r1 / r0, 2)) < 0.03, `display power ratio must equal real ratio squared`);
+    }
+
+    // 2. Unfrozen ilvl > 20 scales strongly & artifact feeding refunds 50% fragments
+    assert.ok(itemLevelScale(60) > itemLevelScale(20) * 5, `ilvl 60 must scale >5x ilvl 20, got ${itemLevelScale(60) / itemLevelScale(20)}`);
+    let artState = awakenNatalArtifact(createInitialPlayer(902), 'sword').state;
+    const fodder = generateEquipment(createRng(902), 'weapon', { itemLevel: 20, rarity: 'rare' });
+    artState = { ...artState, inventory: [...artState.inventory, fodder], equipmentFragments: 0 };
+    const fed = feedEquipmentToArtifact(artState, [fodder.id]);
+    assert.equal(fed.ok, true);
+    assert.ok(fed.fragmentsRefunded >= 1, 'feeding gear to natal artifact must refund 50% equipment fragments');
+    assert.equal(fed.state.equipmentFragments, fed.fragmentsRefunded);
+
+    // 3. 6-realm loot previews cover all 4 sets (Realm 5 = set_suoxin!) & 3-run signature pity guarantees named gear
+    assert.equal(getRealmLootPreview('realm_shield_corridor').setId, 'set_tiebi');
+    assert.equal(getRealmLootPreview('realm_oil_cavern').setId, 'set_pojun');
+    assert.equal(getRealmLootPreview('realm_blood_tomb').setId, 'set_jishi');
+    assert.equal(getRealmLootPreview('realm_mirror_realm').setId, 'set_suoxin');
+
+    // Test 3-run signature pity on Boss clear (when pity is already 2, boss MUST drop a named signature!)
+    const mirrorRealm = getExpeditionRealm('realm_mirror_realm')!;
+    let pityPlayer = createInitialPlayer(903);
+    pityPlayer = {
+      ...pityPlayer,
+      wins: 10,
+      stamina: 100,
+      roster: { ...pityPlayer.roster, hero: { ...pityPlayer.roster.hero!, level: 350, breakthroughTier: 3, cultivationNodes: 5 } },
+      expeditionMeta: {
+        ...normalizeExpeditionMeta(pityPlayer.expeditionMeta),
+        signaturePityByRealm: { realm_mirror_realm: 2 },
+      },
+    };
+    const startedPity = startExpedition(pityPlayer, 'realm_mirror_realm', { mode: 'empowered', seed: 903 });
+    assert.equal(startedPity.ok, true);
+    let ps = startedPity.state;
+    if (ps.expeditionRun?.phase === 'blessing_pick') {
+      ps = pickExpeditionBlessing(ps, ps.expeditionRun.pendingBlessingChoices![0]!).state;
+    }
+    const bossNode = { id: 'd7_boss', depth: 7, lane: 0, kind: 'boss' as const, title: '镜花魔主', hint: '', encounterId: mirrorRealm.bossEncounterId };
+    ps = { ...ps, expeditionRun: { ...ps.expeditionRun!, depth: 7, phase: 'choosing', currentChoices: [bossNode] } };
+    const bossFight = chooseExpeditionNode(ps, 'd7_boss');
+    assert.equal(bossFight.ok, true);
+    if (bossFight.state.expeditionRun?.outcome === 'cleared') {
+      assert.ok(
+        bossFight.state.expeditionRun.bag.equipment.some((e) => isNamedGear(e)),
+        'signature pity >= 2 must guarantee a named signature gear drop on Boss clear',
+      );
+      assert.equal(normalizeExpeditionMeta(bossFight.state.expeditionMeta).signaturePityByRealm?.realm_mirror_realm, 0);
+    }
+
+    // 4. Two-track planPartyAutoEquip separates safe swaps from build choices
+    let eqPlayer = createInitialPlayer(904);
+    const strongWeapon = generateEquipment(createRng(904), 'weapon', { itemLevel: 20, rarity: 'epic' });
+    eqPlayer = { ...eqPlayer, inventory: [...eqPlayer.inventory, strongWeapon] };
+    const plan = planPartyAutoEquip(eqPlayer);
+    assert.ok(plan.safeSwaps.length >= 1, 'unworn epic weapon must appear in safeSwaps');
+    const applied = applySafePartyAutoEquip(eqPlayer);
+    assert.ok(applied.changed >= 1);
+
+    // 5. Daily Trial scales statically by effectiveTier (never rubber-bands with ATK!) & 狂潮群魔 spawns 5 mobs
+    const makeDailyPlayer = (atkBonusEquip: boolean) => {
+      let dp = createInitialPlayer(905);
+      dp = { ...dp, roster: { ...dp.roster, hero: { ...dp.roster.hero!, level: 220, breakthroughTier: 2, cultivationNodes: 2 } } };
+      if (atkBonusEquip) {
+        const w = generateEquipment(createRng(905), 'weapon', { itemLevel: 33, rarity: 'legendary' });
+        dp = { ...dp, inventory: [...dp.inventory, w], characterEquip: { hero: { weapon: w.id } } };
+      }
+      return dp;
+    };
+    const dtA = runDailyTrial(makeDailyPlayer(false), '2026-08-01');
+    const dtB = runDailyTrial(makeDailyPlayer(true), '2026-08-01');
+    const hpA = dtA.battle.enemy.units.reduce((s, u) => s + u.maxHp, 0);
+    const hpB = dtB.battle.enemy.units.reduce((s, u) => s + u.maxHp, 0);
+    assert.equal(hpA, hpB, 'Daily Trial enemy HP must NOT rubber-band when player equips stronger weapon!');
+    let checkedCrowd = false;
+    for (let d = 1; d <= 15; d += 1) {
+      const res = runDailyTrial(makeDailyPlayer(false), `2026-08-${String(d).padStart(2, '0')}`);
+      if (res.spec.title === '狂潮群魔劫阵') {
+        assert.equal(res.battle.enemy.units.length, 5, '狂潮群魔劫阵 must spawn 5 enemies');
+        checkedCrowd = true;
+        break;
+      }
+    }
+    assert.equal(checkedCrowd, true, 'must encounter 狂潮群魔劫阵 theme within 15 days');
+
+    // 6. Living Demon weighted counter ignores single random T3 weapon, detects real DoT & Overheal BDs
+    let ldBase = createInitialPlayer(906);
+    const randBleedWeapon = { ...generateEquipment(createRng(906), 'weapon', { itemLevel: 20, rarity: 'rare' }), effectAffixId: 'fx_crit_bleed' };
+    ldBase = { ...ldBase, inventory: [...ldBase.inventory, randBleedWeapon], characterEquip: { hero: { weapon: randBleedWeapon.id } } };
+    assert.equal(inspectLivingDemonCounter(ldBase).id, 'mirror_gaze', 'single random T3 must NOT hijack Living Demon counter');
+    const ldOverheal = {
+      ...ldBase,
+      customLaws: [{ id: 'law_test_1', cause: 'on_overheal' as const, effect: 'strike_spirit' as const, modifier: 'none' as const, enabled: true }],
+    };
+    assert.equal(inspectLivingDemonCounter(ldOverheal).id, 'wither_spring', 'active overheal customLaw must trigger wither_spring');
+
+    // 7. abyssOpen sealed against Day-3 Qi-Refining accounts with 4 branches
+    const day3Qi = {
+      ...createInitialPlayer(907),
+      chapterCleared: 4,
+      daoOpen: { chosenBranches: ['causal' as const, 'aspect' as const, 'demon' as const, 'artifact' as const], earlyUnlocks: [], discoveredSecrets: [] },
+    };
+    assert.equal(
+      getGameProgression(day3Qi).unlockedRealmIds.includes('realm_void_abyss'),
+      false,
+      'Qi-Refining Day-3 account must NOT unlock Void Abyss early',
+    );
+
+    // 8. GrowthCompass returns Top-3 actionable items with zero retired gear_dungeons deadlinks
+    const compass = buildGrowthCompass(eqPlayer);
+    assert.ok(compass.actions.length >= 1 && compass.actions.length <= 3);
+    assert.equal(compass.actions[0]!.kind, 'auto_equip');
+    assert.ok(compass.actions.every((a) => a.kind !== 'gear'));
   });
 });

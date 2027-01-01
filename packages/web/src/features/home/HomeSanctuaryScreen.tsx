@@ -304,6 +304,10 @@ export function HomeSanctuaryScreen({
   const effectiveUpgradeMode = showBatchSelector ? upgradeMode : 1;
   const wantSteps = effectiveUpgradeMode === 'max' ? Math.max(1, maxAffordLevels) : effectiveUpgradeMode;
   const pillStep = previewPillLevelUp(player, 'hero', wantSteps);
+  const totalExpPills =
+    getItemCount(player, 'exp_pill_1') +
+    getItemCount(player, 'exp_pill_2') +
+    getItemCount(player, 'exp_pill_3');
   const power = displayPartyPower(player);
   const nextLvPowerDelta = (() => {
     const previewSteps = pillStep.ready
@@ -523,7 +527,7 @@ export function HomeSanctuaryScreen({
           <button
             type="button"
             onClick={onQuickCollectDojo}
-            className="btn-gilt shrink-0 px-3 py-1 text-xs font-semibold"
+            className="btn-gilt min-h-[36px] shrink-0 px-3 py-1 text-xs font-semibold"
           >
             一键收取
           </button>
@@ -684,13 +688,14 @@ export function HomeSanctuaryScreen({
                     className={
                       pillStep.ready
                         ? cultivateTakesFocus
-                          ? 'btn-jade rounded-none border-0 px-3.5 py-1.5 text-xs font-medium'
-                          : 'btn-jade btn-jade--gold rounded-none border-0 px-3.5 py-1.5 text-xs font-semibold'
-                        : 'cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-500'
+                          ? 'btn-jade min-h-[36px] rounded-none border-0 px-3.5 py-1.5 text-xs font-medium'
+                          : 'btn-jade btn-jade--gold min-h-[36px] rounded-none border-0 px-3.5 py-1.5 text-xs font-semibold'
+                        : 'min-h-[36px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-500'
                     }
                     title={pillStep.costLine}
                   >
                     服丹升 {effectiveUpgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps} 级
+                    {totalExpPills > 0 ? ` (${totalExpPills}丹)` : ''}
                   </button>
                   <div className="flex items-center border-l border-white/[0.1] px-1 text-[11px] font-mono">
                     {([1, 10, 'max'] as const).map((mode) => (
@@ -698,7 +703,7 @@ export function HomeSanctuaryScreen({
                         key={String(mode)}
                         type="button"
                         onClick={() => setUpgradeMode(mode)}
-                        className={`min-h-[30px] min-w-[28px] rounded px-2 py-1 transition ${
+                        className={`min-h-[36px] min-w-[34px] rounded px-2 py-1 transition ${
                           effectiveUpgradeMode === mode
                             ? 'bg-amber-400/20 font-semibold text-amber-200'
                             : 'text-stone-400 hover:text-stone-200'
@@ -718,13 +723,13 @@ export function HomeSanctuaryScreen({
                   className={
                     pillStep.ready
                       ? cultivateTakesFocus
-                        ? 'btn-jade px-3.5 py-1.5 text-xs font-medium'
-                        : 'btn-jade btn-jade--gold px-3.5 py-1.5 text-xs font-semibold'
-                      : 'btn-subtle px-3.5 py-1.5 text-xs text-stone-500 opacity-75'
+                        ? 'btn-jade min-h-[36px] px-3.5 py-1.5 text-xs font-medium'
+                        : 'btn-jade btn-jade--gold min-h-[36px] px-3.5 py-1.5 text-xs font-semibold'
+                      : 'btn-subtle min-h-[36px] px-3.5 py-1.5 text-xs text-stone-500 opacity-75'
                   }
                   title={pillStep.costLine}
                 >
-                  服丹升级
+                  服丹升级{totalExpPills > 0 ? ` (${totalExpPills}丹)` : ''}
                 </button>
               )}
 
@@ -851,9 +856,9 @@ export function HomeSanctuaryScreen({
                 收下机缘礼赏 →
               </button>
             ) : curStep.target === 'home' ? (
-              <span className="shrink-0 rounded-full border border-amber-400/25 bg-amber-500/[0.06] px-3 py-1.5 font-mono text-[11px] text-amber-200/85">
-                ↑ 请于上方修炼台完成
-              </span>
+              <p className="shrink-0 text-[11px] text-amber-200/75 sm:text-right">
+                在上方修炼台操作即可达成
+              </p>
             ) : (
               <button
                 type="button"
@@ -934,7 +939,7 @@ export function HomeSanctuaryScreen({
           <button
             type="button"
             onClick={onQuickCollectDojo}
-            className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px]"
+            className="btn-jade btn-jade--gold min-h-[36px] shrink-0 px-3 py-1 text-[11px]"
           >
             一键收取
           </button>

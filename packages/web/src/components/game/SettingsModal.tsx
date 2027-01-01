@@ -132,7 +132,7 @@ export function SettingsModal({
             <button
               type="button"
               onClick={toggleSfx}
-              className={`rounded border px-3 py-1 font-medium ${
+              className={`min-h-[36px] rounded border px-3 py-1 font-medium ${
                 sfxOn ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground'
               }`}
             >
@@ -169,7 +169,7 @@ export function SettingsModal({
                 onClose();
                 onToggleBossKey();
               }}
-              className="btn-jade btn-jade--gold px-3 py-1 text-xs"
+              className="btn-jade btn-jade--gold min-h-[36px] px-3 py-1 text-xs"
             >
               立即伪装
             </button>
@@ -181,28 +181,28 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={handleCopySave}
-                className="rounded border border-primary/40 bg-primary/10 px-2.5 py-1 text-primary hover:bg-primary/20"
+                className="min-h-[36px] rounded border border-primary/40 bg-primary/10 px-2.5 py-1 text-primary hover:bg-primary/20"
               >
                 复制完整存档
               </button>
               <button
                 type="button"
                 onClick={() => setShowImport((v) => !v)}
-                className="rounded border border-border px-2.5 py-1 hover:bg-muted"
+                className="min-h-[36px] rounded border border-border px-2.5 py-1 hover:bg-muted"
               >
                 导入天机玉简（存档码）
               </button>
               <button
                 type="button"
                 onClick={handleCopyBuild}
-                className="rounded border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1 text-emerald-200 hover:bg-emerald-500/25"
+                className="min-h-[36px] rounded border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1 text-emerald-200 hover:bg-emerald-500/25"
               >
                 复制构筑码
               </button>
               <button
                 type="button"
                 onClick={handleRestoreIdb}
-                className="rounded border border-border px-2.5 py-1 text-muted-foreground hover:text-foreground"
+                className="min-h-[36px] rounded border border-border px-2.5 py-1 text-muted-foreground hover:text-foreground"
               >
                 恢复镜像备份
               </button>

@@ -1,5 +1,4 @@
 import {
-  clampRealmTier,
   deriveGrowthStats,
   getProgress,
 } from '../character/growth.js';
@@ -153,65 +152,25 @@ export function deployedPartyPower(state: PlayerState): number {
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * 修仙大境「诚实跃迁 · 仙道战力」体系（V22.3）：
- * - 前期 Lv.1~20 去除虚高伪等级乘区，使单级提升、装备强化与周天吐纳的战力读数严格贴合实战；
- * - 纳入本境经脉重数共鸣（每点亮一重 +7% 仙道战力），点亮炼气一重即获 +50~+90 显性爽感；
- * - 跨大境破境倍率严格高于本境十脉满重（1.70×），确保任何境突破都迎来 2×+ 震撼跨越：
- *   炼气(百~万) → 筑基(数万~数十万) → 开光/辟谷(百万) → 金丹(千万) → 元婴(破亿!) → 化神~大罗(数亿~千亿，告别万亿虚膨)
- * - 数学严格单调：任意升级、吐纳、换装、强化或压境破境必严格上涨，永不倒跌！
+ * 兰彻斯特实战效能律 · 诚实仙道战力（V23.0）：
+ * - 彻底废弃纯装饰的大境倍率表，杜绝「破境面板 ×4.91、实战伤害仅 +1.5%」的面板虚涨；
+ * - 物理第一性原理：当攻防血同涨 k 倍时，真实战斗效能（EHP × DPS）严格为 k²；
+ * - M_outer 仅纳入真实在战斗内生效的跨系统乘区（斩心魔永久道心 +2%/重、鸿蒙至宝 Lv.30 终伤 +12%），
+ *   基础底蕴 foundationPct 已实装在 deriveGrowthStats 内不重复叠算；
+ * - 自然涌现修仙量级（炼气百~数万 → 筑基数十万 → 金丹千万 → 元婴破亿 → 大罗百亿），
+ *   且任意升级、吐纳、换装、强化与大境破境严格同口径单调递增！
  * ═══════════════════════════════════════════════════════════════════════════
  */
-export const REALM_POWER_MULTIPLIERS: readonly number[] = [
-  1,         // 0  炼气
-  2.5,       // 1  筑基
-  12,        // 2  开光
-  55,        // 3  辟谷
-  260,       // 4  金丹
-  900,       // 5  元婴
-  2800,      // 6  化神
-  7000,      // 7  炼虚
-  17500,     // 8  合体
-  42000,     // 9  大乘
-  100000,    // 10 渡劫
-  240000,    // 11 散仙
-  560000,    // 12 地仙
-  1300000,   // 13 天仙
-  3000000,   // 14 金仙
-  6800000,   // 15 太乙
-  15000000,  // 16 大罗
-] as const;
-
-/** 单角色「仙道战力」读数（诚实对齐真实战斗力 base：去除纯装饰等级/经脉虚涨乘区，仅保留大境量级与跨系统真实战力倍率） */
 export function displayCharacterPower(state: PlayerState, templateId: string): number {
   const base = characterPower(state, templateId);
   if (base <= 0) return 0;
-  const prog = getProgress(state, templateId);
-  const tier = clampRealmTier(prog.breakthroughTier ?? 0);
-  const realmMult = REALM_POWER_MULTIPLIERS[tier] ?? REALM_POWER_MULTIPLIERS[REALM_POWER_MULTIPLIERS.length - 1]!;
 
-  // 压境破境凝得的永久底蕴（真实生效于战斗基础属性，此处仅附轻量共鸣系数）
-  const foundationMult = 1 + Math.max(0, prog.foundationPct ?? 0) * 0.5;
-
-  // 跨系统真实仙道加持（本命法宝等级 + 挂载名宿法相阶数 + 斩心魔永久道心）
-  const artifactLv = Math.max(0, state.natalArtifact?.level ?? 0);
-  const artifactMult = 1 + artifactLv * 0.025;
-  const mountedAspectId = state.soulAspects?.mounted?.[templateId];
-  const aspectRank = mountedAspectId ? Math.max(1, state.soulAspects?.owned?.[mountedAspectId]?.rank ?? 1) : 0;
-  const aspectMult = aspectRank > 0 ? 1 + 0.08 + aspectRank * 0.06 : 1;
   const daoHeart = Math.max(0, Math.min(10, state.karma?.demonClears ?? 0));
-  const daoHeartMult = 1 + daoHeart * 0.03;
+  const artifactDomain = (state.natalArtifact?.level ?? 0) >= 30 ? 0.12 : 0;
+  const outerRealMult = 1 + daoHeart * 0.02 + artifactDomain;
+  const effectiveBase = base * outerRealMult;
 
-  return Math.max(
-    base,
-    Math.round(
-      base *
-        realmMult *
-        foundationMult *
-        artifactMult *
-        aspectMult *
-        daoHeartMult,
-    ),
-  );
+  return Math.max(1, Math.round((effectiveBase * effectiveBase) / 85));
 }
 
 /** 当前出战全队「仙道战力」总读数 */

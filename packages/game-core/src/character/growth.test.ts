@@ -507,10 +507,10 @@ describe('character growth', () => {
         assert.ok(afterHeroPower > beforeHeroPower, `tier ${tier} Lv.${lv}: hero power ${beforeHeroPower} -> ${afterHeroPower}`);
         assert.ok(afterPartyPower > beforePartyPower, `tier ${tier} Lv.${lv}: party power ${beforePartyPower} -> ${afterPartyPower}`);
 
-        // 重点核验玩家关注场景：金丹 Lv.800 压境破入元婴，主角单人战力翻倍跃迁、五人队千万级直涨！
+        // 重点核验玩家关注场景：金丹 Lv.800 压境破入元婴，兰彻斯特诚实战力实打实显著跃迁、五人队千万级直涨！
         if (tier === 4 && over === 160) {
           assert.ok(beforePartyPower >= 10_000_000, `金丹 Lv.800 五人仙道战力应达千万级，实际 ${beforePartyPower}`);
-          assert.ok(afterHeroPower > beforeHeroPower * 1.8, `主角破入元婴单人战力应翻倍级跃迁: ${beforeHeroPower} -> ${afterHeroPower}`);
+          assert.ok(afterHeroPower > beforeHeroPower * 1.35, `主角破入元婴单人兰彻斯特战力应显著跃迁: ${beforeHeroPower} -> ${afterHeroPower}`);
           assert.ok(afterPartyPower > beforePartyPower * 1.15, `全队仙道战力应显著上涨: ${beforePartyPower} -> ${afterPartyPower}`);
         }
       }

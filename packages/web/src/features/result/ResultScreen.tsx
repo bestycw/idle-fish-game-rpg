@@ -179,7 +179,7 @@ export function ResultScreen({
   const batchSize = scavenge ? 5 : Math.min(5, affordable);
   const mirror = player.battleSession?.mirror && !scavenge;
   const mode = mutation?.name ?? (battle.field ? FIELDS[battle.field.key].name : mirror ? '镜界' : '');
-  const repeatLabel = scavenge ? '拾遗 · 0体力' : wasFree && huntClear ? `常规猎装 · ${price}体力` : mode && huntClear ? `再战${mode}` : restartLabel;
+  const repeatLabel = scavenge ? '拾遗 · 0体力' : wasFree && huntClear ? `常规历练 · ${price}体力` : mode && huntClear ? `再战${mode}` : restartLabel;
   const fromHub = player.battleSession?.returnTo === 'hub';
   const worldPreset = resolveWorldPreset(player);
   const hunt = battleSource === 'dungeon' ? huntBattleReadout(battle, player.battleSession?.dungeonId ?? '') : null;
@@ -519,7 +519,7 @@ export function ResultScreen({
               onClick={() => onGoGear?.()}
               className="w-full rounded-2xl bg-amber-600/90 py-4 text-sm font-medium text-white shadow-[0_8px_28px_rgba(217,119,6,0.28)] transition hover:brightness-110"
             >
-              去猎装试炼
+              去秘境历练
             </button>
           ) : null}
           <div
@@ -548,7 +548,7 @@ export function ResultScreen({
             <button
               type="button"
               onClick={onBackToHub}
-              aria-label={compact && !fromHub ? '收下 · 返回副本' : undefined}
+              aria-label={compact && !fromHub ? '收下 · 返回秘境' : undefined}
               className={cn(
                 'rounded-2xl py-4 text-sm font-medium transition',
                 isAscensionFinale && won
@@ -568,8 +568,8 @@ export function ResultScreen({
                       : '暂避锋芒 · 归去整备'
                     : battleSource === 'dungeon' && !fromHub
                       ? compact || retryHint
-                        ? '返回副本'
-                        : '收下 · 返回副本'
+                        ? '返回秘境'
+                        : '收下 · 返回秘境'
                       : '返回仙途'}
             </button>
           </div>

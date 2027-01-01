@@ -5,6 +5,7 @@ import {
   CULTIVATION_NODES_PER_TIER,
   EXPEDITION_TALENTS,
   adventureProgressLabel,
+  applySafePartyAutoEquip,
   breakthroughLabel,
   brewPreview,
   chooseOpeningTechnique,
@@ -176,9 +177,8 @@ export default function App() {
   const [trialsCategory, setTrialsCategory] = useState<TrialsCategory>(
     sessionBoot.player.battleSession?.dungeonId === 'tower' ? 'tower' : 'expedition',
   );
-  const [workshopTab, setWorkshopTab] = useState<'market' | 'dojo' | 'artifact' | 'gear'>(
-    sessionBoot.player.natalArtifact ? 'dojo' : 'artifact',
-  );
+  const [workshopTab, setWorkshopTab] = useState<'market' | 'dojo' | 'artifact' | 'gear'>('dojo');
+  const [dojoAlchemySeq, setDojoAlchemySeq] = useState(0);
   const [sourceRequest, setSourceRequest] = useState<{ id?: string; sequence: number }>({
     id: sessionBoot.player.battleSession?.dungeonId,
     sequence: 0,
@@ -522,7 +522,7 @@ export default function App() {
     const prog = getGameProgression(playerRef.current);
     if (!prog.tabs.workshop || !prog.features.idleDojo) {
       setScreen('home');
-      pushNotice('完成首趟秘境（或升至 Lv.10 炼气 1 重）后开启洞府摸鱼道场。');
+      pushNotice('完成首趟秘境（或升至 Lv.10 炼气 3 重）后开启洞府摸鱼道场。');
       return;
     }
     setWorkshopTab('dojo');
@@ -537,12 +537,15 @@ export default function App() {
       setScreen('home');
     } else if (target === 'workshop:dojo') {
       if (prog.tabs.workshop && prog.features.idleDojo) {
+        if (brewPreview(playerRef.current, BREW_PILL_ID).count > 0) {
+          setDojoAlchemySeq((s) => s + 1);
+        }
         setWorkshopTab('dojo');
         setScreen('workshop');
       } else {
         setTrialsCategory('expedition');
         setScreen('trials');
-        pushNotice('先完成首趟秘境（或升至 Lv.10 炼气 1 重）开启洞府摸鱼道场。');
+        pushNotice('先完成首趟秘境（或升至 Lv.10 炼气 3 重）开启洞府摸鱼道场。');
       }
     } else if (target === 'workshop:artifact') {
       if (prog.tabs.workshop && prog.features.natalArtifact) {
@@ -551,7 +554,7 @@ export default function App() {
       } else {
         setTrialsCategory('expedition');
         setScreen('trials');
-        pushNotice('升至 Lv.20（炼气 2 重）或再探 1 趟秘境后启封本命法宝。');
+        pushNotice('升至炼气 4 重（Lv.10+）或再探 1 趟秘境后启封本命法宝。');
       }
     } else if (target === 'characters') {
       setScreen('characters');
@@ -565,7 +568,7 @@ export default function App() {
       } else {
         setTrialsCategory('expedition');
         setScreen('trials');
-        pushNotice('升至 Lv.20（炼气 2 重）或再探 1 趟秘境后启封破劫飞升。');
+        pushNotice('升至炼气 4 重（Lv.10+）或再探 1 趟秘境后启封破劫飞升。');
       }
     } else if (target === 'codex') {
       if (prog.tabs.codex) {
@@ -579,7 +582,7 @@ export default function App() {
         setScreen('gacha');
       } else {
         setScreen('characters');
-        pushNotice('完成首趟秘境（或升至 Lv.10 炼气 1 重）后开启道友寻访。');
+        pushNotice('完成首趟秘境（或升至 Lv.10 炼气 3 重）后开启道友寻访。');
       }
     }
   };
@@ -608,6 +611,16 @@ export default function App() {
       pushNotice('该来源尚未开放，请重新查看地区。');
       return;
     }
+    if (action.kind === 'auto_equip') {
+      const res = applySafePartyAutoEquip(current);
+      if (res.changed > 0 && savePlayerNow(res.state)) {
+        playSfx('win');
+        pushNotice(`✦ 已为全队一键披挂 ${res.changed} 件更强灵器，战力 +${formatPower(res.plan.totalSafePowerDelta)}！`);
+      } else {
+        pushNotice('当前出战灵器已是最优配置。');
+      }
+      return;
+    }
     battleCtrl.stopPlayback();
     if (!savePlayerNow(clearBattleSession(clearParallelMainlineDefeatRipple(current)))) return;
     const prog = getGameProgression(playerRef.current);
@@ -616,18 +629,18 @@ export default function App() {
     else if (action.kind === 'gacha') {
       if (prog.features.gacha) setScreen('gacha');
       else setScreen('characters');
+    } else if (action.kind === 'workshop') {
+      if (prog.tabs.workshop) {
+        setWorkshopTab('gear');
+        setScreen('workshop');
+      } else {
+        setScreen('home');
+      }
     } else if (action.kind === 'tower') {
       setTrialsCategory(prog.features.tower || prog.features.dungeonsTower ? 'tower' : 'expedition');
       setScreen('trials');
     } else {
-      if (prog.features.dungeonsTower) {
-        setTrialsCategory('dungeons');
-        if (action.kind === 'gear' && action.dungeonId) {
-          setSourceRequest((prev) => ({ id: action.dungeonId, sequence: prev.sequence + 1 }));
-        }
-      } else {
-        setTrialsCategory('expedition');
-      }
+      setTrialsCategory('expedition');
       setScreen('trials');
     }
   };
@@ -821,8 +834,12 @@ export default function App() {
             player={player}
             setPlayer={setPlayer}
             category={trialsCategory}
-            onCategory={setTrialsCategory}
+            onCategory={(next) => {
+              dismissNotice();
+              setTrialsCategory(next);
+            }}
             sourceRequest={sourceRequest}
+            onNavigate={handleGuideNavigate}
             onEnter={(id, mirror, mutation) => battleCtrl.openDungeonPrep(id, 'trials', mirror, undefined, mutation)}
             onHunt={(id, count, free, mirror, challenge, mutation) =>
               battleCtrl.startHunt(id, count, free, 'trials', mirror, challenge, mutation)
@@ -850,7 +867,11 @@ export default function App() {
             player={player}
             setPlayer={setPlayer}
             tab={workshopTab}
-            onTab={setWorkshopTab}
+            onTab={(next) => {
+              dismissNotice();
+              setWorkshopTab(next);
+            }}
+            openAlchemySeq={dojoAlchemySeq}
             pushNotice={pushNotice}
             onClearNotice={dismissNotice}
             onGear={openGearDungeons}

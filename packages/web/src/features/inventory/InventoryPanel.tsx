@@ -226,7 +226,7 @@ export function InventoryPanel({
               <p className="mt-1 text-[12px] text-muted-foreground">灵器入袋后，点格子检视。</p>
               {onOpenGear ? (
                 <button type="button" className="mt-3 text-sm text-primary" onClick={onOpenGear}>
-                  {progression.features.dungeonsTower ? '进入猎装秘境 ›' : '踏入山海秘境 ›'}
+                  踏入山海秘境 ›
                 </button>
               ) : null}
             </div>

@@ -5,10 +5,13 @@ import { buildPlayerParty, normalizeFormation } from '../formation/formation.js'
 import { ALL_SLOTS } from '../formation/grid.js';
 import { getTemplate } from '../character/templates.js';
 import { expToNextLevel, getProgress } from '../character/growth.js';
+import { tierForLevel } from '../character/realmLadder.js';
 import { grantCrossedMilestones } from '../character/milestones.js';
 import { grantDeployedBattleExp } from '../reward/battleExp.js';
 import { grantRecruitChallengeProgress } from '../reward/recruitProgress.js';
-import { wearBandFromRealm } from '../equipment/wear.js';
+import { wearBandFromLevel, wearBandFromRealm } from '../equipment/wear.js';
+import { itemLevelRangeForEffectiveTier, RARITY_MULTIPLIER } from '../equipment/catalog/rarity.js';
+import { equipmentDisplayName } from '../equipment/displayName.js';
 import { SOUL_ASPECT_REGISTRY, unlockSoulAspect } from '../character/soulAspects.js';
 import { grantSecretDiscovery, normalizeDaoOpen } from '../chapter/daoOpen.js';
 import { getGameProgression } from '../chapter/progressiveDisclosure.js';
@@ -16,7 +19,8 @@ import { buildCausalGraph } from '../traits/causalForge.js';
 import { detectActiveHiddenAspectDuos } from '../traits/shadows.js';
 import { characterPower } from '../equipment/power.js';
 import { ENCOUNTERS } from '../dungeon/encounters.js';
-import { generateSourceDrop } from '../equipment/sourceLoot.js';
+import { generateSourceDrop, getSourceDropProfile, isNamedGear, signatureGearForDungeon } from '../equipment/sourceLoot.js';
+import { getSetDef } from '../equipment/sets.js';
 import { CORE_EQUIP_SLOTS } from '../equipment/coreSlots.js';
 import { STAMINA_MAX, trySpendStamina } from '../stamina/stamina.js';
 import { getItemCount, transactItems } from '../items/ledger.js';
@@ -1588,6 +1592,7 @@ function finalizeExpeditionPayout(
   player: PlayerState,
   run: ExpeditionRun,
   outcome: 'cleared' | 'retreated' | 'defeated',
+  opts: { droppedNamedOnBoss?: boolean } = {},
 ): { state: PlayerState; message: string } {
   const realm = getExpeditionRealm(run.realmId)!;
   const greedBonus = run.blessings.includes('blessing_greed_banner') ? 1.45 : 1;
@@ -1719,8 +1724,22 @@ function finalizeExpeditionPayout(
     }
   }
 
-  // 装备入袋（撤离/通关保留全部暂存装备；战败不带出贪心加码装备）
-  const keptEquip = outcome === 'defeated' ? [] : run.bag.equipment;
+  // 装备入袋（撤离/通关保留全部暂存装备；折戟战败保底留 1 件最高品质/装等装备，避免空手挫败！）
+  let keptEquip: Equipment[];
+  if (outcome === 'defeated') {
+    if (run.bag.equipment.length > 0) {
+      const sorted = [...run.bag.equipment].sort((a, b) => {
+        const sa = RARITY_MULTIPLIER[a.rarity] * 100 + a.itemLevel + (isNamedGear(a) ? 50 : 0);
+        const sb = RARITY_MULTIPLIER[b.rarity] * 100 + b.itemLevel + (isNamedGear(b) ? 50 : 0);
+        return sb - sa;
+      });
+      keptEquip = [sorted[0]!];
+    } else {
+      keptEquip = [];
+    }
+  } else {
+    keptEquip = run.bag.equipment;
+  }
   if (keptEquip.length) {
     next = { ...next, inventory: [...next.inventory, ...keptEquip] };
   }
@@ -1757,12 +1776,18 @@ function finalizeExpeditionPayout(
   const prevClearedTier = cleanMeta.highestClearedTierByRealm[run.realmId];
   let unlockedNextShaTier: number | undefined;
   const nextHighest = { ...cleanMeta.highestClearedTierByRealm };
+  const nextSigPity = { ...(cleanMeta.signaturePityByRealm ?? {}) };
   const isFirstRealmClear = outcome === 'cleared' && prevClearedTier == null;
   if (outcome === 'cleared') {
     const newBest = prevClearedTier == null ? shaTier : Math.max(prevClearedTier, shaTier);
     nextHighest[run.realmId] = newBest;
     if ((prevClearedTier == null || shaTier > prevClearedTier) && shaTier < MAX_SHA_TIER) {
       unlockedNextShaTier = shaTier + 1;
+    }
+    if (opts.droppedNamedOnBoss) {
+      nextSigPity[run.realmId] = 0;
+    } else {
+      nextSigPity[run.realmId] = Math.min(2, (nextSigPity[run.realmId] ?? 0) + 1);
     }
   }
   next = {
@@ -1772,6 +1797,7 @@ function finalizeExpeditionPayout(
       ...cleanMeta,
       seals: cleanMeta.seals + earnedSeals,
       highestClearedTierByRealm: nextHighest,
+      signaturePityByRealm: nextSigPity,
       maidenUsed: true,
     },
   };
@@ -1846,9 +1872,17 @@ function finalizeExpeditionPayout(
     unlockedNextShaTier != null && payoutProg.features.expeditionSha
       ? `，解锁【${getShaTierSpec(unlockedNextShaTier).label}】`
       : '';
-  const label = outcome === 'cleared' ? '满载凯旋' : outcome === 'retreated' ? '见好就收·平安撤离' : '折戟撤退（保底带出基础材）';
+  const label =
+    outcome === 'cleared'
+      ? '满载凯旋'
+      : outcome === 'retreated'
+        ? '见好就收·平安撤离'
+        : keptEquip.length > 0
+          ? `折戟撤退（保底抢回基础材与【${equipmentDisplayName(keptEquip[0]!)}】）`
+          : '折戟撤退（保底带出基础材）';
   const finishedRun: ExpeditionRun = {
     ...run,
+    bag: outcome === 'defeated' ? { ...run.bag, equipment: keptEquip } : run.bag,
     phase: 'finished',
     outcome,
     activeNode: undefined,
@@ -1904,37 +1938,33 @@ function executeExpeditionBattle(
   const shaTier = run.shaTier ?? 0;
   const shaSpec = getShaTierSpec(shaTier);
   const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
-  // 新手平滑梯级爬坡（wins 0..5 线性插值，彻底消除 Run 4 陡坡断崖！）
+  // 新手平滑梯级爬坡（wins 0..5 每步 Boss 血量增量严格 ≤1.40× 且逐趟真实抬升张力，彻底告别断崖与无压迫碾压！）
   const isNoviceCorridor = run.realmId === 'realm_shield_corridor' && shaTier === 0;
   const winsNow = player.wins ?? 0;
   const novicePressureMult = run.maidenFree
     ? isBoss
-      ? 0.35
-      : 0.5
+      ? 0.38
+      : 0.48
     : isNoviceCorridor
       ? winsNow <= 1
         ? isBoss
-          ? 0.45
-          : 0.56
+          ? 0.49
+          : 0.6
         : winsNow === 2
           ? isBoss
-            ? 0.54
-            : 0.64
+            ? 0.62
+            : 0.72
           : winsNow === 3
             ? isBoss
-              ? 0.63
-              : 0.72
+              ? 0.76
+              : 0.84
             : winsNow === 4
               ? isBoss
-                ? 0.73
-                : 0.81
-              : winsNow === 5
-                ? isBoss
-                  ? 0.85
-                  : 0.9
-                : 1
+                ? 0.89
+                : 0.93
+              : 1
       : 1;
-  const effectiveKarmaPressure = isNoviceCorridor && winsNow < 6 ? 0 : karmaTier.enemyPressureBonus;
+  const effectiveKarmaPressure = isNoviceCorridor && winsNow < 4 ? 0 : karmaTier.enemyPressureBonus;
   const pressure =
     (realm.basePressure + (run.depth - 1) * realm.pressureStep) *
     novicePressureMult *
@@ -2023,15 +2053,33 @@ function executeExpeditionBattle(
     });
   }
 
-  // 中后期三卷（血煞古陵/镜花幻界/万法归墟）按对应大境标定基础强度，并全程按 shaTier 0..10 平滑爬坡（彻底消灭 0~7 煞 1 回合瞬秒与 7→8 煞 +161% 断崖！）
+  // 6 卷全周期双轨敌强标定：
+  // - 卷 1~3 凡尘~二煞：静态安全刷；三煞起（shaTier >= 3）按离散大境 effectiveTier 查固定静态表自适应抬升（绝不读取实时攻击/战力，破境换装永远严格变强！）
+  // - 卷 4~6：固定对应大境标定，与解冻后的中后期装等强度精准咬合
+  const isEarlyThreeRealm =
+    run.realmId === 'realm_shield_corridor' ||
+    run.realmId === 'realm_oil_cavern' ||
+    run.realmId === 'realm_raven_cliff';
+  const heroScaleProg = getProgress(player, 'hero');
+  const heroEffectiveTier = Math.max(heroScaleProg.breakthroughTier, tierForLevel(heroScaleProg.level));
+  const HIGH_SHA_TIER_TABLE: Record<number, { hp: number; atk: number; def: number }> = {
+    1: { hp: 2.1, atk: 1.75, def: 1.65 },  // 筑基
+    2: { hp: 3.6, atk: 2.7, def: 2.5 },    // 开光
+    3: { hp: 5.8, atk: 4.0, def: 3.6 },    // 辟谷
+    4: { hp: 9.2, atk: 6.0, def: 5.4 },    // 金丹
+    5: { hp: 15.0, atk: 9.2, def: 8.2 },   // 元婴
+    6: { hp: 24.0, atk: 14.0, def: 12.2 }, // 化神及以上
+  };
   const endgameRealmMult =
     run.realmId === 'realm_void_abyss'
-      ? { hp: 16.5, atk: 10.0, def: 8.8 }
+      ? { hp: 24.0, atk: 13.5, def: 11.5 }
       : run.realmId === 'realm_mirror_realm'
-        ? { hp: 8.5, atk: 5.5, def: 4.8 }
+        ? { hp: 11.5, atk: 6.8, def: 6.0 }
         : run.realmId === 'realm_blood_tomb'
-          ? { hp: 5.2, atk: 3.6, def: 3.3 }
-          : null;
+          ? { hp: 6.5, atk: 4.2, def: 3.8 }
+          : isEarlyThreeRealm && shaTier >= 3 && heroEffectiveTier >= 1
+            ? HIGH_SHA_TIER_TABLE[Math.min(6, heroEffectiveTier)]!
+            : null;
   const smoothShaHpMult = shaTier > 0 ? Math.pow(1.14, shaTier) : 1;
   const smoothShaAtkMult = shaTier > 0 ? Math.pow(1.09, shaTier) : 1;
   const smoothShaDefMult = shaTier > 0 ? Math.pow(1.07, shaTier) : 1;
@@ -2090,21 +2138,25 @@ function executeExpeditionBattle(
 
   // 注入六卷专属场地天道法则 + 秘境局内四阶秘宝（含升重与羁绊）
   applyRealmLawOnStart(battle, run.realmId);
+  // 首探削减盾鸣古廊开局白给护盾（18% → 10%），确保开局赐福加盾依然完整生效，同时让敌军能真实破盾掉血告别 ⚡-10 刮痧！
+  if (run.maidenFree && run.realmId === 'realm_shield_corridor') {
+    for (const ally of battle.player.units) {
+      if (ally.shadeOf) continue;
+      ally.shield = Math.min(ally.shield, Math.max(10, Math.floor(ally.maxHp * 0.1)));
+    }
+  }
   applyExpeditionBlessingsOnStart(battle, run.blessings, run.blessingStacks);
-  // 盾鸣古廊前 6 趟线性平滑过渡血防与盾墙上限（杜绝第 4 趟从 0.82 骤跳 1.00 引发 +52% 血量悬崖与 25T 超时！）
+  // 盾鸣古廊前 5 趟平滑梯级调校：首探 95%+ 稳赢但有真实破盾掉血，2~5 趟逐步撤除新手保护让玩家感受到升级/抽卡/换装/布阵的真实拉动力！
   if (isNoviceCorridor) {
     battle.maxTurns = Math.max(battle.maxTurns, run.maidenFree ? 42 : 36);
   }
-  if (run.maidenFree || (isNoviceCorridor && winsNow <= 5)) {
-    const t = run.maidenFree ? 0 : Math.min(1, Math.max(0, winsNow) / 6);
-    const lerp = (a: number, b: number) => a + (b - a) * t;
-    const shieldCapPct = lerp(0.1, 0.22);
-    const minionHpMult = lerp(0.78, 1.0);
-    const minionDefMult = run.maidenFree ? 0.68 : lerp(0.8, 1.0);
-    const bossHpMult = lerp(0.64, 1.0);
-    const bossDefMult = run.maidenFree ? 0.56 : lerp(0.74, 1.0);
-    // 首探与前 2 趟适度抬升敌军攻势，使敌军能打出真实削盾与有感伤害（告别暴击仅 -10 的零压迫木桩），同时确保首探 100% 稳通
-    const noviceAtkBoost = run.maidenFree ? (isBoss ? 1.05 : 1.12) : winsNow <= 2 ? 1.12 : 1;
+  if (run.maidenFree || (isNoviceCorridor && winsNow <= 4)) {
+    const shieldCapPct = run.maidenFree ? 0.09 : winsNow <= 1 ? 0.13 : winsNow === 2 ? 0.16 : winsNow === 3 ? 0.19 : 0.21;
+    const minionHpMult = run.maidenFree ? 0.76 : winsNow <= 1 ? 0.83 : winsNow === 2 ? 0.89 : winsNow === 3 ? 0.94 : 0.98;
+    const minionDefMult = run.maidenFree ? 0.6 : winsNow <= 1 ? 0.78 : winsNow === 2 ? 0.86 : winsNow === 3 ? 0.93 : 0.97;
+    const bossHpMult = run.maidenFree ? 0.65 : winsNow <= 1 ? 0.72 : winsNow === 2 ? 0.79 : winsNow === 3 ? 0.86 : 0.93;
+    const bossDefMult = run.maidenFree ? 0.5 : winsNow <= 1 ? 0.72 : winsNow === 2 ? 0.83 : winsNow === 3 ? 0.91 : 0.96;
+    const noviceAtkBoost = run.maidenFree ? (isBoss ? 1.14 : 1.32) : winsNow <= 1 ? 1.24 : winsNow === 2 ? 1.14 : 1;
     for (const foe of battle.enemy.units) {
       if (foe.shadeOf) continue;
       if (noviceAtkBoost > 1) {
@@ -2320,34 +2372,80 @@ function executeExpeditionBattle(
     ],
   };
 
-  // 精英/异象/魔主掉落装备（装等严格锚定主角当前可穿戴档，彻底消灭“炼气打秘境掉金丹红字装穿不上”的 Bug！）
-  const heroWearBand = wearBandFromRealm(getProgress(nextState, 'hero').breakthroughTier);
+  // 四层装备金字塔掉落（按主角有效大境精准锚定细分装等；卷 1~3 低煞 0~2 在高境时封顶低 1 阶不倒挂 4~6 卷，3+ 煞解锁满装等！）
+  const heroLootProg = getProgress(nextState, 'hero');
+  const lootEffectiveTier = Math.max(heroLootProg.breakthroughTier, tierForLevel(heroLootProg.level));
+  const dropTier =
+    isEarlyThreeRealm && shaTier <= 2 && lootEffectiveTier >= 2
+      ? lootEffectiveTier - 1
+      : lootEffectiveTier;
+  const heroWearBand = Math.max(
+    wearBandFromRealm(heroLootProg.breakthroughTier),
+    wearBandFromLevel(heroLootProg.level),
+  );
   const maxWearableIlvl = Math.min(100, (heroWearBand + 1) * 20);
-  const minWearableIlvl = Math.max(1, heroWearBand * 20 + 1);
-  const calcDropIlvl = (bonus = 0) =>
-    Math.min(maxWearableIlvl, Math.max(minWearableIlvl, minWearableIlvl + run.depth * 2 + bonus));
+  const tierRange = itemLevelRangeForEffectiveTier(dropTier);
+  const rangeMin = Math.min(maxWearableIlvl, tierRange.min);
+  const rangeMax = Math.min(maxWearableIlvl, tierRange.max);
+  const rangeSpan = Math.max(1, rangeMax - rangeMin);
+  const calcDropIlvl = (bonusFrac = 0) => {
+    const depthFrac = Math.min(1, (run.depth - 1) / Math.max(1, run.maxDepth - 1) + bonusFrac);
+    return Math.min(rangeMax, Math.max(rangeMin, Math.round(rangeMin + rangeSpan * depthFrac)));
+  };
 
+  // 计算主角当前尚未集齐本卷倾向套装的核心槽位（软防歪 ×2 权重），支持本卷专属套装覆盖（如镜花幻界→锁心）
+  const dropProfile = getSourceDropProfile(realm.baseDungeonId);
+  const realmPreferredSetId = realm.preferredSetId ?? dropProfile?.preferredSetId;
+  const heroEquippedSlots = nextState.characterEquip?.hero ?? {};
+  const missingSetSlots = realmPreferredSetId
+    ? CORE_EQUIP_SLOTS.filter((slot) => {
+        const eid = heroEquippedSlots[slot];
+        if (!eid) return true;
+        const worn = nextState.inventory.find((x) => x.id === eid);
+        return worn?.setId !== realmPreferredSetId;
+      })
+    : undefined;
+
+  const sigPityNow = normalizeExpeditionMeta(nextState.expeditionMeta).signaturePityByRealm?.[run.realmId] ?? 0;
   const dropChance = isBoss
     ? 1
     : isElite
-      ? 0.55 + (run.charmActive ? 0.25 : 0)
-      : 0.2 + (run.charmActive ? 0.15 : 0);
-  const bossRarityWeights =
-    isBoss && shaTier >= 5
-      ? { epic: 55, legendary: 45 }
-      : isBoss && shaTier >= 1
-        ? { epic: 82, legendary: 18 }
-        : isBoss
-          ? { uncommon: 25, rare: 55, epic: 20 }
-          : undefined;
+      ? 0.62 + (run.charmActive ? 0.25 : 0)
+      : 0.28 + (run.charmActive ? 0.15 : 0);
+
+  const tierLootCfg = isBoss
+    ? shaTier >= 5
+      ? { rarityWeights: { epic: 42, legendary: 58 }, setIdChance: 0.85, sigChance: sigPityNow >= 2 ? 1 : 0.5 }
+      : shaTier >= 3
+        ? { rarityWeights: { epic: 68, legendary: 32 }, setIdChance: 0.8, sigChance: sigPityNow >= 2 ? 1 : 0.42 }
+        : shaTier >= 1
+          ? { rarityWeights: { rare: 15, epic: 75, legendary: 10 }, setIdChance: 0.76, sigChance: sigPityNow >= 2 ? 1 : 0.34 }
+          : { rarityWeights: { rare: 55, epic: 45 }, setIdChance: 0.72, sigChance: sigPityNow >= 2 ? 1 : 0.28 }
+    : isElite
+      ? shaTier >= 3
+        ? { rarityWeights: { epic: 72, legendary: 28 }, setIdChance: 0.62, sigChance: 0.2 }
+        : shaTier >= 1
+          ? { rarityWeights: { rare: 50, epic: 44, legendary: 6 }, setIdChance: 0.55, sigChance: 0.16 }
+          : { rarityWeights: { uncommon: 25, rare: 62, epic: 13 }, setIdChance: 0.48, sigChance: 0.12 }
+      : { rarityWeights: { common: 45, uncommon: 48, rare: 7 }, setIdChance: 0.15, sigChance: 0 };
 
   if (rng.next() < dropChance) {
     const eq = generateSourceDrop(
       realm.baseDungeonId,
       rng,
-      { itemLevel: calcDropIlvl(isBoss ? 4 : 0), ...(bossRarityWeights ? { rarityWeights: bossRarityWeights } : {}) },
+      {
+        itemLevel: calcDropIlvl(isBoss ? 0.25 : isElite ? 0.1 : 0),
+        rarityWeights: tierLootCfg.rarityWeights,
+        setIdChance: tierLootCfg.setIdChance,
+      },
       true,
-      rng.pick(CORE_EQUIP_SLOTS),
+      undefined,
+      {
+        signatureChanceOverride: tierLootCfg.sigChance,
+        coreSlotsOnly: true,
+        missingSetSlots,
+        preferredSetIdOverride: run.realmId === 'realm_void_abyss' ? '__balanced__' : realm.preferredSetId,
+      },
     );
     nextBag.equipment.push(eq);
     droppedEquipThisBattle.push(eq);
@@ -2356,9 +2454,19 @@ function executeExpeditionBattle(
     const bonusEq = generateSourceDrop(
       realm.baseDungeonId,
       rng,
-      { itemLevel: calcDropIlvl(6), ...(bossRarityWeights ? { rarityWeights: bossRarityWeights } : {}) },
+      {
+        itemLevel: calcDropIlvl(0.35),
+        rarityWeights: tierLootCfg.rarityWeights,
+        setIdChance: tierLootCfg.setIdChance,
+      },
       true,
-      rng.pick(CORE_EQUIP_SLOTS),
+      undefined,
+      {
+        signatureChanceOverride: Math.min(0.65, tierLootCfg.sigChance * 0.8),
+        coreSlotsOnly: true,
+        missingSetSlots,
+        preferredSetIdOverride: run.realmId === 'realm_void_abyss' ? '__balanced__' : realm.preferredSetId,
+      },
     );
     nextBag.equipment.push(bonusEq);
     droppedEquipThisBattle.push(bonusEq);
@@ -2392,7 +2500,7 @@ function executeExpeditionBattle(
       fragments: deltaFragments,
       enhanceStones: deltaEnhanceStones,
       herbs: deltaHerbs,
-      equipmentNames: droppedEquipThisBattle.map((e) => e.name),
+      equipmentNames: droppedEquipThisBattle.map((e) => equipmentDisplayName(e)),
       ...(droppedTreasureNamesThisBattle.length ? { treasureNames: droppedTreasureNamesThisBattle } : {}),
     },
   };
@@ -2417,7 +2525,8 @@ function executeExpeditionBattle(
   };
 
   if (isBoss) {
-    const payout = finalizeExpeditionPayout(nextState, updatedRun, 'cleared');
+    const droppedNamedOnBoss = droppedEquipThisBattle.some((e) => isNamedGear(e));
+    const payout = finalizeExpeditionPayout(nextState, updatedRun, 'cleared', { droppedNamedOnBoss });
     return { ok: true, state: payout.state, message: payout.message, battle: finished };
   }
 
@@ -3055,4 +3164,50 @@ export function clearFinishedExpedition(player: PlayerState): PlayerState {
   if (!player.expeditionRun || player.expeditionRun.phase !== 'finished') return player;
   const { expeditionRun: _done, ...rest } = player;
   return rest;
+}
+
+export interface RealmLootPreview {
+  realmId: ExpeditionRealmId;
+  setId?: string;
+  setName: string;
+  setSummary: string;
+  signatureItems: { id: string; name: string; hint: string }[];
+  dropSummary: string;
+}
+
+/** 获取每一卷秘境的专属套装与命名神装预览，供秘境星图卡片与战前引导统一读取。 */
+export function getRealmLootPreview(realmId: ExpeditionRealmId): RealmLootPreview {
+  const realm = getExpeditionRealm(realmId);
+  if (!realm) {
+    return {
+      realmId,
+      setName: '四套随机',
+      setSummary: '铁壁/破军/济世/锁心均衡掉落',
+      signatureItems: [],
+      dropSummary: '常规装备与修仙资材',
+    };
+  }
+  const profile = getSourceDropProfile(realm.baseDungeonId);
+  const preferredSetId = realm.preferredSetId ?? profile?.preferredSetId;
+  const setDef = preferredSetId ? getSetDef(preferredSetId) : undefined;
+  const sigs = signatureGearForDungeon(realm.baseDungeonId)
+    .filter((s) => !s.advanced && !s.hardExclusive)
+    .slice(0, 3)
+    .map((s) => ({ id: s.id, name: s.name, hint: s.hint }));
+  const isVoid = realmId === 'realm_void_abyss';
+  const setName = isVoid ? '四套祈愿 · 全池高爆' : setDef ? `【${setDef.name}】套` : '四套均衡';
+  const setSummary = isVoid
+    ? '铁壁 / 破军 / 济世 / 锁心高阶史诗与传说器纹'
+    : setDef
+      ? setDef.bonuses.map((b) => b.label).join(' · ')
+      : '多套装备与特技器纹';
+  const sigLine = sigs.length ? sigs.map((s) => s.name).join(' / ') : '高阶器纹传说装备';
+  return {
+    realmId,
+    setId: setDef?.id,
+    setName,
+    setSummary,
+    signatureItems: sigs,
+    dropSummary: `${setName} · 专属神装：${sigLine}`,
+  };
 }

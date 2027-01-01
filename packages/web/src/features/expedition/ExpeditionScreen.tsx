@@ -1,8 +1,9 @@
 import {
+  applySafePartyAutoEquip,
   ascensionLootMultiplier,
-  autoEquipBest,
   availableDemonInfusions,
   BLESSING_TIER_META,
+  buildGrowthCompass,
   buyExpeditionMerchantOffer,
   canDispatchAvatar,
   cancelUntouchedExpedition,
@@ -13,6 +14,8 @@ import {
   decideExpeditionRetreat,
   displayPartyPower,
   displayStat,
+  equipItem,
+  feedEquipmentToArtifact,
   formatAffixLine,
   formatBlessingBlurb,
   formatPower,
@@ -36,10 +39,12 @@ import {
   getItemCount,
   getKarmaView,
   getRealmLaw,
+  getRealmLootPreview,
   getRealmMechanisms,
   getShaTierSpec,
   getStaminaView,
   isMaidenExpeditionEligible,
+  isNamedGear,
   leaveExpeditionMerchant,
   listIdleAspectsForAvatar,
   MAX_SHA_TIER,
@@ -47,9 +52,9 @@ import {
   NATAL_ARTIFACT_FORMS,
   normalizeDaoOpen,
   normalizeExpeditionMeta,
-  normalizeFormation,
   normalizeSoulAspects,
   pickExpeditionBlessing,
+  planPartyAutoEquip,
   previewDemonBoss,
   RATIONS_ITEM_ID,
   rerollExpeditionBlessings,
@@ -63,6 +68,7 @@ import {
   TEA_ITEM_ID,
   unlockedShaTierForRealm,
   useExpeditionConsumable,
+  wornItemIds,
   type Art,
   type BattleState,
   type BlessingPoolTier,
@@ -71,7 +77,9 @@ import {
   type ExpeditionNodeKind,
   type ExpeditionRealmId,
   type NatalArtifactForm,
+  type NoviceGuideTarget,
   type PlayerState,
+  type RecoveryAction,
 } from '@moyu/game-core';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { EquipmentArt } from '@/components/game/EquipmentArt';
@@ -147,16 +155,33 @@ const NODE_STYLE: Record<
   boss: { label: '关底魔主', actionText: '决战魔主 →', summaryTag: '通关满载收官', stripe: 'bg-rose-400/75', pill: 'seal-tag' },
 };
 
+function enemyTacticalTag(encounterId?: string): string | null {
+  if (!encounterId) return null;
+  if (/wall|shield/.test(encounterId)) return '前排重盾';
+  if (/archer/.test(encounterId)) return '切后伏弓';
+  if (/oil/.test(encounterId)) return '回血续航';
+  if (/raider/.test(encounterId)) return '速攻突袭';
+  if (/chaos/.test(encounterId)) return '异常扰乱';
+  if (/warden/.test(encounterId)) return '霸体强攻';
+  return null;
+}
+
 export function ExpeditionScreen({
   player,
   setPlayer,
   pushNotice,
   onClearNotice,
+  onOpenFormation,
+  onOpenCharacter,
+  onNavigate,
 }: {
   player: PlayerState;
   setPlayer: Dispatch<SetStateAction<PlayerState>>;
   pushNotice: (msg: string) => void;
   onClearNotice?: () => void;
+  onOpenFormation?: () => void;
+  onOpenCharacter?: (id: string) => void;
+  onNavigate?: (target: NoviceGuideTarget) => void;
 }) {
   const [selectedRealm, setSelectedRealm] = useState<ExpeditionRealmId>('realm_shield_corridor');
   const [shaTierByRealm, setShaTierByRealm] = useState<Partial<Record<ExpeditionRealmId, number>>>({});
@@ -664,6 +689,46 @@ export function ExpeditionScreen({
                 </div>
               ) : null}
 
+              {/* 本卷专属秘藏预览（六卷 1 对 1 套装与命名神装池，给玩家明确刷宝目标！） */}
+              {(() => {
+                const lootPreview = getRealmLootPreview(activeRealm.id);
+                const discoveredSet = new Set(player.discoveredNamedGearIds ?? []);
+                const sigPity = meta.signaturePityByRealm?.[activeRealm.id] ?? 0;
+                return (
+                  <div className="rounded-xl border border-amber-400/18 bg-white/[0.025] px-3 py-2 text-[11px] space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="font-medium text-amber-200/95">
+                        ✦ 本卷秘藏 · {lootPreview.setName}
+                      </span>
+                      <span className="font-mono text-[10px] text-stone-400">
+                        魔主保底专属神装 {sigPity}/3
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {lootPreview.signatureItems.map((sig) => {
+                        const got = discoveredSet.has(sig.id);
+                        return (
+                          <span
+                            key={sig.id}
+                            title={sig.hint}
+                            className={`rounded border px-1.5 py-0.5 text-[10px] ${
+                              got
+                                ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200'
+                                : 'border-amber-400/25 bg-amber-500/[0.07] text-amber-100/90'
+                            }`}
+                          >
+                            {sig.name}{got ? ' ✓' : ''}
+                          </span>
+                        );
+                      })}
+                      {!lootPreview.signatureItems.length ? (
+                        <span className="text-[10px] text-stone-300">{lootPreview.setSummary}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* 掉落预期与引魔香（统一宣纸白数值，实时响应 0体探索 与 满额模式） */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-400">
                 {mode === 'free_explore' && !isMaidenEligible ? (
@@ -929,37 +994,97 @@ export function ExpeditionScreen({
   if (run.phase === 'finished') {
     const isCleared = run.outcome === 'cleared';
     const isRetreated = run.outcome === 'retreated';
+    const isDefeated = run.outcome === 'defeated';
     const sealText = isCleared ? '凯' : isRetreated ? '归' : '退';
     const titleText = isCleared ? '满载凯旋' : isRetreated ? '平安撤离' : '折戟保底';
     const payoutLine = run.history[run.history.length - 1] ?? '';
-    const keptEquip = run.outcome === 'defeated' ? [] : run.bag.equipment;
-    const keptTreasures = run.outcome === 'defeated' ? [] : (run.bag.treasures ?? []);
+    // 后端在战败时已将 run.bag.equipment 精简为保底抢回的 1 件最高品质装备
+    const keptEquip = run.bag.equipment;
+    const keptTreasures = isDefeated ? [] : (run.bag.treasures ?? []);
+    const prog = getGameProgression(player);
 
-    // 实时检测刚打回来的装备能否直接给上阵主力提升战力，提供一秒「穿新装飙战力」爽点！
+    // 全队两轨智能换装规划（安全直换轨 vs 构筑抉择轨）
     const beforeEquipPower = displayPartyPower(player);
-    let bestFittedState = player;
-    let fittedCount = 0;
-    for (const uid of Object.keys(normalizeFormation(player.formation))) {
-      const res = autoEquipBest(bestFittedState, uid);
-      if (res.changed > 0) {
-        bestFittedState = res.state;
-        fittedCount += res.changed;
-      }
-    }
-    const afterEquipPower = fittedCount > 0 ? displayPartyPower(bestFittedState) : beforeEquipPower;
-    const equipPowerDelta = Math.max(0, afterEquipPower - beforeEquipPower);
+    const equipPlan = planPartyAutoEquip(player);
+    const safeCount = equipPlan.safeSwaps.length;
+    const equipPowerDelta = equipPlan.totalSafePowerDelta;
+    const highlightCards = [
+      ...equipPlan.safeSwaps.slice(0, 2),
+      ...equipPlan.buildChoices.slice(0, 2),
+    ].slice(0, 3);
+
+    // 闲置白/绿汰换装一键喂给本命法宝（同时返还 50% 装备碎片）
+    const wornSet = wornItemIds(player);
+    const fodderIds =
+      prog.features.natalArtifact && player.natalArtifact
+        ? player.inventory
+            .filter(
+              (e) =>
+                !wornSet.has(e.id) &&
+                !e.favorite &&
+                !isNamedGear(e) &&
+                !e.effectAffixId &&
+                (e.rarity === 'common' || e.rarity === 'uncommon'),
+            )
+            .map((e) => e.id)
+        : [];
 
     const handleOneClickEquip = () => {
-      if (fittedCount <= 0) return;
-      setPlayer(bestFittedState);
+      const applied = applySafePartyAutoEquip(player);
+      if (applied.changed <= 0) return;
+      const afterP = displayPartyPower(applied.state);
+      setPlayer(applied.state);
       playSfx('win');
-      pushNotice(`✦ 已为出战队伍一键披挂 ${fittedCount} 件更强灵器！战力 ${formatPower(beforeEquipPower)} → ${formatPower(afterEquipPower)} (+${formatPower(equipPowerDelta)})`);
+      pushNotice(
+        `✦ 已为全队一键披挂 ${applied.changed} 件更强灵器！战力 ${formatPower(beforeEquipPower)} → ${formatPower(afterP)} (+${formatPower(Math.max(0, afterP - beforeEquipPower))})`,
+      );
+    };
+
+    const handleSingleSwap = (templateId: string, itemId: string, heroName: string, itemName: string) => {
+      const next = equipItem(player, itemId, templateId);
+      setPlayer(next);
+      playSfx('coin');
+      pushNotice(`✦ 已为 ${heroName} 换上【${itemName}】！`);
+    };
+
+    const handleFeedFodder = () => {
+      if (!fodderIds.length) return;
+      const res = feedEquipmentToArtifact(player, fodderIds);
+      if (res.ok) {
+        setPlayer(res.state);
+        playSfx('coin');
+        pushNotice(
+          `✦ 已将 ${fodderIds.length} 件白/绿闲置装喂入本命法宝（灵韵 +${res.expGained}${res.fragmentsRefunded > 0 ? ` · 返还碎片 +${res.fragmentsRefunded}` : ''}）！`,
+        );
+      } else {
+        pushNotice(res.message);
+      }
+    };
+
+    const compass = isDefeated ? buildGrowthCompass(player, lastBattle?.battle) : null;
+    const handleCompassAction = (act: RecoveryAction) => {
+      if (act.inlineAction === 'auto_equip_safe' || act.kind === 'auto_equip') {
+        handleOneClickEquip();
+        return;
+      }
+      setLastBattle(null);
+      setReplayOpen(false);
+      setPlayer((p) => clearFinishedExpedition(p));
+      if (act.kind === 'formation') {
+        onOpenFormation?.();
+      } else if (act.kind === 'gacha') {
+        onNavigate?.('gacha');
+      } else if (act.kind === 'character' && act.targetId) {
+        onOpenCharacter?.(act.targetId);
+      } else if (act.kind === 'workshop') {
+        onNavigate?.('workshop:dojo');
+      }
     };
 
     return (
       <>
         <article
-          className={`reveal-up mx-auto max-w-2xl rounded-2xl px-4 py-5 sm:px-6 sm:py-6 space-y-5 ${
+          className={`reveal-up mx-auto max-w-2xl rounded-2xl px-4 py-4 sm:px-6 sm:py-5 space-y-4 ${
             isCleared
               ? 'bg-gradient-to-b from-amber-500/[0.12] via-[#13252a]/92 to-[#0e1c21]/95 ring-1 ring-amber-400/25'
               : isRetreated
@@ -968,9 +1093,9 @@ export function ExpeditionScreen({
           }`}
         >
           {/* 卷首：印章 + 结局大字 + 秘境进度 */}
-          <header className="flex items-center gap-3.5">
+          <header className="flex items-center gap-3">
             <span
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-display text-xl font-bold shadow ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-lg font-bold shadow ${
                 isCleared
                   ? 'vermilion-seal'
                   : isRetreated
@@ -982,21 +1107,21 @@ export function ExpeditionScreen({
               {sealText}
             </span>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-amber-300/80">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-amber-300/80">
                 <span>{realm.name}</span>
                 <span className="opacity-40">·</span>
                 <span>第 {run.depth}/{run.maxDepth} 层</span>
                 <span className="opacity-40">·</span>
                 <span className="font-mono">倍率 ×{run.riskMultiplier.toFixed(2)}</span>
               </div>
-              <h2 className="mt-0.5 font-display text-2xl font-bold tracking-[0.14em] text-amber-100">
+              <h2 className="mt-0.5 font-display text-xl font-bold tracking-[0.14em] text-amber-100 sm:text-2xl">
                 {titleText}
               </h2>
             </div>
           </header>
 
-          {/* 实得收获账簿（结构化筹码网格：过滤 +0 噪音，一眼看清收获） */}
-          <section className="space-y-3 border-t border-white/[0.08] pb-20 pt-4 text-xs sm:pb-4">
+          {/* 实得收获账簿（全趟次统一 2×2 四格核心收益 + 折叠其余材料，彻底杜绝首屏腰斩！） */}
+          <section className="space-y-3 border-t border-white/[0.08] pb-16 pt-3 text-xs sm:pb-3">
             <div className="space-y-2">
               <div className="text-[11px] text-muted-foreground">本趟收获（已自动收入行囊）</div>
               {(() => {
@@ -1011,7 +1136,7 @@ export function ExpeditionScreen({
                   const m = tok.match(/^(.+?)\s*([+×]\s*\d+(?:\.\d+)?)$/);
                   if (m) {
                     const num = Number(m[2]!.replace(/[+×\s]/g, ''));
-                    if (num <= 0) continue; // 彻底隐藏「淬灵石 +0」等无效噪音
+                    if (num <= 0) continue;
                     const lbl = m[1]!.trim();
                     chips.push({
                       label: lbl,
@@ -1024,20 +1149,22 @@ export function ExpeditionScreen({
                     extraNotes.push(tok);
                   }
                 }
-                const prog = getGameProgression(player);
-                const isEarlyCompact = Boolean(run.maidenFree || !prog.features.expeditionTalents);
-                const primaryChips = isEarlyCompact
-                  ? chips.filter((c) => /灵石|修为|经验|培元丹|装备|命缘/.test(c.label)).slice(0, 4)
-                  : chips;
-                const secondaryChips = isEarlyCompact
-                  ? chips.filter((c) => !primaryChips.includes(c))
-                  : [];
-                const ticketNote = extraNotes.find((n) => n.includes('寻访帖'));
-                const otherNotes = extraNotes.filter((n) => n !== ticketNote);
+                // 全趟次统一 2×2 精简 4 格主收益 + 其余材料折叠，保证手机 390×844 一屏看完收获与高光换装！
+                const primaryChips = chips
+                  .filter((c) => /灵石|修为|经验|培元丹|装备|命缘/.test(c.label))
+                  .slice(0, 4);
+                const shownPrimary = primaryChips.length ? primaryChips : chips.slice(0, 4);
+                const secondaryChips = chips.filter((c) => !shownPrimary.includes(c));
+                // 将「寻访帖」与紧随其后的「可去道友·寻访再邀 1 位战友」合并进同一张金色首通礼赏横幅
+                const firstClearParts = extraNotes.filter((n) => /首通|寻访帖|可去道友·寻访/.test(n));
+                const firstClearText = firstClearParts
+                  .map((s) => s.replace(/^[✦\s]+/, ''))
+                  .join('，');
+                const otherNotes = extraNotes.filter((n) => !firstClearParts.includes(n));
                 return chips.length > 0 ? (
                   <>
                     <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                      {primaryChips.map((c, idx) => (
+                      {shownPrimary.map((c, idx) => (
                         <div
                           key={`${c.label}-${idx}`}
                           className={`rounded-lg border px-2.5 py-1.5 ${
@@ -1056,7 +1183,7 @@ export function ExpeditionScreen({
                     {secondaryChips.length > 0 ? (
                       <details className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 text-[11px] text-stone-400">
                         <summary className="cursor-pointer select-none hover:text-amber-200">
-                          其余材料详情（{secondaryChips.length} 项）▾
+                          其余材料与悟道印（{secondaryChips.length} 项）▾
                         </summary>
                         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-stone-300">
                           {secondaryChips.map((c, idx) => (
@@ -1067,12 +1194,12 @@ export function ExpeditionScreen({
                         </div>
                       </details>
                     ) : null}
-                    {ticketNote ? (
+                    {firstClearText ? (
                       <div className="flex items-center gap-2 rounded-lg border border-amber-400/45 bg-amber-500/12 px-3 py-2 text-xs font-medium text-amber-100">
                         <span className="shrink-0 rounded bg-amber-400/25 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
                           首通礼赏
                         </span>
-                        <span className="min-w-0 flex-1">{ticketNote.replace(/^[✦\s]+/, '')}</span>
+                        <span className="min-w-0 flex-1">{firstClearText}</span>
                       </div>
                     ) : null}
                     {otherNotes.length > 0 ? (
@@ -1089,91 +1216,156 @@ export function ExpeditionScreen({
               })()}
             </div>
 
-            {keptEquip.length > 0 ? (
+            {/* 所获器物 + 高光对比换装卡 + 内联一键全队披挂/喂法宝 */}
+            {keptEquip.length > 0 || highlightCards.length > 0 ? (
               <div className="space-y-2">
-                <div className="text-[11px] text-muted-foreground">所获器物（{keptEquip.length} 件）</div>
-                {keptEquip.some((e) => e.rarity === 'legendary' || e.rarity === 'epic') ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-muted-foreground">
+                    {isDefeated
+                      ? `✦ 折戟抢回保底灵器（${keptEquip.length} 件）`
+                      : `本趟所获器物（${keptEquip.length} 件）`}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {safeCount > 0 && equipPowerDelta > 0 ? (
+                      <button
+                        type="button"
+                        onClick={handleOneClickEquip}
+                        className="btn-gilt min-h-[34px] cursor-pointer px-3 py-1 text-[11px] font-semibold"
+                      >
+                        ✦ 一键全队披挂 ({safeCount}件 · +{formatPower(equipPowerDelta)})
+                      </button>
+                    ) : null}
+                    {fodderIds.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={handleFeedFodder}
+                        className="btn-subtle min-h-[34px] cursor-pointer px-2.5 py-1 text-[11px] text-amber-200/90"
+                      >
+                        白/绿装喂法宝 ({fodderIds.length}件·返碎片)
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* 2~3 张高光替换 / 构筑抉择卡（让每次掉落都有对比兴奋感与决策权！） */}
+                {highlightCards.length > 0 ? (
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {keptEquip
-                      .filter((e) => e.rarity === 'legendary' || e.rarity === 'epic')
-                      .map((eq) => {
-                        const isLeg = eq.rarity === 'legendary';
-                        const statPreview = Object.entries(eq.baseStats)
-                          .filter(([, v]) => Number(v) > 0)
-                          .slice(0, 2)
-                          .map(([k, v]) => {
-                            const lbl = k === 'atk' ? '攻' : k === 'def' ? '防' : k === 'res' ? '灵防' : k === 'maxHp' ? '血' : '速';
-                            const val = k === 'spd' ? Math.round(Number(v)) : displayStat(Number(v));
-                            return `${lbl}+${val}`;
-                          })
-                          .join(' · ');
-                        const affixPreview = eq.affixes
-                          .slice(0, 2)
-                          .map((a) => `${a.name}${formatAffixLine(a).valueText}`)
-                          .join(' · ');
-                        return (
-                          <div
-                            key={eq.id}
-                            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 ${
-                              isLeg
-                                ? 'border-amber-400/75 bg-gradient-to-r from-amber-500/20 via-[#1a150b]/90 to-[#0e171c]/95 shadow-[0_0_20px_rgba(245,158,11,0.28)]'
-                                : 'border-violet-400/55 bg-gradient-to-r from-violet-500/18 via-[#171222]/90 to-[#0e171c]/95 shadow-[0_0_16px_rgba(167,139,250,0.2)]'
-                            }`}
-                          >
-                            <EquipmentArt
-                              slot={eq.slot}
-                              preset={resolveWorldPreset(player)}
-                              itemName={eq.name}
-                              className="h-10 w-10 shrink-0"
-                            />
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className={`rounded px-1.5 py-px text-[10px] font-bold ${
-                                    isLeg ? 'bg-amber-500/30 text-amber-100' : 'bg-violet-500/30 text-violet-100'
-                                  }`}
-                                >
-                                  {isLeg ? '✦ 传说' : '◈ 史诗'}
-                                </span>
-                                <strong className={`truncate font-display text-sm ${isLeg ? 'text-amber-100' : 'text-violet-100'}`}>
-                                  {equipmentDisplayName(eq)}
-                                </strong>
-                              </div>
-                              <p className="truncate font-mono text-[10px] text-stone-300/90">
-                                {[statPreview, affixPreview].filter(Boolean).join(' | ') || `装等 Lv.${eq.itemLevel}`}
-                              </p>
+                    {highlightCards.map((rec) => {
+                      const isLeg = rec.item.rarity === 'legendary';
+                      const isEpic = rec.item.rarity === 'epic';
+                      const isChoice = rec.category === 'build_choice';
+                      return (
+                        <div
+                          key={`${rec.templateId}-${rec.item.id}`}
+                          className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 ${
+                            isLeg
+                              ? 'border-amber-400/75 bg-gradient-to-r from-amber-500/20 via-[#1a150b]/90 to-[#0e171c]/95 shadow-[0_0_18px_rgba(245,158,11,0.24)]'
+                              : isEpic || rec.signatureName
+                                ? 'border-violet-400/55 bg-gradient-to-r from-violet-500/18 via-[#171222]/90 to-[#0e171c]/95'
+                                : 'border-emerald-400/35 bg-emerald-950/25'
+                          }`}
+                        >
+                          <EquipmentArt
+                            slot={rec.slot}
+                            preset={resolveWorldPreset(player)}
+                            itemName={rec.item.name}
+                            className="h-9 w-9 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="rounded bg-white/10 px-1.5 py-px text-[10px] text-stone-200">
+                                {rec.heroName}·{rec.slotLabel}
+                              </span>
+                              <strong className={`truncate font-display text-xs ${isLeg ? 'text-amber-100' : isEpic ? 'text-violet-100' : 'text-emerald-100'}`}>
+                                {rec.displayName}
+                              </strong>
                             </div>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-stone-300">
+                              {rec.statDiffs.map((d) => (
+                                <span key={d.label} className={d.delta > 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                                  {d.label}{d.delta > 0 ? `+${d.delta}` : d.delta}
+                                </span>
+                              ))}
+                              {rec.displayPowerDelta > 0 ? (
+                                <span className="font-semibold text-amber-200">+{formatPower(rec.displayPowerDelta)}</span>
+                              ) : null}
+                            </div>
+                            {rec.activatedSetLabel ? (
+                              <p className="text-[10px] font-medium text-amber-200">✦ {rec.activatedSetLabel}</p>
+                            ) : rec.tradeoffReason ? (
+                              <p className="text-[10px] text-amber-300/85">⚖ {rec.tradeoffReason}</p>
+                            ) : null}
                           </div>
-                        );
-                      })}
+                          {isChoice ? (
+                            <button
+                              type="button"
+                              onClick={() => handleSingleSwap(rec.templateId, rec.item.id, rec.heroName, rec.displayName)}
+                              className="btn-jade btn-jade--gold min-h-[32px] shrink-0 px-2.5 py-1 text-[10px]"
+                            >
+                              换给{rec.heroName.slice(0, 3)}
+                            </button>
+                          ) : null}
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : null}
-                {keptEquip.some((e) => e.rarity !== 'legendary' && e.rarity !== 'epic') ? (
+
+                {/* 其余本趟掉落装备胶囊预览 */}
+                {keptEquip.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {keptEquip
-                      .filter((e) => e.rarity !== 'legendary' && e.rarity !== 'epic')
-                      .map((eq) => (
+                    {keptEquip.map((eq) => {
+                      const named = isNamedGear(eq);
+                      const statPreview = Object.entries(eq.baseStats)
+                        .filter(([, v]) => Number(v) > 0)
+                        .slice(0, 1)
+                        .map(([k, v]) => `${k === 'atk' ? '攻' : k === 'def' ? '防' : k === 'res' ? '抗' : k === 'maxHp' ? '血' : '速'}+${k === 'spd' ? Math.round(Number(v)) : displayStat(Number(v))}`)
+                        .join('');
+                      return (
                         <span
                           key={eq.id}
+                          title={eq.affixes.map((a) => `${a.name}${formatAffixLine(a).valueText}`).join(' · ')}
                           className={`loot-pill loot-pill--${eq.rarity}`}
                         >
-                          {equipmentDisplayName(eq)}
+                          {named ? '✦ ' : ''}{equipmentDisplayName(eq)}{statPreview ? ` (${statPreview})` : ''}
                         </span>
-                      ))}
+                      );
+                    })}
                   </div>
-                ) : null}
-                {fittedCount > 0 && equipPowerDelta > 0 ? (
-                  <p className="mt-1.5 border-l-2 border-amber-400/60 pl-2.5 text-xs text-amber-100">
-                    新获 {fittedCount} 件更强灵器 · 下方点击一键披挂可立涨战力{' '}
-                    <b className="font-mono text-amber-300">+{formatPower(equipPowerDelta)}</b>
-                    （{formatPower(beforeEquipPower)} → {formatPower(afterEquipPower)}）
-                  </p>
                 ) : null}
               </div>
             ) : null}
 
+            {/* 秘境折戟：内嵌「3 秒破局罗盘」Top-3 高性价比提战动作 */}
+            {isDefeated && compass && compass.actions.length > 0 ? (
+              <div className="space-y-2 rounded-xl border border-amber-400/35 bg-amber-500/[0.06] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="font-display text-xs text-amber-200">✦ 破局罗盘 · {compass.headline}</strong>
+                </div>
+                <div className="space-y-1.5">
+                  {compass.actions.map((act, i) => (
+                    <div
+                      key={`${act.kind}-${i}`}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-stone-100">{act.title}</div>
+                        <p className="text-[10px] text-stone-400">{act.detail}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCompassAction(act)}
+                        className="btn-jade btn-jade--gold min-h-[34px] shrink-0 px-2.5 py-1 text-[11px]"
+                      >
+                        {act.button}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             {(() => {
-              const prog = getGameProgression(player);
               const bothLockedEarly =
                 keptTreasures.length > 0 &&
                 Boolean(run.earnedSeals) &&
@@ -1209,34 +1401,34 @@ export function ExpeditionScreen({
               );
             })()}
 
-            {run.karmaDelta && getGameProgression(player).features.karmaTribulation ? (
+            {run.karmaDelta && prog.features.karmaTribulation ? (
               <p className="border-l-2 border-rose-400/75 pl-2.5 text-xs font-medium text-rose-200">
                 ☯ 天机劫气 {run.karmaDelta > 0 ? `+${run.karmaDelta}` : run.karmaDelta} → 当前 {karma.state.heat}/100（{karma.tier.label}）
                 {karma.demonReady ? ' · 心魔劫已现世，返大厅可 0 体力斩魔！' : ''}
               </p>
             ) : null}
 
-            {run.unlockedNextShaTier != null && getGameProgression(player).features.expeditionSha ? (
+            {run.unlockedNextShaTier != null && prog.features.expeditionSha ? (
               <p className="border-l-2 border-rose-400/80 pl-2.5 text-xs font-semibold text-rose-200">
                 ✦ 解锁更高难度：{realm.name} · 【{getShaTierSpec(run.unlockedNextShaTier).label}】！
               </p>
             ) : null}
 
-            {run.bag.discoveredResonances.length > 0 && getGameProgression(player).tabs.codex ? (
+            {run.bag.discoveredResonances.length > 0 && prog.tabs.codex ? (
               <p className="border-l-2 border-amber-400/70 pl-2.5 text-xs font-medium text-amber-200">
                 ✦ 新收录《道藏》三才共鸣 {run.bag.discoveredResonances.length} 项
               </p>
             ) : null}
 
             {run.bag.enlightenedLabels.length > 0 &&
-            (getGameProgression(player).features.twinForge || getGameProgression(player).tabs.codex) ? (
+            (prog.features.twinForge || prog.tabs.codex) ? (
               <p className="border-l-2 border-emerald-400/70 pl-2.5 text-xs font-medium text-emerald-300">
                 ✦ 战场证道新悟：{run.bag.enlightenedLabels.join('、')}
               </p>
             ) : null}
 
             {run.lastBattleSummary ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.03] px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.03] px-3 py-2">
                 <div className="min-w-0 space-y-0.5">
                   <div className="font-medium text-stone-200">
                     终战：{run.lastBattleSummary.title}
@@ -1251,7 +1443,7 @@ export function ExpeditionScreen({
                   <button
                     type="button"
                     onClick={() => setReplayOpen(true)}
-                    className="btn-jade btn-jade--gold min-h-[34px] px-3.5 py-1.5 text-xs"
+                    className="btn-jade btn-jade--gold min-h-[36px] px-3.5 py-1.5 text-xs"
                   >
                     ▶ 回放终战
                   </button>
@@ -1259,7 +1451,7 @@ export function ExpeditionScreen({
               </div>
             ) : null}
 
-            <details className="pb-20 text-[11px] text-muted-foreground sm:pb-2">
+            <details className="pb-4 text-[11px] text-muted-foreground sm:pb-1">
               <summary className="cursor-pointer py-1 hover:text-amber-200">
                 查看本趟秘境行程（{run.history.length} 步）
               </summary>
@@ -1271,32 +1463,12 @@ export function ExpeditionScreen({
             </details>
           </section>
 
-          {/* 卷尾：紧凑单一主印吸底栏（全端唯一「一键全队披挂」入口，手机两行收纳绝不压切终战卡） */}
-          <footer className="sticky -bottom-8 z-20 -mx-4 space-y-2 border-t border-white/[0.1] bg-[#0e1c21] px-4 pb-3.5 pt-2.5 shadow-[0_-8px_20px_rgba(7,14,18,0.85)] sm:bottom-0 sm:-mx-6 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2 sm:space-y-0 sm:bg-[#0e1c21]/95 sm:px-6 sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:shadow-none">
-            {fittedCount > 0 && equipPowerDelta > 0 ? (
+          {/* 卷尾：紧凑单行 52px 吸底栏（首探隐藏「再探此卷」确保必经 Act 2 洞府初开揭幕仪式！） */}
+          <footer className="sticky -bottom-8 z-20 -mx-4 flex min-h-[52px] items-center justify-end gap-2 border-t border-white/[0.1] bg-[#0e1c21] px-4 py-2 shadow-[0_-8px_20px_rgba(7,14,18,0.85)] sm:bottom-0 sm:-mx-6 sm:bg-[#0e1c21]/95 sm:px-6 sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:shadow-none">
+            {!run.maidenFree ? (
               <button
                 type="button"
-                onClick={handleOneClickEquip}
-                className="btn-gilt w-full cursor-pointer whitespace-nowrap px-4 py-2 text-xs font-semibold sm:w-auto sm:shrink-0"
-              >
-                ✦ 一键全队披挂 ({fittedCount}件 · +{formatPower(equipPowerDelta)})
-              </button>
-            ) : null}
-            <div className="grid grid-cols-2 gap-2 sm:contents">
-              {getGameProgression(player).features.expeditionTalents ? (
-                <button
-                  type="button"
-                  className="btn-jade whitespace-nowrap px-3 py-2 text-xs sm:shrink-0 sm:px-4"
-                  onClick={() => setTalentOpen(true)}
-                >
-                  秘境灵枢 ({daoSeals}印)
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className={`btn-jade btn-jade--gold cursor-pointer whitespace-nowrap px-3 py-2 text-xs font-semibold sm:w-auto sm:shrink-0 sm:px-4 ${
-                  getGameProgression(player).features.expeditionTalents ? '' : 'col-span-1'
-                }`}
+                className="btn-jade btn-jade--gold min-h-[38px] flex-1 cursor-pointer whitespace-nowrap px-3 py-2 text-xs font-semibold sm:flex-none sm:px-4"
                 onClick={() => {
                   const cleared = clearFinishedExpedition(player);
                   const cost = EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost;
@@ -1319,23 +1491,21 @@ export function ExpeditionScreen({
                 }}
               >
                 {stamina.current >= EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost
-                  ? `再探此卷 (${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体) →`
-                  : '再探此卷 (0体) →'}
+                  ? `再探此卷 (${EXPEDITION_ECONOMY_CONFIG.empoweredStaminaCost}体)`
+                  : '再探此卷 (0体)'}
               </button>
-              <button
-                type="button"
-                className={`btn-seal cursor-pointer whitespace-nowrap px-4 py-2 text-xs font-semibold sm:w-auto sm:min-w-[180px] sm:px-5 sm:text-sm ${
-                  getGameProgression(player).features.expeditionTalents ? 'col-span-2' : 'col-span-1'
-                }`}
-                onClick={() => {
-                  setLastBattle(null);
-                  setReplayOpen(false);
-                  setPlayer((p) => clearFinishedExpedition(p));
-                }}
-              >
-                收好战利品 · 归卷 →
-              </button>
-            </div>
+            ) : null}
+            <button
+              type="button"
+              className="btn-seal min-h-[38px] flex-1 cursor-pointer whitespace-nowrap px-4 py-2 text-xs font-semibold sm:flex-none sm:min-w-[180px] sm:px-5 sm:text-sm"
+              onClick={() => {
+                setLastBattle(null);
+                setReplayOpen(false);
+                setPlayer((p) => clearFinishedExpedition(p));
+              }}
+            >
+              收好战利品 · 归卷 →
+            </button>
           </footer>
         </article>
 
@@ -1521,6 +1691,11 @@ export function ExpeditionScreen({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <strong className="font-display text-sm text-stone-100 sm:text-base">{node.title}</strong>
                           <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-amber-200/85">{dynamicTag}</span>
+                          {enemyTacticalTag(node.encounterId) ? (
+                            <span className="rounded border border-rose-400/30 bg-rose-500/12 px-1.5 py-0.5 text-[10px] text-rose-200">
+                              {enemyTacticalTag(node.encounterId)}
+                            </span>
+                          ) : null}
                         </div>
                         <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground sm:line-clamp-3">
                           {node.hint}

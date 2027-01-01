@@ -604,8 +604,8 @@ export function deriveGrowthStats(
       const evalLv = t === tier ? lv : capLv;
       const withinFrac = Math.max(0, Math.min(1, (evalLv - enterLv) / span));
       const tEff = effectiveLevelForStats(evalLv, t);
-      const jump = t === 1 ? 1.1 : t <= 6 ? 1.05 : t === 7 ? 1.15 : 1.04;
-      const inTierGain = t === 1 ? 0.46 : t <= 6 ? 0.32 : t === 7 ? 0.1 : 0.08;
+      const jump = t === 1 ? 1.32 : t <= 6 ? 1.28 : t === 7 ? 1.2 : 1.068;
+      const inTierGain = t === 1 ? 0.22 : t <= 6 ? 0.18 : t === 7 ? 0.08 : 0.03;
       const baseAtEnter = prevFullAtNextCap * jump;
       const inTierRatio = (1 + inTierGain * withinFrac) * tEff.overMainMult;
       const baseT = baseAtEnter * inTierRatio;
@@ -646,11 +646,14 @@ export function deriveGrowthStats(
   const r = (stat: StarRatingStat) => acc.ratings[stat] ?? 0;
   // 保留 0.1 内部精度（×10 展示口径下精确到个位），彻底杜绝早中期升级出现「攻击 +0」断层，同时与原整点平衡误差 ≤0.5
   const roundTenth = (v: number) => Math.max(1, Math.round(v * 10) / 10);
+  // Lv.1~16 严格冻结旧脊柱；Lv.17+ 对低防/低灵防名宿增加极轻每级保底 +0.12（展示 +1），彻底消灭赵云/黄忠等防御 +0 死水
+  const defResFloor = lv > 16 ? (lv - 16) * 0.12 : 0;
+  const atkOverFloor = lv > 100 ? (lv - 100) * 0.12 : 0;
 
   return {
-    atk: roundTenth(template.baseAtk * scale * (1 + acc.atkPct)),
-    def: roundTenth(template.baseDef * scale * (1 + acc.defPct)),
-    res: roundTenth(template.baseRes * scale * (1 + acc.resPct)),
+    atk: roundTenth(template.baseAtk * scale * (1 + acc.atkPct) + atkOverFloor),
+    def: roundTenth(template.baseDef * scale * (1 + acc.defPct) + defResFloor),
+    res: roundTenth(template.baseRes * scale * (1 + acc.resPct) + defResFloor),
     maxHp: roundTenth(template.baseMaxHp * scale * (1 + acc.hpPct)),
     spd: Math.max(
       1,

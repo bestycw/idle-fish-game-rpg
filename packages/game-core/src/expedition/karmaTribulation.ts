@@ -7,6 +7,7 @@ import { prepareTwin } from '../traits/twin.js';
 import { extractBattleTelemetry } from '../traits/combatDummy.js';
 import { getItemCount, transactItems } from '../items/ledger.js';
 import { grantHeavenlyTreasure, rollHeavenlyTreasure, type TreasureId } from '../equipment/natalArtifact.js';
+import { equippedItems } from '../equipment/bonuses.js';
 import { normalizeExpeditionMeta } from './realms.js';
 import {
   buildCausalGraph,
@@ -182,46 +183,91 @@ export interface LivingDemonCounterSpec {
   switchFormTip: string;
 }
 
-/** 活体心魔：实时扫描玩家《道藏》因果图与法宝，反演定制化克制魔律（逼玩家善用一宝四态切形破局！） */
+/** 活体心魔：按玩家主动构筑加权计分（自编法阵 +3、法宝神通/法相/赋予 +2、4件套 +2、单件随机器纹 0 分防误判），精准反演克制魔律！ */
 export function inspectLivingDemonCounter(player: PlayerState): LivingDemonCounterSpec {
   const graph = buildCausalGraph(player);
-  const listens = new Set(graph.nodes.flatMap((n) => n.listens));
-  const emits = new Set(graph.nodes.flatMap((n) => n.emits));
-  if (listens.has('on_dot_apply') || emits.has('on_dot_apply')) {
-    return {
-      id: 'blood_feast',
-      name: '逆反魔律 · 血煞反哺',
-      detectedStyle: '流血 / 异常流',
-      blurb: '心魔看穿了你的异常套路：开战披挂 20% 煞盾并抗暴 +12%，越拖越耐打。',
-      switchFormTip: '建议本命法宝免费切为【翻天镇印】破盾压制，或改用穿盾律！',
-    };
+  const scores: Record<'blood_feast' | 'wither_spring' | 'shatter_thunder' | 'devour_shade', number> = {
+    blood_feast: 0,
+    wither_spring: 0,
+    shatter_thunder: 0,
+    devour_shade: 0,
+  };
+
+  for (const node of graph.nodes) {
+    // 单件随机装备 T3 记 0 分，绝不因随手穿了 1 件噬血锋把全队误判成流血流！
+    const w = node.kind === 'custom_law' ? 3 : node.kind === 'aspect' || node.kind === 'art' ? 2 : 0;
+    if (w <= 0) continue;
+    const events = new Set([...node.listens, ...node.emits]);
+    if (events.has('on_dot_apply')) scores.blood_feast += w;
+    if (events.has('on_overheal')) scores.wither_spring += w;
+    if (events.has('on_shield_break') || events.has('on_ally_shield_break')) scores.shatter_thunder += w;
+    if (events.has('on_shadow_vanish')) scores.devour_shade += w;
   }
-  if (listens.has('on_overheal') || emits.has('on_overheal')) {
-    return {
-      id: 'wither_spring',
-      name: '逆反魔律 · 枯泉窃生',
-      detectedStyle: '溢疗 / 丹鼎续航流',
-      blurb: '心魔窃取你的续航气息：开战全员 +18 灵气、速度 +12%，抢先压低血线。',
-      switchFormTip: '建议本命法宝免费切为【诛邪剑胚】抢先秒核，或配先手护盾！',
-    };
+
+  // 本命法宝已装配奇珍神通（主动构筑 +2）
+  for (const pid of player.natalArtifact?.equippedPowers ?? []) {
+    if (pid === 'treasure_blood_orb') scores.blood_feast += 2;
+    else if (pid === 'treasure_crimson_heart') scores.wither_spring += 2;
+    else if (pid === 'treasure_taiyi_gold' || pid === 'treasure_jianmu_branch') scores.shatter_thunder += 2;
+    else if (pid === 'treasure_lunar_mirror') scores.devour_shade += 2;
   }
-  if (listens.has('on_shield_break') || listens.has('on_ally_shield_break')) {
-    return {
-      id: 'shatter_thunder',
-      name: '逆反魔律 · 碎壁雷罚',
-      detectedStyle: '破盾 / 护盾反震流',
-      blurb: '心魔针对你的盾阵：全员攻击 +10%、闪避 +10%，以快打慢绕开重盾。',
-      switchFormTip: '建议本命法宝免费切为【太虚玄镜】折射必中因果！',
-    };
+
+  // 出战角色已激活的 4 件套（主动成套 +2/+1）
+  const deployedIds = Object.keys(player.formation ?? {}).filter(
+    (id) => player.formation[id] != null && player.roster?.[id]?.owned,
+  );
+  for (const tid of deployedIds) {
+    const counts = new Map<string, number>();
+    for (const item of equippedItems(player, tid)) {
+      if (item.setId) counts.set(item.setId, (counts.get(item.setId) ?? 0) + 1);
+    }
+    if ((counts.get('set_jishi') ?? 0) >= 4) scores.wither_spring += 2;
+    if ((counts.get('set_tiebi') ?? 0) >= 4) scores.shatter_thunder += 2;
+    if ((counts.get('set_suoxin') ?? 0) >= 4) scores.blood_feast += 1;
   }
-  if (listens.has('on_shadow_vanish') || emits.has('on_shadow_vanish')) {
-    return {
-      id: 'devour_shade',
-      name: '逆反魔律 · 噬影化魔',
-      detectedStyle: '万影分身流',
-      blurb: '心魔觊觎你的影卫：全员气血 +18% 且开局带 15% 护盾抗住群攻。',
-      switchFormTip: '建议本命法宝免费切为【乾坤丹鼎】打持久拉锯战！',
-    };
+
+  const ranked = (
+    Object.entries(scores) as Array<[keyof typeof scores, number]>
+  ).sort((a, b) => b[1] - a[1]);
+  const [topId, topScore] = ranked[0]!;
+
+  if (topScore >= 3) {
+    if (topId === 'blood_feast') {
+      return {
+        id: 'blood_feast',
+        name: '逆反魔律 · 血煞反哺',
+        detectedStyle: '流血 / 异常流',
+        blurb: '心魔看穿了你的异常套路：开战披挂 20% 煞盾并抗暴 +12%，越拖越耐打。',
+        switchFormTip: '建议本命法宝免费切为【翻天镇印】破盾压制，或改用穿盾律！',
+      };
+    }
+    if (topId === 'wither_spring') {
+      return {
+        id: 'wither_spring',
+        name: '逆反魔律 · 枯泉窃生',
+        detectedStyle: '溢疗 / 丹鼎续航流',
+        blurb: '心魔窃取你的续航气息：开战全员 +18 灵气、速度 +12%，抢先压低血线。',
+        switchFormTip: '建议本命法宝免费切为【诛邪剑胚】抢先秒核，或配先手护盾！',
+      };
+    }
+    if (topId === 'shatter_thunder') {
+      return {
+        id: 'shatter_thunder',
+        name: '逆反魔律 · 碎壁雷罚',
+        detectedStyle: '破盾 / 护盾反震流',
+        blurb: '心魔针对你的盾阵：全员攻击 +10%、闪避 +10%，以快打慢绕开重盾。',
+        switchFormTip: '建议本命法宝免费切为【太虚玄镜】折射必中因果！',
+      };
+    }
+    if (topId === 'devour_shade') {
+      return {
+        id: 'devour_shade',
+        name: '逆反魔律 · 噬影化魔',
+        detectedStyle: '万影分身流',
+        blurb: '心魔觊觎你的影卫：全员气血 +18% 且开局带 15% 护盾抗住群攻。',
+        switchFormTip: '建议本命法宝免费切为【乾坤丹鼎】打持久拉锯战！',
+      };
+    }
   }
   return {
     id: 'mirror_gaze',
