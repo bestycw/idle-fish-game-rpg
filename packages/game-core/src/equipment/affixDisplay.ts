@@ -134,7 +134,7 @@ export type FormattedBaseStatLine = {
 export function listBaseStatLines(
   item: Pick<Equipment, 'baseStats' | 'enhanceLevel'>,
 ): FormattedBaseStatLine[] {
-  const enhMult = 1 + (item.enhanceLevel ?? 0) * 0.05;
+  const enhMult = 1 + (item.enhanceLevel ?? 0) * 0.12;
   const rows: FormattedBaseStatLine[] = [];
   for (const stat of BASE_STAT_ORDER) {
     const rawBase = item.baseStats[stat];

@@ -1,5 +1,5 @@
 import { extractBattleTelemetry, formatStat, type BattleEvent, type BattleState, type UnitRuntime } from '@moyu/game-core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BattleGrid } from '@/features/battle/BattleGrid';
 import { useBattleGridFx } from '@/features/battle/useBattleGridFx';
@@ -172,6 +172,7 @@ export function ExpeditionMiniBattleModal({
   const [playing, setPlaying] = useState(true);
   const [speedMult, setSpeedMult] = useState<1 | 2 | 3>(2);
   const [shakeTick, setShakeTick] = useState(0);
+  const pausedByStealthRef = useRef(false);
 
   // 动态压缩单场实况时长：即使多连携 250+ 事件魔主战，2× 疾战也稳定落在 ~3.2~4.2 秒爽游节拍！
   const stepMs = useMemo(() => {
@@ -187,13 +188,23 @@ export function ExpeditionMiniBattleModal({
   useEffect(() => {
     setCursor(0);
     setPlaying(true);
+    pausedByStealthRef.current = false;
   }, [battle]);
 
   useEffect(() => {
-    const pauseOnStealth = () => setPlaying(false);
+    const pauseOnStealth = () => {
+      pausedByStealthRef.current = true;
+      setPlaying(false);
+    };
     const onStealthState = (ev: Event) => {
       const detail = (ev as CustomEvent<{ active?: boolean }>).detail;
-      if (detail?.active) setPlaying(false);
+      if (detail?.active) {
+        pausedByStealthRef.current = true;
+        setPlaying(false);
+      } else if (detail?.active === false && pausedByStealthRef.current) {
+        pausedByStealthRef.current = false;
+        setPlaying(true);
+      }
     };
     window.addEventListener('moyu:boss-key', pauseOnStealth);
     window.addEventListener('moyu:boss-key-state', onStealthState);

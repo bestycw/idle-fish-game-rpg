@@ -1009,6 +1009,7 @@ function applyDamageToTarget(
         if (drain > 0) {
           target.qi -= drain;
           target.t3State[key] = true;
+          state.log.push(`【裂魂抽气】${actor.name} 命中吸取 ${target.name} ${Math.round(drain)} 点灵气！`);
         }
       }
     }

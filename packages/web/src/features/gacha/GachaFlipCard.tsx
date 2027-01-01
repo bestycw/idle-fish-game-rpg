@@ -73,7 +73,7 @@ export function GachaFlipCard({
           <GachaCardBack compact={size === 'sm'} />
         </div>
 
-        {item ? (
+        {item && flipped ? (
           <div
             className={cn(
               'gacha-flip-face gacha-flip-front absolute inset-0 overflow-hidden rounded-lg p-1',

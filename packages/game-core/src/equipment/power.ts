@@ -185,9 +185,8 @@ export const REALM_POWER_MULTIPLIERS: readonly number[] = [
 
 function levelPowerMagnitude(level: number): number {
   const lv = Math.max(1, Math.floor(level));
-  // 前期极克制（+1.2%/级），杜绝 +1 攻虚涨 +119 战力；中后期温和亚线性增长
-  if (lv <= 20) return 1 + (lv - 1) * 0.012;
-  return 1.228 * Math.pow(lv / 20, 0.72);
+  // 平滑无拐点曲线（消除 Lv.20→21 斜率突变），同时温和放大高境仙道威压
+  return Math.pow(1 + (lv - 1) * 0.015, 0.72);
 }
 
 /** 单角色「仙道战力」读数（纳入大境量级、经脉重数、千级等级、压境底蕴、本命法宝、名宿法相与永久道心） */
@@ -199,8 +198,8 @@ export function displayCharacterPower(state: PlayerState, templateId: string): n
   const nodes = Math.max(0, Math.min(10, prog.cultivationNodes ?? 0));
   const lv = Math.max(1, prog.level ?? 1);
   const realmMult = REALM_POWER_MULTIPLIERS[tier] ?? REALM_POWER_MULTIPLIERS[REALM_POWER_MULTIPLIERS.length - 1]!;
-  // 每重周天吐纳提供 +9.5% 仙道经脉共鸣（满十重 1.95×，严格低于下一大境 3.2×~4.0× 跃迁，初境一重即显 +35~+55 战力爽感）
-  const meridianMult = 1 + nodes * 0.095;
+  // 周天吐纳现已通过道脉共鸣实打实提升全队本体属性，此处仅保留克制 +3.5%/重经脉共鸣，让装备强化与突破读数诚实对齐实战
+  const meridianMult = 1 + nodes * 0.035;
   const lvMult = levelPowerMagnitude(lv);
 
   // 压境威压（柔和上浮，且始终小于跨大境跃迁，确保破境瞬间永远剧烈暴涨！）

@@ -398,6 +398,28 @@ interface LayerGenContext {
   shaTier?: number;
   realmId?: ExpeditionRealmId;
   maxTier?: BlessingPoolTier;
+  lockedBlessingIds?: ReadonlySet<string>;
+  hasCausalForge?: boolean;
+}
+
+/** 按玩家当前已解锁的进阶系统，过滤尚未开放机制对应的死牌（未开因果法阵/名宿法相/万物分身前绝不抽到无效白板牌！） */
+function computeLockedBlessingIds(player: PlayerState): Set<string> {
+  const prog = getGameProgression(player);
+  const locked = new Set<string>();
+  if (!prog.features.causalForge) {
+    locked.add('blessing_law_overclock');
+    locked.add('blessing_pact_blood_law');
+    locked.add('blessing_chain_no_decay');
+    locked.add('blessing_primordial_all_in_one');
+    locked.add('blessing_primordial_echo');
+  }
+  if (!prog.features.soulAspects) {
+    locked.add('blessing_aspect_echo');
+  }
+  if (!prog.features.twinForge && !player.twin?.hasTwin) {
+    locked.add('blessing_shadow_bloom');
+  }
+  return locked;
 }
 
 function defaultLayerGenCtx(
@@ -424,6 +446,7 @@ function defaultLayerGenCtx(
 
 function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targetDepth = run.depth): LayerGenContext {
   const probeRun = { ...run, depth: targetDepth };
+  const prog = getGameProgression(player);
   return {
     ownedStacks: ownedStacksFromRun(run),
     odds: computeRunOdds(player, probeRun),
@@ -439,6 +462,8 @@ function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targe
     shaTier: run.shaTier ?? 0,
     realmId: run.realmId,
     maxTier: resolveRunBlessingMaxTier(probeRun),
+    lockedBlessingIds: computeLockedBlessingIds(player),
+    hasCausalForge: Boolean(prog.features.causalForge),
   };
 }
 
@@ -487,25 +512,25 @@ function buildChainForeshadowNode(
       title: '石中残剑 · 奇遇暗线',
       hint: '一柄断剑插于青苔石缝，剑脊仍在低鸣。若愿滴血认主，深层或有剑冢回响。',
       acceptLabel: '滴血拔剑 · 收下【断剑剑意】',
-      acceptBlurb: '全队微耗 8% 血量收下剑印；深入第 4 层后必触发【古剑冢】奇遇直赠鸿蒙神物！',
+      acceptBlurb: '全队微耗 8% 血量收下剑印；深入第 4 层后必触发【古剑冢】奇遇直赠高阶天道秘宝！',
     },
     chain_pill: {
       title: '丹痴残方 · 奇遇暗线',
       hint: '壁龛中藏着半卷焦黑丹方，落款「赤鼎老怪」。带在身上或许能在深层遇到炉灵。',
       acceptLabel: '花 15 灵石拓印【残缺丹方】',
-      acceptBlurb: '消耗 15 灵石收下古丹方；深入第 4 层后必遇【赤鼎炉灵】献上仙品/鸿蒙秘宝与丹药！',
+      acceptBlurb: '消耗 15 灵石收下古丹方；深入第 4 层后必遇【赤鼎炉灵】献上高阶秘宝与丹药！',
     },
     chain_mirror: {
       title: '古镜残片 · 奇遇暗线',
       hint: '碎裂的青铜镜面倒映出你队中九宫站位，仿佛在等待另一半镜身合璧。',
-      acceptLabel: '收好【九宫镜片】',
-      acceptBlurb: '无损带走铜镜碎片；深入第 4 层后必触发【照神古镜】重铸奇遇，赐予高阶秘宝！',
+      acceptLabel: '滴血拭镜 · 收好【九宫镜片】',
+      acceptBlurb: '全队微耗 5% 血量拭去铜锈带走镜片；深入第 4 层后必触发【照神古镜】重铸奇遇，赐予高阶秘宝！',
     },
     chain_seal: {
       title: '散修遗碑 · 奇遇暗线',
       hint: '一名无名散修坐化于此，怀中紧攥一枚温热灵印，似有未了遗愿。',
-      acceptLabel: '立碑刻名 · 承接【散修遗印】',
-      acceptBlurb: '悟道印 +2 并收下遗印；深入第 4 层后必遇【洞府秘藏】回馈鸿蒙/仙品秘宝与丰厚灵石！',
+      acceptLabel: '灵血刻名 · 承接【散修遗印】',
+      acceptBlurb: '全队微耗 5% 血量刻碑承接遗愿；深入第 4 层后必遇【洞府秘藏】回馈高阶秘宝与丰厚碎片！',
     },
     chain_altar: {
       title: '鸿蒙刻痕 · 奇遇暗线',
@@ -590,6 +615,7 @@ function buildChainPayoffNode(
     minTier,
     maxTier,
     maidenSafe: Boolean(ctx.maidenFree),
+    excludeIds: ctx.lockedBlessingIds,
   });
   const def = EXPEDITION_BLESSING_MAP.get(rewardId ?? '') ?? EXPEDITION_BLESSINGS[0]!;
   const tierLabel = BLESSING_TIER_META[def.poolTier].label;
@@ -679,6 +705,7 @@ function buildCuratedSteleNode(
     focusTag: ctx.focusTag,
     maxTier: ctx.maxTier,
     maidenSafe: Boolean(ctx.maidenFree),
+    excludeIds: ctx.lockedBlessingIds,
   });
   const bDef = EXPEDITION_BLESSING_MAP.get(bId ?? '') ?? EXPEDITION_BLESSINGS[0]!;
   const hiMinTier: BlessingPoolTier = ctx.maidenFree
@@ -691,13 +718,14 @@ function buildCuratedSteleNode(
     maxTier: ctx.maxTier,
     focusTag: ctx.focusTag,
     maidenSafe: Boolean(ctx.maidenFree),
+    excludeIds: ctx.lockedBlessingIds,
   });
   const hiBless = EXPEDITION_BLESSING_MAP.get(hiId ?? '') ?? bDef;
   const bTier = BLESSING_TIER_META[bDef.poolTier].label;
   const hiTier = BLESSING_TIER_META[hiBless.poolTier].label;
 
-  // 第一幕首探隐藏「法阵超频坛」（未解锁因果法阵前不出现该概念），且禁止连续两层刷出同一变体（尤其残血豪赌台）
-  const baseVariants = ctx.maidenFree ? [0, 1, 3, 4, 5] : [0, 1, 2, 3, 4, 5];
+  // 未解锁因果法阵前隐藏「法阵超频坛」，且禁止连续两层刷出同一变体（尤其残血豪赌台）
+  const baseVariants = ctx.maidenFree || ctx.hasCausalForge === false ? [0, 1, 3, 4, 5] : [0, 1, 2, 3, 4, 5];
   const steleVariants =
     ctx.lastSteleVariant != null
       ? baseVariants.filter((v) => v !== ctx.lastSteleVariant)
@@ -772,7 +800,7 @@ function buildCuratedSteleNode(
       lane,
       kind: 'stele',
       title: '法阵超频坛',
-      hint: '一座嗡鸣不止的古修法则祭坛，可用灵石强行换取仙品以上天道秘宝！',
+      hint: `一座嗡鸣不止的古修法则祭坛，可用灵石强行换取【${hiTier}】高阶秘宝！`,
       eventOptions: [
         {
           id: 'overclock_altar',
@@ -803,7 +831,7 @@ function buildCuratedSteleNode(
       lane,
       kind: 'stele',
       title: '残血豪赌台',
-      hint: '神秘器灵摆下气运赌局：押 18% 血量掷签搏命（68% 赢仙品与 +35% 倍率 / 32% 反噬多损 10% 血仅得凡灵秘宝），或稳拿筹码走人。',
+      hint: `神秘器灵摆下气运赌局：押 18% 血量掷签搏命（68% 赢【${hiTier}】秘宝与 +35% 倍率 / 32% 反噬多损 10% 血仅得灵品秘宝），或稳拿筹码走人。`,
       eventOptions: [
         {
           id: 'gamble_blessing',
@@ -858,19 +886,25 @@ function buildCuratedSteleNode(
     lane,
     kind: 'stele',
     title: '秘境悬赏榜',
-    hint: '前代散修钉在石壁上的悬赏令：接榜加码本局倍率并领秘宝！',
+    hint: '前代散修钉在石壁上的血誓悬赏令：滴血揭榜加码收益与秘宝，或顺手拾取榜下残囊。',
     eventOptions: [
       {
         id: 'bounty_blessing',
-        label: `揭榜加码（倍率 +25% & 【${bTier}·${bDef.name}】）`,
-        blurb: `无损接下悬赏，奖励倍率 +25% 并习得「${bDef.blurb}」`,
+        label: `血誓揭榜（-10% 血 · 倍率 +25% & 【${bTier}·${bDef.name}】）`,
+        blurb: `全队微耗 10% 血量立誓接榜，奖励倍率 +25% 并习得「${bDef.blurb}」`,
         effect: 'bounty_blessing',
         blessingId: bDef.id,
       },
       {
+        id: 'supplies',
+        label: '搜取榜下残囊（灵石 +15 · 调息丹 ×1）',
+        blurb: '不沾血誓风险，稳健拾取暂存灵石 +15 与调息丹 ×1。',
+        effect: 'scavenge_supplies',
+      },
+      {
         id: 'meditate',
         label: '抄录榜文 · 悟道印 +3',
-        blurb: '小幅回血 10% 并积累 3 点悟道印。',
+        blurb: '无损回血 10% 并积累 3 点悟道印。',
         effect: 'meditate_mindset',
       },
     ],
@@ -893,6 +927,7 @@ function buildNodeByKind(
     maxTier: ctx.maxTier,
     focusTag: ctx.focusTag,
     maidenSafe: Boolean(ctx.maidenFree),
+    excludeIds: ctx.lockedBlessingIds,
   });
   const b1 = rolledPair[0] ?? EXPEDITION_BLESSINGS[0]!.id;
   const b2 = rolledPair[1] ?? EXPEDITION_BLESSINGS[1]!.id;
@@ -1270,6 +1305,8 @@ export function startExpedition(
   };
   const openingOdds = computeRunOdds(state, openingRunStub);
   const openingMaxTier = resolveRunBlessingMaxTier(openingRunStub);
+  const lockedBlessings = computeLockedBlessingIds(state);
+  const progAtStart = getGameProgression(state);
   const initCtx: LayerGenContext = {
     ownedStacks: {},
     odds: openingOdds,
@@ -1283,6 +1320,8 @@ export function startExpedition(
     shaTier,
     realmId,
     maxTier: openingMaxTier,
+    lockedBlessingIds: lockedBlessings,
+    hasCausalForge: Boolean(progAtStart.features.causalForge),
   };
   const currentChoices = generateLayerNodes(realmId, 1, realm.depth, seed, [], 1, initCtx);
   const bossPreview = previewDemonBoss(realmId, validInfusions);
@@ -1293,6 +1332,7 @@ export function startExpedition(
         focusTag,
         maidenSafe: isFreshMaiden,
         maxTier: openingMaxTier,
+        excludeIds: lockedBlessings,
       })
     : undefined;
   // 新手首探开局三选一保底至少包含 1 枚强力直伤/破盾秘宝，且无治疗阵容时避开纯溢疗牌「溢生雷矛」
@@ -1822,33 +1862,37 @@ function executeExpeditionBattle(
   const shaTier = run.shaTier ?? 0;
   const shaSpec = getShaTierSpec(shaTier);
   const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
-  // 新手平滑梯级爬坡（实测校准：首探 2~6 回合有拉扯且全初始道友稳通；第 2 趟 2 人有压迫、抽入第 3 名宿立显质变，第 3~5 趟平滑抵满压）
+  // 新手平滑梯级爬坡（wins 0..5 线性插值，彻底消除 Run 4 陡坡断崖！）
   const isNoviceCorridor = run.realmId === 'realm_shield_corridor' && shaTier === 0;
   const winsNow = player.wins ?? 0;
   const novicePressureMult = run.maidenFree
     ? isBoss
-      ? 0.34
+      ? 0.35
       : 0.5
     : isNoviceCorridor
       ? winsNow <= 1
         ? isBoss
-          ? 0.46
-          : 0.58
+          ? 0.45
+          : 0.56
         : winsNow === 2
           ? isBoss
-            ? 0.56
-            : 0.68
+            ? 0.54
+            : 0.64
           : winsNow === 3
             ? isBoss
-              ? 0.7
-              : 0.78
+              ? 0.63
+              : 0.72
             : winsNow === 4
               ? isBoss
-                ? 0.84
-                : 0.88
-              : 1
+                ? 0.73
+                : 0.81
+              : winsNow === 5
+                ? isBoss
+                  ? 0.85
+                  : 0.9
+                : 1
       : 1;
-  const effectiveKarmaPressure = isNoviceCorridor && winsNow < 5 ? 0 : karmaTier.enemyPressureBonus;
+  const effectiveKarmaPressure = isNoviceCorridor && winsNow < 6 ? 0 : karmaTier.enemyPressureBonus;
   const pressure =
     (realm.basePressure + (run.depth - 1) * realm.pressureStep) *
     novicePressureMult *
@@ -1860,7 +1904,8 @@ function executeExpeditionBattle(
   const partyPlayer: PlayerState = { ...player, formation: run.formation };
   const party = buildPlayerParty(partyPlayer).map((u): UnitRuntime => {
     const ratio = Math.max(0.1, Math.min(1, run.hpRatios[u.templateId] ?? 1));
-    const startBaseQi = Math.max(u.qi, 20 + (u.startQiBonus ?? 0));
+    // 严格以标准开战基础灵气 20 + 角色天赋开局气为起点（杜绝读取 factory 默认 maxQi=100 导致营火+30气与开战加气秘宝全失效！）
+    const startBaseQi = 20 + (u.startQiBonus ?? 0);
     return {
       ...u,
       hp: Math.max(1, Math.floor(u.maxHp * ratio)),
@@ -1878,14 +1923,15 @@ function executeExpeditionBattle(
         : `${realm.name}${shaTier > 0 ? `·${shaSpec.label}` : ''}·第${run.depth}层·${node.title}`,
   });
 
-  // 按节点主题分化敌军称谓，避免「异兽巢穴/古修魔傀/迷雾游妖/守关魔主」清一色复用「铁壁恶徒」
+  // 按节点主题分化敌军称谓，兼顾九宫紧凑格宽（Boss 格称谓 ≤ 5 字防截断）
   if (isBoss && bossPreview) {
     let guardIdx = 0;
     for (const foe of battle.enemy.units) {
-      if (foe.rank === 'boss') foe.name = bossPreview.title;
-      else {
+      if (foe.rank === 'boss') {
+        foe.name = run.demonInfusions.length > 0 ? `${realm.name.slice(0, 2)}·魔主` : `${realm.name.slice(0, 2)}魔主`;
+      } else {
         guardIdx += 1;
-        foe.name = `${realm.name.slice(0, 2)}护卫${guardIdx === 1 ? '·左' : '·右'}`;
+        foe.name = guardIdx === 1 ? '左护卫' : '右护卫';
       }
     }
   } else if (node.title.includes('异兽巢穴')) {
@@ -1961,14 +2007,18 @@ function executeExpeditionBattle(
   // 注入六卷专属场地天道法则 + 秘境局内四阶秘宝（含升重与羁绊）
   applyRealmLawOnStart(battle, run.realmId);
   applyExpeditionBlessingsOnStart(battle, run.blessings, run.blessingStacks);
-  // 首探及前两趟 0 煞盾鸣古廊对盾卫 Boss/小怪护盾墙做精准限幅，保证 3~8 回合紧凑交锋（既不 1 回合秒杀也不被玄铁盾拖到 20+ 回合）
-  if (run.maidenFree || (isNoviceCorridor && winsNow <= 2)) {
+  // 盾鸣古廊前 6 趟线性平滑过渡血防与盾墙上限（杜绝第 4 趟从 0.82 骤跳 1.00 引发 +52% 血量悬崖与 25T 超时！）
+  if (isNoviceCorridor) {
     battle.maxTurns = Math.max(battle.maxTurns, run.maidenFree ? 42 : 36);
-    const shieldCapPct = run.maidenFree ? 0.1 : 0.14;
-    const minionHpMult = run.maidenFree ? 0.78 : 0.92;
-    const minionDefMult = run.maidenFree ? 0.8 : 0.9;
-    const bossHpMult = run.maidenFree ? 0.64 : 0.82;
-    const bossDefMult = run.maidenFree ? 0.74 : 0.84;
+  }
+  if (run.maidenFree || (isNoviceCorridor && winsNow <= 5)) {
+    const t = run.maidenFree ? 0 : Math.min(1, Math.max(0, winsNow) / 6);
+    const lerp = (a: number, b: number) => a + (b - a) * t;
+    const shieldCapPct = lerp(0.1, 0.22);
+    const minionHpMult = lerp(0.78, 1.0);
+    const minionDefMult = lerp(0.8, 1.0);
+    const bossHpMult = lerp(0.64, 1.0);
+    const bossDefMult = lerp(0.74, 1.0);
     for (const foe of battle.enemy.units) {
       if (foe.shadeOf) continue;
       if (foe.rank !== 'boss') {
@@ -2102,7 +2152,7 @@ function executeExpeditionBattle(
     const payout = finalizeExpeditionPayout(clearedStealth, failedRun, 'defeated');
     const timeoutNote =
       finished.turn >= finished.maxTurns
-        ? '（25 回合超时 · 破盾/输出不足，建议调整主角对位或换装强化）'
+        ? `（${finished.maxTurns} 回合超时 · 破盾/输出不足，建议调整主角对位或换装强化）`
         : '';
     return {
       ok: true,
@@ -2290,6 +2340,7 @@ function executeExpeditionBattle(
       focusTag: updatedRun.focusTag,
       maxTier: resolveRunBlessingMaxTier(updatedRun, Boolean(opts.anomalyActive)),
       maidenSafe: Boolean(updatedRun.maidenFree),
+      excludeIds: computeLockedBlessingIds(nextState),
     });
     if (choices.length > 0) {
       const waitingRun: ExpeditionRun = {
@@ -2526,15 +2577,19 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
   }
 
   if (opt.effect === 'bounty_blessing' && opt.blessingId) {
+    const hpRatios: Record<string, number> = { ...run.hpRatios };
+    for (const id of Object.keys(hpRatios)) {
+      hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.1).toFixed(3)));
+    }
     const granted = grantRunBlessing(run, opt.blessingId);
     const riskMultiplier = Number((run.riskMultiplier + 0.25).toFixed(2));
     const name = EXPEDITION_BLESSING_MAP.get(opt.blessingId)?.name ?? opt.blessingId;
     const advanced = advanceLayer(
       nextState,
-      { ...run, blessings: granted.blessings, blessingStacks: granted.blessingStacks, riskMultiplier },
-      `揭榜悬赏：倍率升至 ×${riskMultiplier.toFixed(2)}，习得【${name}】！`,
+      { ...run, hpRatios, blessings: granted.blessings, blessingStacks: granted.blessingStacks, riskMultiplier },
+      `血誓揭榜：全队微耗 10% 血，倍率升至 ×${riskMultiplier.toFixed(2)}，习得【${name}】！`,
     );
-    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: `已接下悬赏！倍率 ×${riskMultiplier.toFixed(2)}，习得【${name}】！` };
+    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: `血誓揭榜成功！倍率 ×${riskMultiplier.toFixed(2)}，习得【${name}】！` };
   }
 
   if (opt.effect === 'spring_bottle') {
@@ -2557,13 +2612,14 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
       for (const id of Object.keys(hpRatios)) {
         hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.08).toFixed(3)));
       }
+    } else if (chainKey === 'chain_mirror' || chainKey === 'chain_seal') {
+      for (const id of Object.keys(hpRatios)) {
+        hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.05).toFixed(3)));
+      }
     } else if (chainKey === 'chain_pill') {
       const tx = transactItems(nextState, { cost: [{ itemId: 'gold', count: 15 }] });
       if (!tx.ok) return { ok: false, state: player, message: '灵石不足 15，无法拓印残缺丹方。' };
       nextState = tx.state;
-    } else if (chainKey === 'chain_seal') {
-      const codex = normalizeDaoCodex(nextState.daoCodex);
-      nextState = { ...nextState, daoCodex: { ...codex, mindset: codex.mindset + 2 } };
     } else if (chainKey === 'chain_altar') {
       riskMultiplier = Number((run.riskMultiplier + 0.15).toFixed(2));
     }
@@ -2833,11 +2889,12 @@ export function rerollExpeditionBlessings(player: PlayerState): ExpeditionAction
   const stacks = ownedStacksFromRun(run);
   const prev = new Set(run.pendingBlessingChoices ?? []);
 
-  // 先抽 6 张优先避开上一手旧牌，保证每次洗签耳目一新（同步遵守本趟最高品阶封顶）
+  // 先抽 6 张优先避开上一手旧牌，保证每次洗签耳目一新（同步遵守本趟最高品阶封顶与系统解锁过滤）
   const candidates = rollTieredBlessings(rng, odds, 6, stacks, {
     focusTag: run.focusTag,
     maxTier: resolveRunBlessingMaxTier(run, Boolean(run.activeNode?.anomalyActive)),
     maidenSafe: Boolean(run.maidenFree),
+    excludeIds: computeLockedBlessingIds(nextState),
   });
   const fresh = candidates.filter((id) => !prev.has(id)).slice(0, 3);
   const finalChoices = fresh.length >= 3 ? fresh : candidates.slice(0, 3);

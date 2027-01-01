@@ -1,4 +1,4 @@
-import { CORE_EQUIP_SLOTS, characterPower, displayCharacterPower, tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
+import { CORE_EQUIP_SLOTS, characterPower, displayCharacterPower, isItemWorn, previewEnhanceTo, tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
 import { useState } from 'react';
 import { unitDisplayName } from '@/lib/unitName';
 import { EquipmentForgePanel } from './EquipmentForgePanel';
@@ -84,6 +84,14 @@ export function WorkshopScreen({
   const dojo = getIdleDojoView(player);
   const dojoReady = dojo.readyHours > 0 || dojo.quickLeft > 0;
   const treasureCount = totalTreasureCount(player);
+  const canEnhanceWorn =
+    progression.features.gearEnhance &&
+    player.inventory.some(
+      (item) =>
+        CORE_EQUIP_SLOTS.includes(item.slot) &&
+        isItemWorn(player, item.id) &&
+        previewEnhanceTo(player, item.id, item.enhanceLevel + 1).ready,
+    );
 
   return (
     <div className="stage-workshop space-y-3">
@@ -114,7 +122,12 @@ export function WorkshopScreen({
             ) : null}
             {progression.features.gearWorkshop ? (
               <button type="button" className="shrink-0 whitespace-nowrap" aria-pressed={tab === 'gear'} onClick={() => setTab('gear')}>
-                装备工坊{player.pendingReroll && progression.features.gearWash ? '·待选' : ''}
+                装备工坊
+                {player.pendingReroll && progression.features.gearWash ? (
+                  '·待选'
+                ) : canEnhanceWorn ? (
+                  <span className="ml-1 text-[10px] text-amber-300">●</span>
+                ) : null}
               </button>
             ) : null}
           </nav>

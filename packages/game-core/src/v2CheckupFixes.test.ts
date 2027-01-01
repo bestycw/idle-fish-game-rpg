@@ -30,6 +30,15 @@ import {
   getSkill,
   UNIT_TEMPLATES,
   recruitProgress,
+  autoDeployCompanion,
+  getCaveMarketStock,
+  buyCaveMarketOffer,
+  canWearEquipment,
+  realmStartLevel,
+  characterIntro,
+  bondsFor,
+  getExpeditionRealm,
+  runAutoBattle,
 } from './index.js';
 
 describe('V2 checkup P0 & P1 regression suite', () => {
@@ -192,7 +201,7 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     assert.equal(zhongtuNameById('sunquan'), '孙权');
     assert.equal(zhongtuNameById('daqiao'), '大乔');
     assert.equal(zhongtuNameById('gongshuban'), '公输班');
-    assert.match(getZhongtuEntry('libai')!.lore, /唐宋/);
+    assert.match(getZhongtuEntry('libai')!.lore, /盛唐/);
     assert.match(getZhongtuEntry('quyuan')!.lore, /先秦/);
     assert.equal(recruitProgress(createInitialPlayer(1)), 0);
   });
@@ -232,5 +241,105 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     if (s2.state.expeditionRun?.pendingPoolOdds) {
       assert.equal(s2.state.expeditionRun.pendingPoolOdds.primordial, 0);
     }
+  });
+
+  it('Round 2 regressions: Turn 1 Qi=20, Lv.1..1120 zero +0 ATK/DEF, smooth Run 1-6 curve, wearable Cave Market, smart autoDeploy, clean intros & bonds', () => {
+    // 1. Lv.1..1120 zero +0 ATK/DEF deadwater across all 7 playable tiers
+    const heroTpl = getTemplate('hero')!;
+    const spans: readonly [number, number, number][] = [
+      [0, 1, 100], [1, 100, 200], [2, 200, 320], [3, 320, 460],
+      [4, 460, 640], [5, 640, 860], [6, 860, 1120],
+    ];
+    for (const [tier, startLv, endLv] of spans) {
+      for (let lv = startLv; lv < endLv; lv += 1) {
+        const a = deriveGrowthStats(heroTpl, { templateId: 'hero', level: lv, exp: 0, breakthroughTier: tier, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+        const b = deriveGrowthStats(heroTpl, { templateId: 'hero', level: lv + 1, exp: 0, breakthroughTier: tier, cultivationNodes: 2, star: 0, owned: true, cardShards: 0 });
+        assert.ok(displayStat(b.atk) > displayStat(a.atk), `T${tier} Lv.${lv}→${lv + 1} ATK stalled`);
+        assert.ok(displayStat(b.def) > displayStat(a.def), `T${tier} Lv.${lv}→${lv + 1} DEF stalled`);
+      }
+    }
+
+    // 2. Expedition Turn 1 Qi = 20 (no 100/100 regression) & smooth Run 1..6 BossHP ramp (no Run 4 cliff)
+    const realm = getExpeditionRealm('realm_shield_corridor')!;
+    let prevBossHp = 0;
+    for (const wins of [0, 1, 2, 3, 4, 5]) {
+      const p = { ...createInitialPlayer(42), wins, stamina: 100 };
+      const started = startExpedition(p, 'realm_shield_corridor', { maidenRun: wins === 0, seed: 200 + wins });
+      assert.equal(started.ok, true);
+      let st = started.state;
+      if (st.expeditionRun?.phase === 'blessing_pick') {
+        st = pickExpeditionBlessing(st, st.expeditionRun.pendingBlessingChoices![0]!).state;
+      }
+      const bossNode = { id: 'd5_boss', depth: 5, lane: 0, kind: 'boss' as const, title: '盾鸣魔主', hint: '', encounterId: realm.bossEncounterId };
+      st = { ...st, expeditionRun: { ...st.expeditionRun!, depth: 5, phase: 'choosing', currentChoices: [bossNode] } };
+      const fought = chooseExpeditionNode(st, 'd5_boss');
+      assert.equal(fought.ok, true);
+      for (const snap of fought.battle!.initialUnitsSnapshot!.player) {
+        assert.ok(snap.qi <= 55, `Turn 1 Qi should start near 20 (+blessing), never 100; got ${snap.qi}`);
+      }
+      const boss = fought.battle!.enemy.units.find((u) => u.rank === 'boss')!;
+      if (prevBossHp > 0) {
+        assert.ok(boss.maxHp > prevBossHp && boss.maxHp <= prevBossHp * 1.45, `Run wins=${wins} bossHP jump ${prevBossHp}→${boss.maxHp}`);
+      }
+      prevBossHp = boss.maxHp;
+    }
+
+    // 3. Cave Market equipment offers are always wearable at player tier
+    for (const tier of [0, 1, 2, 4, 6]) {
+      const lv = realmStartLevel(tier) + 5;
+      const p = {
+        ...createInitialPlayer(60 + tier),
+        gold: 999999,
+        roster: { ...createInitialPlayer(60 + tier).roster, hero: { ...createInitialPlayer(60 + tier).roster.hero!, level: lv, breakthroughTier: tier } },
+      };
+      const eqOffers = getCaveMarketStock(p).offers.filter((o) => o.kind === 'equipment');
+      assert.ok(eqOffers.length > 0);
+      for (const offer of eqOffers) {
+        const bought = buyCaveMarketOffer(p, offer.id);
+        assert.equal(bought.ok, true);
+        const eq = bought.state.inventory[bought.state.inventory.length - 1]!;
+        assert.equal(canWearEquipment(eq, tier, lv), true, `CaveMarket T${tier} sold unwearable ilvl ${eq.itemLevel}`);
+      }
+    }
+
+    // 4. Smart autoDeployCompanion places fragile healers/supports in backline, never front slot 1-3
+    let depState = createInitialPlayer(99);
+    depState = {
+      ...depState,
+      roster: {
+        ...depState.roster,
+        quyuan: { templateId: 'quyuan', level: 1, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 },
+      },
+      formation: { hero: 2 },
+    };
+    depState = autoDeployCompanion(depState, 'quyuan');
+    assert.ok((depState.formation.quyuan ?? 0) >= 4, `Healer Qu Yuan must not deploy to front row, got slot ${depState.formation.quyuan}`);
+
+    // 5. All 100 templates have real intros (zero raw metadata fallback) & all bonds point to existing roster IDs
+    const rosterIds = new Set(UNIT_TEMPLATES.map((t) => t.id));
+    for (const tpl of UNIT_TEMPLATES) {
+      const intro = characterIntro(tpl.id);
+      assert.ok(intro.length >= 8 && !intro.includes(' · '), `Raw metadata intro leak for ${tpl.id}: ${intro}`);
+      for (const b of bondsFor(tpl.id)) {
+        assert.ok(rosterIds.has(b.with), `Ghost retired bond ${tpl.id} -> ${b.with}`);
+      }
+    }
+
+    // 6. Tribulation Order 4 swarm & Order 5 siphon emit live logs; Order 10 clearable by Lv.860 Huashen
+    const makePartyAt = (order: number, lv: number, tier: number) => {
+      let p = { ...createInitialPlayer(700 + order), chapterCleared: order - 1 };
+      const ids = ['hero', 'zhangfei', 'zhaoyun', 'huatuo', 'guanyu'];
+      const roster = { ...p.roster };
+      for (const id of ids) {
+        roster[id] = { templateId: id, level: lv, exp: 0, breakthroughTier: tier, cultivationNodes: 8, star: 2, owned: true, cardShards: 0 };
+      }
+      return { ...p, roster, formation: { zhangfei: 2 as const, hero: 1 as const, guanyu: 3 as const, zhaoyun: 5 as const, huatuo: 8 as const } };
+    };
+    const b4 = runAutoBattle(buildRegionBattle(selectRegionChallenge(makePartyAt(4, 320, 3), listRegionChallenges(makePartyAt(4, 320, 3), 4, 0).find((c) => c.finale)!.id)!)!, 999);
+    assert.ok(b4.log.some((l) => l.includes('蜂巢影潮')), 'Order 4 swarm must fire');
+    const b5 = runAutoBattle(buildRegionBattle(selectRegionChallenge(makePartyAt(5, 460, 4), listRegionChallenges(makePartyAt(5, 460, 4), 5, 0).find((c) => c.finale)!.id)!)!, 999);
+    assert.ok(b5.log.some((l) => l.includes('裂魂抽气')), 'Order 5 siphon must fire');
+    const b10 = runAutoBattle(buildRegionBattle(selectRegionChallenge(makePartyAt(10, 860, 6), listRegionChallenges(makePartyAt(10, 860, 6), 10, 0).find((c) => c.finale)!.id)!)!, 999);
+    assert.equal(b10.status, 'won', `Order 10 should be clearable by Lv.860 Huashen, ended ${b10.status} at T${b10.turn}`);
   });
 });

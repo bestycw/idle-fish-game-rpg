@@ -1,6 +1,5 @@
 import {
   EXPEDITION_BLESSING_MAP,
-  LAW_CONVERTERS,
   THUNDER_MARK_SPECS,
   WORLD_REGIONS,
   chapterFirstClearReward,
@@ -18,13 +17,10 @@ import {
   listRegionChallenges,
   normalizeDaoOpen,
   regionChallengeDetails,
-  resolveWorldPreset,
   runDailyTrial,
   selectWorldRegion,
   setActiveSmuggledBlessing,
-  tGearDungeonName,
   thunderSpecForMarks,
-  toggleActiveLaw,
   worldFrontier,
   worldRegionOpen,
   worldView,
@@ -128,7 +124,6 @@ export function AscensionTribulationScreen({
   const [thunderMarks, setThunderMarks] = useState<0 | 1 | 2 | 3>(0);
   const activeMarks: 0 | 1 | 2 | 3 = canThunderMarks ? thunderMarks : 0;
   const [dailyLast, setDailyLast] = useState<BattleTelemetry | null>(null);
-  const preset = resolveWorldPreset(player);
   const dojoTier = getDojoRealmTier(player);
   const dailySpec = useMemo(() => getDailyTrialSpec(), []);
   const tribMechanic = useMemo(() => getTribulationMechanic(selectedOrder), [selectedOrder]);
@@ -169,10 +164,6 @@ export function AscensionTribulationScreen({
     !isCleared && !hasClaimedChapterFirstClear(player, selectedOrder)
       ? chapterFirstClearReward(selectedOrder)
       : null;
-
-  const unlockedDungeons = currentRegion.unlocks
-    .filter((u) => u.kind === 'dungeon')
-    .map((u) => tGearDungeonName(u.id, preset));
 
   const latestEcho = useMemo(() => {
     const highestCleared = Math.max(0, ...view.clearedRegions);
@@ -374,14 +365,11 @@ export function AscensionTribulationScreen({
                           ? '已领首通大包，可随时 0 体力重战验招。'
                           : '通关后永久抬升装等、摸鱼道场产率与秘境深度。'}
                     </p>
-                    {unlockedDungeons.length > 0 ? (
-                      <p className="text-amber-200">解锁高阶猎装：{unlockedDungeons.join(' / ')}</p>
-                    ) : null}
                   </div>
                 }
               />
-              {unlockedDungeons.length > 0 ? (
-                <span className="text-stone-300">解锁 · {unlockedDungeons.join(' / ')}</span>
+              {!isCleared && selectedOrder <= 4 ? (
+                <span className="text-amber-300/90">首通赠 · 大道道果 +1</span>
               ) : null}
               <InfoTip
                 label={isCleared ? '人间回响' : '待启人间回响'}
@@ -493,66 +481,28 @@ export function AscensionTribulationScreen({
           </div>
         </article>
 
-        {/* 地品及以上解锁：破境逆天改命（盘活沉睡的 6 大 LAW_CONVERTERS，最多任选 2 条免费切！） */}
+        {/* 地品及以上解锁：统一引导至《道藏》铭刻破境·逆天改命（单源管理，避免双屏重复按钮） */}
         {foundation.hasOverclockSeal || activeLaws.length > 0 ? (
-          <section className="space-y-2 border-t border-white/[0.08] pt-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <strong className="font-display text-sm text-amber-100">✦ 破境 · 逆天改命</strong>
-                <span className="font-mono text-[11px] text-amber-300/90">
-                  已铭刻 {activeLaws.length}/2
-                </span>
-                <InfoTip
-                  iconOnly
-                  title="破境逆天改命"
-                  body="证得地品/天品道基后开启！任选最多 2 条逆天改写器随时免费切换，与《道藏》因果法阵同享因果回路。"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                {foundation.maxChainDepth > 3 ? (
-                  <span className="meta-pill meta-pill--gold">天品破限 · 4段 125%</span>
-                ) : (
-                  <span className="meta-pill">地品超频印生效</span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new CustomEvent('moyu:open-codex'))}
-                  className="text-[11px] text-amber-300/90 hover:text-amber-200 hover:underline"
-                >
-                  去《道藏》演武 ›
-                </button>
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <strong className="font-display text-xs text-amber-100">✦ 破境 · 逆天改命</strong>
+              <span className="font-mono text-[11px] text-amber-300/90">
+                已铭刻 {activeLaws.length}/2
+              </span>
+              {foundation.maxChainDepth > 3 ? (
+                <span className="meta-pill meta-pill--gold">天品破限 · 4段 125%</span>
+              ) : (
+                <span className="meta-pill">地品超频印生效</span>
+              )}
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {LAW_CONVERTERS.map((law) => {
-                const picked = activeLaws.includes(law.id);
-                return (
-                  <button
-                    key={law.id}
-                    type="button"
-                    aria-pressed={picked}
-                    onClick={() => {
-                      const res = toggleActiveLaw(player, law.id);
-                      if (res.ok) {
-                        setPlayer({
-                          ...res.state,
-                          daoOpen: res.state.daoOpen
-                            ? { ...res.state.daoOpen, pendingLawReward: false }
-                            : res.state.daoOpen,
-                        });
-                        playSfx('coin');
-                      }
-                      pushNotice(res.message);
-                    }}
-                    title={law.detail}
-                    className="btn-tablet px-2.5 py-1 text-[11px]"
-                  >
-                    <span>{picked ? `✓ ${law.name}` : law.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('moyu:open-codex'))}
+              className="text-[11px] text-amber-300/90 hover:text-amber-200 hover:underline"
+            >
+              前往《道藏》调律与演武 ›
+            </button>
+          </div>
         ) : null}
 
         {/* 每日同种天劫试炼（Daily Seed · 单行极简条） */}

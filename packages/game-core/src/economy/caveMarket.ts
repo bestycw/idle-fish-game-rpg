@@ -37,7 +37,8 @@ import {
   type LawConverterId,
 } from '../traits/buildSandbox.js';
 import { daoFoundationSummary } from '../chapter/daoOpen.js';
-import { isOwned } from '../character/growth.js';
+import { getProgress, isOwned } from '../character/growth.js';
+import { wearBandFromRealm } from '../equipment/wear.js';
 import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
 import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
 import { realmExpPillFor } from '../reward/expPills.js';
@@ -113,13 +114,15 @@ export function getCaveMarketStock(
   const aspectCandidates = SOUL_ASPECT_REGISTRY.filter((a) => !a.morphId);
   const pickedAspect = rng.pick(aspectCandidates);
 
-  // 轮换一件 6 核槽精炼装备（V22.1 G4：解除旧章节硬锁，按破劫/大境/压境等级三轨取高）
+  // 轮换一件 6 核槽精炼装备（装等严格锚定主角当前可穿戴档，杜绝买回红字锁穿废装！）
   const pickedSlot = rng.pick(CORE_EQUIP_SLOTS);
   const cult = getCultivationMetrics(state);
   const chapter = Math.max(0, state.chapterCleared ?? 0);
   const marketTier = Math.max(cult.maxTier, Math.floor(cult.maxLevel / 120));
-  const gearBand = Math.max(chapter, cult.maxTier, Math.floor(cult.maxLevel / 120));
-  const equipLevel = Math.min(100, Math.max(5, (gearBand + 1) * 10));
+  const heroWearBand = wearBandFromRealm(getProgress(state, 'hero').breakthroughTier);
+  const minWearableIlvl = Math.max(1, heroWearBand * 20 + 1);
+  const maxWearableIlvl = Math.min(100, (heroWearBand + 1) * 20);
+  const equipLevel = Math.min(maxWearableIlvl, Math.max(minWearableIlvl, minWearableIlvl + Math.min(16, chapter * 2 + 8)));
   const xiuweiScale = Math.min(5, 1 + marketTier * 0.45);
   const scaledXiuweiCount = Math.round(90 * xiuweiScale);
   const marketPill = realmExpPillFor(Math.max(cult.maxTier, chapter), cult.maxLevel);

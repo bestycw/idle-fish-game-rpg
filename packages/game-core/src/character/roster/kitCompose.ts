@@ -141,7 +141,7 @@ export const KIT_PATCHES: Record<KitId, KitPatch> = {
     tags: ['guard'],
     applyStatus: [{ statusId: 'shield', duration: 99, value: 0.85 }],
     effects: [{ kind: 'first_cast', multiplier: 1.12 }],
-    blurb: '为自己叠盾；本场第一道盾更厚（先声增伤）。',
+    blurb: '为自己叠盾；本场首次施放时护盾额外加厚 12%。',
   },
   team_wall: {
     tags: ['guard', 'aoe'],
@@ -177,7 +177,7 @@ export const KIT_PATCHES: Record<KitId, KitPatch> = {
   },
   first_strike: {
     effects: [{ kind: 'first_cast', multiplier: 1.28 }],
-    blurb: '本场首次施放伤害更高（先声增伤）。',
+    blurb: '本场首次施放威力额外提升 28%。',
   },
   col_kill: {
     targetPattern: 'col_focus',
@@ -218,7 +218,7 @@ export const KIT_PATCHES: Record<KitId, KitPatch> = {
     targetPattern: 'row_front',
     tags: ['aoe', 'damage'],
     effects: [{ kind: 'first_cast', multiplier: 1.22 }],
-    blurb: '横扫前排；本场第一波更烈（先声增伤）。',
+    blurb: '横扫前排；本场首次出手伤害额外提升 22%。',
   },
   stun: {
     applyStatus: [{ statusId: 'stun', duration: 1 }],
@@ -336,7 +336,7 @@ export const KIT_PATCHES: Record<KitId, KitPatch> = {
   },
   flex_first: {
     effects: [{ kind: 'first_cast', multiplier: 1.2 }],
-    blurb: '本场首次施放伤害更高（先声增伤）。',
+    blurb: '本场首次施放威力额外提升 20%。',
   },
   flex_bleed: {
     applyStatus: [{ statusId: 'bleed', duration: 2, layers: 1 }],

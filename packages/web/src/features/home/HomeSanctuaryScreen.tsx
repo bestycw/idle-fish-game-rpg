@@ -557,7 +557,18 @@ export function HomeSanctuaryScreen({
             onClick={() => {
               if (canBreak) onBreakthrough();
               else if (canCultivateNode) onCultivateNode();
-              else onOpenCharacter('hero');
+              else if (!nodesFull && !nodeLevelMet) {
+                playSfx('click');
+                pushNotice(`需先服丹或历练升至 Lv.${nextNodeMinLv}，方可启脉冲破${realmName}${nextLayerZh}重（当前 Lv.${heroProg.level}）。`);
+              } else if (!nodesFull && xiuwei < nextNodeCost) {
+                playSfx('click');
+                pushNotice(`冲破${realmName}${nextLayerZh}重需 ${nextNodeCost} 修为（当前 ${xiuwei}），可去秘境或洞府灵脉积攒。`);
+              } else if (nodesFull && !atMaxRealm && !meetsBreakLevel) {
+                playSfx('click');
+                pushNotice(`${realmName}十脉已圆满！升至 Lv.${minLv} 方可破入${nextRealmName}（当前 Lv.${heroProg.level}）。`);
+              } else {
+                onOpenCharacter('hero');
+              }
             }}
           />
 
@@ -842,10 +853,18 @@ export function HomeSanctuaryScreen({
               </button>
             ) : curStep.target === 'home' &&
               (curStep.id === 'guide_3_grow' || curStep.id === 'guide_2_artifact' || curStep.id === 'guide_7_ascension') &&
-              (canCultivateNode || pillStep.ready) ? (
-              <span className="inline-flex shrink-0 items-center rounded-full border border-amber-400/35 bg-amber-400/10 px-3.5 py-1.5 font-mono text-xs text-amber-200/90">
-                ↑ 点上方{canCultivateNode ? '周天吐纳' : '服丹升级'}主钮即可达成
-              </span>
+              (canCultivateNode || canBreak || pillStep.ready) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (canBreak) onBreakthrough();
+                  else if (canCultivateNode) onCultivateNode();
+                  else onLevelUp();
+                }}
+                className="btn-gilt shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm"
+              >
+                ✦ 立即{canBreak ? `破入${nextRealmName}` : canCultivateNode ? '周天吐纳' : '服丹升级'}
+              </button>
             ) : (
               <button
                 type="button"

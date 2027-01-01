@@ -26,20 +26,21 @@ export const SET_DEFS: SetDef[] = [
     bonuses: [
       {
         pieces: 2,
-        label: '2件·破军锋',
+        label: '2件·破军锋：终伤+4% · 穿透+8',
         apply: (b) => {
           b.penRating += 8;
           b.atk += 3;
+          b.finalDmgBonus += 0.04;
         },
       },
       {
         pieces: 4,
-        label: '4件·破军势：暴击附加流血 · 终伤+8%',
+        label: '4件·破军势：暴击附加流血 · 终伤+9% · 会心+14',
         effectAffixIds: ['fx_crit_bleed'],
         apply: (b) => {
           b.critRating += 14;
           b.critDmgRating += 12;
-          b.finalDmgBonus += 0.08;
+          b.finalDmgBonus += 0.09;
         },
       },
     ],
@@ -51,10 +52,12 @@ export const SET_DEFS: SetDef[] = [
     bonuses: [
       {
         pieces: 2,
-        label: '2件·铁壁骨',
+        label: '2件·铁壁骨：格挡+4% · 韧性+4%',
         apply: (b) => {
           b.maxHp += 32;
           b.def += 7;
+          b.block += 0.04;
+          b.resilience += 0.04;
         },
       },
       {
@@ -76,10 +79,12 @@ export const SET_DEFS: SetDef[] = [
     bonuses: [
       {
         pieces: 2,
-        label: '2件·济世脉',
+        label: '2件·济世脉：终伤+3% · 回响+3% · 精通+10',
         apply: (b) => {
           b.masteryRating += 10;
           b.atk += 3;
+          b.finalDmgBonus += 0.03;
+          b.echo += 0.03;
         },
       },
       {
@@ -102,10 +107,12 @@ export const SET_DEFS: SetDef[] = [
     bonuses: [
       {
         pieces: 2,
-        label: '2件·锁心脉',
+        label: '2件·锁心脉：回响+4% · 韧性+3% · 精通+10',
         apply: (b) => {
           b.masteryRating += 10;
           b.maxHp += 20;
+          b.echo += 0.04;
+          b.resilience += 0.03;
         },
       },
       {

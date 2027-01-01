@@ -297,8 +297,9 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(hero.cultivationNodes, 0);
     assert.equal(maxUnlockedCultivationNodes(hero.level, 0), 10);
     assert.equal(cultivationNodeMinLevel(0, 0), 1);
-    assert.equal(cultivationNodeMinLevel(0, 1), 5);
-    assert.equal(cultivationNodeMinLevel(0, 2), 10);
+    assert.equal(cultivationNodeMinLevel(0, 1), 3);
+    assert.equal(cultivationNodeMinLevel(0, 2), 6);
+    assert.equal(cultivationNodeMinLevel(0, 3), 10);
     assert.equal(cultivationNodeMinLevel(0, 9), 95);
     for (let i = 0; i < 10; i += 1) {
       const r = tryCultivateNode(p, 'hero');

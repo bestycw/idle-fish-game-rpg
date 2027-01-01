@@ -166,7 +166,7 @@ export function GachaSimpleReveal({
     <div
       className={cn(
         'fixed inset-0 z-[60] flex flex-col backdrop-blur-md',
-        backdropClass(peak),
+        allFlipped ? backdropClass(peak) : 'gacha-simple-bg',
       )}
       role="dialog"
       aria-modal="true"
@@ -182,9 +182,9 @@ export function GachaSimpleReveal({
         <h2
           className={cn(
             'font-display text-lg tracking-wider',
-            peak === 'legendary'
+            allFlipped && peak === 'legendary'
               ? 'text-amber-200 drop-shadow-[0_0_16px_rgba(245,158,11,0.75)]'
-              : peak === 'epic'
+              : allFlipped && peak === 'epic'
                 ? 'text-fuchsia-200 drop-shadow-[0_0_12px_rgba(217,70,239,0.55)]'
                 : 'text-foreground',
           )}
@@ -255,7 +255,7 @@ export function GachaSimpleReveal({
         ) : null}
       </div>
 
-      {deployHint ? (
+      {allFlipped && deployHint ? (
         <p className="shrink-0 px-4 pb-1 text-center text-[11px] text-emerald-300">{deployHint}</p>
       ) : null}
 

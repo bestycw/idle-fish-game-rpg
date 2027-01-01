@@ -25,15 +25,16 @@ import { sumEquipmentBonuses } from '../equipment/bonuses.js';
 import { skipPrologueToMainline } from '../narrative/onboarding.js';
 
 it('流派 1 双节拍互锁：周天吐纳当场点亮经脉并立爆主属性，严格受前密后疏等级阶梯约束（杜绝 Lv.4 炼气 10 重）', () => {
-  // 炼气十重前密后疏启脉线：1 / 5 / 10 / 18 / 28 / 40 / 55 / 70 / 85 / 95
+  // 炼气十重前密后疏启脉线：1 / 3 / 6 / 10 / 19 / 33 / 49 / 65 / 82 / 95
   assert.deepEqual(
     Array.from({ length: CULTIVATION_NODES_PER_TIER }, (_, i) => cultivationNodeMinLevel(0, i)),
-    [1, 5, 10, 18, 28, 40, 55, 70, 85, 95],
+    [1, 3, 6, 10, 19, 33, 49, 65, 82, 95],
   );
   assert.equal(maxUnlockedCultivationNodes(1, 0), 1);
-  assert.equal(maxUnlockedCultivationNodes(4, 0), 1);
-  assert.equal(maxUnlockedCultivationNodes(5, 0), 2);
-  assert.equal(maxUnlockedCultivationNodes(10, 0), 3);
+  assert.equal(maxUnlockedCultivationNodes(2, 0), 1);
+  assert.equal(maxUnlockedCultivationNodes(3, 0), 2);
+  assert.equal(maxUnlockedCultivationNodes(6, 0), 3);
+  assert.equal(maxUnlockedCultivationNodes(10, 0), 4);
   assert.equal(maxUnlockedCultivationNodes(95, 0), 10);
 
   for (const seed of [7, 1004, 2001]) {
@@ -54,23 +55,23 @@ it('流派 1 双节拍互锁：周天吐纳当场点亮经脉并立爆主属性�
     assert.ok(displayStat(after1.atk) > displayStat(before1.atk));
     assert.ok(displayStat(after1.maxHp) > displayStat(before1.maxHp));
 
-    // Lv.1~4 尝试冲破炼气二重：必被阶梯等级锁拦截（需 Lv.5）！
+    // Lv.1~2 尝试冲破炼气二重：必被阶梯等级锁拦截（需 Lv.3）！
     const blockedAt1 = tryCultivateNode(state, 'hero');
     assert.equal(blockedAt1.ok, false);
-    assert.match(blockedAt1.message, /Lv\.5/);
+    assert.match(blockedAt1.message, /Lv\.3/);
 
-    // 吃培元丹升至 Lv.4 仍不能冲二重；升至 Lv.5 立刻启脉可冲二重！
-    const toLv4 = levelUpWithExpPills(state, 'hero', 3);
-    assert.equal(toLv4.ok, true);
-    state = toLv4.state;
-    assert.equal(getProgress(state, 'hero').level, 4);
+    // 吃培元丹升至 Lv.2 仍不能冲二重；升至 Lv.3 立刻启脉可冲二重！
+    const toLv2 = levelUpWithExpPills(state, 'hero', 1);
+    assert.equal(toLv2.ok, true);
+    state = toLv2.state;
+    assert.equal(getProgress(state, 'hero').level, 2);
     assert.equal(getProgress(state, 'hero').cultivationNodes, 1, '服丹升等级不白送经脉重数');
     assert.equal(tryCultivateNode(state, 'hero').ok, false);
 
-    const toLv5 = levelUpWithExpPills(state, 'hero', 1);
-    assert.equal(toLv5.ok, true);
-    assert.match(toLv5.message, /炼气2重启脉|启炼气2重脉门/);
-    state = toLv5.state;
+    const toLv3 = levelUpWithExpPills(state, 'hero', 1);
+    assert.equal(toLv3.ok, true);
+    assert.match(toLv3.message, /炼气2重启脉|启炼气2重脉门/);
+    state = toLv3.state;
     const c2 = tryCultivateNode(state, 'hero');
     assert.equal(c2.ok, true);
     assert.equal(getProgress(c2.state, 'hero').cultivationNodes, 2);

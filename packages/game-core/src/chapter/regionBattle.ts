@@ -54,13 +54,13 @@ const STATIC_FINALE_SPECS: Record<
   number,
   { bossHp: number; bossAtk: number; bossDef: number; mobHp: number; mobAtk: number; shieldPct: number }
 > = {
-  4: { bossHp: 1850, bossAtk: 215, bossDef: 58, mobHp: 680, mobAtk: 135, shieldPct: 0.1 },
-  5: { bossHp: 4200, bossAtk: 330, bossDef: 92, mobHp: 1500, mobAtk: 210, shieldPct: 0.12 },
-  6: { bossHp: 9200, bossAtk: 470, bossDef: 140, mobHp: 3200, mobAtk: 300, shieldPct: 0.14 },
-  7: { bossHp: 17500, bossAtk: 630, bossDef: 195, mobHp: 6000, mobAtk: 400, shieldPct: 0.15 },
-  8: { bossHp: 30000, bossAtk: 810, bossDef: 265, mobHp: 10000, mobAtk: 510, shieldPct: 0.16 },
-  9: { bossHp: 46000, bossAtk: 990, bossDef: 345, mobHp: 15500, mobAtk: 620, shieldPct: 0.17 },
-  10: { bossHp: 66000, bossAtk: 1160, bossDef: 440, mobHp: 21500, mobAtk: 730, shieldPct: 0.18 },
+  4: { bossHp: 1850, bossAtk: 148, bossDef: 58, mobHp: 680, mobAtk: 105, shieldPct: 0.1 },
+  5: { bossHp: 4200, bossAtk: 260, bossDef: 92, mobHp: 1500, mobAtk: 175, shieldPct: 0.12 },
+  6: { bossHp: 9200, bossAtk: 410, bossDef: 140, mobHp: 3200, mobAtk: 265, shieldPct: 0.14 },
+  7: { bossHp: 17500, bossAtk: 580, bossDef: 195, mobHp: 6000, mobAtk: 365, shieldPct: 0.15 },
+  8: { bossHp: 28000, bossAtk: 740, bossDef: 255, mobHp: 9500, mobAtk: 470, shieldPct: 0.15 },
+  9: { bossHp: 38000, bossAtk: 900, bossDef: 310, mobHp: 13000, mobAtk: 560, shieldPct: 0.15 },
+  10: { bossHp: 40000, bossAtk: 1040, bossDef: 340, mobHp: 14500, mobAtk: 640, shieldPct: 0.12 },
 };
 
 /** 战前和开战共用。危险档阵容/环境不因胜场、采集或刷新改变。 */

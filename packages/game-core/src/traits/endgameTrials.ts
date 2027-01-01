@@ -111,11 +111,11 @@ export function applyTribulationMechanicOnBattle(battle: BattleState, order: num
       break;
     }
     case 10: {
-      // 万法终劫：厚盾 + 20% 荆棘反伤 + 半血狂暴 + 每 2 回合重铸护盾
+      // 万法终劫：厚盾 + 18% 荆棘反伤 + 半血狂暴 + 每 3 回合重铸护盾（确保化神成型 5 人队 10~15 回合张力取胜，不恶性超时）
       for (const f of foes) {
-        f.shield += Math.max(30, Math.floor(f.maxHp * 0.28));
-        f.thorns = Math.max(f.thorns ?? 0, 0.2);
-        f.critResist = Math.min(0.5, (f.critResist ?? 0) + 0.15);
+        f.shield += Math.max(30, Math.floor(f.maxHp * 0.15));
+        f.thorns = Math.max(f.thorns ?? 0, 0.18);
+        f.critResist = Math.min(0.42, (f.critResist ?? 0) + 0.12);
       }
       if (boss) boss.t3State = { ...(boss.t3State ?? {}), tribulationFrenzyReady: true };
       break;
@@ -194,8 +194,44 @@ registerBusRule({
       return healedAny;
     }
 
-    if ((order === 6 || order === 10) && ctx.state.turn % 2 === 0) {
-      const pct = order === 10 ? 0.18 : 0.2;
+    if (order === 4) {
+      // 蜂巢影潮：即便敌方为叠盾/辅助怪，每回合末亦由全体存活敌军发动多目标蜂巢连袭，直扑我方中后排脆皮！
+      const playerLiving = ctx.state.player.units.filter((u) => !u.shadeOf && isLiving(u));
+      if (!playerLiving.length) return false;
+      const backFirst = [...playerLiving].sort((a, b) => b.slot - a.slot);
+      let anyHit = false;
+      for (let i = 0; i < foes.length; i += 1) {
+        const attacker = foes[i]!;
+        const victim = backFirst[i % backFirst.length]!;
+        if (!isLiving(victim)) continue;
+        const dmg = Math.max(10, Math.round(attacker.atk * 0.32));
+        const res = ctx.actions.dealRuleDamage(attacker, victim, dmg, {
+          source: 'tribulation_hive_swarm',
+          chainGroupId: ctx.chainGroupId,
+          chainDepth: ctx.chainDepth,
+          report: (d) => `【蜂巢影潮】${attacker.name} 蜂群掠袭 ${victim.name} 造成 ${formatStat(d)} 伤害！`,
+        });
+        if (res.dealt > 0) anyHit = true;
+      }
+      return anyHit;
+    }
+
+    if (order === 5) {
+      // 裂魂抽气：每回合末劫主锁定我方灵气最高主力，抽取 16 点灵气并明文播报！
+      const playerLiving = ctx.state.player.units.filter((u) => !u.shadeOf && isLiving(u));
+      if (!playerLiving.length) return false;
+      const topQi = [...playerLiving].sort((a, b) => b.qi - a.qi || a.slot - b.slot)[0]!;
+      const drain = Math.min(16, topQi.qi);
+      if (drain > 0) {
+        topQi.qi = Math.max(0, topQi.qi - drain);
+        ctx.state.log.push(`【裂魂抽气】${lead.name} 锁定高气主力 ${topQi.name}，抽离 ${Math.round(drain)} 点灵气！`);
+        return true;
+      }
+      return false;
+    }
+
+    if ((order === 6 && ctx.state.turn % 2 === 0) || (order === 10 && ctx.state.turn % 3 === 0)) {
+      const pct = order === 10 ? 0.12 : 0.2;
       for (const f of foes) {
         ctx.actions.grantShield(lead, f, Math.max(10, Math.round(f.maxHp * pct)), {
           source: 'tribulation_shield_wave',

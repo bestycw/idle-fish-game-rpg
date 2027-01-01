@@ -75,7 +75,8 @@ summary { cursor: pointer; }
 .equip-popover-surface { background: var(--popover); box-shadow: 0 8px 30px #272c2b22; }
 
 /* Portal 弹层统一：面板不得大于动态视口，正文单独滚动。遮罩保留暗色以明确层级。 */
-[role="dialog"], [role="alertdialog"] { color: var(--foreground); max-width: 100vw; }
+[role="dialog"]:not([class*="max-w-"]), [role="alertdialog"]:not([class*="max-w-"]) { color: var(--foreground); max-width: 100vw; }
+[role="dialog"], [role="alertdialog"] { color: var(--foreground); }
 [role="dialog"]:not(.fixed) { width: min(100%, 40rem); max-height: calc(100dvh - 24px); margin-inline: auto; background: var(--popover); }
 [role="presentation"] > [role="dialog"] { width: min(100%, 40rem); }
 .result-log-sheet { background: var(--popover); }

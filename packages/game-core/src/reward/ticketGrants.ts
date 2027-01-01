@@ -9,12 +9,12 @@ import {
 } from './chapterFirstClear.js';
 
 export const FREE_TICKET_GRANT_LABELS: Record<FreeTicketGrantSource, string> = {
-  teach_ch1_elite: '首次精锐挑战',
-  first_clear_chapter: '章节首通封赏',
+  teach_ch1_elite: '首次精锐试炼',
+  first_clear_chapter: '破劫首通封赏',
   daily_moyu: '摸鱼补给',
 };
 
-/** 卷一章节首通包内寻访帖（与 `CHAPTER_FIRST_CLEAR` 同步维护） */
+/** 破劫飞升首通包内寻访帖（与 `CHAPTER_FIRST_CLEAR` 同步维护） */
 export const CHAPTER_FIRST_CLEAR_TICKETS: Record<number, number> = {
   1: 1,
   2: 1,
@@ -39,7 +39,7 @@ export function ticketRewardLabel(ticketItemName: string, amount: number): strin
   return `${ticketItemName} ×${amount}`;
 }
 
-/** 卷一全部免费寻访帖来源（UI 清单用） */
+/** 免费寻访帖来源清单（UI 宫格用，严格对齐当前秘境行与破劫飞升真实入口） */
 export function freeTicketSourceRows(
   state: PlayerState,
   ticketItemName: string,
@@ -48,13 +48,22 @@ export function freeTicketSourceRows(
   const rows: FreeTicketSourceRow[] = [];
   const cleared = state.chapterCleared ?? 0;
 
+  const corridorCleared = state.expeditionMeta?.highestClearedTierByRealm?.realm_shield_corridor != null;
+  rows.push({
+    key: 'shield_corridor_first',
+    label: '首通盾鸣古廊',
+    rewardLabel: ticketRewardLabel(ticketItemName, 1),
+    status: corridorCleared ? 'done' : 'progress',
+    where: '秘境 · 首次通关盾鸣古廊自动获赠',
+  });
+
   const teachDone = Boolean(state.tutorialFlags?.ch1EliteTicketGranted);
   if (cleared === 0 || teachDone) rows.push({
     key: 'teach_ch1_elite',
     label: FREE_TICKET_GRANT_LABELS.teach_ch1_elite,
     rewardLabel: ticketRewardLabel(ticketItemName, 1),
     status: teachDone ? 'done' : 'progress',
-    where: '冒险 · 首次精锐挑战，胜败均可，只领一次',
+    where: '破劫 · 首次精锐挑战，胜败均可领一次',
   });
 
   const dailyReady = canClaimDaily(state, now);
@@ -63,7 +72,7 @@ export function freeTicketSourceRows(
     label: FREE_TICKET_GRANT_LABELS.daily_moyu,
     rewardLabel: ticketRewardLabel(ticketItemName, 1),
     status: dailyReady ? 'ready' : 'done',
-    where: dailyReady ? '冒险 · 今日 · 摸鱼补给' : '冒险 · 摸鱼补给（明日刷新）',
+    where: dailyReady ? '洞府 · 今日摸鱼补给可领' : '洞府 · 摸鱼补给（明日刷新）',
   });
 
   for (const order of [1, 2, 3, 6, 10] as const) {
@@ -77,14 +86,19 @@ export function freeTicketSourceRows(
 
     rows.push({
       key: `first_clear_${order}`,
-      label: `通关第 ${order} 章`,
+      label: `破劫第 ${order} 重`,
       rewardLabel: ticketRewardLabel(ticketItemName, tickets),
       status,
-      where: '主线章节首通自动发放',
+      where: '秘境 · 破劫飞升首通自动发放',
     });
   }
-  rows.push({ key: 'challenge_recruit', label: '挑战招募', rewardLabel: ticketRewardLabel(ticketItemName, 1),
-    status: 'progress', where: `历练 · 付体力战斗胜利积累 ${recruitProgress(state)}/${RECRUIT_PROGRESS_PER_TICKET}，可重复获得` });
+  rows.push({
+    key: 'challenge_recruit',
+    label: '历练赠帖',
+    rewardLabel: ticketRewardLabel(ticketItemName, 1),
+    status: 'progress',
+    where: `秘境行 · 满额探索积累 ${recruitProgress(state)}/${RECRUIT_PROGRESS_PER_TICKET}，可重复获得`,
+  });
 
   return rows;
 }
@@ -104,13 +118,13 @@ export function primaryFreeTicketFocus(
   if (!pick) return null;
   const headline =
     pick.key === 'teach_ch1_elite'
-      ? '首次精锐挑战'
+      ? '首次精锐试炼'
       : pick.key === 'daily_moyu'
         ? '摸鱼补给'
-        : pick.label.replace(/^通关\s*/, '通');
+        : pick.label;
   return {
     headline,
-    detail: pick.where.replace(/^冒险 · /, ''),
+    detail: pick.where.replace(/^(秘境|破劫|洞府|冒险) · /, ''),
     status: pick.status,
   };
 }
@@ -136,9 +150,9 @@ export function nextFreeTicketHint(
     if (tickets <= 0) continue;
     if (hasClaimedChapterFirstClear(state, order)) continue;
     if (cleared < order) {
-      return `通关第${order}章${FREE_TICKET_GRANT_LABELS.first_clear_chapter}：${ticketRewardLabel(ticketItemName, tickets)}`;
+      return `破劫第${order}重${FREE_TICKET_GRANT_LABELS.first_clear_chapter}：${ticketRewardLabel(ticketItemName, tickets)}`;
     }
   }
 
-  return `挑战招募 ${recruitProgress(state)}/${RECRUIT_PROGRESS_PER_TICKET}：历练战斗胜利继续积累${ticketItemName}`;
+  return `历练赠帖 ${recruitProgress(state)}/${RECRUIT_PROGRESS_PER_TICKET}：秘境探索继续积累${ticketItemName}`;
 }

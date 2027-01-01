@@ -228,11 +228,23 @@ const ALL_ROWS: Array<[
   ['hero', '主角', null, 'legendary', 'flex', '无名行者补位', '破妄斩', 'flex_purge', 'slow_pin', 'flex_qi'],
 ];
 
-/** 历史朝代精准修正表（修正跨圈角色朝代归属，避免李白标先秦、屈原标秦汉） */
+/** 历史朝代精准修正表（修正跨圈角色朝代归属，避免三国标秦汉、李白标先秦、屈原/墨子错位） */
 const CHARACTER_LORE_OVERRIDES: Record<string, string> = {
-  libai: '唐宋 · 青莲剑仙',
-  quyuan: '先秦 · 楚辞',
+  libai: '盛唐 · 诗剑双绝',
+  nieyinniang: '盛唐 · 剑侠传奇',
+  quyuan: '先秦 · 楚辞风骨',
+  mozi: '先秦 · 墨家非攻',
+  zhinu: '上古 · 鹊桥传说',
+  mengjiangnv: '秦汉 · 长城传说',
 };
+
+function loreForEntry(id: string, circleId: CircleId | null): string {
+  if (CHARACTER_LORE_OVERRIDES[id]) return CHARACTER_LORE_OVERRIDES[id]!;
+  if (circleId === 'shu') return '三国 · 蜀汉';
+  if (circleId === 'qunxiong') return '三国 · 群雄';
+  if (circleId) return `${riverEraForCircle(circleId)} · ${CIRCLE_LABELS[circleId]}`;
+  return '今世 · 旅途';
+}
 
 export const ZHONGTU_ROSTER: ZhongtuEntry[] = ALL_ROWS.filter((r) => isRoster100KeepId(r[0])).map((r) => {
   const [id, name, circleId, tableRarity, role, motif, skillName, k1, k2, k3] = r;
@@ -245,9 +257,7 @@ export const ZHONGTU_ROSTER: ZhongtuEntry[] = ALL_ROWS.filter((r) => isRoster100
     role,
     motif,
     skillName,
-    lore:
-      CHARACTER_LORE_OVERRIDES[id] ??
-      (circleId ? `${riverEraForCircle(circleId)} · ${CIRCLE_LABELS[circleId]}` : '今世 · 旅途'),
+    lore: loreForEntry(id, circleId),
     unlock: unlockFor(id, circleId, rarity),
     kits: [k1, k2, k3],
   };

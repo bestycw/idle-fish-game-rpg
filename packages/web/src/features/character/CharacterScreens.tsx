@@ -993,28 +993,27 @@ export function CharacterSheet({
                       : `待 Lv.${nextNodeMinLv} 启${nextLayerZh}重`}
                 </button>
               ) : null}
-              <button
-                type="button"
-                data-guide-id="guide-char-level"
-                disabled={!pill1.ready}
-                onClick={() => {
-                  setPlayer((p) => {
-                    const r = levelUpWithExpPills(p, templateId, 1);
-                    notice(r.message);
-                    return r.ok ? r.state : p;
-                  });
-                }}
-                className={
-                  pill1.ready
-                    ? cultFocus
+              {templateId !== 'hero' && pill1.ready ? (
+                <button
+                  type="button"
+                  data-guide-id="guide-char-level"
+                  onClick={() => {
+                    setPlayer((p) => {
+                      const r = levelUpWithExpPills(p, templateId, 1);
+                      notice(r.message);
+                      return r.ok ? r.state : p;
+                    });
+                  }}
+                  className={
+                    cultFocus
                       ? 'btn-jade cursor-pointer px-3 py-1 text-xs'
                       : 'btn-jade btn-jade--gold cursor-pointer px-3 py-1 text-xs'
-                    : 'btn-subtle px-3 py-1 text-xs opacity-50'
-                }
-                title={pill1.costLine}
-              >
-                服丹升1级
-              </button>
+                  }
+                  title={pill1.costLine}
+                >
+                  服丹升1级
+                </button>
+              ) : null}
             </div>
           </div>
         );

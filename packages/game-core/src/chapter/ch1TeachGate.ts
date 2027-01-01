@@ -75,19 +75,37 @@ export function hasRareCompanionOnField(state: PlayerState): boolean {
   return false;
 }
 
-const FREE_SLOTS: GridSlot[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const FRONT_SLOTS: GridSlot[] = [2, 1, 3, 5, 4, 6, 8, 7, 9];
+const MID_SLOTS: GridSlot[] = [5, 4, 6, 8, 7, 9, 2, 1, 3];
+const BACK_SLOTS: GridSlot[] = [8, 7, 9, 5, 4, 6, 2, 1, 3];
 
-/** 教学蓝抽到后：有空位则自动上阵 */
+/** 抽到新道友/一键上阵：按职能与职业智能选位（绝不把脆皮治疗/法师/射手塞进前排 1 号位抗伤！） */
 export function autoDeployCompanion(state: PlayerState, templateId: string): PlayerState {
   if (!isOwned(state, templateId)) return state;
   if (state.formation?.[templateId] != null) return state;
   const t = getTemplate(templateId);
   if (!t) return state;
   const used = new Set(Object.values(state.formation ?? {}));
-  const preferred = t.preferredSlot;
-  const slot =
-    (!used.has(preferred) ? preferred : null) ??
-    FREE_SLOTS.find((s) => !used.has(s));
+  const isFrontline = t.role === 'tank' || t.job === 'vanguard';
+  const isBackline =
+    t.role === 'st_heal' ||
+    t.role === 'aoe_heal' ||
+    t.role === 'group_amp' ||
+    t.job === 'healer' ||
+    t.job === 'mage' ||
+    t.job === 'ranger' ||
+    t.job === 'warlock' ||
+    t.job === 'support' ||
+    (!isFrontline && (t.preferredSlot ?? 0) >= 7);
+  const fallbackOrder = isFrontline ? FRONT_SLOTS : isBackline ? BACK_SLOTS : MID_SLOTS;
+  // 若模板 preferredSlot 与脆弱职能冲突（如治疗/后排被配到 1-3 前排），优先按职能安全排落位
+  const preferredSafe =
+    t.preferredSlot != null &&
+    !used.has(t.preferredSlot) &&
+    !(isBackline && t.preferredSlot <= 3)
+      ? t.preferredSlot
+      : null;
+  const slot = preferredSafe ?? fallbackOrder.find((s) => !used.has(s));
   if (slot == null) return state;
   return placeUnit(state, templateId, slot);
 }
@@ -201,9 +219,13 @@ export function pickCh1TeachRareId(state: PlayerState): string {
   return use[rng.int(0, use.length - 1)]!;
 }
 
-/** 单抽是否应强制教学蓝 */
+/** 单抽是否应强制教学蓝（仅限早期单道友教学态；已成队或已破境/多胜老档绝不误触发！） */
 export function shouldForceCh1TeachRare(state: PlayerState): boolean {
-  return Boolean(state.tutorialFlags?.ch1EliteTicketGranted) && !hasOwnedRareCompanion(state);
+  if (!state.tutorialFlags?.ch1EliteTicketGranted || hasOwnedRareCompanion(state)) return false;
+  const ownedCompanions = Object.entries(state.roster ?? {}).filter(
+    ([id, row]) => row?.owned && id !== 'hero',
+  ).length;
+  return ownedCompanions < 2 && (state.wins ?? 0) < 2 && (state.chapterCleared ?? 0) === 0;
 }
 
 export function clearPendingTutorialLine(state: PlayerState): PlayerState {

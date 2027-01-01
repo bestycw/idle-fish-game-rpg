@@ -640,6 +640,7 @@ export default function App() {
     (screen === 'trials' && trialsCategory !== 'dungeons') ||
     screen === 'workshop' ||
     screen === 'codex' ||
+    screen === 'gacha' ||
     screen === 'characters' ||
     screen === 'bag' ||
     screen === 'character';

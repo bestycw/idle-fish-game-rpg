@@ -20,7 +20,7 @@ const REGIONS = [
   ['劫灰原', '速攻与灵伤', ['boss_raiders', 'boss_spirit_wall', 'boss_oil']],
   ['歇马驿', '双医与后排突袭', ['boss_oil_furnace', 'boss_archers', 'boss_raiders']],
   ['二重天阙', '群控与驱散', ['boss_chaos_rite', 'boss_warden', 'boss_shield_stack']],
-  ['内层回廊', '叠盾与灵阵', ['boss_shield_stack', 'boss_spirit_wall', 'boss_wall']],
+  ['内层回廊', '毒雾侵蚀与速袭', ['boss_raiders', 'boss_chaos_rite', 'boss_oil']],
   ['传功殿', '混合输出与队伍续航', ['boss_warden', 'boss_oil_furnace', 'boss_chaos_rite']],
   ['劫域门', '多种解法的综合挑战', ['boss_warden', 'boss_shield_stack', 'boss_spirit_wall']],
 ] as const;

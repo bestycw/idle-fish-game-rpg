@@ -274,7 +274,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
           </div>
         </main>
 
-        <footer className="partner-recruit-actions relative before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-[#081318] before:to-transparent">
+        <footer className="partner-recruit-actions sticky -bottom-8 z-20 -mx-2.5 bg-[#0e2026] px-2.5 pb-4 pt-2.5 shadow-[0_-8px_20px_rgba(7,14,18,0.85)] sm:bottom-0 sm:mx-0 sm:px-0 sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:shadow-none">
           {!revealing && (ticketFocus || tickets > 0) ? (
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
               {ticketFocus ? (

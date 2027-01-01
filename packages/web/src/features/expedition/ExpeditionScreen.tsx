@@ -1233,7 +1233,7 @@ export function ExpeditionScreen({
               </div>
             ) : null}
 
-            <details className="pb-6 text-[11px] text-muted-foreground sm:pb-2">
+            <details className="pb-20 text-[11px] text-muted-foreground sm:pb-2">
               <summary className="cursor-pointer py-1 hover:text-amber-200">
                 查看本趟秘境行程（{run.history.length} 步）
               </summary>
@@ -1245,8 +1245,17 @@ export function ExpeditionScreen({
             </details>
           </section>
 
-          {/* 卷尾：吸底锁定主印 + 1键再探此卷 + 灵枢入口（手机绝不掉出可视区） */}
-          <footer className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-white/[0.1] bg-[#0e1c21]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:-mx-6 sm:flex-row sm:justify-end sm:px-6">
+          {/* 卷尾：吸底锁定主印 + 一键披挂（手机首屏直触！） + 1键再探此卷 + 灵枢入口 */}
+          <footer className="sticky -bottom-8 z-20 -mx-4 flex flex-col gap-2 border-t border-white/[0.1] bg-[#0e1c21] px-4 pb-4 pt-3 shadow-[0_-8px_20px_rgba(7,14,18,0.85)] sm:bottom-0 sm:-mx-6 sm:flex-row sm:justify-end sm:bg-[#0e1c21]/95 sm:px-6 sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:shadow-none">
+            {fittedCount > 0 && equipPowerDelta > 0 ? (
+              <button
+                type="button"
+                onClick={handleOneClickEquip}
+                className="btn-gilt w-full cursor-pointer px-4 py-2.5 text-xs font-semibold sm:hidden"
+              >
+                ✦ 一键全队披挂 ({fittedCount}件 · +{formatPower(equipPowerDelta)})
+              </button>
+            ) : null}
             {getGameProgression(player).features.expeditionTalents ? (
               <button
                 type="button"
@@ -1437,10 +1446,9 @@ export function ExpeditionScreen({
                 ? `第 ${CN_NUM[run.depth] ?? run.depth} 层 · 守关魔主现身`
                 : `第 ${CN_NUM[run.depth] ?? run.depth} 层迷雾岔路 · 择签前行`}
             </strong>
-            {!(run.maidenFree && teaCount < 1) && run.currentChoices.length > 1 ? (
+            {teaCount >= 1 && run.currentChoices.length > 1 ? (
               <button
                 type="button"
-                disabled={teaCount < 1}
                 onClick={() => applyResult(useExpeditionConsumable(player, TEA_ITEM_ID))}
                 className="btn-jade btn-jade--gold px-3 py-1 text-[11px]"
               >
@@ -1831,14 +1839,22 @@ export function ExpeditionScreen({
           <span className="font-medium text-amber-100/90">
             出战主力{run.reserves.length > 0 ? (swapPick ? '（点击下方候补换上）' : '（点主力可轮换候补）') : ''}
           </span>
-          <button
-            type="button"
-            disabled={rationsCount < 1}
-            onClick={() => applyResult(useExpeditionConsumable(player, RATIONS_ITEM_ID))}
-            className="btn-jade min-h-[30px] px-3 py-1 text-[11px]"
-          >
-            服调息丹 +35%血（余 {rationsCount}）
-          </button>
+          {(() => {
+            const needsHeal = [...deployedIds, ...run.reserves].some((id) => (run.hpRatios[id] ?? 1) < 0.999);
+            return (
+              <button
+                type="button"
+                disabled={rationsCount < 1 || !needsHeal}
+                onClick={() => applyResult(useExpeditionConsumable(player, RATIONS_ITEM_ID))}
+                title={!needsHeal ? '全队与候补当前均为满血状态' : '消耗 1 颗调息丹回复全队 35% 生命'}
+                className="btn-jade min-h-[30px] px-3 py-1 text-[11px] disabled:opacity-50"
+              >
+                {rationsCount >= 1 && !needsHeal
+                  ? `全队满血（调息丹余 ${rationsCount}）`
+                  : `服调息丹 +35%血（余 ${rationsCount}）`}
+              </button>
+            );
+          })()}
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -2013,6 +2029,7 @@ export function ExpeditionScreen({
             aria-modal="true"
             aria-label="确认平安撤离"
             onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '24rem' }}
             className="w-full max-w-sm space-y-4 rounded-2xl border border-amber-400/30 bg-[#101c22] p-5 text-left shadow-2xl"
           >
             <header className="space-y-1">

@@ -100,12 +100,15 @@ export function PartnerRosterScreen({
 
   return (
     <div className="partner-roster-screen space-y-5">
-      {/* 极简页首 */}
+      {/* 极简页首（单一寻访主钮，消除双按钮叠放） */}
       <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/10 pb-3">
-        <div className="flex items-baseline gap-2.5">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           <h2 className="font-display text-xl font-bold text-amber-100">道友名录</h2>
           <span className="font-mono text-xs text-muted-foreground">
-            {owned.length}/{summaries.length} 已获 · 修为 {player.currencies.xiuwei}
+            {owned.length}/{summaries.length} 已获 · 阵位 {deployedCount}/5
+            {deployedCount < 5 && availableGachaPulls >= 1 && progression.features.gacha
+              ? ' · 阵未满必出新名宿'
+              : ` · 修为 ${player.currencies.xiuwei}`}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -136,26 +139,10 @@ export function PartnerRosterScreen({
         </div>
       </header>
 
-      {onGoGacha && progression.features.gacha && availableGachaPulls >= 1 && deployedCount < 5 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-500/[0.08] px-3.5 py-2 text-xs">
-          <span className="text-amber-100/95">
-            ✦ 九宫阵尚余 <b className="font-mono text-amber-200">{5 - deployedCount}</b> 席空位 · 可立即寻访{' '}
-            <b className="font-mono text-amber-200">{availableGachaPulls}</b> 次（阵未满 5 人必出新名宿）
-          </span>
-          <button
-            type="button"
-            onClick={onGoGacha}
-            className="btn-jade btn-jade--gold shrink-0 px-3 py-1 text-[11px] font-semibold"
-          >
-            前往寻访 →
-          </button>
-        </div>
-      ) : null}
-
       {/* 出战主力 + 附体法相（无套娃外框） */}
       <PartyReadinessStrip player={player} onOpen={onOpen} compact />
 
-      {/* 单行收拢筛选栏（道友 ≤ 4 人时自动瘦身，避免前期出现企业级多筛选框噪音） */}
+      {/* 单行收拢筛选栏（若全员均已在上方出战阵中且未自定义筛选，避免把同样 2 人原样重复列一遍） */}
       <section className="space-y-3" aria-label="道友名录">
         {owned.length > 4 || hasCustomFilter ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
@@ -228,7 +215,11 @@ export function PartnerRosterScreen({
         </div>
         ) : (
           <div className="flex items-center justify-between border-b border-white/10 pb-2 text-xs">
-            <span className="font-display text-sm text-amber-100/90">随行道友 ({owned.length})</span>
+            <span className="font-display text-sm text-amber-100/90">
+              {owned.length <= deployedCount
+                ? `全员 ${owned.length} 人已列阵出战`
+                : `随行道友 (${owned.length})`}
+            </span>
             <button
               type="button"
               onClick={() => change('owned', 'all')}
@@ -239,7 +230,8 @@ export function PartnerRosterScreen({
           </div>
         )}
 
-        {/* 线装人物花名册：去大灰盒子，改宣纸细线双列行表 */}
+        {/* 线装人物花名册：若已获道友全员都在上方「出战主力」中且未展开全部名录，不再重复克隆同样 2 张卡 */}
+        {owned.length <= deployedCount && !hasCustomFilter ? null : (
         <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
           {visible.map((summary, idx) => {
             const mounted = getMountedSoulAspect(player, summary.template.id);
@@ -321,8 +313,9 @@ export function PartnerRosterScreen({
             );
           })}
         </div>
+        )}
 
-        {!visible.length ? (
+        {!visible.length && !(owned.length <= deployedCount && !hasCustomFilter) ? (
           <div className="py-10 text-center text-xs text-muted-foreground">
             没有符合条件的道友，
             <button

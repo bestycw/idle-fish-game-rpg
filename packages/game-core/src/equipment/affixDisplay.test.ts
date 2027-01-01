@@ -45,8 +45,8 @@ describe('affixDisplay', () => {
       baseStats: { atk: 20, maxHp: 40, spd: 5 },
       enhanceLevel: 2,
     });
-    assert.equal(rows[0]?.line, '攻击 220 (+20)');
-    assert.equal(rows[1]?.enhanceDelta, 40);
+    assert.equal(rows[0]?.line, '攻击 250 (+50)');
+    assert.equal(rows[1]?.enhanceDelta, 100);
     assert.equal(rows[2]?.line, '身法 6 (+1)');
   });
 

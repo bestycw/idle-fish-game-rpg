@@ -35,6 +35,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
   const [selectedId, setSelectedId] = useState('');
   const [mode, setMode] = useState<'enhance' | 'inherit'>('enhance');
   const [targetId, setTargetId] = useState('');
+  const [flashTick, setFlashTick] = useState(0);
   const items = player.inventory
     .filter((item) => CORE_EQUIP_SLOTS.includes(item.slot))
     .sort((a, b) => {
@@ -63,6 +64,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
     const result = tryEnhanceTo(state, selected.id, level);
     if (result.ok) {
       playSfx('win');
+      setFlashTick((n) => n + 1);
       const deltaPwr = Math.max(0, displayPartyPower(result.state) - beforePwr);
       pushNotice(deltaPwr > 0 ? `✦ ${result.message} 全队战力 +${formatPower(deltaPwr)}！` : `✦ ${result.message}`);
     } else {
@@ -87,7 +89,11 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
         <button type="button" aria-pressed={mode === 'enhance'} onClick={() => setMode('enhance')}>强化</button>
         <button type="button" aria-pressed={mode === 'inherit'} onClick={() => setMode('inherit')}>继承</button>
       </nav>
-      <div className="enhance-art equip-rarity-surface" style={equipmentRarityStyle(selected.rarity)}>
+      <div
+        key={`anvil-${selected.id}-${flashTick}`}
+        className={`enhance-art equip-rarity-surface transition-all ${flashTick > 0 ? 'reveal-up ring-2 ring-amber-400/75 shadow-[0_0_24px_rgba(245,158,11,0.35)]' : ''}`}
+        style={equipmentRarityStyle(selected.rarity)}
+      >
         <EquipmentArt slot={selected.slot} preset={preset} itemName={selected.name} size="detail" /><div><EquipmentRarityBadge rarity={selected.rarity} />
           <h3>{equipmentDisplayName(selected)}</h3><p>{SLOT_NAMES[selected.slot]} · 当前强化 <b>+{selected.enhanceLevel}</b></p></div>
       </div>
@@ -113,7 +119,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
           强化至 +{milestone} <small className="resource-with-label">{batch.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{batch.stones}{stoneName}</small></button>
         <button type="button" className={batch.ready ? 'stage-ghost' : 'stage-primary'} disabled={!once.ready} onClick={() => upgrade(selected.enhanceLevel + 1)}>
           强化一次 <small className="resource-with-label">{once.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{once.stones}{stoneName}</small></button>
-        {!once.ready ? <p role="status">{once.reason}</p> : <p>100%成功 · 每级基础属性 +8%（+5 达 +40%）· 词缀保持不变</p>}
+        {!once.ready ? <p role="status">{once.reason}</p> : <p>100%成功 · 每级基础属性 +12%（+5 达 +60%）· 词缀保持不变</p>}
       </div> : <div className="enhance-actions">
         <button type="button" className="stage-primary" disabled={Boolean(inheritReason)} onClick={() => target && setPlayer(state => {
           const result = inheritEnhance(state, selected.id, target.id);

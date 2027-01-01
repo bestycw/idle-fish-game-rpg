@@ -137,9 +137,11 @@ export function dispatchAvatarRoam(
       }
     : next;
   const party = buildPlayerParty(roamPlayer).map((u) => {
-    if (!u.isHero) return u;
+    const baseQi = Math.min(u.maxQi, 20 + (u.startQiBonus ?? 0));
+    if (!u.isHero) return { ...u, qi: baseQi };
     return {
       ...u,
+      qi: baseQi,
       atk: Math.round(u.atk * (offForm === 'sword' ? 1.12 : 1)),
       maxHp: Math.round(u.maxHp * (offForm === 'cauldron' ? 1.14 : 1)),
       hp: Math.round(u.hp * (offForm === 'cauldron' ? 1.14 : 1)),

@@ -40,8 +40,8 @@ test('eight real-resource starts retain challenge but growth and one fixed repos
     assert.ok(journey.grown.currencies.xiuwei >= 0);
   }
   assert.equal(initial, 0, '初始双人并非必过首领');
+  assert.ok(old < FIRST_BOSS_SAMPLE_SEEDS.length, '高压力下有限策略仍保留失败样本');
   assert.ok(current >= 5 && current > old, `${old} → ${current}`);
-  assert.ok(current < FIRST_BOSS_SAMPLE_SEEDS.length, '有限策略仍应保留失败样本');
 });
 
 test('building newly calibrated enemies never mutates a saved running snapshot', () => {

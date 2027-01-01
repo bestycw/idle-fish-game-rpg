@@ -42,7 +42,10 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
   const fateTokens = getItemCount(player, 'fate_token');
   const daoSeals = getDaoSealBalance(player);
   const showFate = fateTokens > 0 || progression.features.gacha;
-  const showSeals = daoSeals > 0 || progression.tabs.codex || (player.wins ?? 0) > 0;
+  const showSeals =
+    progression.features.expeditionTalents ||
+    progression.features.expeditionPrayer ||
+    progression.tabs.codex;
 
   return (
     <div
@@ -141,7 +144,10 @@ export function StatusBar({
   const fateTokens = getItemCount(player, 'fate_token');
   const daoSeals = getDaoSealBalance(player);
   const showFate = fateTokens > 0 || progression.features.gacha;
-  const showSeals = daoSeals > 0 || progression.tabs.codex || (player.wins ?? 0) > 0;
+  const showSeals =
+    progression.features.expeditionTalents ||
+    progression.features.expeditionPrayer ||
+    progression.tabs.codex;
   const showAscensionProgress = progression.features.ascension;
   const clearedRegions = worldView(player).clearedRegions.length;
   const staminaPct = Math.max(0, Math.min(100, Math.round((stamina.current / Math.max(1, stamina.max)) * 100)));

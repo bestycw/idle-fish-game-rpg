@@ -1,4 +1,5 @@
 import type { Rarity } from '../../shared/types.js';
+import { isRoster100KeepId } from './roster100Keep.js';
 
 export type UnlockBatch = 'start' | 'ch1' | 'ch2' | 'ch3' | 'ch4' | 'ch5' | 'ch6';
 
@@ -58,7 +59,7 @@ export const CIRCLE_BONDS: BondPair[] = [
   { a: 'zhuge', b: 'jiangwei', label: '传灯' },
   { a: 'zhuge', b: 'huangyueying', label: '琴瑟' },
   { a: 'guanyu', b: 'huatuo', label: '刮骨' },
-  { a: 'liubei', b: 'menghuo', label: '七擒' },
+  { a: 'zhuge', b: 'menghuo', label: '七擒' },
   { a: 'caocao', b: 'dianwei', label: '恶来' },
   { a: 'caocao', b: 'xuchu', label: '虎痴' },
   { a: 'caocao', b: 'guojia', label: '奉孝' },
@@ -221,8 +222,8 @@ export function riverEraForCircle(circleId: CircleId | null): RiverEra {
 export function bondsFor(templateId: string): RosterBond[] {
   const out: RosterBond[] = [];
   for (const b of CIRCLE_BONDS) {
-    if (b.a === templateId) out.push({ with: b.b, label: b.label });
-    else if (b.b === templateId) out.push({ with: b.a, label: b.label });
+    if (b.a === templateId && isRoster100KeepId(b.b)) out.push({ with: b.b, label: b.label });
+    else if (b.b === templateId && isRoster100KeepId(b.a)) out.push({ with: b.a, label: b.label });
   }
   return out;
 }

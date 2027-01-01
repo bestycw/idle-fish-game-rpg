@@ -147,19 +147,23 @@ export const DESTINY_DUOS_PLUGIN: GamePlugin = {
       },
     });
 
-    // 3. 洞府坊市扩展钩子：注入宿命灵草秘匣（每日限购 1 份，与命缘币商品差异化不重复）
-    ctx.registerCaveMarketOfferProvider((_state, marketCtx) => [
-      {
-        id: `offer_plugin_destiny_pack_${marketCtx.refreshCount}`,
-        kind: 'item',
-        title: '宿命灵草秘匣 (+8)',
-        subtitle: '由【宿命合击扩展包】注入的每日特惠炼丹灵草',
-        goldCost: 160,
-        maxStock: 1,
-        itemId: 'mat_herb_mist',
-        itemCount: 8,
-      },
-    ], 50);
+    // 3. 洞府坊市扩展钩子：注入宿命灵草秘匣（每日限购 1 份，随境界定价且刷新不重置，杜绝高境套利击穿培元丹定价）
+    ctx.registerCaveMarketOfferProvider((state, _marketCtx) => {
+      const heroTier = Math.max(0, state.roster?.hero?.breakthroughTier ?? 0);
+      const scaledCost = 160 + heroTier * 110;
+      return [
+        {
+          id: 'offer_plugin_destiny_pack_daily',
+          kind: 'item',
+          title: '宿命灵草秘匣 (+8)',
+          subtitle: '由【宿命合击扩展包】注入的每日特惠炼丹灵草（每日限购 1 份）',
+          goldCost: scaledCost,
+          maxStock: 1,
+          itemId: 'mat_herb_mist',
+          itemCount: 8,
+        },
+      ];
+    }, 50);
   },
 };
 

@@ -325,7 +325,7 @@ export function IdleDojoPanel({
             onClick={() => setAlchemyOpen((v) => !v)}
             className="btn-subtle px-3 py-1.5 text-xs"
           >
-            <span>{alchemyOpen ? '收起丹炉 ▲' : '丹炉炼制（秘境丹药）▼'}</span>
+            <span>{alchemyOpen ? '收起丹炉 ▲' : '丹炉炼制（培元丹）▼'}</span>
           </button>
         </div>
         <div className={alchemyOpen ? 'mt-3 lg:mt-0' : 'hidden lg:block'}>

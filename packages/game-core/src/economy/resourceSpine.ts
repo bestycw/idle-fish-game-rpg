@@ -56,7 +56,7 @@ export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
     name: '器魂材',
     shortName: '器',
     role: '养装专线 · 碎片与淬灵石',
-    sources: '秘境行、定向猎装、分解装备、摸鱼道场',
+    sources: '秘境行、破劫飞升、分解装备、摸鱼道场',
     sinks: '6 槽定向锻造、装备强化、词缀洗练',
   },
   {

@@ -28,7 +28,7 @@ test('套装补缺按本人穿戴计数，不借队友装备，过滤无法穿�
   assert.equal(plan.slots.find(row => row.slot === 'feet')!.availableId, 'bag');
   assert.equal(plan.slots.find(row => row.slot === 'chest')!.availableId, undefined);
   assert.equal(plan.slots.find(row => row.slot === 'weapon')!.countAfter, 1);
-  assert.deepEqual(plan.slots.find(row => row.slot === 'head')!.gainedBonuses, ['2件·铁壁骨']);
+  assert.deepEqual(plan.slots.find(row => row.slot === 'head')!.gainedBonuses, ['2件·铁壁骨：格挡+4% · 韧性+4%']);
   assert.equal(setForgePlan(p, 'unknown', 'set_tiebi'), undefined);
   assert.equal(setForgePlan(p, 'hero', 'unknown'), undefined);
   assert.deepEqual(p, saved, '查看补缺不修改库存或装备');
@@ -39,8 +39,8 @@ test('补件提示同时列出新套装收益和被替换套装损失，兼容�
     piece('b', 'head', 'set_pojun'), piece('c', 'feet')], characterEquip: { hero: { weapon: 'a', head: 'b', feet: 'c' } } };
   const row = setForgePlan(p, 'hero', 'set_tiebi')!.slots.find(row => row.slot === 'head')!;
   assert.equal(row.countAfter, 2);
-  assert.deepEqual(row.gainedBonuses, ['2件·铁壁骨']);
-  assert.deepEqual(row.lostBonuses, ['2件·破军锋']);
+  assert.deepEqual(row.gainedBonuses, ['2件·铁壁骨：格挡+4% · 韧性+4%']);
+  assert.deepEqual(row.lostBonuses, ['2件·破军锋：终伤+4% · 穿透+8']);
   assert.equal(setForgePlan(p, 'hero', 'set_demo_1')!.count, 2);
 });
 

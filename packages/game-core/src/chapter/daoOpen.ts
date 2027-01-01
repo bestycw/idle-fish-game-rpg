@@ -68,7 +68,7 @@ export const DAO_BRANCHES: readonly DaoBranchDef[] = [
     sealChar: '器',
     tag: '万物赋予 · 秘境登仙',
     poeticLine: '万物皆可铭刻道韵，本命四态圆满、通天登仙验阵无阻。',
-    unlocksSummary: '开启万物赋予台与 20 项三才共鸣、山海秘境试炼与修炼塔',
+    unlocksSummary: '开启万物赋予台与 20 项三才共鸣、本命神通槽进阶与山海秘境纵深',
     primaryBonus: '主修特权：本命法宝提前解锁第 1 神通槽，吞装塑灵收益 +25%',
     ctaTarget: 'workshop:artifact',
   },

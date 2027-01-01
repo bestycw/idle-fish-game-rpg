@@ -161,18 +161,18 @@ export function GameShell({
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed inset-x-3 top-[calc(env(safe-area-inset-top,0px)+82px)] z-40 flex justify-center md:inset-x-auto md:left-1/2 md:top-[56px] md:w-auto md:max-w-[420px] md:-translate-x-1/2 md:justify-center"
+            className="shrink-0 border-b border-amber-400/25 bg-[#0e1f26]/95 px-3 py-1.5"
           >
-            <div className="game-notice-pop pointer-events-none flex w-full max-w-[400px] items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-[#0e1f26]/95 px-3 py-1.5 text-left shadow-[0_8px_24px_rgba(0,0,0,0.52)] backdrop-blur-md">
-              <div className="flex min-w-0 flex-1 items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
+            <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 text-left">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
                 <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-amber-50/95">{notice}</p>
               </div>
               <button
                 type="button"
                 aria-label="关闭提示"
                 onClick={() => onDismissNotice?.()}
-                className="pointer-events-auto flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm text-stone-300 transition hover:bg-white/10 hover:text-white"
+                className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm text-stone-300 transition hover:bg-white/10 hover:text-white"
               >
                 ×
               </button>

@@ -2,7 +2,6 @@ import { buildDirectionsForPartner, comparePartnerSwap, getTemplate, MAX_PARTY_S
 import { rarityNameTone } from '@/lib/tones';
 import { InkPortrait } from '@/components/game/InkArt';
 import { useMemo, useState } from 'react';
-import { PillStep } from '../inventory/AlchemyPanel';
 import { PartnerBuildHint } from '../character/PartnerBuildHint';
 
 export function GachaReceiptPanel({ player, items, onOpen, onDeploy, onFormation, setPlayer, pushNotice }: {
@@ -48,7 +47,6 @@ export function GachaReceiptPanel({ player, items, onOpen, onDeploy, onFormation
                 ? <button type="button" className="stage-primary" onClick={() => onDeploy(receipt.templateId)}>上阵 · {receipt.name}</button>
                 : <button type="button" className="partner-link-button" onClick={onFormation}>布阵详情 ›</button>}
           </div>
-          {receipt.isNew ? <PillStep compact player={player} id={receipt.templateId} setPlayer={setPlayer} pushNotice={pushNotice} /> : null}
           <p className="partner-skill-line"><strong>{summary.skill.name}</strong><span>{targetPatternLabel(summary.skill.targetPattern)} · 耗气{summary.skill.qiCost}</span></p>
           <div className="partner-tool-list">{summary.tools.map(tool => <span key={tool.label} className="partner-tool">{tool.label}{tool.conditional ? '·条件' : tool.source === 'gear' ? '·装' : ''}</span>)}</div>
           {!summary.onField && Object.keys(player.formation).length >= MAX_PARTY_SIZE && fieldIds.length > 0 && <details className="partner-build-hint">
@@ -85,6 +83,5 @@ export function GachaReceiptPanel({ player, items, onOpen, onDeploy, onFormation
         </article>;
       })}
     </div>
-    <p className="partner-panel-note">含已解锁的条件分支；是否触发取决于战况，不保证胜率。</p>
   </section>;
 }

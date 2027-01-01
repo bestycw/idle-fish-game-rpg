@@ -128,8 +128,8 @@ export { STARTER_OWNED_IDS };
 /** 每境小节点数（修为点；满后才能破境） */
 export const CULTIVATION_NODES_PER_TIER = 10;
 
-/** 每个已完成小节点折合主属性（筑基及以上每重 +1.2%，保持大罗万级不通胀） */
-export const CULTIVATION_NODE_MAIN_PCT = 0.012;
+/** 每个已完成小节点折合主属性（筑基及以上每重 +2.2%，UI 口径与底层结算 100% 统一） */
+export const CULTIVATION_NODE_MAIN_PCT = 0.022;
 
 /** 第一境（炼气）入门周天吐纳加速：每重主属性 +6%（十重满 +60%），配合仙道经脉共鸣冲重反馈显著 */
 export const CULTIVATION_FIRST_TIER_NODE_MAIN_PCT = 0.06;
@@ -157,7 +157,7 @@ export function levelCapForTier(tier: number): number {
  * - 开光及以上按同比例平滑映射至 [realmStartLevel(tier), minBreakthroughLevel(tier) - 1]
  */
 export const CULTIVATION_NODE_LEVEL_FRACS: readonly number[] = [
-  0, 0.04, 0.09, 0.17, 0.27, 0.395, 0.55, 0.70, 0.85, 0.95,
+  0, 0.02, 0.05, 0.09, 0.18, 0.32, 0.48, 0.65, 0.82, 0.95,
 ] as const;
 
 /** 点亮本境第 nodeIndex 重（0..9 → 一重..十重）所需的最低角色等级 */
@@ -578,16 +578,17 @@ export function deriveGrowthStats(
   const starNonCultPct = acc.mainPct - cultPct;
   const curNodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
 
-  // Lv.1~79 保持原始公式（严格兼容低级数值测试）；Lv.80+ 启用指数级境界乘区 + 破境保底后独立叠乘本境十脉，杜绝任何节点被保底锁吞成 +0！
+  // Lv.1~79 保持原始公式（严格兼容低级数值测试）；Lv.80+ 启用指数级境界乘区，破境保底锚定在破境门槛处并乘以本境真实等级增益，彻底消灭筑基→化神被扁平对数保底锁死的「攻+0/防+0」死水！
   let scale: number;
   if (tier >= 1 && lv >= 80) {
-    const nodePctPerStep = 0.022;
-    const rawTierScaleAtZero = (t: number): number => {
-      const tEff = effectiveLevelForStats(lv, t);
+    const nodePctPerStep = CULTIVATION_NODE_MAIN_PCT;
+    const rawTierScaleAt = (t: number, atLv: number): number => {
+      const tEff = effectiveLevelForStats(atLv, t);
       const tLvFactor = (1 + (tEff.effectiveLevel - 1) * 0.035) * tEff.overMainMult;
+      const atRamp = atLv >= 20 ? Math.min(1, (atLv - 20) / 80) : 0;
       const tBonus =
         (1 + t * REALM_TIER_MAIN_PCT) *
-        (t >= 1 ? Math.pow(1 + 0.26 * breakthroughLvRamp, t) : 1);
+        (t >= 1 ? Math.pow(1 + 0.26 * atRamp, t) : 1);
       const tZeroCult =
         t === 0
           ? 0
@@ -596,24 +597,29 @@ export function deriveGrowthStats(
       return tLvFactor * tBonus * (1 + starNonCultPct + tZeroCult) * foundationMult;
     };
 
-    // t = 0 满十脉的完整倍率
-    const t0Eff = effectiveLevelForStats(lv, 0);
-    const t0LvFactor = (1 + (t0Eff.effectiveLevel - 1) * 0.035) * t0Eff.overMainMult;
-    const t0FullScale =
-      t0LvFactor *
+    const lvFactorAt = (t: number, atLv: number): number => {
+      const tEff = effectiveLevelForStats(atLv, t);
+      return (1 + (tEff.effectiveLevel - 1) * 0.035) * tEff.overMainMult;
+    };
+
+    // 逐境在破境门槛（minBreakthroughLevel(t - 1)）计算 1.12× 破境跃迁基准，再乘以本境真实等级增长比（严格每级递增、零压境倒跌、大罗严控在万~数十万级不通胀）
+    let prevFullAtNextCap =
+      lvFactorAt(0, minBreakthroughLevel(0)) *
       (1 + starNonCultPct + CULTIVATION_NODES_PER_TIER * CULTIVATION_FIRST_TIER_NODE_MAIN_PCT) *
       foundationMult;
 
-    let prevFullScale = t0FullScale;
-    let curBaseScale = t0FullScale;
+    let curBaseScale = prevFullAtNextCap;
     for (let t = 1; t <= tier; t += 1) {
-      let baseT = rawTierScaleAtZero(t);
-      if (lv >= minBreakthroughLevel(t - 1)) {
-        const floorT = prevFullScale * 1.2;
-        if (baseT < floorT) baseT = floorT;
-      }
+      const enterLv = minBreakthroughLevel(t - 1);
+      const evalLv = t === tier ? lv : Math.max(enterLv, minBreakthroughLevel(t));
+      const baseAtEnter = Math.max(rawTierScaleAt(t, enterLv), prevFullAtNextCap * 1.12);
+      const inTierRatio =
+        evalLv >= enterLv
+          ? lvFactorAt(t, evalLv) / Math.max(0.01, lvFactorAt(t, enterLv))
+          : 1;
+      const baseT = Math.max(rawTierScaleAt(t, evalLv), baseAtEnter * inTierRatio);
       curBaseScale = baseT;
-      prevFullScale = baseT * (1 + CULTIVATION_NODES_PER_TIER * nodePctPerStep);
+      prevFullAtNextCap = baseT * (1 + CULTIVATION_NODES_PER_TIER * nodePctPerStep);
     }
     scale = curBaseScale * (1 + curNodes * nodePctPerStep);
   } else {
@@ -774,10 +780,22 @@ export function tryCultivateNode(state: PlayerState, templateId: string): Growth
   }
   const nextNodes = nodes + 1;
   progress.cultivationNodes = nextNodes;
+  const nextRoster = { ...s.roster, [templateId]: progress };
+  // 道脉共鸣：主角周天吐纳冲重时，全队同境或低脉已拥有道友同步共鸣经脉，实打实提升全队实战战力与伤害！
+  if (templateId === 'hero') {
+    for (const [id, entry] of Object.entries(nextRoster)) {
+      if (id === 'hero' || !entry?.owned) continue;
+      const curTier = Math.max(0, entry.breakthroughTier ?? 0);
+      const curNode = Math.max(0, entry.cultivationNodes ?? 0);
+      if (curTier === tier && curNode < nextNodes) {
+        nextRoster[id] = { ...entry, cultivationNodes: nextNodes };
+      }
+    }
+  }
   const updated: PlayerState = {
     ...s,
     currencies: { ...s.currencies, xiuwei: xiuwei - cost },
-    roster: { ...s.roster, [templateId]: progress },
+    roster: nextRoster,
   };
   const ms = grantCrossedMilestones(s, updated);
   const gainText = formatMainPct(cultivationNodeMainPct(tier));
