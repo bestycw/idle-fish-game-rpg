@@ -171,18 +171,21 @@ export function GameShell({
               role="status"
               aria-live="polite"
               className={cn(
-                'pointer-events-none fixed left-3 right-3 z-[65] flex flex-col gap-1.5 sm:bottom-4 sm:left-auto sm:right-3 sm:w-[min(88vw,17.5rem)]',
-                toastLiftMobile ? 'bottom-[9.4rem]' : 'bottom-[4.85rem]',
+                'pointer-events-none fixed left-3 right-3 z-[65] flex flex-col gap-1.5 bottom-[4.65rem] sm:bottom-4 sm:left-auto sm:right-3 sm:w-[min(90vw,24rem)]',
+                toastLiftMobile ? 'bottom-[4.9rem]' : '',
               )}
             >
-              {list.map((item) => (
+              {list.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="pointer-events-none flex w-full items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-[#0c1d24]/96 px-3 py-2 text-left shadow-[0_12px_32px_rgba(0,0,0,0.72)] backdrop-blur-md"
+                  className={cn(
+                    'pointer-events-none w-full items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-[#0c1d24]/96 px-2.5 py-1.5 text-left shadow-[0_12px_32px_rgba(0,0,0,0.72)] backdrop-blur-md sm:px-3 sm:py-2',
+                    idx < list.length - 1 ? 'hidden sm:flex' : 'flex',
+                  )}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]" aria-hidden="true" />
-                    <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-amber-50/95">{item.text}</p>
+                    <p className="line-clamp-2 min-w-0 flex-1 text-[11px] leading-snug text-amber-50/95 sm:line-clamp-3 sm:text-xs">{item.text}</p>
                   </div>
                   <button
                     type="button"

@@ -128,7 +128,7 @@ export function formatBlessingBlurb(defOrId: ExpeditionBlessingDef | string, ran
     case 'blessing_spirit_breath':
       return `回合末全队存活道友回复 ${pct(7)}% 最大生命并补 ${num(8)} 点灵气（触发溢疗连锁）。`;
     case 'blessing_edge_honing':
-      return `开战全员攻击 +${pct(18)}%、穿透 +${num(20)}，打盾与直伤同步抬升。`;
+      return `开战全员攻击 +${pct(18)}%、穿透 +${num(20)}，破盾与直伤同步抬升。`;
     case 'blessing_blood_frenzy':
       return `开战血量低于 70% 单位攻击 +${pct(28)}%，直击附带 ${pct(25)}% 攻燃血追伤。`;
     case 'blessing_opening_spark':
@@ -222,7 +222,7 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
     rarity: 'rare',
     poolTier: 'mortal',
     tag: '续航',
-    blurb: '开战全员获 22% 生命护盾，受击反震攻击者 30% 攻伤害。',
+    blurb: '开战全员获 22% 生命护盾，受击反震攻击者 30% 攻击伤害。',
     onBattleStart(state, rank) {
       const pct = 0.22 * rankScale(rank);
       for (const u of state.player.units) {
@@ -246,7 +246,7 @@ export const EXPEDITION_BLESSINGS: ExpeditionBlessingDef[] = [
     rarity: 'rare',
     poolTier: 'mortal',
     tag: '破盾',
-    blurb: '开战全员攻击 +18%、穿透 +20，打盾与直伤同步抬升。',
+    blurb: '开战全员攻击 +18%、穿透 +20，破盾与直伤同步抬升。',
     onBattleStart(state, rank) {
       const s = rankScale(rank);
       for (const u of state.player.units) {

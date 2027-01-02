@@ -47,7 +47,7 @@ const DEFS: T3Def[] = [
   { id: 'fx_soul_rip', name: '夺魂', group: 'weapon', scope: 'combat', description: '击杀 +6 气' },
   { id: 'fx_shield_qi', name: '破盾息', group: 'weapon', scope: 'combat', description: '打破/驱散护盾时 +4 气' },
   { id: 'fx_follow_up', name: '收势', group: 'weapon', scope: 'combat', description: '本场第一次技能后，下一记普攻倍率 +0.3' },
-  { id: 'fx_skill_heal_block', name: '封生', group: 'weapon', scope: 'combat', description: '技能命中35%施加禁疗2回合，禁止目标受疗，可被净化' },
+  { id: 'fx_skill_heal_block', name: '封生', group: 'weapon', scope: 'combat', description: '技能命中35%施加禁疗2回合（可被净化）' },
 
   { id: 'fx_start_shield', name: '先手结界', group: 'armor', scope: 'combat', description: '开战盾 8% 最大生命' },
   { id: 'fx_hit_shield', name: '临危结界', group: 'armor', scope: 'combat', description: '被击 15% 获盾 6% 生命' },

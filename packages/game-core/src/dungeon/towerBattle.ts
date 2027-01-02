@@ -9,6 +9,7 @@ import { grantRecruitChallengeProgress } from '../reward/recruitProgress.js';
 import { realmExpPillFor } from '../reward/expPills.js';
 import { transactItems } from '../items/ledger.js';
 import { deployedHasT3 } from '../equipment/loadout.js';
+import { localDayKey } from './dailyClaim.js';
 import { ENCOUNTERS } from './encounters.js';
 import { climbTower, getTowerFloor, isTowerMilestone, xiuweiForFloor } from './tower.js';
 import { applyOuterDaoHooksOnBattle, prepareShadows } from '../traits/shadows.js';
@@ -94,7 +95,7 @@ export function towerRevisitReward(state: PlayerState): number {
 export const TOWER_MAX_REVISIT_PER_DAY = 3;
 
 export function getTowerRevisitRemaining(state: PlayerState, now = Date.now()): number {
-  const today = new Date(now).toISOString().slice(0, 10);
+  const today = localDayKey(now);
   const used = state.towerRevisitDay === today ? Math.max(0, state.towerRevisitCount ?? 0) : 0;
   return Math.max(0, TOWER_MAX_REVISIT_PER_DAY - used);
 }
@@ -108,7 +109,7 @@ export function revisitTower(
     return { ok: false, state, message: '先击败第一层守敌，再开启复修。', gainedXiuwei: 0 };
   }
   if (state.battleSession?.phase === 'running') return { ok: false, state, message: '请先完成当前战斗。', gainedXiuwei: 0 };
-  const today = new Date(now).toISOString().slice(0, 10);
+  const today = localDayKey(now);
   const used = state.towerRevisitDay === today ? Math.max(0, state.towerRevisitCount ?? 0) : 0;
   if (used >= TOWER_MAX_REVISIT_PER_DAY) {
     return {

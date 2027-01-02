@@ -895,21 +895,21 @@ function executeCustomLaw(
     };
 
     if (law.effect === 'strike_spirit') {
-      // 破盾、己盾碎与溢疗流派在高压厚盾关（如 10 重 3 纹）与盾爆天劫处于同一强度梯队（倍率差收敛在 ≤1.35×）
+      // 破盾、己盾碎与溢疗流派在高压厚盾关（如 10 重 3 纹与十煞归墟）与盾爆天劫处于同一强度梯队
       const causeBoost =
         law.cause === 'on_overheal'
           ? 2.25
           : law.cause === 'on_ally_shield_break'
-            ? 1.9
+            ? 3.15
             : law.cause === 'on_shield_break'
-              ? 1.75
-              : 1.25;
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.68 * causeBoost * effectiveScale), ctx.chainDepth, scaleOpts);
+              ? 2.95
+              : 1.5;
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.78 * causeBoost * effectiveScale), ctx.chainDepth, scaleOpts);
       let any = false;
       for (const foe of pickOffensiveTargets()) {
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
-          bypassShield: forcePierce || law.cause === 'on_shield_break' || law.cause === 'on_overheal',
+          bypassShield: forcePierce || law.cause === 'on_shield_break' || law.cause === 'on_overheal' || law.cause === 'on_ally_shield_break',
           resonanceId: `custom_law_${slotIndex}`,
           resonanceName: label,
           chainGroupId: ctx.chainGroupId,
@@ -920,18 +920,32 @@ function executeCustomLaw(
         if (res.brokeShield) ctx.dispatchNested('on_shield_break', { actor: owner, target: foe, chainFrom: label });
         if (res.killed) ctx.dispatchNested('on_unit_kill', { actor: owner, target: foe, chainFrom: label });
       }
+      // 破盾雷 / 盾反触发时同步以余劲为残血 2 名队友凝护 9% 灵盾，令纯攻破盾/非堕落盾反具备真实高压续航容错！
+      if (any && (law.cause === 'on_shield_break' || law.cause === 'on_ally_shield_break')) {
+        const lowestTwo = [...allies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, 2);
+        for (const lowest of lowestTwo) {
+          ctx.actions.grantShield(owner, lowest, Math.max(1, Math.floor(lowest.maxHp * 0.09)), {
+            source: 'dao_resonance',
+            resonanceId: `custom_law_${slotIndex}`,
+            resonanceName: `${label}·护脉`,
+            chainGroupId: ctx.chainGroupId,
+            chainDepth: ctx.chainDepth,
+            report: (sh) => `【${label}】余劲护脉为${lowest.name}凝盾 +${sh}`,
+          });
+        }
+      }
       return any;
     }
 
     if (law.effect === 'apply_bleed' || law.effect === 'apply_poison') {
       const statusId = law.effect === 'apply_bleed' ? 'bleed' : 'poison';
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.2 * effectiveScale), ctx.chainDepth, scaleOpts);
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.36 * effectiveScale), ctx.chainDepth, scaleOpts);
       let any = false;
       for (const foe of pickOffensiveTargets()) {
-        ctx.actions.applyStatus(owner, foe, statusId, 2, { layers: 1, value: 0.04, suppressDotBus: true });
+        ctx.actions.applyStatus(owner, foe, statusId, 2, { layers: 2, value: 0.04, suppressDotBus: true });
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
-          bypassShield: forcePierce,
+          bypassShield: forcePierce || true,
           resonanceId: `custom_law_${slotIndex}`,
           resonanceName: label,
           chainGroupId: ctx.chainGroupId,
@@ -950,20 +964,20 @@ function executeCustomLaw(
           f.statuses.some(
             (s) =>
               (s.statusId === 'bleed' || s.statusId === 'poison' || s.statusId === 'burn') &&
-              (s.layers ?? 1) >= 2,
+              (s.layers ?? 1) >= 1,
           ),
         ) ?? null;
       if (!dotTarget) return false;
       const dot = dotTarget.statuses.find(
         (s) =>
           (s.statusId === 'bleed' || s.statusId === 'poison' || s.statusId === 'burn') &&
-          (s.layers ?? 1) >= 2,
+          (s.layers ?? 1) >= 1,
       )!;
-      const nextLayers = (dot.layers ?? 2) - 2;
+      const nextLayers = (dot.layers ?? 1) - 1;
       if (nextLayers <= 0) dotTarget.statuses = dotTarget.statuses.filter((s) => s !== dot);
       else dot.layers = nextLayers;
 
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.78 * effectiveScale), ctx.chainDepth, scaleOpts);
+      const dmg = scaleChainValue(Math.floor(owner.atk * 2.55 * effectiveScale), ctx.chainDepth, scaleOpts);
       const targets =
         mod.scope === 'aoe'
           ? liveFoes
@@ -974,7 +988,7 @@ function executeCustomLaw(
       for (const foe of targets) {
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
-          bypassShield: forcePierce,
+          bypassShield: true,
           resonanceId: `custom_law_${slotIndex}`,
           resonanceName: label,
           chainGroupId: ctx.chainGroupId,
@@ -985,21 +999,36 @@ function executeCustomLaw(
         if (res.brokeShield) ctx.dispatchNested('on_shield_break', { actor: owner, target: foe, chainFrom: label });
         if (res.killed) ctx.dispatchNested('on_unit_kill', { actor: owner, target: foe, chainFrom: label });
       }
+      if (any) {
+        const lowestTwo = [...allies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, 2);
+        for (const lowest of lowestTwo) {
+          ctx.actions.healUnit(owner, lowest, Math.max(1, Math.floor(lowest.maxHp * 0.12)), {
+            source: 'dao_resonance',
+            resonanceId: `custom_law_${slotIndex}`,
+            resonanceName: `${label}·汲血`,
+            chainGroupId: ctx.chainGroupId,
+            chainDepth: ctx.chainDepth,
+            report: (applied) => `【${label}】引爆汲灵为${lowest.name}回血 ${applied}`,
+          });
+        }
+      }
       return any;
     }
 
     if (law.effect === 'detonate_all_dots') {
       let any = false;
+      let detonatedLayers = 0;
       for (const foe of liveFoes) {
         const dots = foe.statuses.filter(
           (s) => s.statusId === 'bleed' || s.statusId === 'poison' || s.statusId === 'burn',
         );
         const totalLayers = dots.reduce((sum, s) => sum + Math.max(1, s.layers ?? 1), 0);
         if (totalLayers <= 0) continue;
+        detonatedLayers += totalLayers;
         foe.statuses = foe.statuses.filter(
           (s) => s.statusId !== 'bleed' && s.statusId !== 'poison' && s.statusId !== 'burn',
         );
-        const dmg = scaleChainValue(Math.floor(owner.atk * 0.32 * totalLayers * effectiveScale), ctx.chainDepth, scaleOpts);
+        const dmg = scaleChainValue(Math.floor(owner.atk * Math.max(2.4, 1.35 * totalLayers) * effectiveScale), ctx.chainDepth, scaleOpts);
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
           source: 'dao_resonance',
           bypassShield: true,
@@ -1013,6 +1042,18 @@ function executeCustomLaw(
         if (res.brokeShield) ctx.dispatchNested('on_shield_break', { actor: owner, target: foe, chainFrom: label });
         if (res.killed) ctx.dispatchNested('on_unit_kill', { actor: owner, target: foe, chainFrom: label });
       }
+      if (any && detonatedLayers >= 1) {
+        for (const ally of allies) {
+          ctx.actions.healUnit(owner, ally, Math.max(1, Math.floor(ally.maxHp * 0.1)), {
+            source: 'dao_resonance',
+            resonanceId: `custom_law_${slotIndex}`,
+            resonanceName: `${label}·蚀灵回春`,
+            chainGroupId: ctx.chainGroupId,
+            chainDepth: ctx.chainDepth,
+            report: (applied) => `【${label}】万蚀反哺为${ally.name}回血 ${applied}`,
+          });
+        }
+      }
       return any;
     }
 
@@ -1020,12 +1061,11 @@ function executeCustomLaw(
       const spend = Math.floor(owner.shield * 0.22);
       owner.shield = Math.max(0, owner.shield - spend);
       const teamShieldPool = Math.round(allies.reduce((sum, a) => sum + a.shield, 0) * 0.22);
-      // 严格锚定真实盾量/全队盾池并与灵刃补斩对齐强度带（单发倍率差收敛至 ≤1.35×）
       const effectiveShieldBase = Math.min(
-        Math.floor(owner.maxHp * 0.24),
+        Math.floor(owner.maxHp * 0.28),
         Math.max(spend * 1.65, teamShieldPool),
       );
-      const raw = Math.floor(effectiveShieldBase * 0.36 * effectiveScale + owner.atk * 0.3 * effectiveScale);
+      const raw = Math.floor(effectiveShieldBase * 0.55 * effectiveScale + owner.atk * 0.95 * effectiveScale);
       const dmg = scaleChainValue(Math.max(1, raw), ctx.chainDepth, scaleOpts);
       let any = false;
       for (const foe of pickOffensiveTargets()) {
@@ -1098,12 +1138,12 @@ function executeCustomLaw(
     }
 
     if (law.effect === 'trigger_break') {
-      // 伪破壁同时大幅削减目标当前护盾（18% 当前盾 + 0.44 攻穿盾真伤），令破盾雷链在高压厚盾关不刮痧！
+      // 伪破壁大幅削减目标当前护盾（30% 当前盾 + 1.15 攻破盾真伤）并反哺 2 名残血队友护盾，令破盾雷链在高压厚盾关兼具爆破与容错！
       if (primaryTarget.shield > 0) {
-        const shred = Math.max(1, Math.floor(primaryTarget.shield * 0.18 + owner.atk * 0.65 * effectiveScale));
+        const shred = Math.max(1, Math.floor(primaryTarget.shield * 0.3 + owner.atk * 1.15 * effectiveScale));
         primaryTarget.shield = Math.max(0, primaryTarget.shield - shred);
       }
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.44 * effectiveScale), ctx.chainDepth, scaleOpts);
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.95 * effectiveScale), ctx.chainDepth, scaleOpts);
       ctx.actions.dealRuleDamage(owner, primaryTarget, dmg, {
         source: 'dao_resonance',
         bypassShield: true,
@@ -1113,6 +1153,17 @@ function executeCustomLaw(
         chainDepth: ctx.chainDepth,
         report: (dealt) => `【${label}】伪破壁震盾斩击${primaryTarget.name} ${dealt}并触发破盾连锁`,
       });
+      const lowestTwo = [...allies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, 2);
+      for (const lowest of lowestTwo) {
+        ctx.actions.grantShield(owner, lowest, Math.max(1, Math.floor(lowest.maxHp * 0.075)), {
+          source: 'dao_resonance',
+          resonanceId: `custom_law_${slotIndex}`,
+          resonanceName: `${label}·汲盾`,
+          chainGroupId: ctx.chainGroupId,
+          chainDepth: ctx.chainDepth,
+          report: (sh) => `【${label}】汲盾反哺为${lowest.name}凝盾 +${sh}`,
+        });
+      }
       ctx.dispatchNested('on_shield_break', { actor: owner, target: primaryTarget, chainFrom: label });
       return true;
     }

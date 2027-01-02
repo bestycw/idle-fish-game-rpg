@@ -1,5 +1,5 @@
 import {
-  CORE_EQUIP_SLOTS, ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, displayPartyPower, displayStat, formatPower, isScaledStatKey, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
+  CORE_EQUIP_SLOTS, ENHANCE_MAX, ENHANCE_INHERIT_GOLD, SLOT_NAMES, displayPartyPower, displayStat, formatAffixLine, formatPower, getSetDef, getT3Def, isScaledStatKey, itemBonuses, isItemWorn, inheritEnhance, previewEnhanceTo, tryEnhanceTo,
   tItem, resolveWorldPreset, type PlayerState, type Rarity,
 } from '@moyu/game-core';
 import { playSfx } from '@/lib/sfx';
@@ -102,7 +102,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
       {mode === 'inherit' ? <div className="enhance-targets"><strong>选择继承目标 · 同槽位</strong>
         {targets.length ? <div>{targets.map(item => <button type="button" key={item.id} aria-pressed={item.id === target?.id}
           data-equip-id={item.id}
-          onClick={() => setTargetId(item.id)}>{equipmentDisplayName(item)} <b>+{item.enhanceLevel}</b></button>)}</div>
+          onClick={() => setTargetId(item.id)}>{equipmentDisplayName(item)} <small className="text-stone-400">({wearerNameForItem(player, item.id) ?? '行囊'})</small> <b>+{item.enhanceLevel}</b></button>)}</div>
           : <p className="stage-help">请先选择已强化（≥+1）的同槽位源装备。</p>}</div> : null}
       {before && after ? <section className="enhance-preview" aria-label="加工属性预览">
         <header><strong>{mode === 'inherit' ? '目标继承后' : `强化至 +${milestone} 后`}</strong><span>阶段目标 · 保留原有词缀</span></header>
@@ -113,6 +113,27 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
           return <p key={key} data-upgrade-stat={key}><span>{labels[key]}</span><b>{bVal}</b><i>→</i>
             <b>{aVal}</b><small>{aVal > bVal ? `+${aVal - bVal}` : isBase ? '取整后不变' : '词缀不变'}</small></p>;
         })}</div>
+        {selected.setId || selected.effectAffixId || selected.affixes.length > 0 ? (
+          <div className="mt-2 space-y-1 border-t border-white/[0.08] pt-2 text-[11px] text-stone-300">
+            {selected.setId ? (
+              <div className="text-emerald-200/90">套装：{getSetDef(selected.setId)?.name ?? selected.setId}</div>
+            ) : null}
+            {selected.effectAffixId ? (
+              <div className="text-amber-200">
+                ✦ 特技·{getT3Def(selected.effectAffixId)?.name ?? selected.effectAffixId}：{getT3Def(selected.effectAffixId)?.description}
+              </div>
+            ) : null}
+            {selected.affixes.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5 text-[10px] text-stone-400">
+                {selected.affixes.map((af, i) => (
+                  <span key={`${af.defId}-${i}`} className="rounded bg-white/[0.05] px-1.5 py-0.5">
+                    {formatAffixLine(af).line}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </section> : null}
       {mode === 'enhance' ? <div className="enhance-actions">
         <button type="button" className={batch.ready ? 'stage-primary' : 'stage-ghost opacity-55 cursor-not-allowed'} disabled={!batch.ready} onClick={() => upgrade(milestone)}>

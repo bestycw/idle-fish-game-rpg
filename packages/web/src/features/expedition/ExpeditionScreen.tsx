@@ -668,32 +668,46 @@ export function ExpeditionScreen({
             {/* 卷中：守关魔主与献祭养魔（彻底融入卷宗正文，不再另找下方/右侧） */}
             <section className="space-y-2 border-t border-amber-400/12 pt-2.5 sm:space-y-3 sm:pt-3.5">
               <div className="flex items-center gap-2.5 sm:gap-3">
-                <div className="hidden shrink-0 sm:block">
-                  <DemonForgeAltarSvg
-                    infusedCount={activeInfusions.length}
-                    maxCap={Math.max(1, effectiveInfusionCap)}
-                    pressureMultiplier={boss.pressureMultiplier}
-                    relicBonusChance={boss.relicBonusChance}
-                  />
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
-                  <div className="flex flex-wrap items-baseline justify-between gap-1">
-                    <strong className="font-display text-sm font-bold text-amber-100 sm:text-base">
-                      {boss.title}
-                    </strong>
-                    {effectiveInfusionCap > 0 ? (
-                      <span className="font-mono text-[11px] text-amber-300/85">
-                        养魔 {activeInfusions.length}/{effectiveInfusionCap}
-                        {boss.relicBonusChance > 0 ? ` · 奇物+${Math.round(boss.relicBonusChance * 100)}%` : ''}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="space-y-0.5 text-[11px] text-stone-300/85">
-                    {boss.threats.slice(0, 1).map((line, i) => (
-                      <p key={i} className="line-clamp-1">{line}</p>
-                    ))}
-                  </div>
-                </div>
+                {(() => {
+                  const shaSpecNow = getShaTierSpec(selectedSha);
+                  const totalBossPressure = Number((boss.pressureMultiplier * (1 + shaSpecNow.pressureBonus)).toFixed(2));
+                  return (
+                    <>
+                      <div className="hidden shrink-0 sm:block">
+                        <DemonForgeAltarSvg
+                          infusedCount={activeInfusions.length}
+                          maxCap={Math.max(1, effectiveInfusionCap)}
+                          pressureMultiplier={totalBossPressure}
+                          relicBonusChance={boss.relicBonusChance}
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-1">
+                          <strong className="font-display text-sm font-bold text-amber-100 sm:text-base">
+                            {boss.title}
+                            {selectedSha > 0 ? <span className="ml-1.5 font-mono text-xs text-rose-300">· {shaSpecNow.label}</span> : null}
+                          </strong>
+                          {selectedSha > 0 || effectiveInfusionCap > 0 ? (
+                            <span className="font-mono text-[11px] text-amber-300/85">
+                              {selectedSha > 0 ? `敌压 ×${totalBossPressure.toFixed(2)} · 战利 ×${(1 + shaSpecNow.lootMultiplierBonus).toFixed(2)} · 印+${shaSpecNow.sealBonus}` : ''}
+                              {selectedSha > 0 && effectiveInfusionCap > 0 ? ' · ' : ''}
+                              {effectiveInfusionCap > 0 ? `养魔 ${activeInfusions.length}/${effectiveInfusionCap}${boss.relicBonusChance > 0 ? ` · 奇物+${Math.round(boss.relicBonusChance * 100)}%` : ''}` : ''}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="space-y-0.5 text-[11px] text-stone-300/85">
+                          {boss.threats.slice(0, 1).map((line, i) => (
+                            <p key={i} className="line-clamp-1">
+                              {selectedSha > 0
+                                ? `${shaSpecNow.label}：敌军攻防血跃升（×${totalBossPressure.toFixed(2)}），通关掉落倍率 ×${(1 + shaSpecNow.lootMultiplierBonus).toFixed(2)} 并解锁下一煞阶。`
+                                : line}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               {/* 献祭道韵养魔（需已启【劫海魔修道】或炼魔残槽，且已领悟道韵） */}
@@ -781,7 +795,7 @@ export function ExpeditionScreen({
                         ✦ 本卷秘藏 · {lootPreview.setName}
                       </span>
                       <span className="font-mono text-[10px] text-stone-400">
-                        魔主保底专属神装 {sigPity}/3
+                        专属神装保底 {sigPity}/3（满3必出）
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -822,10 +836,19 @@ export function ExpeditionScreen({
                         : '（已领满 · 无限 0 产试阵演练）'}
                     </span>
                   );
-                })() : (
+                })() : (() => {
+                  const shaLootMult = 1 + shaSpec.lootMultiplierBonus;
+                  const estGold = Math.round(activeRealm.baseGoldPerDepth * shaLootMult);
+                  const estFrags = Math.max(activeRealm.baseFragmentsPerDepth, Math.round(activeRealm.baseFragmentsPerDepth * shaLootMult));
+                  return (
                   <span>
-                    每层 灵石 <b className="font-mono text-stone-100">{activeRealm.baseGoldPerDepth}+</b> · 器胚碎片{' '}
-                    <b className="font-mono text-stone-100">{activeRealm.baseFragmentsPerDepth}+</b>
+                    每层 灵石 <b className="font-mono text-stone-100">{estGold}+</b> · 器胚碎片{' '}
+                    <b className="font-mono text-stone-100">{estFrags}+</b>
+                    {selectedSha > 0 ? (
+                      <span className="font-mono text-amber-300/90">
+                        {' '}· {shaSpec.label} ×{shaLootMult.toFixed(2)}
+                      </span>
+                    ) : null}
                     {ascMult > 1 ? (
                       <span className="font-mono text-stone-300"> · 破劫 ×{ascMult.toFixed(1)}</span>
                     ) : null}
@@ -835,7 +858,8 @@ export function ExpeditionScreen({
                       </span>
                     ) : null}
                   </span>
-                )}
+                  );
+                })()}
                 {charmCount > 0 ? (
                   <label className="inline-flex cursor-pointer items-center gap-1.5 text-stone-200 hover:text-amber-200">
                     <input type="checkbox" checked={useCharm} onChange={(e) => setUseCharm(e.target.checked)} />
@@ -1956,14 +1980,23 @@ export function ExpeditionScreen({
       {run.phase === 'merchant' && run.activeNode && (() => {
         const availableGold = player.gold + run.bag.gold;
         return (
-        <div className="xuan-scroll-panel rounded-xl border-amber-400/45 p-4 space-y-3">
+        <div className="xuan-scroll-panel rounded-xl border-amber-400/45 p-4 pb-20 space-y-3 sm:pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="font-display text-base font-bold text-amber-200">
-              秘境行脚商 · 可用灵石 {availableGold}
-            </strong>
-            <span className="text-[11px] text-stone-400">
-              优先花本趟暂存（{run.bag.gold}），不足再扣库藏（{player.gold}）
-            </span>
+            <div className="min-w-0">
+              <strong className="font-display text-base font-bold text-amber-200">
+                秘境行脚商 · 可用灵石 {availableGold}
+              </strong>
+              <div className="text-[11px] text-stone-400">
+                优先花本趟暂存（{run.bag.gold}），不足再扣库藏（{player.gold}）
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn-jade btn-jade--gold shrink-0 px-4 py-2 text-xs font-semibold"
+              onClick={() => applyResult(leaveExpeditionMerchant(player))}
+            >
+              辞别行脚商 · 深入第 {run.depth + 1} 层 →
+            </button>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-3">
             {(run.activeNode.merchantOffers ?? []).map((offer) => {
@@ -2014,15 +2047,6 @@ export function ExpeditionScreen({
               );
             })}
           </div>
-          <div className="flex justify-end border-t border-white/[0.08] pt-3">
-            <button
-              type="button"
-              className="btn-jade btn-jade--gold w-full px-5 py-2 text-xs sm:w-auto"
-              onClick={() => applyResult(leaveExpeditionMerchant(player))}
-            >
-              辞别行脚商 · 深入第 {run.depth + 1} 层 →
-            </button>
-          </div>
         </div>
         );
       })()}
@@ -2056,10 +2080,12 @@ export function ExpeditionScreen({
               type="button"
               onClick={() => {
                 const res = decideExpeditionRetreat(player, 'push_deeper');
-                applyResult(res);
                 if (res.ok) {
+                  setPlayer(res.state);
                   playSfx('win');
                   pushNotice(`✦ 定契加码！战利品倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，直闯关底魔主！`);
+                } else {
+                  pushNotice(res.message);
                 }
               }}
               className="clickable-card omen-card flex flex-col justify-between rounded-lg border-amber-400/35 p-3.5 text-left"

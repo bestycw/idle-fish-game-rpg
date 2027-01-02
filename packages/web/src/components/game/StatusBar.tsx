@@ -23,10 +23,11 @@ type StatusBarProps = {
   className?: string;
   /** 战斗/战前：单行体力 + 章节，省高度 */
   compact?: boolean;
-  /** 顶栏系统入口（老板键 / 设置） */
+  /** 顶栏系统入口（老板键 / 设置 / 破劫飞升） */
   onBossKey?: () => void;
   onMail?: () => void;
   onSettings?: () => void;
+  onOpenAscension?: () => void;
 };
 
 function fmtCompact(n: number): string {
@@ -122,6 +123,7 @@ export function StatusBar({
   onBossKey,
   onMail,
   onSettings,
+  onOpenAscension,
 }: StatusBarProps) {
   const stamina = getStaminaView(player);
   const preset = resolveWorldPreset(player);
@@ -267,12 +269,23 @@ export function StatusBar({
       {/* 右侧无框轻量工具图标（移动端放大热区至 40×40px 防误触） */}
       <div className="flex shrink-0 items-center gap-1.5 text-[11px] md:gap-2">
         {showAscensionProgress ? (
-          <span
-            className="hidden pr-1 text-muted-foreground/80 xl:inline"
-            title="破劫飞升十重进度（通关秘境·破劫飞升推进）"
-          >
-            破劫 · 已渡 {clearedRegions}/10 重
-          </span>
+          onOpenAscension ? (
+            <button
+              type="button"
+              onClick={onOpenAscension}
+              className="hidden cursor-pointer rounded-md px-2 py-1 text-muted-foreground/85 transition hover:bg-white/6 hover:text-amber-200 xl:inline-flex"
+              title="点击前往「秘境 · 破劫飞升」"
+            >
+              破劫 · 已渡 {clearedRegions}/10 重
+            </button>
+          ) : (
+            <span
+              className="hidden pr-1 text-muted-foreground/80 xl:inline"
+              title="破劫飞升十重进度（通关秘境·破劫飞升推进）"
+            >
+              破劫 · 已渡 {clearedRegions}/10 重
+            </span>
+          )
         ) : null}
         {onBossKey ? (
           <button

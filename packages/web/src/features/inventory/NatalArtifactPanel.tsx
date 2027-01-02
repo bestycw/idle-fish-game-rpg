@@ -540,7 +540,7 @@ export function NatalArtifactPanel({
                 <InfoTip
                   iconOnly
                   title="奇珍神通槽"
-                  body="祭炼天材地宝即可永久解锁对应神通并随时免费切换；Lv.10 开第 1 槽，Lv.20 开双槽，出手信号直连《道藏》自编因果法阵。"
+                  body="祭炼天材地宝即可永久解锁对应神通并随时免费切换；铸就 Lv.1 即开第 1 槽，Lv.20、主修【万物器灵道】或参透【混沌道胎】解封双槽，出手信号直连《道藏》自编因果法阵。"
                 />
               </div>
               <span className="font-mono text-[11px] text-stone-400">
@@ -648,11 +648,13 @@ export function NatalArtifactPanel({
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     <button
                       type="button"
+                      disabled={!art}
+                      title={!art ? '请先在上方铸就本命法宝后再祭炼奇珍' : undefined}
                       data-guide-id={idx === 0 ? 'guide-treasure-infuse' : undefined}
                       onClick={() => handleUseTreasure(def.id, 'infuse_artifact')}
-                      className="btn-gilt px-3 py-1.5 text-[11px]"
+                      className={`btn-gilt px-3 py-1.5 text-[11px] ${!art ? 'cursor-not-allowed opacity-45' : ''}`}
                     >
-                      祭炼 (+{def.artifactExp}{unlocked ? '蕴' : '·解锁'})
+                      {!art ? '先铸法宝' : `祭炼 (+${def.artifactExp}${unlocked ? '蕴' : '·解锁'})`}
                     </button>
                     <button
                       type="button"

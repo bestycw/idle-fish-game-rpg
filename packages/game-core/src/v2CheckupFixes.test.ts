@@ -76,6 +76,7 @@ import {
   FREE_EXPLORE_DAILY_REWARD_LIMIT,
   getFreeExploreRewardsRemaining,
   decideExpeditionRetreat,
+  computeIdleDojoYield,
   clearFinishedExpedition,
   tryDisassemble,
   EXPEDITION_ADVANCED_GEAR_POOLS,
@@ -105,6 +106,23 @@ import {
   getStaminaView,
   battleRecovery,
   formatPower,
+  evaluateUnitSkillProfile,
+  evaluateUnitSoulAspectFactor,
+  tryStarUp,
+  unlockSoulAspect,
+  mountSoulAspect,
+  ascensionOrderBenchmark,
+  THUNDER_MARK_SPECS,
+  resolveThunderMarkMultipliers,
+  switchArtifactForm,
+  grantHeavenlyTreasure,
+  useHeavenlyTreasure,
+  toggleArtifactPower,
+  setCustomLawAtSlot,
+  toggleActiveLaw,
+  chooseDaoBranch,
+  applyBuildShareCode,
+  syncExpeditionRunFormation,
 } from './index.js';
 
 describe('V2 checkup P0 & P1 regression suite', () => {
@@ -1353,6 +1371,165 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     };
     const demonStep8 = getNoviceGuideView(pDemonGuide).steps.find((s) => s.id === 'guide_6_aspect')!;
     assert.ok(demonStep8.actionHint.includes('90'), `ISS-104: Demon step 8 hint must say 90, got ${demonStep8.actionHint}`);
+  });
+
+  it('V5 Round 1→2 regressions: P0 ISS-036 re-entry/crash, P0 ISS-037 healer/tank artifact, skill-aware power, ISS-031/032/033/034/039/040/041', () => {
+    // 1. Unified skill-aware power & SoulAspect monotonicity
+    let ps = createInitialPlayer(3001);
+    ps.roster.zhaoyun = { templateId: 'zhaoyun', level: 100, exp: 0, breakthroughTier: 1, cultivationNodes: 5, star: 0, owned: true, cardShards: 20 };
+    let prevPwr = displayCharacterPower(ps, 'zhaoyun');
+    for (let s = 1; s <= 6; s += 1) {
+      const up = tryStarUp(ps, 'zhaoyun');
+      assert.equal(up.ok, true);
+      ps = up.state!;
+      const curPwr = displayCharacterPower(ps, 'zhaoyun');
+      assert.ok(curPwr > prevPwr, `star ★${s} must monotonically raise skill-aware power`);
+      prevPwr = curPwr;
+    }
+    assert.ok(evaluateUnitSkillProfile(ps, 'zhaoyun').factor > 1.25);
+    const aspMounted = mountSoulAspect(unlockSoulAspect(ps, 'aspect_libai').state, 'zhaoyun', 'aspect_libai').state;
+    assert.ok(displayCharacterPower(aspMounted, 'zhaoyun') > prevPwr);
+    assert.ok(evaluateUnitSoulAspectFactor(aspMounted, 'zhaoyun') > 1.0);
+
+    // 2. P0 ISS-036: RuleBus re-entry quota lock & Daily Tribulation 0 stack-overflow crash
+    let pCrash = { ...createInitialPlayer(3002), chapterCleared: 10, wins: 50 };
+    for (const id of ['hero', 'zhangfei', 'zhaoyun', 'huatuo', 'zhuge']) {
+      pCrash.roster[id] = { templateId: id, level: 860, exp: 0, breakthroughTier: 6, cultivationNodes: 10, star: 2, owned: true, cardShards: 0 };
+    }
+    pCrash.formation = { hero: 1, zhangfei: 2, zhaoyun: 4, huatuo: 7, zhuge: 8 };
+    pCrash = setCustomLawAtSlot(pCrash, 0, { cause: 'on_crit', effect: 'apply_bleed', modifier: 'none', enabled: true }).state;
+    pCrash = setCustomLawAtSlot(pCrash, 1, { cause: 'on_dot_apply', effect: 'heal_party', modifier: 'none', enabled: true }).state;
+    pCrash = toggleActiveLaw(pCrash, 'heal_reversal').state;
+    const daily = runDailyTrial(pCrash, '2027-01-02');
+    assert.ok(daily.battle.status === 'won' || daily.battle.status === 'lost');
+    const t1Procs = daily.battle.events.filter((e) => e.turn === 1 && e.payload.resonanceId === 'law_heal_reversal').length;
+    assert.ok(t1Procs <= 5, `ISS-036: Turn 1 heal_reversal must not re-enter infinitely (got ${t1Procs})`);
+
+    // 3. P0 ISS-037: Natal Artifact triggers actively on healers & guards
+    for (const ownerId of ['huatuo', 'tangseng', 'hexiangu', 'dianwei']) {
+      let ph = { ...createInitialPlayer(3003), chapterCleared: 5, wins: 20 };
+      ph.roster[ownerId] = { templateId: ownerId, level: 120, exp: 0, breakthroughTier: 1, cultivationNodes: 5, star: 1, owned: true, cardShards: 0 };
+      ph.formation = { hero: 1, [ownerId]: 5 };
+      ph = awakenNatalArtifact(ph, ownerId, '青竹丹鼎').state;
+      ph = switchArtifactForm(ph, 'cauldron').state;
+      ph = grantHeavenlyTreasure(ph, 'treasure_crimson_heart', 1);
+      ph = useHeavenlyTreasure(ph, 'treasure_crimson_heart', 'infuse_artifact').state;
+      ph = toggleArtifactPower(ph, 'treasure_crimson_heart').state;
+      const dummy = runDummySparring(ph, 'shield_wall');
+      const procs = dummy.battle.events.filter((e) => e.payload.source === 'natal_artifact').length;
+      assert.ok(procs >= 2, `ISS-037: Natal Artifact bound to ${ownerId} must trigger in battle (got ${procs})`);
+    }
+
+    // 4. ISS-032 + ISS-040: Ascension Orders 1..10 strictly monotonic & Thunder Marks UI === Core
+    for (let o = 2; o <= 10; o += 1) {
+      const a = ascensionOrderBenchmark(o - 1);
+      const b = ascensionOrderBenchmark(o);
+      assert.ok(b.bossHp > a.bossHp && b.bossAtk > a.bossAtk && b.bossDef > a.bossDef);
+    }
+    for (let m = 0; m <= 3; m += 1) {
+      assert.equal(THUNDER_MARK_SPECS[m]!.pressureMult, resolveThunderMarkMultipliers(m, 0).pressureMult);
+    }
+
+    // 5. ISS-033: Tier 0 Lv.440..1120 maxHp zero deadwater
+    const heroTpl = getTemplate('hero')!;
+    for (let lv = 440; lv <= 1120; lv += 20) {
+      const g0 = deriveGrowthStats(heroTpl, { templateId: 'hero', level: lv, exp: 0, breakthroughTier: 0, cultivationNodes: 10, star: 0, owned: true, cardShards: 0 });
+      const g1 = deriveGrowthStats(heroTpl, { templateId: 'hero', level: lv + 1, exp: 0, breakthroughTier: 0, cultivationNodes: 10, star: 0, owned: true, cardShards: 0 });
+      assert.ok(Math.round((g1.maxHp - g0.maxHp) * 10) >= 2);
+    }
+
+    // 6. ISS-031: free_explore cannot reset empowered lockedEntrySeed & 0-battle retreat = 0 seals
+    const pSeed = {
+      ...createInitialPlayer(3004),
+      wins: 5,
+      stamina: 100,
+      expeditionMeta: { seals: 10, highestClearedTierByRealm: {}, talents: { talent_opening_gift: 1 } },
+    };
+    const emp1 = startExpedition(pSeed, 'realm_shield_corridor', { mode: 'empowered' }).state;
+    const hand1 = emp1.expeditionRun!.pendingBlessingChoices!.join(',');
+    const free1 = startExpedition({ ...emp1, expeditionRun: undefined, stamina: 100 }, 'realm_shield_corridor', { mode: 'free_explore' }).state;
+    const free2 = pickExpeditionBlessing(free1, free1.expeditionRun!.pendingBlessingChoices![0]!).state;
+    const free3 = decideExpeditionRetreat(free2, 'retreat').state;
+    assert.equal(free3.expeditionMeta?.seals ?? 0, 10, 'ISS-031: 0-battle free_explore retreat must grant 0 seals');
+    const emp2 = startExpedition(free3, 'realm_shield_corridor', { mode: 'empowered' }).state;
+    assert.equal(emp2.expeditionRun!.pendingBlessingChoices!.join(','), hand1, 'ISS-031: free_explore must not unlock empowered seed');
+
+    // 7. ISS-039, ISS-034, ISS-041 & ISS-026 syncExpeditionRunFormation
+    const pArt = chooseDaoBranch({ ...createInitialPlayer(3005), chapterCleared: 1, wins: 3 }, 'artifact');
+    assert.equal(pArt.ok, true);
+    assert.equal(pArt.state.twin?.hasTwin, true);
+    const p9 = createInitialPlayer(3006);
+    for (const id of ['hero', 'zhangfei', 'zhaoyun', 'guanyu', 'huatuo', 'zhuge', 'wukong', 'lvbu', 'dianwei']) {
+      p9.roster[id] = { templateId: id, level: 10, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 };
+    }
+    const clamped = applyBuildShareCode(p9, {
+      v: 1,
+      formation: { hero: 1, zhangfei: 2, zhaoyun: 3, guanyu: 4, huatuo: 5, zhuge: 6, wukong: 7, lvbu: 8, dianwei: 9 },
+      aspects: {},
+      resonances: [],
+      t3s: [],
+    });
+    assert.ok(Object.keys(clamped.state.formation).length <= 5);
+    const synced = syncExpeditionRunFormation({ ...emp1, formation: { hero: 1 } });
+    assert.deepEqual(synced.expeditionRun!.formation, { hero: 1 });
+
+    let pOrb = awakenNatalArtifact(createInitialPlayer(3007), 'hero', '青竹剑').state;
+    pOrb = grantHeavenlyTreasure(pOrb, 'treasure_blood_orb', 1);
+    pOrb = useHeavenlyTreasure(pOrb, 'treasure_blood_orb', 'infuse_artifact').state;
+    assert.ok(!pOrb.daoOpen?.discoveredSecrets?.includes('secret_artifact_extremist'));
+
+    // 8. Wave 4.5 Regressions & Hardening (ISS-060, ISS-033, ISS-031, ISS-061, ISS-035)
+    // 8a. ISS-060: Orders 1-3 Thunder Marks scale honestly off 0-mark base (1.45x / 1.98x / 2.55x), no 24x cliff!
+    const pTrib = { ...createInitialPlayer(3010), chapterCleared: 4, wins: 10 };
+    for (const order of [1, 2, 3]) {
+      const ch = listRegionChallenges(pTrib, order, 0).find((c) => c.finale)!;
+      const b0 = buildRegionBattle(selectRegionChallenge(pTrib, ch.id, 0)!)!;
+      const b1 = buildRegionBattle(selectRegionChallenge(pTrib, ch.id, 1)!)!;
+      const b3 = buildRegionBattle(selectRegionChallenge(pTrib, ch.id, 3)!)!;
+      const boss0 = b0.enemy.units.find((u) => u.rank === 'boss')!;
+      const boss1 = b1.enemy.units.find((u) => u.rank === 'boss')!;
+      const boss3 = b3.enemy.units.find((u) => u.rank === 'boss')!;
+      const r1 = boss1.maxHp / boss0.maxHp;
+      const r3 = boss3.maxHp / boss0.maxHp;
+      assert.ok(r1 >= 1.35 && r1 <= 1.55, `Order ${order} 1-mark HP ratio should be ~1.45x, got ${r1.toFixed(2)}`);
+      assert.ok(r3 >= 2.4 && r3 <= 2.7, `Order ${order} 3-mark HP ratio should be ~2.55x, got ${r3.toFixed(2)}`);
+    }
+
+    // 8b. ISS-033: All 9 high-baseAtk heroes have ΔATK >= 2 on Tier 0 Lv.444..500 (0 deadwater)
+    for (const id of ['lvbu', 'zhaoyun', 'guanyu', 'houyi', 'yangjian', 'machao', 'huangzhong', 'yuefei', 'tangseng']) {
+      const tpl = getTemplate(id)!;
+      for (const lv of [445, 500, 700, 1000]) {
+        const s1 = deriveGrowthStats(tpl, { templateId: id, level: lv, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 });
+        const s2 = deriveGrowthStats(tpl, { templateId: id, level: lv + 1, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 });
+        const delta = displayStat(s2.atk) - displayStat(s1.atk);
+        assert.ok(delta >= 2, `ISS-033: ${id} Lv.${lv}->${lv + 1} ΔATK should be >= 2, got ${delta}`);
+      }
+    }
+
+    // 8c. ISS-031: Toggling focusTag / useCharm before step 1 cannot change locked empowered opening draft
+    let pPeek = {
+      ...createInitialPlayer(3011),
+      wins: 6,
+      chapterCleared: 3,
+      gold: 500,
+      expeditionMeta: { seals: 50, highestClearedTierByRealm: { realm_shield_corridor: 2 }, talents: { talent_opening_gift: 1 }, maidenUsed: true },
+    };
+    const eA = startExpedition(pPeek, 'realm_shield_corridor', { mode: 'empowered' }).state;
+    const hA = eA.expeditionRun!.pendingBlessingChoices!.join(',');
+    const eCancel = cancelUntouchedExpedition(eA).state;
+    const eB = startExpedition(eCancel, 'realm_shield_corridor', { mode: 'empowered', focusTag: '连携', shaTier: 2 }).state;
+    assert.equal(eB.expeditionRun!.pendingBlessingChoices!.join(','), hA, 'ISS-031: param toggle must not peek new opening draft');
+
+    // 8d. ISS-061: Causal primary strictly yields extra Dao Seals over 12h (+3 seals)
+    const yBase = computeIdleDojoYield(12, 1.0, { causalPrimary: false });
+    const yCausal = computeIdleDojoYield(12, 1.0, { causalPrimary: true });
+    assert.ok(yCausal.daoSeals >= yBase.daoSeals + 3, `ISS-061: causal primary 12h seals ${yCausal.daoSeals} vs base ${yBase.daoSeals}`);
+
+    // 8e. ISS-035: Unforged natalArtifact refuses infuse_artifact instead of silently auto-forging
+    let pNoArt = grantHeavenlyTreasure(createInitialPlayer(3012), 'treasure_blood_orb', 1);
+    const infuseBlocked = useHeavenlyTreasure(pNoArt, 'treasure_blood_orb', 'infuse_artifact');
+    assert.equal(infuseBlocked.ok, false, 'ISS-035: must refuse infuse_artifact when natalArtifact not forged');
+    assert.equal(infuseBlocked.state.natalArtifact, undefined);
   });
 });
 

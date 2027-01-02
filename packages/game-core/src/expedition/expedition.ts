@@ -228,6 +228,8 @@ export interface ExpeditionRun {
   pendingPoolOdds?: BlessingPoolOdds;
   /** 新手首趟秘境：0体力满额体验标记（取消时不额外返还体力） */
   maidenFree?: boolean;
+  /** 本局实际打赢的战斗场次（用于识别 0 战非战斗路径瞬撤，堵死 0 体力 0 战白嫖悟道印与劫气） */
+  battlesWon?: number;
   /** 若为「开局赐福」触发的第 1 层三选一，选完回到第 1 层而非跳第 2 层 */
   pendingDraftIsOpening?: boolean;
   /** 已埋下的跨层连锁奇遇暗线（前层埋伏笔，后层必爆鸿蒙/仙品奇遇） */
@@ -1256,8 +1258,8 @@ function generateLayerNodes(
         kind: 'boss',
         title: `${realm.name}·秘境魔主`,
         hint: resolvedCtx.maidenFree
-          ? '终层镇守之敌，胜后满载凯旋、收获永久秘境灵印并开启洞府奇遇！'
-          : '终层镇守之敌，胜后满载凯旋、收获永久秘境灵印并解锁更高煞阶！',
+          ? '终层镇守之敌，胜后满载凯旋、收获永久悟道印并开启洞府奇遇！'
+          : '终层镇守之敌，胜后满载凯旋、收获永久悟道印并解锁更高煞阶！',
         encounterId: realm.bossEncounterId,
       },
     ];
@@ -1453,8 +1455,12 @@ export function startExpedition(
 
   const prevMetaForSeed = normalizeExpeditionMeta(state.expeditionMeta);
   const derivedSeed = ((state.seed * 1664525 + state.wins * 1013904223 + 37) >>> 0) || 1;
-  // 若玩家上次未迈出第一步就取消返回，复用锁定种子（彻底堵死 0 消耗反复进退刷开局赐福漏洞）
-  const seed = ((opts.seed ?? prevMetaForSeed.lockedEntrySeed ?? derivedSeed) >>> 0) || 1;
+  // 满额出征若上次未迈步就取消，复用 lockedEntrySeed（堵死 0 消耗重洗）；0 体力自由探索使用独立派生种子，绝不干扰或清除满额种子锁！
+  const freeExploreDerivedSeed = ((derivedSeed ^ 0x5bd1e995 ^ (realmId.length * 7919)) >>> 0) || 1;
+  const seed =
+    mode === 'empowered'
+      ? ((opts.seed ?? prevMetaForSeed.lockedEntrySeed ?? derivedSeed) >>> 0) || 1
+      : ((opts.seed ?? freeExploreDerivedSeed) >>> 0) || 1;
   const openingRunStub = {
     realmId,
     depth: 1,
@@ -1489,14 +1495,22 @@ export function startExpedition(
   const bossPreview = previewDemonBoss(realmId, validInfusions);
 
   const hasOpeningGift = isFreshMaiden || getExpeditionTalentLevel(state, 'talent_opening_gift') > 0;
-  let openingChoices = hasOpeningGift
-    ? rollTieredBlessings(createRng(seed ^ 0x6a09e667), openingOdds, 3, {}, {
-        focusTag,
-        maidenSafe: isFreshMaiden,
-        maxTier: openingMaxTier,
-        excludeIds: lockedBlessings,
-      })
-    : undefined;
+  // 满额出征未迈步取消重进时，若存在 lockedOpeningChoices 则原样复用，彻底堵死切换祈愿/引魔香/煞阶参数偷看改牌！
+  const reuseLockedOpening =
+    mode === 'empowered' &&
+    hasOpeningGift &&
+    !opts.seed &&
+    prevMetaForSeed.lockedOpeningChoices?.length === 3;
+  let openingChoices = reuseLockedOpening
+    ? [...prevMetaForSeed.lockedOpeningChoices!]
+    : hasOpeningGift
+      ? rollTieredBlessings(createRng(seed ^ 0x6a09e667), openingOdds, 3, {}, {
+          focusTag,
+          maidenSafe: isFreshMaiden,
+          maxTier: openingMaxTier,
+          excludeIds: lockedBlessings,
+        })
+      : undefined;
   // 新手首探开局三选一保底至少包含 1 枚强力直伤/破盾秘宝，且无治疗阵容时避开纯溢疗牌「溢生雷矛」
   if (isFreshMaiden && openingChoices && openingChoices.length > 0) {
     const startParty = buildPlayerParty(state);
@@ -1558,6 +1572,7 @@ export function startExpedition(
     pendingPoolOdds: hasOpeningGift ? openingOdds : undefined,
     pendingDraftIsOpening: hasOpeningGift || undefined,
     maidenFree: isFreshMaiden || undefined,
+    battlesWon: 0,
     bag: emptyBag(),
     phase: hasOpeningGift ? 'blessing_pick' : 'choosing',
     history: [
@@ -1565,8 +1580,16 @@ export function startExpedition(
     ],
   };
 
-  // 暂不推进 player.seed，待玩家真正选定开局赐福或踏入首个节点再消耗锁定种子并推进 player.seed
-  const metaWithLock = { ...normalizeExpeditionMeta(state.expeditionMeta), lockedEntrySeed: seed };
+  // 仅满额出征写入 lockedEntrySeed + lockedOpeningChoices；0 体力自由探索不触碰也不清除满额开局种子锁
+  const curMeta = normalizeExpeditionMeta(state.expeditionMeta);
+  const metaWithLock =
+    mode === 'empowered'
+      ? {
+          ...curMeta,
+          lockedEntrySeed: seed,
+          ...(openingChoices && openingChoices.length === 3 ? { lockedOpeningChoices: openingChoices } : {}),
+        }
+      : curMeta;
   const startedState = runExpeditionEventHooks({
     stage: 'start',
     state: { ...state, expeditionMeta: metaWithLock, expeditionRun: run },
@@ -1890,32 +1913,40 @@ function finalizeExpeditionPayout(
     ? `，天材地宝：${keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}`
     : '';
 
-  // 秘境行 2.0 + 破劫跨系统咬合：发放统一「悟道印」（0 体力每日限 2 趟且封顶 ≤3 印，超额后严格 0 印堵死无限刷宝库！）
+  // 秘境行 2.0 + 破劫跨系统咬合：发放统一「悟道印」（0 体力每日限 2 趟且封顶 ≤3 印；0 战非战斗路径瞬撤严格 0 印 0 劫气堵死白嫖！）
   const shaTier = run.shaTier ?? 0;
   const shaSpec = getShaTierSpec(shaTier);
-  const earnedSeals = freeExploreCapped
-    ? 0
-    : !isEmpowered
-      ? outcome === 'cleared'
-        ? 3
-        : outcome === 'retreated'
-          ? Math.min(2, Math.max(1, Math.floor(run.depth / 2)))
-          : 0
-      : outcome === 'cleared'
-        ? Math.max(
-            8,
-            Math.round(
-              (10 + run.depth * 2 + shaSpec.sealBonus + run.demonInfusions.length * 3) *
-                (greedBonus > 1 ? 1.2 : 1) *
-                ascMult,
-            ),
-          )
-        : outcome === 'retreated'
-          ? Math.max(3, Math.round((run.depth * 2 + shaSpec.sealBonus * 0.5) * ascMult))
-          : Math.max(1, Math.floor(run.depth * 0.8));
+  const zeroBattleFreeRetreat = !isEmpowered && outcome === 'retreated' && (run.battlesWon ?? 0) === 0;
+  const earnedSeals =
+    freeExploreCapped || zeroBattleFreeRetreat
+      ? 0
+      : !isEmpowered
+        ? outcome === 'cleared'
+          ? 3
+          : outcome === 'retreated'
+            ? Math.min(2, Math.max(1, Math.floor(run.depth / 2)))
+            : 0
+        : outcome === 'cleared'
+          ? Math.max(
+              8,
+              Math.round(
+                (10 + run.depth * 2 + shaSpec.sealBonus + run.demonInfusions.length * 3) *
+                  (greedBonus > 1 ? 1.2 : 1) *
+                  ascMult,
+              ),
+            )
+          : outcome === 'retreated'
+            ? Math.max(3, Math.round((run.depth * 2 + shaSpec.sealBonus * 0.5) * ascMult))
+            : Math.max(1, Math.floor(run.depth * 0.8));
 
   const prevMeta = normalizeExpeditionMeta(next.expeditionMeta);
-  const { lockedEntrySeed: _unlock, ...cleanMeta } = prevMeta;
+  // 0 体力自由探索严禁清除满额出征的开局种子锁（lockedEntrySeed / lockedOpeningChoices），彻底堵死 0 体洗满额开局秘宝漏洞！
+  const cleanMeta = isEmpowered
+    ? (() => {
+        const { lockedEntrySeed: _unlock, lockedOpeningChoices: _unlockChoices, ...rest } = prevMeta;
+        return rest;
+      })()
+    : prevMeta;
   const prevClearedTier = cleanMeta.highestClearedTierByRealm[run.realmId];
   let unlockedNextShaTier: number | undefined;
   const nextHighest = { ...cleanMeta.highestClearedTierByRealm };
@@ -1936,7 +1967,7 @@ function finalizeExpeditionPayout(
   }
   next = {
     ...next,
-    seed: next.seed + 1,
+    seed: isEmpowered ? next.seed + 1 : next.seed,
     expeditionMeta: {
       ...cleanMeta,
       seals: cleanMeta.seals + earnedSeals,
@@ -2004,13 +2035,21 @@ function finalizeExpeditionPayout(
     if (disc.message) secretNote += `，${disc.message}`;
   }
 
-  // 天机劫气跨局结算（凯旋/贪心深入推高劫气博更高档红利，折戟自动缓落）
-  const karmaSettled = settleExpeditionKarma(next, {
-    outcome,
-    shaTier,
-    infusionCount: run.demonInfusions.length,
-    pushedDeeperCount: run.pushedDeeperCount ?? 0,
-  });
+  // 天机劫气跨局结算（凯旋/贪心深入推高劫气博更高档红利，折戟自动缓落；0 体 0 战瞬撤与超额 0 体试阵不白给劫气）
+  const karmaSettled =
+    zeroBattleFreeRetreat || freeExploreCapped
+      ? {
+          state: next,
+          delta: 0,
+          heat: normalizeKarmaState(next.karma).heat,
+          tier: getKarmaTier(normalizeKarmaState(next.karma).heat),
+        }
+      : settleExpeditionKarma(next, {
+          outcome,
+          shaTier,
+          infusionCount: run.demonInfusions.length,
+          pushedDeeperCount: run.pushedDeeperCount ?? 0,
+        });
   next = karmaSettled.state;
   const payoutProg = getGameProgression(next);
   const karmaNote =
@@ -2074,7 +2113,11 @@ function finalizeExpeditionPayout(
   }
   const finalState = runExpeditionEventHooks({
     stage: 'finish',
-    state: { ...next, expeditionRun: finishedRun, wins: outcome === 'cleared' ? next.wins + 1 : next.wins },
+    state: {
+      ...next,
+      expeditionRun: finishedRun,
+      wins: outcome === 'cleared' && !freeExploreCapped ? next.wins + 1 : next.wins,
+    },
     realmId: run.realmId,
     outcome,
   });
@@ -2248,9 +2291,9 @@ function executeExpeditionBattle(
           : isEarlyThreeRealm && shaTier >= 3 && heroEffectiveTier >= 1
             ? HIGH_SHA_TIER_TABLE[Math.min(6, heroEffectiveTier)]!
             : null;
-  const smoothShaHpMult = shaTier > 0 ? Math.pow(1.26, shaTier) : 1;
-  const smoothShaAtkMult = shaTier > 0 ? Math.pow(1.19, shaTier) : 1;
-  const smoothShaDefMult = shaTier > 0 ? Math.pow(1.14, shaTier) : 1;
+  const smoothShaHpMult = shaTier > 0 ? Math.pow(shaTier <= 4 ? 1.19 : 1.24, shaTier) : 1;
+  const smoothShaAtkMult = shaTier > 0 ? Math.pow(1.23, shaTier) : 1;
+  const smoothShaDefMult = shaTier > 0 ? Math.pow(1.13, shaTier) : 1;
   const enemyShieldPct = (shaTier >= 2 ? 0.1 + (shaTier - 2) * 0.04 : 0) + karmaTier.enemyStartShieldPct;
 
   if (endgameRealmMult || shaTier > 0 || enemyShieldPct > 0) {
@@ -2320,16 +2363,16 @@ function executeExpeditionBattle(
     battle.maxTurns = Math.max(battle.maxTurns, run.maidenFree ? 42 : 36);
   }
   if (run.maidenFree || (isNoviceCorridor && winsNow <= 4)) {
-    const shieldCapPct = run.maidenFree ? 0.09 : winsNow <= 1 ? 0.13 : winsNow === 2 ? 0.16 : winsNow === 3 ? 0.19 : 0.21;
-    const minionHpMult = run.maidenFree ? 0.76 : winsNow <= 1 ? 0.85 : winsNow === 2 ? 0.91 : winsNow === 3 ? 0.95 : 0.98;
-    const minionDefMult = run.maidenFree ? 0.6 : winsNow <= 1 ? 0.78 : winsNow === 2 ? 0.86 : winsNow === 3 ? 0.93 : 0.97;
-    const bossHpMult = run.maidenFree ? 0.65 : winsNow <= 1 ? 0.72 : winsNow === 2 ? 0.8 : winsNow === 3 ? 0.87 : 0.94;
-    const bossDefMult = run.maidenFree ? 0.5 : winsNow <= 1 ? 0.72 : winsNow === 2 ? 0.83 : winsNow === 3 ? 0.91 : 0.96;
-    const noviceAtkBoost = run.maidenFree ? (isBoss ? 1.06 : 1.16) : winsNow <= 1 ? 1.32 : winsNow === 2 ? 1.18 : 1.06;
-    // 静态最低攻击底线（绝不读玩家属性）：前两层跨过低防阈值（告别开场固定 -10 木桩），同时保持首探 95%+ 稳胜！
+    const shieldCapPct = run.maidenFree ? 0.08 : winsNow <= 1 ? 0.13 : winsNow === 2 ? 0.16 : winsNow === 3 ? 0.19 : 0.21;
+    const minionHpMult = run.maidenFree ? 0.65 : winsNow <= 1 ? 0.8 : winsNow === 2 ? 0.86 : winsNow === 3 ? 0.9 : 0.94;
+    const minionDefMult = run.maidenFree ? 0.54 : winsNow <= 1 ? 0.76 : winsNow === 2 ? 0.84 : winsNow === 3 ? 0.9 : 0.94;
+    const bossHpMult = run.maidenFree ? 0.58 : winsNow <= 1 ? 0.65 : winsNow === 2 ? 0.74 : winsNow === 3 ? 0.82 : 0.9;
+    const bossDefMult = run.maidenFree ? 0.45 : winsNow <= 1 ? 0.7 : winsNow === 2 ? 0.8 : winsNow === 3 ? 0.88 : 0.92;
+    const noviceAtkBoost = run.maidenFree ? (isBoss ? 0.95 : 1.03) : winsNow <= 1 ? 1.46 : winsNow === 2 ? 1.34 : 1.22;
+    // 静态最低攻击底线（绝不读玩家属性）：前两层跨过低防阈值（告别开场固定 -10 木桩），同时保持首探 ≥96% 稳胜！
     const staticAtkFloor = run.maidenFree
       ? run.depth <= 2
-        ? 10
+        ? 9
         : 0
       : winsNow <= 1
         ? isBoss
@@ -2724,6 +2767,7 @@ function executeExpeditionBattle(
 
   const updatedRun: ExpeditionRun = {
     ...run,
+    battlesWon: (run.battlesWon ?? 0) + 1,
     hpRatios: nextHpRatios,
     nextBattleBonusQi: 0,
     riskMultiplier: Number((run.riskMultiplier + (opts.anomalyActive ? 0.35 : 0)).toFixed(2)),
@@ -2801,11 +2845,11 @@ export function chooseExpeditionNode(player: PlayerState, nodeId: string): Exped
   const node = run.currentChoices.find((n) => n.id === nodeId);
   if (!node) return { ok: false, state: player, message: '无效的秘境节点。' };
 
-  // 一旦真正踏入首个节点，解除 entrySeed 锁定并推进 player.seed
+  // 一旦满额出征真正踏入首个节点，解除 entrySeed 锁定并推进 player.seed；0 体自由探索严禁清除满额种子锁！
   let committedPlayer = player;
   const curMeta = normalizeExpeditionMeta(player.expeditionMeta);
-  if (curMeta.lockedEntrySeed != null) {
-    const { lockedEntrySeed: _dropSeed, ...restMeta } = curMeta;
+  if ((run.mode ?? 'empowered') === 'empowered' && (curMeta.lockedEntrySeed != null || curMeta.lockedOpeningChoices != null)) {
+    const { lockedEntrySeed: _dropSeed, lockedOpeningChoices: _dropChoices, ...restMeta } = curMeta;
     committedPlayer = { ...player, seed: player.seed + 1, expeditionMeta: restMeta };
   }
 
@@ -2822,7 +2866,7 @@ export function chooseExpeditionNode(player: PlayerState, nodeId: string): Exped
   if (node.kind === 'merchant') {
     return {
       ok: true,
-      state: { ...player, expeditionRun: { ...run, phase: 'merchant', activeNode: node } },
+      state: { ...committedPlayer, expeditionRun: { ...run, phase: 'merchant', activeNode: node } },
       message: '偶遇秘境行脚商，可用灵石换取秘境补给或法则。',
     };
   }
@@ -3061,6 +3105,7 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
     const chainKey = opt.chainKey;
     const hpRatios: Record<string, number> = { ...run.hpRatios };
     let riskMultiplier = run.riskMultiplier;
+    let nextBag = run.bag;
     if (chainKey === 'chain_sword') {
       for (const id of Object.keys(hpRatios)) {
         hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.08).toFixed(3)));
@@ -3070,14 +3115,29 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
         hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.05).toFixed(3)));
       }
     } else if (chainKey === 'chain_pill') {
-      if (isFreeExplore) {
+      if (isFreeExplore || run.maidenFree) {
         for (const id of Object.keys(hpRatios)) {
           hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.05).toFixed(3)));
         }
+      } else if ((run.bag.gold ?? 0) >= 15) {
+        nextBag = { ...run.bag, gold: run.bag.gold - 15 };
+      } else if ((nextState.gold ?? 0) + (run.bag.gold ?? 0) >= 15) {
+        const fromBag = Math.min(15, run.bag.gold ?? 0);
+        const fromPerm = 15 - fromBag;
+        const tx = transactItems(nextState, { cost: [{ itemId: 'gold', count: fromPerm }] });
+        if (!tx.ok) {
+          for (const id of Object.keys(hpRatios)) {
+            hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.05).toFixed(3)));
+          }
+        } else {
+          nextState = tx.state;
+          if (fromBag > 0) nextBag = { ...run.bag, gold: run.bag.gold - fromBag };
+        }
       } else {
-        const tx = transactItems(nextState, { cost: [{ itemId: 'gold', count: 15 }] });
-        if (!tx.ok) return { ok: false, state: player, message: '灵石不足 15，无法拓印残缺丹方。' };
-        nextState = tx.state;
+        // 灵石暂不足 15 时改为以血拓印（绝不卡死在 0 灵石事件页！）
+        for (const id of Object.keys(hpRatios)) {
+          hpRatios[id] = Math.max(0.2, Number(((hpRatios[id] ?? 1) - 0.05).toFixed(3)));
+        }
       }
     } else if (chainKey === 'chain_altar') {
       riskMultiplier = Number((run.riskMultiplier + 0.15).toFixed(2));
@@ -3087,7 +3147,7 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
       : [...(run.chainFlags ?? []), chainKey];
     const advanced = advanceLayer(
       nextState,
-      { ...run, hpRatios, riskMultiplier, chainFlags },
+      { ...run, bag: nextBag, hpRatios, riskMultiplier, chainFlags },
       `奇遇伏笔已埋下（${opt.label}），深层必有天道回响！`,
     );
     return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '已埋下跨层奇遇暗线，深入第 4 层后必见回响！' };
@@ -3277,10 +3337,16 @@ export function pickExpeditionBlessing(
     draftPaidRerolls: 0,
   };
 
-  // 若为灵枢「开局赐福」触发的第 1 层起手选牌，选完留在第 1 层继续选岔路，并解除开局种子锁！
+  // 若为灵枢「开局赐福」触发的第 1 层起手选牌，选完留在第 1 层继续选岔路；仅满额出征解除开局种子锁并推进种子，严禁 0 体自由探索洗满额种子！
   if (run.pendingDraftIsOpening) {
     const curMeta = normalizeExpeditionMeta(player.expeditionMeta);
-    const { lockedEntrySeed: _dropSeed, ...restMeta } = curMeta;
+    const isEmpoweredRun = (run.mode ?? 'empowered') === 'empowered';
+    const nextMeta = isEmpoweredRun
+      ? (() => {
+          const { lockedEntrySeed: _dropSeed, lockedOpeningChoices: _dropChoices, ...rest } = curMeta;
+          return rest;
+        })()
+      : curMeta;
     const readyRun: ExpeditionRun = {
       ...withPick,
       phase: 'choosing',
@@ -3290,8 +3356,8 @@ export function pickExpeditionBlessing(
       ok: true,
       state: {
         ...player,
-        seed: curMeta.lockedEntrySeed != null ? player.seed + 1 : player.seed,
-        expeditionMeta: restMeta,
+        seed: isEmpoweredRun && curMeta.lockedEntrySeed != null ? player.seed + 1 : player.seed,
+        expeditionMeta: nextMeta,
         expeditionRun: readyRun,
       },
       message: `开局习得【${def?.name ?? blessingId}】${rankStr}${synStr}，请选择第 1 层路线！`,
@@ -3515,5 +3581,29 @@ export function getRealmLootPreview(realmId: ExpeditionRealmId): RealmLootPrevie
     setSummary,
     signatureItems: sigs,
     dropSummary: `${setName} · 专属神装：${sigLine}`,
+  };
+}
+
+/**
+ * 秘境途中调整「❖ 阵盘」时，同步最新九宫布阵至进行中的 expeditionRun.formation（保留原有道友血量比例，新上阵道友满血入阵），
+ * 确保弹窗承诺的「调整前中后排站位即时生效」在秘境下战 100% 兑现！
+ */
+export function syncExpeditionRunFormation(player: PlayerState): PlayerState {
+  const run = player.expeditionRun;
+  if (!run || run.phase === 'finished') return player;
+  const nextFormation = normalizeFormation(player.formation);
+  const nextReserves = pickReserves(player, nextFormation);
+  const nextHpRatios: Record<string, number> = { ...run.hpRatios };
+  for (const id of [...Object.keys(nextFormation), ...nextReserves]) {
+    if (nextHpRatios[id] == null) nextHpRatios[id] = 1;
+  }
+  return {
+    ...player,
+    expeditionRun: {
+      ...run,
+      formation: nextFormation,
+      reserves: nextReserves,
+      hpRatios: nextHpRatios,
+    },
   };
 }

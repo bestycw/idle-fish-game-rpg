@@ -49,7 +49,7 @@ const TRIBULATION_LADDER: readonly TribulationMeta[] = [
   },
   {
     order: 2,
-    realmTitle: '二重 · 破障劫（炼气 6 重）',
+    realmTitle: '二重 · 破障劫（Lv.30）',
     tierLabel: '二重',
     mortalEcho: '面对甩锅需求一眼看穿症结，三句话定住全场节奏。',
   },
@@ -203,8 +203,7 @@ export function AscensionTribulationScreen({
       title: `每日天劫 · ${dailySpec.title}`,
       summary: res.message,
     });
-    playSfx(res.telemetry.won ? 'win' : 'click');
-    pushNotice(res.message);
+    playSfx('click');
   };
 
   return (
@@ -459,7 +458,11 @@ export function AscensionTribulationScreen({
                       );
                     })}
                   </div>
-                  <p className="text-[11px] text-stone-400">{selectedThunder.rewardSummary}</p>
+                  <p className="text-[11px] text-stone-400">
+                    {selectedOrder < 4 && activeMarks === 3
+                      ? selectedThunder.rewardSummary.replace(/ · 雷劫金身需法阵连携破阵/, '')
+                      : selectedThunder.rewardSummary}
+                  </p>
                 </>
               ) : null}
 
@@ -603,7 +606,21 @@ export function AscensionTribulationScreen({
           lootSummary={dailyReplay.summary}
           continueLabel="收下今日战绩 →"
           heroName={player.narrative?.heroName}
-          onClose={() => setDailyReplay(null)}
+          defeatHints={
+            dailyReplay.battle.status !== 'won'
+              ? [
+                  `今日词条【${dailySpec.affixName}】：${dailySpec.affixBlurb}`,
+                  dailyLast && dailyLast.ruleDamageSharePct < 20
+                    ? '本场因果规则伤占比偏低，建议在《道藏》装载破盾/溢疗/异常引爆回路。'
+                    : '可调整九宫前排护卫分摊伤害、升级本命法宝或换用克制名宿法相后再试。',
+                ]
+              : undefined
+          }
+          onClose={() => {
+            const msg = dailyReplay.summary;
+            setDailyReplay(null);
+            if (msg) pushNotice(msg);
+          }}
         />
       ) : null}
     </section>

@@ -7,6 +7,7 @@ import { dispatchRuleBus, type RuleBusActions, type RuleTrigger } from './ruleBu
 import type { Strike } from '../traits/abilityHooks.js';
 import { applyHealShare, frontInColumn, type HitContext, type HealShare } from '../traits/combatRules.js';
 import { absorbDamage, restoreHp, type DamageResult } from './ruleSettlement.js';
+import { addShieldCapped, isEscalationBattle, turnEscalationDamageMult, turnEscalationSustainMult } from './numericalModel.js';
 import { displayStat, formatStat } from '../shared/statScale.js';
 import { RETURN_ARROW, arrowName } from '../dungeon/mixedHunt.js';
 import { damageAfterArmor } from './armor.js';
@@ -464,7 +465,12 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
       }
       const shieldBefore = victim.shield;
       const wasAlive = isLiving(victim);
-      let effectiveRaw = rawAmount;
+      const escDmg = isEscalationBattle(state) ? turnEscalationDamageMult(state.turn) : 1;
+      let effectiveRaw = Math.max(1, Math.round(rawAmount * escDmg));
+      // 三纹九霄雷劫（破劫 4 重起）鼓励法则/法相/本命连携破阵：规则伤害获得 +75% 破劫增幅！
+      if ((state.tribulationThunderMarks ?? 0) >= 3 && (state.tribulationOrder ?? 0) >= 4 && state.enemy.units.includes(victim)) {
+        effectiveRaw = Math.round(effectiveRaw * 1.75);
+      }
       // 每日天劫 / 活体心魔劫第 1 回合防 1T FTK：限制单次规则直伤上限并保留敌方 22% 气血下限，第 2 回合起全额解禁
       if (state.antiFtkTurn1 && state.turn <= 1 && state.enemy.units.includes(victim)) {
         const capHit = Math.max(1, Math.floor(victim.maxHp * 0.36));
@@ -510,7 +516,9 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
       if (!isLiving(target) || rawAmount <= 0 || unitHasStatusFlag(target, 'healBlocked')) {
         return { applied: 0, overflow: 0 };
       }
-      const { applied, overflow } = restoreHp(target, rawAmount);
+      const escSustain = isEscalationBattle(state) ? turnEscalationSustainMult(state.turn) : 1;
+      const scaledHeal = Math.max(1, Math.floor(rawAmount * escSustain));
+      const { applied, overflow } = restoreHp(target, scaledHeal);
       if (applied > 0) {
         emit(state, 'heal', {
           actor: healer.name,
@@ -531,13 +539,14 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
     },
     grantShield(sourceUnit, target, rawAmount, meta) {
       if (!isLiving(target) || rawAmount <= 0) return 0;
-      target.shield += rawAmount;
+      const gained = addShieldCapped(target, rawAmount, state.turn, isEscalationBattle(state));
+      if (gained <= 0) return 0;
       emit(state, 'shield_gain', {
         actor: sourceUnit.name,
         actorUid: sourceUnit.uid,
         target: target.name,
         targetUid: target.uid,
-        amount: rawAmount,
+        amount: gained,
         shieldAfter: target.shield,
         source: meta.source,
         resonanceId: meta.resonanceId,
@@ -545,9 +554,9 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
         chainGroupId: meta.chainGroupId,
         chainDepth: meta.chainDepth,
         chainFrom: meta.chainFrom,
-        artReport: meta.report(displayStat(rawAmount)),
+        artReport: meta.report(displayStat(gained)),
       });
-      return rawAmount;
+      return gained;
     },
     grantQi(sourceUnit, target, rawAmount, meta) {
       if (!isLiving(target) || rawAmount <= 0 || target.shadeOf) return 0;
@@ -637,10 +646,12 @@ function triggerOverhealFlow(state: BattleState, healer: UnitRuntime, allies: Un
   }
   const {amount, name, source} = effect;
   if (effect.kind === 'shield') {
-    healer.shield += amount;
+    const gained = addShieldCapped(healer, amount, state.turn, isEscalationBattle(state));
     (healer.t3State ??= {}).overhealFlowTurn = state.turn;
-    emit(state,'shield_gain',{actor:healer.name,actorUid:healer.uid,target:healer.name,targetUid:healer.uid,
-      source,amount,overflow,artReport:`${healer.name}【${name}】溢疗 ${formatStat(overflow)}，护盾 +${formatStat(amount)}`});
+    if (gained > 0) {
+      emit(state,'shield_gain',{actor:healer.name,actorUid:healer.uid,target:healer.name,targetUid:healer.uid,
+        source,amount:gained,overflow,shieldAfter:healer.shield,artReport:`${healer.name}【${name}】溢疗 ${formatStat(overflow)}，护盾 +${formatStat(gained)}`});
+    }
     dispatchRuleBus({
       state,
       trigger: 'on_overheal',
@@ -792,11 +803,19 @@ function computeDamage(
   let middle = afterDef;
   middle *= tankDamageTakenMult(target);
   middle *= conditionIncomingMult(target, actor);
-  // 自然九宫阵位规则（成阵 ≥4 人启用，总伤守恒无免费数值膨胀，直观看见“坦护后排”战棋联动）：
+  // 自然九宫阵位规则（成阵 ≥4 人启用，清晰兑现“坦护后排”战棋布局价值）：
   // 1) 中/后排若同列前排有存活护卫，护卫自然分摊 35% 伤害（目标吃 65%、护卫吃 35%，总伤守恒 100%）；
-  // 2) 后排若同列前方无任何存活屏障直面敌方攻击，额外承受 +16% 暴露伤；
-  // 3) 队内护卫全部龟缩后排却让脆皮顶在前排时，孤立前排脆皮额外承受 +25% 正面压制伤。
+  // 2) 后排若同列前方无任何存活屏障直面敌方攻击，额外承受 +25% 暴露伤；
+  // 3) 脆皮（非护卫/非全能）硬顶前排时：若队内护卫龟缩后排，承受 ×1.95 正面崩阵压制伤且输出 -22%；若全队无前排护卫，前排脆皮仍承受 ×1.45 正面暴露伤。
   const playerOriginals = state.player.units.filter((u) => !u.shadeOf).length;
+  if (playerOriginals >= 4 && state.player.units.includes(actor) && !actor.shadeOf && hitKind !== 'equipment') {
+    if (rowOf(actor.slot) === 'front' && actor.role !== 'tank' && actor.role !== 'flex') {
+      const liveAllies = state.player.units.filter((u) => isLiving(u) && !u.shadeOf);
+      const hasAnyTank = liveAllies.some((u) => u.role === 'tank');
+      const hasFrontTank = liveAllies.some((u) => u.role === 'tank' && rowOf(u.slot) === 'front');
+      if (hasAnyTank && !hasFrontTank) middle *= 0.78;
+    }
+  }
   if (playerOriginals >= 4 && state.player.units.includes(target) && !target.shadeOf) {
     const r = rowOf(target.slot);
     const liveAllies = state.player.units.filter((u) => isLiving(u) && !u.shadeOf);
@@ -804,7 +823,8 @@ function computeDamage(
     const hasFrontTank = liveAllies.some((u) => u.role === 'tank' && rowOf(u.slot) === 'front');
     const hasAnyFront = liveAllies.some((u) => rowOf(u.slot) === 'front');
     if (r === 'front' && target.role !== 'tank' && target.role !== 'flex') {
-      if (hasAnyTank && !hasFrontTank) middle *= 1.35;
+      if (hasAnyTank && !hasFrontTank) middle *= 1.95;
+      else if (!hasFrontTank) middle *= 1.45;
     } else if (r !== 'front') {
       const colTank = findColumnFrontTank(state, target);
       if (colTank) {
@@ -815,7 +835,28 @@ function computeDamage(
     }
   }
 
-  let final = Math.max(1, Math.floor(middle * (1 + actor.finalDmgBonus) * (hitKind === 'equipment' ? 1 : outputMasteryMult(actor, opts))));
+  // 三纹九霄雷劫（4 重起）拥有「雷劫金身」：常规纯白板直伤减免 58% 且不享受第 10 回合战意白送升温，
+  // 彻底杜绝满级无构筑纯白板拖回合硬磨十重三纹，迫使玩家以自编因果法阵/法相/本命法宝连携破劫！
+  const isThreeMarkHighTrib =
+    (state.tribulationThunderMarks ?? 0) >= 3 &&
+    (state.tribulationOrder ?? 0) >= 4 &&
+    state.enemy.units.includes(target);
+  const escDmg =
+    isEscalationBattle(state) && !isThreeMarkHighTrib
+      ? turnEscalationDamageMult(state.turn)
+      : 1;
+  let final = Math.max(
+    1,
+    Math.floor(
+      middle *
+        (1 + actor.finalDmgBonus) *
+        (hitKind === 'equipment' ? 1 : outputMasteryMult(actor, opts)) *
+        escDmg,
+    ),
+  );
+  if (isThreeMarkHighTrib) {
+    final = Math.max(1, Math.floor(final * 0.42));
+  }
 
   let blocked = false;
   if (target.block > 0 && rng.next() < target.block) {
@@ -1187,6 +1228,7 @@ function applyOneStatus(
   rng: Rng,
   suppressDotBus = false,
 ): void {
+  if (!isLiving(target)) return;
   const statusMeta = getStatusDef(def.statusId);
   const label = statusLabel(def.statusId);
   const gate = rankGate(target.rank ?? 'normal', def.statusId);
@@ -1267,8 +1309,10 @@ function applyOneStatus(
           shieldMasteryMult(actor),
       ),
     );
-    target.shield += shieldAmt;
-    emit(state, 'shield_gain', { ...eventUnits(actor, target), amount: shieldAmt, shieldAfter: target.shield });
+    const gained = addShieldCapped(target, shieldAmt, state.turn, isEscalationBattle(state));
+    if (gained > 0) {
+      emit(state, 'shield_gain', { ...eventUnits(actor, target), amount: gained, shieldAfter: target.shield });
+    }
     return;
   }
 
@@ -1586,6 +1630,7 @@ function applySkill(
       emit(state, 'heal', { ...eventUnits(actor), amount: fromTaken, actualAmount });
     }
     onSkillCast(state, actor, rng, allies);
+    triggerBusForSide(state, 'on_skill_cast', actor, { isSkill: true, chainFrom: skill.name }, rng);
     if (actor.qiRefund > 0) gainQi(state, actor, actor.qiRefund, unitBattleSide(state, actor));
     return;
   }
@@ -1622,7 +1667,8 @@ function applySkill(
             healMasteryMult(actor, skill.tags.includes('aoe')) *
             skillHealMult(target, skill, actor) *
             conditionHealMult(actor) *
-            encounterHealMult,
+            encounterHealMult *
+            (isEscalationBattle(state) ? turnEscalationSustainMult(state.turn) : 1),
         ),
       );
       if (!target.shadeOf) unblocked = true;
@@ -1679,6 +1725,7 @@ function applySkill(
     afterHealSkill(state, actor, skill, allies, healedAmount, emit);
     actor.skillCastCount = castIndex + 1;
     onSkillCast(state, actor, rng, allies);
+    triggerBusForSide(state, 'on_skill_cast', actor, { isSkill: true, chainFrom: skill.name }, rng);
     if (actor.qiRefund > 0) gainQi(state, actor, actor.qiRefund, actorSide);
     const link = battleLinks(state).find(t=>t.kind==='person' && t.actorUid===actor.uid);
     if (healedAmount > 0 && link?.kind === 'person' && link.poisonMedic && !link.targetUid && link.actorUid === actor.uid) {
@@ -1832,6 +1879,7 @@ function applySkill(
   if (!isLiving(actor)) return;
   actor.skillCastCount = castIndex + 1;
   onSkillCast(state, actor, rng, allies);
+  triggerBusForSide(state, 'on_skill_cast', actor, { isSkill: true, chainFrom: skill.name }, rng);
   if (actor.qiRefund > 0) gainQi(state, actor, actor.qiRefund, actorSide);
   triggerWeaponSpirit(state,actor,rng);
 }

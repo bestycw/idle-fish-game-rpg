@@ -49,7 +49,10 @@ import {
   characterPower,
   displayCharacterPower,
   displayStat,
+  evaluateUnitSkillProfile,
+  evaluateUnitSoulAspectFactor,
   formatPower,
+  starShardCost,
   consolidateGearToCoreSixSlots,
   CORE_EQUIP_SLOTS,
   characterIntro,
@@ -107,9 +110,9 @@ function slotPopupPlacement(slot: EquipSlot): {
 } {
   const body = GEAR_BODY.indexOf(slot);
   if (body >= 0) {
-    return { side: body < 3 ? 'right' : 'left', align: 'center' };
+    return { side: body < 3 ? 'right' : 'left', align: 'start' };
   }
-  return { side: 'top', align: 'center' };
+  return { side: 'top', align: 'start' };
 }
 
 function signedInt(n: number): string | null {
@@ -726,6 +729,7 @@ export function CharacterSheet({
           rarity={item.rarity}
           side={placement.side}
           align={placement.align}
+          topCollisionPadding={200}
           showArrow
           footer={
             <div className="border-t border-border/50 px-2.5 py-2">
@@ -785,20 +789,30 @@ export function CharacterSheet({
                 <footer className="flex shrink-0 items-center gap-2 border-t border-white/12 bg-[#0a151c]/98 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">
                   <button
                     type="button"
-                    className="btn-subtle flex-1 py-2 text-xs text-stone-200"
-                    onClick={() => setSlotPopup(false)}
+                    className="btn-jade btn-jade--gold flex-1 py-2 text-xs"
+                    onClick={() => {
+                      setSlotPopup(false);
+                      setPickingSlot(item.slot);
+                    }}
                   >
-                    保留穿戴
+                    更换装备 ↓
                   </button>
                   <button
                     type="button"
-                    className="flex-1 rounded-lg border border-rose-400/45 bg-rose-950/45 py-2 text-xs font-medium text-rose-100"
+                    className="btn-subtle flex-1 py-2 text-xs text-stone-200"
+                    onClick={() => setSlotPopup(false)}
+                  >
+                    保留
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded-lg border border-rose-400/45 bg-rose-950/45 px-3 py-2 text-xs font-medium text-rose-100"
                     onClick={() => {
                       setPlayer((p) => unequipSlot(p, item.slot, templateId));
                       setSlotPopup(false);
                     }}
                   >
-                    卸下装备
+                    卸下
                   </button>
                 </footer>
               </div>
@@ -843,6 +857,15 @@ export function CharacterSheet({
                 {unitDisplayName(player, template.id)}
               </h2>
               <StarRow star={progress.star} max={starCap} />
+              {owned && progress.star < starCap && (progress.cardShards ?? 0) >= starShardCost(progress.star) ? (
+                <button
+                  type="button"
+                  onClick={() => setTab('skill')}
+                  className="rounded-full border border-amber-400/65 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-500/30"
+                >
+                  ✦ 可升星 →
+                </button>
+              ) : null}
               {onField ? (
                 <span className="rounded bg-emerald-500/18 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200">
                   出战
@@ -961,7 +984,13 @@ export function CharacterSheet({
               </span>
             </div>
             <span className="font-mono text-[10px] text-stone-400">
-              {nodesFull ? `待 Lv.${minBreakLv} 破境` : `待 Lv.${nextNodeMinLv} 启 ${nodes + 1} 重 · 仙途/境界页可吐纳`}
+              {nodesFull
+                ? progress.level >= minBreakLv
+                  ? '已达破境等级 · 前往仙途/境界页破境'
+                  : `待 Lv.${minBreakLv} 破境`
+                : progress.level >= nextNodeMinLv
+                  ? `已达启脉等级 · 可启 ${nodes + 1} 重（仙途/境界页吐纳）`
+                  : `待 Lv.${nextNodeMinLv} 启 ${nodes + 1} 重 · 仙途/境界页可吐纳`}
             </span>
           </div>
         );
@@ -996,7 +1025,9 @@ export function CharacterSheet({
             )}
           >
             {t.label}
-            {t.id === 'skill' && pendingBranchStars.length > 0 ? ' ·待选' : ''}
+            {t.id === 'skill' && owned && progress.star < starCap && (progress.cardShards ?? 0) >= starShardCost(progress.star) ? (
+              <span className="ml-1 text-[10px] font-semibold text-amber-300">●可升星</span>
+            ) : t.id === 'skill' && pendingBranchStars.length > 0 ? ' ·待选' : ''}
             {t.id === 'realm' && owned && btPrev?.ready ? ' ·破' : ''}
           </button>
         ))}
@@ -1019,6 +1050,22 @@ export function CharacterSheet({
                   </div>
                 ))}
               </div>
+              {(() => {
+                const skillProf = evaluateUnitSkillProfile(player, templateId);
+                const aspectMult = evaluateUnitSoulAspectFactor(player, templateId);
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/20 bg-amber-500/[0.04] px-2.5 py-1.5 text-[11px]">
+                    <span className="text-stone-300">
+                      绝技效能【{skillProf.skillName}】
+                    </span>
+                    <span className="font-mono text-amber-200 tabular-nums">
+                      战力系数 ×{skillProf.factor.toFixed(2)}
+                      {skillProf.starSkillGainPct > 0 ? `（升星+${Math.round(skillProf.starSkillGainPct * 100)}%）` : ''}
+                      {aspectMult > 1 ? ` · 法相 ×${aspectMult.toFixed(2)}` : ''}
+                    </span>
+                  </div>
+                );
+              })()}
               <div className="grid grid-cols-3 gap-1">
                 {secondaryRows.map((row) => (
                   <div
@@ -1455,12 +1502,14 @@ export function CharacterSheet({
                                                 }
                                               />
                                             </div>
-                                            <div
-                                              aria-hidden="true"
-                                              className="pointer-events-none absolute inset-x-0 bottom-0 flex h-6 items-end justify-center bg-gradient-to-t from-[#0c1820] via-[#0c1820]/85 to-transparent pb-0.5"
-                                            >
-                                              <span className="font-mono text-[9px] text-amber-200/75">↓ 可下滑查看完整词缀</span>
-                                            </div>
+                                            {(item.affixes.length + (item.conditions?.length ?? 0) + (item.rareAffixes?.length ?? 0) + (item.effectAffixId ? 1 : 0)) > 2 ? (
+                                              <div
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute inset-x-0 bottom-0 flex h-6 items-end justify-center bg-gradient-to-t from-[#0c1820] via-[#0c1820]/85 to-transparent pb-0.5"
+                                              >
+                                                <span className="font-mono text-[9px] text-amber-200/75">↓ 可下滑查看完整词缀</span>
+                                              </div>
+                                            ) : null}
                                           </div>
                                           <footer className="flex shrink-0 items-center gap-2 border-t border-white/12 bg-[#0a151c]/98 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">
                                             <button

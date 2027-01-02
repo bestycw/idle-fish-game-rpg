@@ -846,6 +846,14 @@ export default function App() {
             compact={combatFocus}
             onBossKey={combatFocus ? undefined : openBossKey}
             onSettings={combatFocus ? undefined : () => setSettingsOpen(true)}
+            onOpenAscension={
+              combatFocus
+                ? undefined
+                : () => {
+                    setTrialsCategory('ascension');
+                    setScreen('trials');
+                  }
+            }
           />
         )
       }

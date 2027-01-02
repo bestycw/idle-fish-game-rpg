@@ -42,7 +42,8 @@ import { getProgress, isOwned, tierForLevel } from '../character/growth.js';
 import { wearBandFromLevel, wearBandFromRealm } from '../equipment/wear.js';
 import { itemLevelRangeForEffectiveTier } from '../equipment/catalog/rarity.js';
 import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
-import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
+import { getCultivationMetrics, getGameProgression } from '../chapter/progressiveDisclosure.js';
+import { normalizeFormation } from '../formation/formation.js';
 import { realmExpPillFor } from '../reward/expPills.js';
 
 /** 洞府坊市每日刷新递增灵石阶梯（150 → 300 → 600，每日上限 3 次防无限刷） */
@@ -178,16 +179,20 @@ export function getCaveMarketStock(
       itemId: 'enhance_stone',
       itemCount: 6,
     },
-    {
-      id: 'offer_fragments',
-      kind: 'item',
-      title: '器胚碎片 ×8',
-      subtitle: '工坊定向锻造套装与特色器纹',
-      goldCost: 260,
-      maxStock: 1,
-      itemId: 'equipment_fragments',
-      itemCount: 8,
-    },
+    ...(getGameProgression(state).features.gearForge
+      ? [
+          {
+            id: 'offer_fragments',
+            kind: 'item' as const,
+            title: '器胚碎片 ×8',
+            subtitle: '工坊定向锻造套装与特色器纹',
+            goldCost: 260,
+            maxStock: 1,
+            itemId: 'equipment_fragments',
+            itemCount: 8,
+          },
+        ]
+      : []),
     {
       id: 'offer_xiuwei',
       kind: 'item',
@@ -648,8 +653,9 @@ export function applyBuildShareCode(
       const freeSlot = ([1, 2, 3, 4, 5, 6, 7, 8, 9] as GridSlot[]).find((s) => !usedSlots.has(s)) ?? 5;
       nextFormation.hero = freeSlot;
     }
-    next = { ...next, formation: nextFormation };
-    applied.push(`九宫阵(${Object.keys(nextFormation).length}人)`);
+    const clampedFormation = normalizeFormation(nextFormation);
+    next = { ...next, formation: clampedFormation };
+    applied.push(`九宫阵(${Object.keys(clampedFormation).length}人)`);
   }
 
   // 2. 套用已拥有名宿法相

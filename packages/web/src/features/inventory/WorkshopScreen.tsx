@@ -175,7 +175,7 @@ export function WorkshopScreen({
                 ['wash', `词缀洗炼${player.pendingReroll ? '·待选' : ''}`, progression.features.gearWash],
               ] as const
             ).filter(([, , open]) => open);
-            if (subModes.length <= 1 && (player.roster.hero?.level ?? 1) < 40) return null;
+            if (subModes.length <= 1 && !player.equipmentFragments && (player.roster.hero?.level ?? 1) < 40) return null;
             return (
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 {subModes.map(([gk, gl]) => (
@@ -189,10 +189,12 @@ export function WorkshopScreen({
                     {gl}
                   </button>
                 ))}
-                {!progression.features.gearForge && (player.roster.hero?.level ?? 1) >= 40 ? (
-                  <span className="ml-1 text-[11px] text-stone-500">◦ 筑基境 / 破劫一重启定向锻造</span>
-                ) : progression.features.gearForge && !progression.features.gearWash && (player.roster.hero?.level ?? 1) >= 150 ? (
-                  <span className="ml-1 text-[11px] text-stone-500">◦ 开光境启词缀洗炼</span>
+                {!progression.features.gearForge ? (
+                  <span className="ml-1 text-[11px] text-stone-400">
+                    ◦ 定向锻造（耗器胚碎片）：破劫一重 / 筑基境解锁
+                  </span>
+                ) : !progression.features.gearWash ? (
+                  <span className="ml-1 text-[11px] text-stone-400">◦ 词缀洗炼：破劫二重 / 开光境解锁</span>
                 ) : null}
               </div>
             );

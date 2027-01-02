@@ -21,6 +21,7 @@ import {
   placeUnit,
   roleLabel,
   rowLabel,
+  syncExpeditionRunFormation,
   transferEquipOnSwap,
   type GridSlot,
   type PlayerState,
@@ -152,7 +153,7 @@ function PartnerChip({
       ) : (
         <>
           <span className="mt-0.5 block font-mono text-[9px] text-muted-foreground">
-            Lv{prog.level} · ★{prog.star} · 战力 {formatPower(power)}
+            {roleLabel(template.role)} · Lv{prog.level} · ★{prog.star} · {formatPower(power)}
           </span>
           <span
             className={cn(
@@ -254,7 +255,7 @@ export function FormationEditor({
         pushNotice('阵已满：请下阵，或与格上伙伴互换位置。');
         return p;
       }
-      return next;
+      return syncExpeditionRunFormation(next);
     });
     setSelectedId(null);
   };
@@ -272,10 +273,10 @@ export function FormationEditor({
           const moved = transferEquipOnSwap(next, occupantId, selectedId);
           if (moved.moved > 0) {
             pushNotice(`✦ 已为 ${unitDisplayName(moved.state, selectedId)} 自动接管下阵道友的 ${moved.moved} 件灵器！`);
-            return moved.state;
+            return syncExpeditionRunFormation(moved.state);
           }
         }
-        return next;
+        return syncExpeditionRunFormation(next);
       });
       setSelectedId(null);
       return;
@@ -289,7 +290,7 @@ export function FormationEditor({
 
   const benchSelected = () => {
     if (!selectedId || !selectedTemplate || selectedTemplate.isHero) return;
-    setPlayer((p) => benchUnit(p, selectedId));
+    setPlayer((p) => syncExpeditionRunFormation(benchUnit(p, selectedId)));
     setSelectedId(null);
   };
 
@@ -533,9 +534,14 @@ export function FormationEditor({
     >
       <div className={cn(parentScroll && 'shrink-0 space-y-2')}>
       {!compact ? (
-        <p className="font-mono text-[10px] text-muted-foreground">
-          出战 {formationCount}/{MAX_PARTY_SIZE} · 点格子或席下伙伴调整
-        </p>
+        <div className="space-y-1">
+          <p className="font-mono text-[10px] text-muted-foreground">
+            出战 {formationCount}/{MAX_PARTY_SIZE} · 点阵格或席下伙伴调整站位
+          </p>
+          <p className="rounded-md border border-teal-400/20 bg-teal-950/25 px-2.5 py-1 text-[11px] leading-snug text-teal-100/90">
+            九宫规则：同列前排【护卫】自动替后排分摊 35% 伤害；脆皮输出孤站前排将受 +35% 正面压制伤。
+          </p>
+        </div>
       ) : null}
       {shadows?.cells.length ? <div className="shade-strip" aria-live="polite" data-ranked={!!shadows.ranked}>
         <b>{shadows.ranked ? '夺盾阵' : `借影 ×${shadows.cells.length}`}</b>
@@ -544,8 +550,8 @@ export function FormationEditor({
           : shadows.singleRow ? '同一人的影占满一横排，可夺盾反击'
           : '同一人的影占满两横排，可夺盾反击'}</span>
       </div> : null}
-      {link ? <p className="gear-link-line" data-ready={link.ready} aria-live="polite">
-        <b>{link.title}</b>{link.text}
+      {link ? <p className="rounded-md border border-amber-400/20 bg-amber-950/20 px-2.5 py-1 text-[11px] leading-snug text-amber-100/90" data-ready={link.ready} aria-live="polite">
+        <b className="mr-1 font-semibold text-amber-200">{link.title}</b>{link.text}
       </p> : !shadows?.cells.length && hints.missingRoleLine ? (
         <p className="font-mono text-[10px] text-amber-300/90">{hints.missingRoleLine}</p>
       ) : null}
@@ -713,8 +719,8 @@ export function FormationEditor({
                           {displayName}{protectedSlots.has(slot) && <span className="twin-mark">护</span>}
                           {assistSlots.has(slot) && <span className="twin-mark">合</span>}
                         </div>
-                        <div className="truncate whitespace-nowrap font-mono text-[10px] text-muted-foreground">
-                          Lv{prog?.level ?? 1} · ★{prog?.star ?? 0}
+                        <div className="truncate whitespace-nowrap font-mono text-[9.5px] text-muted-foreground">
+                          <span className="text-teal-200/85">{roleLabel(t.role)}</span> · Lv{prog?.level ?? 1} · ★{prog?.star ?? 0}
                         </div>
                         {hiddenDuo ? (
                           <div className="mt-0.5 truncate font-mono text-[9px] font-semibold text-amber-200">

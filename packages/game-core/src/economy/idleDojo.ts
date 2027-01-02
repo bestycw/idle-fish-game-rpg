@@ -199,7 +199,7 @@ export interface IdleDojoHourlyRates {
 
 function sealRatePerHour(multiplier: number, causalPrimary: boolean): number {
   const base = 0.5 + (multiplier >= 2 ? 0.25 : 0);
-  return causalPrimary ? base * 1.15 : base;
+  return causalPrimary ? base + 0.25 : base;
 }
 
 export function computeIdleDojoHourlyRates(multiplier: number, causalPrimary = false): IdleDojoHourlyRates {

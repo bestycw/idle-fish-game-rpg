@@ -193,6 +193,8 @@ export function ExpeditionMiniBattleModal({
   continueLabel,
   heroName,
   defaultSpeed,
+  defeatHints,
+  onAdjustFormation,
   onClose,
 }: {
   battle: BattleState;
@@ -201,6 +203,8 @@ export function ExpeditionMiniBattleModal({
   continueLabel?: string;
   heroName?: string;
   defaultSpeed?: 1 | 2 | 3;
+  defeatHints?: string[];
+  onAdjustFormation?: () => void;
   onClose: () => void;
 }) {
   const resolvedHeroName = useMemo(() => {
@@ -216,7 +220,6 @@ export function ExpeditionMiniBattleModal({
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speedMult, setSpeedMult] = useState<1 | 2 | 3>(() => {
-    if (defaultSpeed === 1) return 1;
     try {
       const saved = window.localStorage.getItem('moyu_battle_speed_v1');
       if (saved === '1' || saved === '2' || saved === '3') return Number(saved) as 1 | 2 | 3;
@@ -471,7 +474,11 @@ export function ExpeditionMiniBattleModal({
                 Number(currentEv?.payload.amount ?? 0) >= 15 &&
                 Boolean(currentAllyUnit))) ? (
               <div
-                className="pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border border-amber-400/75 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3 py-1 text-center shadow-[0_0_24px_rgba(245,158,11,0.45)]"
+                className={
+                  allySkillBanner && !chainName
+                    ? 'pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border-2 border-rose-400/85 bg-gradient-to-r from-[#2c0d14]/96 via-[#44151c]/96 to-[#2c0d14]/96 px-3.5 py-1 text-center shadow-[0_0_28px_rgba(244,63,94,0.52)]'
+                    : 'pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border border-amber-400/75 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3 py-1 text-center shadow-[0_0_24px_rgba(245,158,11,0.45)]'
+                }
               >
                 {currentAllyUnit ? (
                   <InkPortrait
@@ -561,6 +568,13 @@ export function ExpeditionMiniBattleModal({
                     {lootSummary}
                   </p>
                 ) : null}
+                {!won && defeatHints && defeatHints.length > 0 ? (
+                  <ul className="mt-1 space-y-0.5 rounded-lg border border-rose-400/25 bg-rose-950/30 px-2.5 py-1.5 text-[11px] leading-snug text-rose-100/90">
+                    {defeatHints.map((hint, idx) => (
+                      <li key={idx}>• {hint}</li>
+                    ))}
+                  </ul>
+                ) : null}
                 {telemetry.ruleTriggers.length > 0 ? (
                   <div className="hidden flex-wrap gap-1 pt-0.5 sm:flex">
                     {telemetry.ruleTriggers.slice(0, 4).map((t) => (
@@ -571,13 +585,27 @@ export function ExpeditionMiniBattleModal({
                   </div>
                 ) : null}
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="btn-seal w-full shrink-0 px-5 py-2 text-xs sm:w-auto sm:py-2.5 sm:text-sm"
-              >
-                {continueLabel ?? (won ? '收下战利品 · 继续前行 →' : '继续 →')}
-              </button>
+              <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                {!won && onAdjustFormation ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onAdjustFormation();
+                    }}
+                    className="btn-jade flex-1 px-4 py-2 text-xs sm:flex-none sm:py-2.5"
+                  >
+                    ❖ 调阵再战
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="btn-seal flex-1 px-5 py-2 text-xs sm:w-auto sm:flex-none sm:py-2.5 sm:text-sm"
+                >
+                  {continueLabel ?? (won ? '收下战利品 · 继续前行 →' : '继续 →')}
+                </button>
+              </div>
             </div>
           </footer>
         )}

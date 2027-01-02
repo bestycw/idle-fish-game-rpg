@@ -611,14 +611,14 @@ export function HomeSanctuaryScreen({
       {/* ═══════════════════════════════════════════════════════════════════════
        * 一、周天修炼台（极简三行：经脉圆盘 + 核心状态 + 双节拍操作；四维明细点圆盘入道友页查）
        * ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="folio-frame reveal-up relative px-4 py-4 sm:px-6 sm:py-5">
+      <section className="folio-frame reveal-up relative px-4 pb-4 pt-6 sm:px-6 sm:pb-5 sm:pt-7">
         {ceremonyBanner ? (
           <div
             role="status"
-            className="pointer-events-none absolute -top-3 left-1/2 z-20 flex w-[min(92%,28rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-full border border-amber-300/75 bg-gradient-to-r from-[#1f1608]/96 via-[#2a1d0b]/98 to-[#1f1608]/96 px-3.5 py-1 text-center text-xs shadow-[0_6px_24px_rgba(245,158,11,0.42)]"
+            className="pointer-events-none absolute -top-3.5 left-1/2 z-20 flex max-w-[94%] -translate-x-1/2 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-amber-300/75 bg-gradient-to-r from-[#1f1608]/96 via-[#2a1d0b]/98 to-[#1f1608]/96 px-3.5 py-1 text-center text-[11px] leading-tight shadow-[0_6px_24px_rgba(245,158,11,0.42)] sm:max-w-[34rem] sm:text-xs"
           >
             <strong className="shrink-0 font-display text-amber-200">{ceremonyBanner.title}</strong>
-            <span className="truncate text-stone-200">{ceremonyBanner.detail}</span>
+            <span className="min-w-0 truncate text-stone-200">{ceremonyBanner.detail}</span>
           </div>
         ) : null}
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">

@@ -365,13 +365,22 @@ export function DaoCodexScreen({
             </section>
           ) : null}
 
-          <CausalCircuitBoard
-            player={player}
-            setPlayer={setPlayer}
-            pushNotice={pushNotice}
-            onOpenReplay={(battle, title) => setReplay({ battle, title })}
-            onOpenFormation={() => setFormationOpen(true)}
-          />
+          {progression.features.causalForge ? (
+            <CausalCircuitBoard
+              player={player}
+              setPlayer={setPlayer}
+              pushNotice={pushNotice}
+              onOpenReplay={(battle, title) => setReplay({ battle, title })}
+              onOpenFormation={() => setFormationOpen(true)}
+            />
+          ) : (
+            <section className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 text-xs text-stone-300">
+              <strong className="font-display text-sm text-amber-100">因果法阵图 · 未择【因果阵道】</strong>
+              <p className="mt-1 text-stone-400">
+                当前主修【万物器灵道】，可直接操控下方「万物赋予台」铭刻三槽道韵；下次破劫获大道道果后择选【因果阵道】即可解封自编因果法阵与木桩演武。
+              </p>
+            </section>
+          )}
 
           {/* D. 万物赋予台（仅选【万物器灵道】或已悟道韵时纯净揭幕，避免纯因果分支玩家困惑） */}
           {progression.features.twinForge && (progression.chosenBranches.includes('artifact') || canAssignArts) ? (

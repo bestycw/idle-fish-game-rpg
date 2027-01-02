@@ -19,6 +19,7 @@ export type RuleSourceKind =
 
 export type RuleTrigger =
   | 'on_turn_start'
+  | 'on_skill_cast'
   | 'on_shield_break'
   | 'on_direct_hit'
   | 'on_crit'
@@ -170,6 +171,19 @@ export function markUnitRuleFired(unit: UnitRuntime, ruleId: string, turn: numbe
   flags[key] = Number(flags[key] ?? 0) + 1;
 }
 
+function unmarkUnitRuleFired(unit: UnitRuntime, ruleId: string, turn: number): void {
+  const flags = unit.t3State;
+  if (!flags) return;
+  const key = turnQuotaKey(ruleId, turn);
+  const cur = Number(flags[key] ?? 0);
+  if (cur <= 1) delete flags[key];
+  else flags[key] = cur - 1;
+}
+
+/** 实时重入防线：阻断 A→applyStatus→B→A 跨入口递归爆栈与未记次 189 连击 FTK！ */
+const activeRuleStack = new Set<string>();
+let activeDispatchDepth = 0;
+
 const busRegistry: CombatBusRule[] = [];
 
 export function registerBusRule(rule: CombatBusRule): void {
@@ -217,11 +231,11 @@ export interface DispatchInput {
  * 3. 允许不同规则沿 chainDepth 1→2→3 跨机制接力并共享 chainGroupId 供前端聚合展示。
  */
 export function dispatchRuleBus(input: DispatchInput): boolean {
-  const depth = input.chainDepth ?? 1;
   const isPlayerSide = input.allies === input.state.player.units;
   const maxDepth = isPlayerSide
     ? Math.max(MAX_CHAIN_DEPTH, Math.min(4, Math.floor(input.state.playerMaxChainDepth ?? MAX_CHAIN_DEPTH)))
     : MAX_CHAIN_DEPTH;
+  const depth = Math.max(input.chainDepth ?? 1, activeDispatchDepth + 1);
   if (depth > maxDepth) return false;
   const rules = listBusRules(input.trigger);
   if (!rules.length) return false;
@@ -269,16 +283,32 @@ export function dispatchRuleBus(input: DispatchInput): boolean {
     },
   };
 
-  for (const rule of rules) {
-    const limit = rule.perUnitTurnLimit ?? 1;
-    for (const owner of owners) {
-      if (!canFireUnitRule(owner, rule.id, input.state.turn, limit)) continue;
-      const fired = rule.run(owner, ctx);
-      if (fired) {
+  activeDispatchDepth += 1;
+  try {
+    for (const rule of rules) {
+      const limit = rule.perUnitTurnLimit ?? 1;
+      for (const owner of owners) {
+        const stackKey = `${owner.uid}:${rule.id}`;
+        if (activeRuleStack.has(stackKey)) continue;
+        if (!canFireUnitRule(owner, rule.id, input.state.turn, limit)) continue;
+        // 原子预占回合配额 + 压入活动栈，彻底杜绝 rule.run() 内部派生事件重入同一规则！
         markUnitRuleFired(owner, rule.id, input.state.turn);
-        anyFired = true;
+        activeRuleStack.add(stackKey);
+        let fired = false;
+        try {
+          fired = rule.run(owner, ctx);
+        } finally {
+          activeRuleStack.delete(stackKey);
+        }
+        if (fired) {
+          anyFired = true;
+        } else {
+          unmarkUnitRuleFired(owner, rule.id, input.state.turn);
+        }
       }
     }
+  } finally {
+    activeDispatchDepth = Math.max(0, activeDispatchDepth - 1);
   }
   return anyFired;
 }

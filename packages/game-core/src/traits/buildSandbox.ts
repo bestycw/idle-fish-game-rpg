@@ -856,13 +856,13 @@ export function ensureLawConverterCombatHooks(): void {
         report: (dealt) => `【生杀逆转】${owner.name}溢疗化作穿盾灵伤轰击${target.name} ${dealt}并叠毒`,
       });
       if (isLiving(target)) {
-        ctx.actions.applyStatus(owner, target, 'poison', 2, { layers: 1, value: 0.04 });
+        ctx.actions.applyStatus(owner, target, 'poison', 2, { layers: 1, value: 0.04, suppressDotBus: true });
       }
       return res.dealt > 0;
     },
   });
 
-  // ③ 镜盾反噬：己方护盾碎裂时全屏反震 42% 攻穿盾震波 + 最残血队友续 10% 盾
+  // ③ 镜盾反噬：己方护盾碎裂时全屏反震 68% 攻穿盾震波 + 最残血队友续 14% 盾
   registerBusRule({
     id: 'law_mirror_aegis',
     source: 'dao_resonance',
@@ -874,7 +874,7 @@ export function ensureLawConverterCombatHooks(): void {
       if (!unitHasLaw(owner, 'mirror_aegis') || owner !== ctx.actor || !isLiving(owner)) return false;
       const foes = livingFoes(ctx);
       if (!foes.length) return false;
-      const dmg = scaleChainValue(Math.floor(owner.atk * 0.42), ctx.chainDepth);
+      const dmg = scaleChainValue(Math.floor(owner.atk * 0.68), ctx.chainDepth);
       let any = false;
       for (const foe of foes) {
         const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {

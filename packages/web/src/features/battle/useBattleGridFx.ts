@@ -31,21 +31,27 @@ export function useBattleGridFx(battle: BattleState, enabled: boolean) {
   const timerRef = useRef<number | null>(null);
   const evLen = battle.events.length;
 
-  const derived = useMemo<{ fx: Record<string, BattleCellFx>; floats: BattleCellFloat[] }>(() => {
-    if (!enabled || evLen === 0 || expiredLen === evLen) {
-      return { fx: {}, floats: [] };
+  const latestEvent = useMemo<BattleEvent | undefined>(() => {
+    if (evLen === 0) return undefined;
+    for (let idx = evLen - 1; idx >= 0; idx -= 1) {
+      const ev = battle.events[idx]!;
+      if (VISUAL_EVENT_CODES.has(ev.code)) return ev;
     }
-    // 仅抽取与末条可见战斗事件同批的最后 1 个原子事件，保证底栏战报与战盘金/红框严格 1:1 对齐！
-    let idx = evLen - 1;
-    while (idx >= 0 && !VISUAL_EVENT_CODES.has(battle.events[idx]!.code)) {
-      idx -= 1;
+    return undefined;
+  }, [battle.events, evLen]);
+
+  const derived = useMemo<{
+    fx: Record<string, BattleCellFx>;
+    floats: BattleCellFloat[];
+    latestEvent: BattleEvent | undefined;
+  }>(() => {
+    if (!enabled || evLen === 0 || expiredLen === evLen || !latestEvent) {
+      return { fx: {}, floats: [], latestEvent };
     }
-    if (idx < 0) return { fx: {}, floats: [] };
-    const latestEv = battle.events[idx]!;
-    const slice = [latestEv];
-    const res = fxFromNewEvents(slice, battle);
-    return { fx: res.fx, floats: res.floats };
-  }, [battle, enabled, evLen, expiredLen]);
+    // 单一真相：仅对 latestEvent 原子派生战盘金/红框与飘字，确保底栏「最新行动」与画面亮框 100% 同步！
+    const res = fxFromNewEvents([latestEvent], battle);
+    return { fx: res.fx, floats: res.floats, latestEvent };
+  }, [battle, enabled, evLen, expiredLen, latestEvent]);
 
   useEffect(() => {
     if (timerRef.current != null) {

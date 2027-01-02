@@ -3,6 +3,7 @@
  */
 import type { BattleEvent, BattleState, Rng, UnitRuntime } from '../shared/types.js';
 import { livingUnits, isLiving, tryStandFromLethal } from './lifecycle.js';
+import { addShieldCapped, isEscalationBattle } from './numericalModel.js';
 import { getStatusDef, statusLabel } from './statusFx.js';
 import { adjacentSlots, rowOf } from '../formation/grid.js';
 import { getT3Def } from '../equipment/catalog/t3.js';
@@ -469,8 +470,10 @@ export function grantSelfSkillShield(state: BattleState, actor: UnitRuntime, amo
     each(unit, h => { if (!intercepted) intercepted = h.onEnemySelfShield?.(unit, {state,actor,amount,rng}) ?? false; });
     if (intercepted) return;
   }
-  actor.shield += amount;
-  emitFx(state, 'shield_gain', {...eventUnits(actor), amount});
+  const gained = addShieldCapped(actor, amount, state.turn, isEscalationBattle(state));
+  if (gained > 0) {
+    emitFx(state, 'shield_gain', { ...eventUnits(actor), amount: gained, shieldAfter: actor.shield });
+  }
 }
 
 export function onShieldBroken(state: BattleState, unit: UnitRuntime, actor: UnitRuntime, rng: Rng, fromArrow=false): void {

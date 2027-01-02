@@ -1128,7 +1128,7 @@ export function ascensionOrderRealmGate(
   const o = Math.max(1, Math.min(10, Math.floor(order)));
   if (o <= 1) return { unlocked: true, requiredLabel: '炼气4重', minTier: 0, minLevel: 1 };
   const specs: Record<number, { minTier: number; minLevel: number; label: string }> = {
-    2: { minTier: 1, minLevel: 30, label: '炼气 6 重（Lv.30）或 筑基境' },
+    2: { minTier: 1, minLevel: 30, label: 'Lv.30 或 筑基境' },
     3: { minTier: 1, minLevel: 100, label: '筑基境（或 Lv.100）' },
     4: { minTier: 2, minLevel: 200, label: '开光境（或 Lv.200）' },
     5: { minTier: 3, minLevel: 320, label: '辟谷境（或 Lv.320）' },

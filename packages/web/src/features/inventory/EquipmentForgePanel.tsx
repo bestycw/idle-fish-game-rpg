@@ -27,8 +27,14 @@ function forgeSourceLabel(dungeonId: string, preset: ReturnType<typeof resolveWo
   return FORGE_CATEGORY_LABELS[dungeonId] ?? tGearDungeonName(dungeonId, preset);
 }
 
+function craftableBasicSignatures(source: string) {
+  return signatureGearForDungeon(source).filter((def) =>
+    SIGNATURE_GEAR.some((sig) => sig.id === def.id && sig.dungeonId === source),
+  );
+}
+
 function defaultTarget(source: string): string {
-  return signatureGearForDungeon(source)[0]?.id ?? SET_DEFS[0]?.id ?? '';
+  return craftableBasicSignatures(source)[0]?.id ?? SET_DEFS[0]?.id ?? '';
 }
 
 /** 工坊只决定制作成品，不设置或改变任何战斗掉落目标。 */
@@ -53,7 +59,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
   const source = sources.some(def => def.id === draftSource) ? draftSource : sources[0]?.id ?? '';
   const [slot, setSlot] = useState<EquipSlot>('weapon');
   const [draftTarget, setTarget] = useState(() => defaultTarget(source));
-  const signatures = signatureGearForDungeon(source);
+  const signatures = craftableBasicSignatures(source);
   const target = signatures.some(def => def.id === draftTarget) || SET_DEFS.some(def => def.id === draftTarget)
     ? draftTarget : defaultTarget(source);
   const [craftedId, setCraftedId] = useState<string>();
@@ -154,6 +160,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
               <button
                 key={s.id}
                 type="button"
+                title={s.bonuses.map((b) => `${b.pieces}件：${b.label}`).join(' · ')}
                 onClick={() => setDesiredSetId(s.id)}
                 className={desiredSetId === s.id ? 'btn-jade btn-jade--gold min-h-[34px] px-2.5 py-1 text-xs' : 'btn-subtle min-h-[34px] px-2.5 py-1 text-xs'}
               >
@@ -161,6 +168,14 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
               </button>
             ))}
           </div>
+          {desiredSetId ? (() => {
+            const setDef = SET_DEFS.find((s) => s.id === desiredSetId);
+            return setDef ? (
+              <p className="text-[11px] text-emerald-200/85">
+                {setDef.name}套装：{setDef.bonuses.map((b) => (b.label.startsWith(`${b.pieces}件`) ? b.label : `${b.pieces}件 ${b.label}`)).join(' ｜ ')}
+              </p>
+            ) : null;
+          })() : null}
         </div>
         {masterT3Pool.length > 0 ? (
           <label className="block space-y-1">
@@ -168,11 +183,11 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
             <select
               value={desiredT3}
               onChange={(e) => setDesiredT3(e.target.value)}
-              className="w-full max-w-xs rounded border border-white/15 bg-[#0e1e23] px-2.5 py-1.5 text-xs text-stone-100"
+              className="w-full max-w-md rounded border border-white/15 bg-[#0e1e23] px-2.5 py-1.5 text-xs text-stone-100"
             >
               <option value="">随机器纹</option>
               {masterT3Pool.map((t3) => (
-                <option key={t3.id} value={t3.id}>{t3.name} — {t3.description.slice(0, 22)}</option>
+                <option key={t3.id} value={t3.id}>{t3.name} — {t3.description}</option>
               ))}
             </select>
           </label>
@@ -181,7 +196,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
           <span className="font-mono text-[11px] text-stone-300">
             {masterRealmMet
               ? `消耗：器胚碎片 ${masterCfg.fragments} · 灵石 ${masterCfg.gold}`
-              : `境界门禁：需达【${masterTier === 'legendary' ? '开光境 / 破劫二重 (Lv.200)' : '炼气境'}】方可启炉`}
+              : `境界门禁：需达【${masterTier === 'legendary' ? '破劫二重（Lv.30）或 开光境（Lv.200）' : '炼气境'}】方可启炉`}
           </span>
           <button
             type="button"
@@ -207,7 +222,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
             }
           >
             {!masterRealmMet
-              ? `待${masterTier === 'legendary' ? '开光境' : '炼气境'}启炉`
+              ? `待${masterTier === 'legendary' ? '破劫二重 / 开光境' : '炼气境'}启炉`
               : fragments < masterCfg.fragments || player.gold < masterCfg.gold
                 ? `差 ${[
                     fragments < masterCfg.fragments ? `${masterCfg.fragments - fragments} 器胚碎片` : '',

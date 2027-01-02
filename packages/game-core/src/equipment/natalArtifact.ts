@@ -424,13 +424,14 @@ export function resolveArtifactTemperament(affinities: ArtifactAffinities): Arti
 
 export type HiddenArtifactRecipeId = 'extremist' | 'chaos_balance';
 
-/** 隐藏食谱检测（不写进说明书！）：极偏喂养触发【偏执剑魔异变】，四脉绝对均衡触发【混沌道胎】 */
+/** 隐藏食谱检测（不写进说明书！）：高阶深度极偏喂养触发【偏执剑魔异变】，四脉绝对均衡触发【混沌道胎】 */
 export function detectHiddenArtifactRecipe(affinities: ArtifactAffinities): HiddenArtifactRecipeId | null {
   const vals = [affinities.feng, affinities.gang, affinities.ling, affinities.sha].sort((a, b) => b - a);
   const total = vals[0]! + vals[1]! + vals[2]! + vals[3]!;
   if (total < 120) return null;
   if (vals[3]! >= 80 && vals[0]! - vals[3]! <= 10) return 'chaos_balance';
-  if (vals[0]! >= 100 && vals[0]! >= Math.max(1, vals[1]!) * 2.5) return 'extremist';
+  // 须持续单脉深度喂养（总脉 ≥ 200 且主脉 ≥ 150，防新手第 1 枚教程奇珍血煞魔珠总脉 165 误触扣血异变！）
+  if (total >= 200 && vals[0]! >= 150 && vals[0]! >= Math.max(1, vals[1]!) * 2.5) return 'extremist';
   return null;
 }
 
@@ -923,10 +924,11 @@ export function useHeavenlyTreasure(
   else nextBag[treasureId] = owned - 1;
 
   if (mode === 'infuse_artifact') {
-    const ensured = normalizeNatalArtifact(player.natalArtifact)
-      ? player
-      : awakenNatalArtifact(player).state;
-    const baseArt = normalizeNatalArtifact(ensured.natalArtifact)!;
+    const baseArt = normalizeNatalArtifact(player.natalArtifact);
+    if (!baseArt) {
+      return { ok: false, state: player, message: '请先在上方铸就本命法宝，再祭炼天材地宝。' };
+    }
+    const ensured = player;
     const leveled = addArtifactExp(baseArt, def.artifactExp);
     const nextAffinities = addAffinities(baseArt.affinities ?? emptyAffinities(), def.affinityBias);
     const unlocked = leveled.unlockedPowers.includes(treasureId)
@@ -1024,7 +1026,7 @@ export function toggleArtifactPower(
   }
   const cap = artifactPowerSlotCount(art.level, player);
   if (cap <= 0) {
-    return { ok: false, state: player, message: '本命法宝升至「灵宝 Lv.10」、主修万物器灵道或喂出【混沌道胎】即可开启神通槽！' };
+    return { ok: false, state: player, message: '铸就本命法宝 Lv.1 即开第 1 神通槽，Lv.20、主修万物器灵道或喂出【混沌道胎】可开双槽！' };
   }
   const nextEquipped =
     art.equippedPowers.length >= cap
@@ -1267,7 +1269,7 @@ registerBusRule({
   name: '本命法宝出战',
   priority: 35,
   perUnitTurnLimit: 1,
-  triggers: ['on_direct_hit'],
+  triggers: ['on_direct_hit', 'on_skill_cast'],
   run(owner, ctx) {
     const art = ctx.state.natalArtifact;
     if (!art || !isPlayerUnit(owner, ctx) || ctx.actor !== owner || owner.templateId !== art.ownerId || !ctx.isSkill) {

@@ -4,6 +4,7 @@ export * from './reality/growth.js';
 export * from './shared/rng.js';
 export * from './combat/index.js';
 export * from './combat/ruleBus.js';
+export * from './combat/numericalModel.js';
 export * from './combat/battleSummary.js';
 export * from './combat/huntReadout.js';
 export * from './character/index.js';

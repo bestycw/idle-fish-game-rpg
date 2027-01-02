@@ -54,7 +54,7 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
   {
     id: 'realm_oil_cavern',
     name: '油火丹窟',
-    subtitle: '赤焰丹炉 · 逆流禁疗',
+    subtitle: '丹炉炙火 · 溢疗增幅',
     depth: 6,
     baseDungeonId: 'gear_oil_well',
     bossEncounterId: 'boss_oil_furnace',
@@ -65,7 +65,7 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
     pressureStep: 0.14,
     baseGoldPerDepth: 18,
     baseFragmentsPerDepth: 3,
-    themeBlurb: '丹炉炙火与医士续命并存。溢疗逆流、毒医封生与快切后排可破死局。',
+    themeBlurb: '丹炉赤焰每回合灼烧双方；我方溢疗转化与溢疗因果法阵威力 +50%，医士续命与溢疗爆发在此如鱼得水。',
   },
   {
     id: 'realm_raven_cliff',
@@ -601,6 +601,8 @@ export interface ExpeditionMetaState {
   maidenUsed?: boolean;
   /** 未迈出第一步取消返回时锁定的开局随机种子（防止 0 消耗反复进退白嫖刷新开局赐福与第 1 层岔路） */
   lockedEntrySeed?: number;
+  /** 未迈出第一步取消返回时锁定的满额开局三选一秘宝列表（彻底堵死切祈愿/引魔香/煞阶参数偷看改牌） */
+  lockedOpeningChoices?: string[];
   /** 0 体力自由探索每日奖励计数（超额后仍可 0 体力无限试阵，但不产经济资源防击穿体力） */
   freeExploreRewardDay?: string;
   freeExploreRewardCount?: number;
@@ -633,6 +635,9 @@ export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
     typeof o.lockedEntrySeed === 'number' && Number.isInteger(o.lockedEntrySeed) && o.lockedEntrySeed > 0
       ? o.lockedEntrySeed
       : undefined;
+  const lockedOpeningChoices = Array.isArray(o.lockedOpeningChoices)
+    ? o.lockedOpeningChoices.filter((x): x is string => typeof x === 'string' && x.length > 0).slice(0, 3)
+    : undefined;
   const signaturePityByRealm: Partial<Record<ExpeditionRealmId, number>> = {};
   if (o.signaturePityByRealm && typeof o.signaturePityByRealm === 'object') {
     for (const [k, v] of Object.entries(o.signaturePityByRealm)) {
@@ -653,6 +658,7 @@ export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
     ...(Object.keys(signaturePityByRealm).length ? { signaturePityByRealm } : {}),
     ...(o.maidenUsed ? { maidenUsed: true } : {}),
     ...(lockedEntrySeed != null ? { lockedEntrySeed } : {}),
+    ...(lockedOpeningChoices && lockedOpeningChoices.length === 3 ? { lockedOpeningChoices } : {}),
     ...(freeExploreRewardDay ? { freeExploreRewardDay, freeExploreRewardCount } : {}),
   };
 }

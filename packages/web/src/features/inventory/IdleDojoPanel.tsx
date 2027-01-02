@@ -287,7 +287,7 @@ export function IdleDojoPanel({
                         ? '✓ 见好就收'
                         : '✓ 带薪摸鱼'}
               </strong>
-              <span>{gambleBanner.text}</span>
+              <span>{gambleBanner.text.replace(/^(?:✦\s*)?摸鱼收获[：:]?\s*/, '')}</span>
             </div>
             <button
               type="button"

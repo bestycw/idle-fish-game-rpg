@@ -48,6 +48,7 @@ import {
 import { resolveStarterCompanionId, STARTER_OWNED_IDS } from './starterRoster.js';
 import { getTemplate, UNIT_TEMPLATES } from './templates.js';
 import { grantCrossedMilestones } from './milestones.js';
+import { localDayKey } from '../dungeon/dailyClaim.js';
 
 export {
   breakthroughLabel,
@@ -678,18 +679,21 @@ export function deriveGrowthStats(
         ? (lv - 1) * resSlopeEarly
         : 0;
   const atkEarlyAt100 = template.baseAtk <= 15 ? (100 - 16) * 0.14 : 0;
+  // 炼气压境（Lv.101+）全角色统一连续防死水底坡（彻底消灭吕布/赵云/关羽等 9 名高底攻角色在 Lv.444..1120 出现 ΔATK=+1 死水）
   const atkOverFloor =
     lv > 100
-      ? atkEarlyAt100 + (lv - 100) * 0.16 + (template.baseAtk <= 15 ? (lv - 100) * 0.08 : 0)
+      ? atkEarlyAt100 + (lv - 100) * (tier === 0 ? 0.24 : 0.16) + (template.baseAtk <= 15 ? (lv - 100) * 0.06 : 0)
       : lv > 16 && template.baseAtk <= 15
         ? (lv - 16) * 0.14
         : 0;
+  // 炼气压境（Lv.444+）生命同步连续防死水兜底（杜绝 linearTail 封顶后 80% 断崖与 +0/+1 死水，且不扰动 Lv.1..100 标定）
+  const hpOverFloor = lv > 100 ? (lv - 100) * (tier === 0 ? 0.55 : 0.35) : 0;
 
   return {
     atk: roundTenth(template.baseAtk * scale * (1 + acc.atkPct) + atkOverFloor),
     def: roundTenth(template.baseDef * scale * (1 + acc.defPct) + lowDefFloor),
     res: roundTenth(template.baseRes * scale * (1 + acc.resPct) + lowResFloor),
-    maxHp: roundTenth(template.baseMaxHp * scale * (1 + acc.hpPct)),
+    maxHp: roundTenth(template.baseMaxHp * scale * (1 + acc.hpPct) + hpOverFloor),
     spd: Math.max(
       1,
       Math.round(template.baseSpd * spdFactor * (1 + acc.spdPct)),
@@ -979,7 +983,7 @@ export function channelXiuweiToExp(
   if (spend <= 0) return { ok: false, message: '请输入有效的修为数量。' };
   const have = s.currencies.xiuwei ?? 0;
   if (have < spend) return { ok: false, message: `修为不足（${have}/${spend}）。` };
-  const today = new Date(now).toISOString().slice(0, 10);
+  const today = localDayKey(now);
   const alreadySpent = s.xiuweiChannelDay === today ? Math.max(0, s.xiuweiChanneledToday ?? 0) : 0;
   const dayEff = dailyChannelEfficiency(alreadySpent, spend);
   const hero = getProgress(s, 'hero');
@@ -1064,7 +1068,7 @@ export function tryStarUp(state: PlayerState, templateId: string): GrowthActionR
 
 /** 重洗代价（灵石）：每天首次免费，之后 200/400/600… 灵石递增，次日重置 */
 export function starBranchRespecCost(state: PlayerState): number {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDayKey();
   const count =
     state.starBranchRespecDay === today ? (state.starBranchRespecToday ?? 0) : 0;
   if (count === 0) return 0;
@@ -1155,7 +1159,7 @@ export function respecStarBranch(
   if (s.gold < goldCost) {
     return { ok: false, state: s, message: `灵石不足（需 ${goldCost}，有 ${s.gold}）` };
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDayKey();
   const todayCount =
     s.starBranchRespecDay === today ? (s.starBranchRespecToday ?? 0) : 0;
   progress.starBranch = writeIdentityBranch(templateId, progress.starBranch, newBranchId);

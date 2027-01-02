@@ -61,11 +61,11 @@ export function ExpeditionStarMap({
               {passed ? (
                 <span aria-hidden="true">✓</span>
               ) : isBoss ? (
-                <span className="font-display">魔主</span>
+                <span className="font-display">{current ? '终层·魔主' : '魔主'}</span>
               ) : (
                 <span className="font-display">{CN_LAYER[layer] ?? layer}</span>
               )}
-              {current && canClickChoices && choices.length > 0 ? (
+              {current && canClickChoices && choices.length > 0 && !isBoss ? (
                 <span className="hidden text-[9px] text-amber-300/80 sm:inline">
                   · {choices.length}岔
                 </span>

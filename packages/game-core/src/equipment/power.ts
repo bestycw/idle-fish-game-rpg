@@ -9,6 +9,10 @@ import {
   normalizeAffinities,
   normalizeNatalArtifact,
 } from './natalArtifact.js';
+import {
+  evaluateUnitSkillProfile,
+  evaluateUnitSoulAspectFactor,
+} from '../combat/numericalModel.js';
 import type { Equipment, PlayerState } from '../shared/types.js';
 import {
   emptyBonuses,
@@ -175,19 +179,22 @@ export function deployedPartyPower(state: PlayerState): number {
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * 兰彻斯特实战效能律 · 诚实仙道战力（V23.1）：
- * - 彻底废弃纯装饰的大境倍率表，杜绝「破境面板 ×4.91、实战伤害仅 +1.5%」的面板虚涨；
- * - 物理第一性原理：当攻防血同涨 k 倍时，真实战斗效能（EHP × DPS）严格为 k²；
+ * 兰彻斯特实战效能律 × 技能效能算法 · 诚实仙道战力（V24）：
+ * - 物理第一性原理：当攻防血与有效输出效能同涨 k 倍时，真实战斗效能（EHP × EDPS）严格为 k²；
+ * - 正式纳入人物技能效能（composeSkillFor：倍率 × 覆盖面 × 耗气循环 × 追击 × 控制/减益/星章质变）
+ *   与已附体名宿法相（1~3 阶），确保升星改招、换高阶主 C、挂法相立刻在战力上真实兑现；
  * - M_outer 诚实纳入真实在战斗内生效的跨系统乘区：
  *   1) 斩心魔永久道心（+2%/重）
  *   2) 本命法宝 Lv.1~30 平滑增幅（绑定主力同步实装攻血/四脉/已装神通，全队 Lv.30 展开鸿蒙灵域）
- * - 自然涌现修仙量级，且任意升级、吐纳、换装、法宝铸造/升级与大境破境严格同口径单调递增！
+ * - 自然涌现修仙量级，且任意升级、吐纳、升星改技、换装、挂法相、法宝铸造/升级与大境破境严格同口径单调递增！
  * ═══════════════════════════════════════════════════════════════════════════
  */
 export function displayCharacterPower(state: PlayerState, templateId: string): number {
   const base = characterPower(state, templateId);
   if (base <= 0) return 0;
 
+  const skillFactor = evaluateUnitSkillProfile(state, templateId).factor;
+  const aspectFactor = evaluateUnitSoulAspectFactor(state, templateId);
   const daoHeart = Math.max(0, Math.min(10, state.karma?.demonClears ?? 0));
   const art = normalizeNatalArtifact(state.natalArtifact);
   let artifactMultBonus = 0;
@@ -212,7 +219,7 @@ export function displayCharacterPower(state: PlayerState, templateId: string): n
     }
   }
   const outerRealMult = 1 + daoHeart * 0.02 + artifactMultBonus;
-  const effectiveBase = base * outerRealMult;
+  const effectiveBase = base * skillFactor * aspectFactor * outerRealMult;
 
   return Math.max(1, Math.round((effectiveBase * effectiveBase) / 85));
 }

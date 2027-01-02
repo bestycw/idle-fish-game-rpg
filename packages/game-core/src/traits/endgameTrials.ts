@@ -7,6 +7,7 @@ import { ALL_SLOTS } from '../formation/grid.js';
 import { ENCOUNTERS } from '../dungeon/encounters.js';
 import { getProgress } from '../character/growth.js';
 import { tierForLevel } from '../character/realmLadder.js';
+import { dailyTrialTierBenchmark } from '../combat/numericalModel.js';
 import { prepareShadows } from './shadows.js';
 import { prepareTwin } from './twin.js';
 import { extractBattleTelemetry, type BattleTelemetry } from './combatDummy.js';
@@ -410,26 +411,10 @@ export function runDailyTrial(
     pressure: spec.pressure,
     encounterDisplayName: `每日天劫 · ${spec.title}`,
   });
-  // 每日天劫按主角离散大境查静态表缩放攻防血（延伸至炼虚/合体/大乘不封顶，真正检验构筑克制，告别白板 31/32 碾压！）
-  const DAILY_TIER_SCALE: Record<number, { hp: number; atk: number; def: number }> = {
-    0: { hp: 1.65, atk: 1.55, def: 1.35 },    // 炼气
-    1: { hp: 9.2, atk: 9.5, def: 7.4 },       // 筑基
-    2: { hp: 26.0, atk: 28.0, def: 21.0 },    // 开光
-    3: { hp: 66.0, atk: 62.0, def: 46.0 },    // 辟谷
-    4: { hp: 165.0, atk: 148.0, def: 105.0 }, // 金丹
-    5: { hp: 360.0, atk: 295.0, def: 215.0 }, // 元婴
-    6: { hp: 680.0, atk: 510.0, def: 365.0 }, // 化神
-  };
+  // 每日天劫采用统一平滑标定曲线（numericalModel.ts），告别 T2→T3 悬崖与跨境割裂
   const heroProg = getProgress(player, 'hero');
   const rawTier = Math.max(heroProg.breakthroughTier, tierForLevel(heroProg.level));
-  const tierScale =
-    rawTier <= 6
-      ? DAILY_TIER_SCALE[rawTier]!
-      : {
-          hp: Math.round(680 * Math.pow(1.48, rawTier - 6)),
-          atk: Math.round(510 * Math.pow(1.42, rawTier - 6)),
-          def: Math.round(365 * Math.pow(1.38, rawTier - 6)),
-        };
+  const tierScale = dailyTrialTierBenchmark(rawTier);
   for (const foe of battle.enemy.units) {
     foe.maxHp = Math.round(foe.maxHp * tierScale.hp);
     foe.hp = foe.maxHp;

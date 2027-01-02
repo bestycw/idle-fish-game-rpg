@@ -54,7 +54,7 @@ export function BattleScreen({
   const statusLine =
     battle.status !== 'ongoing' ? '结束' : playing ? '交战中' : '暂停';
 
-  const { fx, floats } = useBattleGridFx(battle, playing);
+  const { fx, floats, latestEvent: latest } = useBattleGridFx(battle, playing);
   const [logOpen, setLogOpen] = useState(false);
   const shakeRef = useRef<HTMLDivElement | null>(null);
   const triggerArenaShake = () => {
@@ -67,9 +67,6 @@ export function BattleScreen({
   useDialogKeyboard(logOpen, () => setLogOpen(false));
   const bossUnit = battle.enemy.units.find((u) => u.rank === 'boss');
   const bossHpPct = bossUnit && bossUnit.maxHp > 0 ? Math.max(0, Math.min(100, (bossUnit.hp / bossUnit.maxHp) * 100)) : 0;
-  const latest = [...battle.events].reverse().find((event) =>
-    ['hit', 'crit', 'heal', 'unit_down', 'unit_revive', 'shield_gain', 'status_apply', 'action', 'follow_up'].includes(event.code),
-  );
   const latestChain = extractLatestChainCard(battle);
   const lastEventCountRef = useRef(battle.events.length);
   useEffect(() => {

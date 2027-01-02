@@ -237,17 +237,7 @@ function GridCell({
   const showQi = side === 'ally' && !unit.shadeOf;
 
   return (
-    <div
-      className={cn(
-        'relative flex flex-col rounded border p-1 text-left transition',
-        shellMin,
-        unitCellFrame(unit, side),
-        unit.shadeOf && 'battle-shade',
-        down && 'battle-unit-down',
-        cellFx && FX_CLASS[cellFx.kind],
-      )}
-      title={`格 ${slot} · ${rowLabel(rowOf(unit.slot))}`}
-    >
+    <div className="relative min-w-0">
       {cellFloats?.map((f) => (
         <span
           key={f.id}
@@ -269,33 +259,45 @@ function GridCell({
           </span>
         </span>
       ))}
-      <HpBar unit={unit} slot={slot} side={side} compact={compact} />
-      {showQi ? <QiBar unit={unit} /> : null}
       <div
-        className="battle-unit-statuses flex min-h-0 flex-nowrap items-center gap-0.5 overflow-hidden"
-        aria-label="状态"
+        className={cn(
+          'relative flex flex-col rounded border p-1 text-left transition-none',
+          shellMin,
+          unitCellFrame(unit, side),
+          unit.shadeOf && 'battle-shade',
+          down && 'battle-unit-down',
+          cellFx && FX_CLASS[cellFx.kind],
+        )}
+        title={`格 ${slot} · ${rowLabel(rowOf(unit.slot))}`}
       >
-        {unit.shadeOf ? <span className="battle-shade-label">{side==='ally'?'随行影':'影卫'}</span> : unit.rank === 'boss' || unit.rank === 'elite' ? (
-          <span className="battle-rank-label">{unit.rank === 'boss' ? '首领' : '精锐'}</span>
-        ) : null}
-        {!down && unit.shield > 0 ? (
-          <span className={cn(specTone('shield'), 'shrink-0')} title={`护盾 ${formatStat(unit.shield)}`}>
-            盾{formatStat(unit.shield, { compact: true })}
-          </span>
-        ) : null}
-        {statuses.map((s) => (
-          <span
-            key={`${s.statusId}-${s.remaining}`}
-            className={cn(specTone(statusToneKey(s.statusId)), 'shrink-0')}
-            title={`${statusLabel(s.statusId)} · 剩 ${s.remaining} 动`}
-          >
-            {statusLabel(s.statusId)}
-            {s.remaining > 1 ? `${s.remaining}` : ''}
-          </span>
-        ))}
-        {extraStatus > 0 ? (
-          <span className="shrink-0 text-[9px] text-muted-foreground">+{extraStatus}</span>
-        ) : null}
+        <HpBar unit={unit} slot={slot} side={side} compact={compact} />
+        {showQi ? <QiBar unit={unit} /> : null}
+        <div
+          className="battle-unit-statuses flex min-h-0 flex-nowrap items-center gap-0.5 overflow-hidden"
+          aria-label="状态"
+        >
+          {unit.shadeOf ? <span className="battle-shade-label">{side==='ally'?'随行影':'影卫'}</span> : unit.rank === 'boss' || unit.rank === 'elite' ? (
+            <span className="battle-rank-label">{unit.rank === 'boss' ? '首领' : '精锐'}</span>
+          ) : null}
+          {!down && unit.shield > 0 ? (
+            <span className={cn(specTone('shield'), 'shrink-0')} title={`护盾 ${formatStat(unit.shield)}`}>
+              盾{formatStat(unit.shield, { compact: true })}
+            </span>
+          ) : null}
+          {statuses.map((s) => (
+            <span
+              key={`${s.statusId}-${s.remaining}`}
+              className={cn(specTone(statusToneKey(s.statusId)), 'shrink-0')}
+              title={`${statusLabel(s.statusId)} · 剩 ${s.remaining} 动`}
+            >
+              {statusLabel(s.statusId)}
+              {s.remaining > 1 ? `${s.remaining}` : ''}
+            </span>
+          ))}
+          {extraStatus > 0 ? (
+            <span className="shrink-0 text-[9px] text-muted-foreground">+{extraStatus}</span>
+          ) : null}
+        </div>
       </div>
     </div>
   );

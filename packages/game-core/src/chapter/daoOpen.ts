@@ -4,6 +4,7 @@ import { grantDaoSeals } from '../economy/resourceSpine.js';
 import type { NatalArtifactForm } from '../equipment/natalArtifact.js';
 import { EXPEDITION_BLESSING_MAP } from '../expedition/blessings.js';
 import { overLevelCount } from '../character/realmLadder.js';
+import { THUNDER_MARK_MULTIPLIERS } from '../combat/numericalModel.js';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -36,7 +37,7 @@ export const DAO_BRANCHES: readonly DaoBranchDef[] = [
     tag: '自编法阵 · 木桩试剑',
     poeticLine: '以【因×果×律】焊连天地脉络，连携成环即引雷火轰鸣。',
     unlocksSummary: '开启第 5 主栏《道藏》自编因果法阵与 0 体力演武木桩',
-    primaryBonus: '主修特权：提前解锁第 3 因果槽，且摸鱼每次收取额外 +1 悟道印',
+    primaryBonus: '主修特权：提前解锁第 3 因果槽，且摸鱼道场悟道印产率 +0.25/小时（每 4 小时额外 +1 印）',
     ctaTarget: 'codex',
   },
   {
@@ -98,7 +99,7 @@ export const THUNDER_MARK_SPECS: readonly ThunderMarkSpec[] = [
     grade: 'mortal',
     label: '顺天平劫',
     gradeTitle: '凡品道基',
-    pressureMult: 1.0,
+    pressureMult: THUNDER_MARK_MULTIPLIERS[0]!.pressureMult,
     ruleAffixCount: 0,
     rewardSummary: '稳健破境，领取大道道果，随时可 0 体力重渡补证',
   },
@@ -107,27 +108,27 @@ export const THUNDER_MARK_SPECS: readonly ThunderMarkSpec[] = [
     grade: 'earth',
     label: '一纹紫雷',
     gradeTitle: '地品道基',
-    pressureMult: 1.15,
+    pressureMult: THUNDER_MARK_MULTIPLIERS[1]!.pressureMult,
     ruleAffixCount: 1,
-    rewardSummary: '解锁【雷纹超频印】（法阵1槽免连携衰减）+ 破境逆天改命',
+    rewardSummary: '解锁【雷纹超频印】（法阵1槽免连携衰减）+ 破境逆天改命（血×1.45 · 攻×1.24）',
   },
   {
     marks: 2,
     grade: 'earth',
     label: '二纹玄雷',
     gradeTitle: '地品·上乘',
-    pressureMult: 1.32,
+    pressureMult: THUNDER_MARK_MULTIPLIERS[2]!.pressureMult,
     ruleAffixCount: 2,
-    rewardSummary: '地品道基 + 额外寻访缘分与悟道印嘉奖',
+    rewardSummary: '地品道基 + 额外寻访缘分与悟道印嘉奖（血×1.98 · 攻×1.48）',
   },
   {
     marks: 3,
     grade: 'heaven',
     label: '三纹九霄',
     gradeTitle: '天品·无暇道基',
-    pressureMult: 1.52,
+    pressureMult: THUNDER_MARK_MULTIPLIERS[3]!.pressureMult,
     ruleAffixCount: 3,
-    rewardSummary: '永久撬开因果回路【4段连携 · 第4段125%暴走】+ 顶级底蕴！',
+    rewardSummary: '永久撬开因果回路【4段连携 · 第4段125%暴走】（血×2.55 · 攻×1.75 · 雷劫金身需法阵连携破阵）',
   },
 ] as const;
 
@@ -486,8 +487,8 @@ export function chooseDaoBranch(
       earlyUnlocks: [...new Set(preservedEarly)],
     },
   };
-  // 若选「劫海魔修道」且尚无万物赋予道韵，直赠基础双生与回春种子防止炼魔台空壳（且不占器灵枝干！）
-  if (branchId === 'demon' && !next.twin?.hasTwin) {
+  // 择「万物器灵道」或「劫海魔修道」且尚无万物赋予道韵时，直赠基础双生与回春种子，确保择道即用绝不锁死新手第 8 步！
+  if ((branchId === 'demon' || branchId === 'artifact') && !next.twin?.hasTwin) {
     next = {
       ...next,
       twin: {
@@ -496,6 +497,16 @@ export function chooseDaoBranch(
         learned: [...new Set([...(next.twin?.learned ?? []), 'regen' as const])],
       },
     };
+  }
+  // 择「劫海魔修道」顺势引动初阶劫气（+35），让玩家立见劫盘蓄势并可快速冲刺心魔劫
+  if (branchId === 'demon') {
+    const curKarma = next.karma ?? { heat: 0, demonClears: 0, lucidRunsLeft: 0, demonClearsToday: 0, demonDay: '' };
+    if (curKarma.heat < 35) {
+      next = {
+        ...next,
+        karma: { ...curKarma, heat: 35 },
+      };
+    }
   }
   return {
     ok: true,

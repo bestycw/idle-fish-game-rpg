@@ -34,7 +34,7 @@ import type { TrialsCategory } from '@/features/hub/TrialsScreen';
 export type BattleSource = 'dungeon' | 'chapter';
 
 const DEFAULT_BATTLE_DUNGEON: DungeonId = 'gear_break_wall';
-const BATTLE_BASE_TICK_MS = 220;
+const BATTLE_BASE_TICK_MS = 520;
 
 export function useBattleController<TScreen extends string>(deps: {
   initialPlayer: PlayerState;
