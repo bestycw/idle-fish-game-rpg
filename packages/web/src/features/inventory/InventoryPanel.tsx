@@ -223,7 +223,7 @@ export function InventoryPanel({
             <div className="flex h-full min-h-40 flex-col items-center justify-center px-6 py-10 text-center">
               <span className="size-2 rotate-45 border border-amber-700/50 bg-amber-900/40" />
               <p className="font-display mt-3 text-lg tracking-wide text-foreground/50">空囊</p>
-              <p className="mt-1 text-[12px] text-muted-foreground">灵器入袋后，点格子检视。</p>
+              <p className="mt-1 text-[12px] text-muted-foreground">装备入袋后，点格子检视。</p>
               {onOpenGear ? (
                 <button type="button" className="btn-jade mt-3 min-h-[36px] px-4 py-1.5 text-sm" onClick={onOpenGear}>
                   踏入山海秘境 ›
@@ -264,7 +264,7 @@ export function InventoryPanel({
             renderInspectPanel(selected, false)
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center px-6 text-center text-xs text-stone-400">
-              <p className="font-display text-sm text-stone-300">灵器检视台</p>
+              <p className="font-display text-sm text-stone-300">装备检视台</p>
               <p className="mt-1.5">点选左侧任意装备即可查看完整词缀、穿戴对比与分解强化。</p>
             </div>
           )}

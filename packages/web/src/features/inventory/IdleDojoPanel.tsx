@@ -181,7 +181,11 @@ export function IdleDojoPanel({
             {showMultiplierFormula ? (
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-amber-300/85">
                 <InfoTip
-                  label={`基础 ×${view.tier.multiplier.toFixed(2)}${view.demonClears > 0 ? ` · 道心 ×${view.daoHeartMultiplier.toFixed(2)}` : ''} → 综合 ×${view.effectiveMultiplier.toFixed(2)}`}
+                  label={
+                    view.demonClears === 0 && view.tier.multiplier.toFixed(2) === view.effectiveMultiplier.toFixed(2)
+                      ? `道场倍率 ×${view.effectiveMultiplier.toFixed(2)}`
+                      : `基础 ×${view.tier.multiplier.toFixed(2)}${view.demonClears > 0 ? ` · 道心 ×${view.daoHeartMultiplier.toFixed(2)}` : ''} → 综合 ×${view.effectiveMultiplier.toFixed(2)}`
+                  }
                   title="道场吐纳倍率"
                   body={
                     <>

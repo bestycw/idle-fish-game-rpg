@@ -38,6 +38,28 @@ export const REALM_LADDER_RANK: Record<string, 0 | 1 | 2 | 3> = {
   realm_void_abyss: 3,
 };
 
+/**
+ * 首探完成单一真源：通关任意卷、或打赢至少 1 战后平安撤离（含归卷持久化 firstRunCompleted）、
+ * 或老档已有胜场/灵印记录均视为完成首探；0 战免费撤退或首战败北不误标完成。
+ */
+export function hasCompletedFirstExpedition(state: PlayerState): boolean {
+  const wins = Math.max(0, Math.floor(state.wins ?? 0));
+  const metaMap = state.expeditionMeta?.highestClearedTierByRealm ?? {};
+  const run = state.expeditionRun;
+  const finishedValidInRun = Boolean(
+    run?.phase === 'finished' &&
+      (run.outcome === 'cleared' ||
+        (run.outcome === 'retreated' && (run.battlesWon ?? 0) >= 1)),
+  );
+  return (
+    wins >= 1 ||
+    Boolean(state.expeditionMeta?.firstRunCompleted) ||
+    finishedValidInRun ||
+    Object.keys(metaMap).length > 0 ||
+    (state.expeditionMeta?.seals ?? 0) > 0
+  );
+}
+
 export function readLadderMetrics(state: PlayerState): LadderMetrics {
   const cleared = Math.max(0, Math.floor(state.chapterCleared ?? 0));
   const wins = Math.max(0, Math.floor(state.wins ?? 0));
@@ -56,11 +78,7 @@ export function readLadderMetrics(state: PlayerState): LadderMetrics {
     (m, v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(m, v) : m),
     -1,
   );
-  const hasFinishedFirstRun =
-    wins >= 1 ||
-    state.expeditionRun?.phase === 'finished' ||
-    clearedRealms.length > 0 ||
-    (state.expeditionMeta?.seals ?? 0) > 0;
+  const hasFinishedFirstRun = hasCompletedFirstExpedition(state);
 
   return {
     cleared,
@@ -78,10 +96,11 @@ export function readLadderMetrics(state: PlayerState): LadderMetrics {
 export function getProgressionBand(state: PlayerState): ProgressionBand {
   const m = readLadderMetrics(state);
 
-  // 首探进行中且尚未达成任何后续里程碑，严守 Band 0
+  // 首探进行中且尚未达成任何后续里程碑，严守 Band 0（护住 progressiveRealmUnlock.test.ts:172 首探中途 wins:1 冻结守卫）
   const midFirstRunFreeze = Boolean(
     state.expeditionRun &&
       state.expeditionRun.phase !== 'finished' &&
+      !state.expeditionMeta?.firstRunCompleted &&
       m.cleared === 0 &&
       m.clearedRealms.length === 0 &&
       (state.expeditionMeta?.seals ?? 0) === 0 &&

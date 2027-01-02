@@ -55,6 +55,7 @@ import {
   EXPEDITION_BLESSINGS,
   EXPEDITION_BLESSING_MAP,
   rollTieredBlessings,
+  sortBlessingIdsByTierDesc,
   type BlessingPoolOdds,
   type BlessingPoolTier,
   type BlessingTag,
@@ -359,17 +360,25 @@ function grantRunBlessing(
   };
 }
 
+function clampTierToMax(
+  tier: BlessingPoolTier,
+  maxTier?: BlessingPoolTier,
+): BlessingPoolTier {
+  if (!maxTier) return tier;
+  return BLESSING_TIER_META[tier].order > BLESSING_TIER_META[maxTier].order ? maxTier : tier;
+}
+
 function resolveRunBlessingMaxTier(
   run: Pick<ExpeditionRun, 'realmId' | 'depth' | 'shaTier' | 'demonInfusions' | 'maidenFree'>,
   isAnomaly = false,
-): BlessingPoolTier | undefined {
-  if (run.maidenFree) return 'mystic';
-  const sha = run.shaTier ?? 0;
-  if (sha === 0 && run.realmId !== 'realm_void_abyss' && run.demonInfusions.length === 0) {
-    // 0 煞普通卷（未养魔、非归墟）：前 3 层最高地品，4 层+/异象最高仙品；鸿蒙禁忌留给 1 煞+、炼魔养主与万法归墟！
-    return run.depth <= 3 && !isAnomaly ? 'earth' : 'immortal';
-  }
-  return undefined;
+): ReturnType<typeof resolveMaxBlessingTier> {
+  return resolveMaxBlessingTier({
+    realmId: run.realmId,
+    shaTier: run.shaTier ?? 0,
+    isMaiden: run.maidenFree,
+    isAnomaly,
+    infusionCount: run.demonInfusions.length,
+  });
 }
 
 function computeRunOdds(
@@ -381,14 +390,8 @@ function computeRunOdds(
     return { mortal: 44, spirit: 34, mystic: 22, earth: 0, immortal: 0, primordial: 0 };
   }
   const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
-  const maxTier = resolveMaxBlessingTier({
-    realmId: run.realmId,
-    shaTier: run.shaTier ?? 0,
-    isMaiden: run.maidenFree,
-    isAnomaly,
-    infusionCount: run.demonInfusions.length,
-  });
-  const raw = computeBlessingPoolOdds({
+  const maxTier = resolveRunBlessingMaxTier(run, isAnomaly);
+  return computeBlessingPoolOdds({
     depth: run.depth,
     maxDepth: run.maxDepth,
     shaTier: run.shaTier ?? 0,
@@ -398,16 +401,6 @@ function computeRunOdds(
     isAnomaly,
     maxTier,
   });
-  const cap = resolveRunBlessingMaxTier(run, isAnomaly);
-  if (cap === 'earth') {
-    const spill = (raw.immortal ?? 0) + (raw.primordial ?? 0);
-    return { ...raw, earth: (raw.earth ?? 0) + spill, immortal: 0, primordial: 0 };
-  }
-  if (cap === 'immortal') {
-    const spill = raw.primordial ?? 0;
-    return { ...raw, immortal: (raw.immortal ?? 0) + spill, primordial: 0 };
-  }
-  return raw;
 }
 
 function blessingMerchantCost(tier: BlessingPoolTier, merchantLv: number): number {
@@ -429,6 +422,7 @@ function blessingMerchantCost(tier: BlessingPoolTier, merchantLv: number): numbe
 interface LayerGenContext {
   ownedStacks: Record<string, number>;
   odds: BlessingPoolOdds;
+  anomalyOdds?: BlessingPoolOdds;
   merchantLv: number;
   campfireForgeLv: number;
   chainFlags: ExpeditionChainKey[];
@@ -439,8 +433,10 @@ interface LayerGenContext {
   canAffordMerchant?: boolean;
   lastSteleVariant?: number;
   shaTier?: number;
+  infusionCount?: number;
   realmId?: ExpeditionRealmId;
   maxTier?: BlessingPoolTier;
+  anomalyMaxTier?: BlessingPoolTier;
   lockedBlessingIds?: ReadonlySet<string>;
   hasCausalForge?: boolean;
   allowCharm?: boolean;
@@ -508,17 +504,32 @@ function defaultLayerGenCtx(
 ): LayerGenContext {
   const ownedStacks: Record<string, number> = {};
   for (const id of ownedBlessings) ownedStacks[id] = 1;
+  const maxTier = resolveMaxBlessingTier({ realmId, shaTier: 0 });
+  const anomalyMaxTier = resolveMaxBlessingTier({ realmId, shaTier: 0, isAnomaly: true });
   return {
     ownedStacks,
     odds: computeBlessingPoolOdds({
       depth,
       maxDepth,
       isVoidAbyss: realmId === 'realm_void_abyss',
+      maxTier,
+    }),
+    anomalyOdds: computeBlessingPoolOdds({
+      depth,
+      maxDepth,
+      isVoidAbyss: realmId === 'realm_void_abyss',
+      isAnomaly: true,
+      maxTier: anomalyMaxTier,
     }),
     merchantLv: 0,
     campfireForgeLv: 0,
     chainFlags: [],
     completedChains: [],
+    shaTier: 0,
+    infusionCount: 0,
+    realmId,
+    maxTier,
+    anomalyMaxTier,
   };
 }
 
@@ -534,6 +545,7 @@ function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targe
   return {
     ownedStacks: ownedStacksFromRun(run),
     odds: computeRunOdds(player, probeRun),
+    anomalyOdds: computeRunOdds(player, probeRun, true),
     merchantLv: getExpeditionTalentLevel(player, 'talent_merchant_craft'),
     campfireForgeLv: getExpeditionTalentLevel(player, 'talent_campfire_forge'),
     chainFlags: [...(run.chainFlags ?? [])],
@@ -544,8 +556,10 @@ function layerGenCtxFromPlayerRun(player: PlayerState, run: ExpeditionRun, targe
     canAffordMerchant: (player.gold ?? 0) + (run.bag.gold ?? 0) >= 18,
     lastSteleVariant: run.lastSteleVariant,
     shaTier: run.shaTier ?? 0,
+    infusionCount: run.demonInfusions.length,
     realmId: run.realmId,
     maxTier: resolveRunBlessingMaxTier(probeRun),
+    anomalyMaxTier: resolveRunBlessingMaxTier(probeRun, true),
     lockedBlessingIds: computeLockedBlessingIds(player),
     hasCausalForge: Boolean(prog.features.causalForge),
     allowCharm: !run.maidenFree && getProgressionBand(player) >= 4,
@@ -633,7 +647,7 @@ function buildChainForeshadowNode(
       title: '鸿蒙刻痕 · 奇遇暗线',
       hint: '石壁上刻着极古老的天道残契，凡俗修士不敢直视，却透出改写规则的气息。',
       acceptLabel: '拓印【鸿蒙残契】（倍率 +15%）',
-      acceptBlurb: '本局战利品倍率 +15%；深入第 4 层后必开【鸿蒙遗坛】直接赐下鸿蒙禁忌神物！',
+      acceptBlurb: '本趟战利品倍率 +15%；深入第 4 层后必开【鸿蒙遗坛】直接赐下鸿蒙禁忌神物！',
     },
   };
   const m = meta[chainKey];
@@ -710,18 +724,13 @@ function buildChainPayoffNode(
   rng: ReturnType<typeof createRng>,
   ctx: LayerGenContext,
 ): ExpeditionNode {
-  const allowPrimordialChain =
-    !ctx.maidenFree && ((ctx.shaTier ?? 0) >= 1 || ctx.realmId === 'realm_void_abyss');
-  const minTier: BlessingPoolTier = ctx.maidenFree
+  const desiredMin: BlessingPoolTier = ctx.maidenFree
     ? 'mystic'
-    : allowPrimordialChain && (chainKey === 'chain_sword' || chainKey === 'chain_altar')
+    : chainKey === 'chain_sword' || chainKey === 'chain_altar'
       ? 'primordial'
       : 'immortal';
-  const maxTier: BlessingPoolTier | undefined = ctx.maidenFree
-    ? 'mystic'
-    : allowPrimordialChain
-      ? undefined
-      : 'immortal';
+  const maxTier: BlessingPoolTier | undefined = ctx.maidenFree ? 'mystic' : ctx.maxTier;
+  const minTier: BlessingPoolTier = clampTierToMax(desiredMin, maxTier);
   const [rewardId] = rollTieredBlessings(rng, ctx.odds, 1, ctx.ownedStacks, {
     minTier,
     maxTier,
@@ -826,7 +835,7 @@ function buildCuratedSteleNode(
         !ctx.chainFlags.includes(k) &&
         !ctx.completedChains.includes(k) &&
         !(k === 'chain_pill' && (ctx.maidenFree || ctx.canAffordMerchant === false)) &&
-        !(k === 'chain_altar' && (ctx.maidenFree || ((ctx.shaTier ?? 0) === 0 && ctx.realmId !== 'realm_void_abyss'))),
+        !(k === 'chain_altar' && ctx.maxTier !== 'primordial'),
     );
     if (unused.length) {
       return buildChainForeshadowNode(rng.pick(unused), depth, lane, {
@@ -844,11 +853,10 @@ function buildCuratedSteleNode(
     excludeIds: ctx.lockedBlessingIds,
   });
   const bDef = EXPEDITION_BLESSING_MAP.get(bId ?? '') ?? EXPEDITION_BLESSINGS[0]!;
-  const hiMinTier: BlessingPoolTier = ctx.maidenFree
-    ? 'mystic'
-    : ctx.maxTier === 'earth'
-      ? 'earth'
-      : 'immortal';
+  const hiMinTier: BlessingPoolTier = clampTierToMax(
+    ctx.maidenFree ? 'mystic' : 'immortal',
+    ctx.maxTier,
+  );
   const [hiId] = rollTieredBlessings(rng, ctx.odds, 1, ctx.ownedStacks, {
     minTier: hiMinTier,
     maxTier: ctx.maxTier,
@@ -882,7 +890,7 @@ function buildCuratedSteleNode(
         {
           id: 'blood_blessing',
           label: `血祭古碑 · 领【${bTier}·${bDef.name}】`,
-          blurb: `全队损失 15% 血量，立刻获得本局秘宝「${bDef.blurb}」`,
+          blurb: `全队损失 15% 血量，立刻获得本趟秘宝「${bDef.blurb}」`,
           effect: 'blood_for_blessing',
           blessingId: bDef.id,
         },
@@ -1031,6 +1039,7 @@ function buildCuratedSteleNode(
   }
   if (variant === 4) {
     const healPct = ctx.campfireForgeLv > 0 ? 60 : 45;
+    const allowTea = !isFreeExplore && !ctx.maidenFree && Boolean(ctx.allowSeals);
     return {
       id: `d${depth}_stele_spring_${lane}`,
       depth,
@@ -1039,7 +1048,9 @@ function buildCuratedSteleNode(
       title: '双生灵泉',
       hint: isFreeExplore
         ? '阴阳两眼古泉并流，可饮泉补血、充能或阴阳共饮。'
-        : '阴阳两眼古泉并流，可饮泉补血/充能，亦可装瓶带走丹茶。',
+        : allowTea
+          ? '阴阳两眼古泉并流，可饮泉补血/充能，亦可装瓶带走丹茶。'
+          : '阴阳两眼古泉并流，可饮泉补血/充能，亦可装瓶带走调息丹。',
       eventOptions: [
         {
           id: 'camp_heal',
@@ -1055,10 +1066,16 @@ function buildCuratedSteleNode(
         },
         {
           id: 'spring_bottle',
-          label: isFreeExplore ? '阴阳共饮 · 全队回血 35% + 下战 30 气' : '装瓶带走（调息丹×1 + 悟道茶×1）',
+          label: isFreeExplore
+            ? '阴阳共饮 · 全队回血 35% + 下战 30 气'
+            : allowTea
+              ? '装瓶带走（调息丹×1 + 悟道茶×1）'
+              : '装瓶带走（调息丹×2）',
           blurb: isFreeExplore
             ? '0 体力试阵：当场共饮双泉，立刻回血 35% 且下战全员开局 +30 灵气（不产永久耗材）。'
-            : '不饮泉，改为打包带走 1 颗调息丹和 1 盏悟道茶。',
+            : allowTea
+              ? '不饮泉，改为打包带走 1 颗调息丹和 1 盏悟道茶。'
+              : '不饮泉，改为打包带走 2 颗调息丹，助你稳健深入。',
           effect: 'spring_bottle',
         },
       ],
@@ -1142,8 +1159,8 @@ function buildNodeByKind(
       kind: 'skirmish',
       title: rng.pick(titles),
       hint: ctx.allowFragments
-        ? '中低压力常规战，稳健积攒灵石、器胚碎片与精良灵器。'
-        : '中低压力常规战，稳健赢取灵石、精良灵器与修为。',
+        ? '中低压力常规战，稳健积攒灵石、器胚碎片与精良装备。'
+        : '中低压力常规战，稳健赢取灵石、精良装备与修为。',
       encounterId: skirmishEnc,
     };
   }
@@ -1162,14 +1179,15 @@ function buildNodeByKind(
     };
   }
   if (kind === 'anomaly') {
+    const aOdds = ctx.anomalyOdds ?? ctx.odds;
     const anomalyPoolCopy =
-      ctx.maidenFree || ctx.maxTier === 'mystic'
-        ? '玄/灵品高阶秘宝概率抬升'
-        : ctx.maxTier === 'earth'
-          ? '地/玄品高阶秘宝概率抬升'
-          : ctx.maxTier === 'immortal'
-            ? '仙/地品秘宝掉率飙升'
-            : '仙/鸿蒙掉率飙升';
+      (aOdds.primordial ?? 0) > 0
+        ? '仙/鸿蒙秘宝掉率飙升'
+        : (aOdds.immortal ?? 0) > 0
+          ? '仙/地品秘宝掉率飙升'
+          : (aOdds.earth ?? 0) > 0
+            ? '地/玄品秘宝概率抬升'
+            : '玄品秘宝概率抬升';
     return {
       id: `d${depth}_anomaly_${lane}`,
       depth,
@@ -1246,9 +1264,9 @@ function buildNodeByKind(
       kind: 'merchant',
       title: ctx.merchantLv > 0 ? '秘境行脚商（商路折扣）' : '秘境行脚商',
       hint: isFreeMerchant
-        ? '0 体力自由试阵：可购置三道局内天道秘宝验阵（不售永久耗材）。'
+        ? '0 体力自由试阵：可购置三道本趟秘宝验阵（不售永久耗材）。'
         : !allowMerchantCharm && !allowMerchantTea
-          ? '花费灵石购置局内天道秘宝（重复购入可升重！）。'
+          ? '花费灵石购置本趟秘宝（重复购入可升重！）。'
           : '花费灵石购置六阶天道秘宝（重复购入可升重！）或秘境丹香。',
       merchantOffers: [
         {
@@ -1562,12 +1580,15 @@ export function startExpedition(
     maidenFree: isFreshMaiden,
   };
   const openingOdds = computeRunOdds(state, openingRunStub);
+  const openingAnomalyOdds = computeRunOdds(state, openingRunStub, true);
   const openingMaxTier = resolveRunBlessingMaxTier(openingRunStub);
+  const openingAnomalyMaxTier = resolveRunBlessingMaxTier(openingRunStub, true);
   const lockedBlessings = computeLockedBlessingIds(state);
   const progAtStart = getGameProgression(state);
   const initCtx: LayerGenContext = {
     ownedStacks: {},
     odds: openingOdds,
+    anomalyOdds: openingAnomalyOdds,
     merchantLv: getExpeditionTalentLevel(state, 'talent_merchant_craft'),
     campfireForgeLv: getExpeditionTalentLevel(state, 'talent_campfire_forge'),
     chainFlags: [],
@@ -1576,8 +1597,10 @@ export function startExpedition(
     maidenFree: isFreshMaiden,
     canAffordMerchant: (state.gold ?? 0) >= 18,
     shaTier,
+    infusionCount: validInfusions.length,
     realmId,
     maxTier: openingMaxTier,
+    anomalyMaxTier: openingAnomalyMaxTier,
     lockedBlessingIds: lockedBlessings,
     hasCausalForge: Boolean(progAtStart.features.causalForge),
     allowCharm: !isFreshMaiden && getProgressionBand(state) >= 4,
@@ -1597,7 +1620,7 @@ export function startExpedition(
     !opts.seed &&
     prevMetaForSeed.lockedOpeningChoices?.length === 3;
   const openingChoices = reuseLockedOpening
-    ? [...prevMetaForSeed.lockedOpeningChoices!]
+    ? sortBlessingIdsByTierDesc(prevMetaForSeed.lockedOpeningChoices!)
     : hasOpeningGift
       ? rollTieredBlessings(createRng(seed ^ 0x6a09e667), openingOdds, 3, {}, {
           focusTag,
@@ -2044,6 +2067,9 @@ function finalizeExpeditionPayout(
       nextSigPity[run.realmId] = Math.min(2, (nextSigPity[run.realmId] ?? 0) + 1);
     }
   }
+  const isValidFirstRunFinish =
+    outcome === 'cleared' ||
+    (outcome === 'retreated' && !zeroBattleFreeRetreat && (run.battlesWon ?? 0) >= 1);
   next = {
     ...next,
     seed: isEmpowered ? next.seed + 1 : next.seed,
@@ -2052,7 +2078,8 @@ function finalizeExpeditionPayout(
       seals: cleanMeta.seals + earnedSeals,
       highestClearedTierByRealm: nextHighest,
       signaturePityByRealm: nextSigPity,
-      maidenUsed: true,
+      maidenUsed: Boolean(cleanMeta.maidenUsed || !zeroBattleFreeRetreat),
+      ...(cleanMeta.firstRunCompleted || isValidFirstRunFinish ? { firstRunCompleted: true } : {}),
       ...(!isEmpowered
         ? {
             freeExploreRewardDay: today,
@@ -2915,7 +2942,7 @@ function executeExpeditionBattle(
       return {
         ok: true,
         state: nodeState,
-        message: `破敌【${node.title}】！请从 3 项天道秘宝中任选 1 项强化本局。`,
+        message: `破敌【${node.title}】！请从 3 项天道秘宝中任选 1 项加持此行。`,
         battle: finished,
       };
     }
@@ -3213,15 +3240,28 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
 
   if (opt.effect === 'spring_bottle') {
     if (!isFreeExplore) {
+      const allowTea = !run.maidenFree && getGameProgression(nextState).features.expeditionTalents;
       const granted = transactItems(nextState, {
-        gain: [
-          { itemId: RATIONS_ITEM_ID, count: 1 },
-          { itemId: TEA_ITEM_ID, count: 1 },
-        ],
+        gain: allowTea
+          ? [
+              { itemId: RATIONS_ITEM_ID, count: 1 },
+              { itemId: TEA_ITEM_ID, count: 1 },
+            ]
+          : [{ itemId: RATIONS_ITEM_ID, count: 2 }],
       });
       if (granted.ok) nextState = granted.state;
-      const advanced = advanceLayer(nextState, run, '双生灵泉装瓶：获得调息丹 ×1、悟道茶 ×1。');
-      return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '获得调息丹 ×1 与悟道茶 ×1！' };
+      const advanced = advanceLayer(
+        nextState,
+        run,
+        allowTea
+          ? '双生灵泉装瓶：获得调息丹 ×1、悟道茶 ×1。'
+          : '双生灵泉装瓶：获得调息丹 ×2。',
+      );
+      return {
+        ok: true,
+        state: { ...nextState, expeditionRun: advanced },
+        message: allowTea ? '获得调息丹 ×1 与悟道茶 ×1！' : '获得调息丹 ×2！',
+      };
     }
     const hpRatios: Record<string, number> = { ...run.hpRatios };
     for (const id of Object.keys(hpRatios)) hpRatios[id] = Math.min(1, (hpRatios[id] ?? 1) + 0.35);
@@ -3389,7 +3429,7 @@ export function buyExpeditionMerchantOffer(player: PlayerState, offerId: string)
   if (!offer) return { ok: false, state: player, message: '该货物已售罄或不存在。' };
   // 0 体力自由试阵严禁用局内暂存灵石套购永久局外消耗品（彻底堵死刷悟道茶→无限换寻访帖漏洞！）
   if (run.mode === 'free_explore' && offer.kind === 'item') {
-    return { ok: false, state: player, message: '0 体力自由试阵仅可购入局内秘宝验阵，不可套购永久行囊耗材。' };
+    return { ok: false, state: player, message: '0 体力自由试阵仅可购入本趟秘宝验阵，不可套购永久行囊耗材。' };
   }
 
   const bagGold = Math.max(0, run.bag.gold ?? 0);
@@ -3588,15 +3628,17 @@ export function rerollExpeditionBlessings(player: PlayerState): ExpeditionAction
   const stacks = ownedStacksFromRun(run);
   const prev = new Set(run.pendingBlessingChoices ?? []);
 
-  // 先抽 6 张优先避开上一手旧牌，保证每次洗签耳目一新（同步遵守本趟最高品阶封顶与系统解锁过滤）
+  // 先抽 6 张（严禁先排序以免「6 抽择最高 3 张」拉爆高品掉率），避开上一手旧牌截 3 张后再统一按品阶降序展示
   const candidates = rollTieredBlessings(rng, odds, 6, stacks, {
     focusTag: run.focusTag,
     maxTier: resolveRunBlessingMaxTier(run, Boolean(run.activeNode?.anomalyActive)),
     maidenSafe: Boolean(run.maidenFree),
     excludeIds: computeLockedBlessingIds(nextState),
+    sortByTierDesc: false,
   });
   const fresh = candidates.filter((id) => !prev.has(id)).slice(0, 3);
-  const finalChoices = fresh.length >= 3 ? fresh : candidates.slice(0, 3);
+  const rawChoices = fresh.length >= 3 ? fresh : candidates.slice(0, 3);
+  const finalChoices = sortBlessingIdsByTierDesc(rawChoices);
 
   const nextRun: ExpeditionRun = {
     ...run,
@@ -3619,7 +3661,7 @@ export function rerollExpeditionBlessings(player: PlayerState): ExpeditionAction
     message:
       paidCost > 0
         ? `已花 ${paidCost} 灵石重洗三签（本轮 ${nextDraftPaid}/${preview.maxPaid}）！`
-        : `免费洗签成功（本局余 ${nextFree} 次免费）！`,
+        : `免费洗签成功（本趟余 ${nextFree} 次免费）！`,
   };
 }
 

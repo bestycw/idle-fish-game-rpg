@@ -878,7 +878,7 @@ export function tryInfuseXiuweiToLevel(state: PlayerState, templateId = 'hero'):
 
 /**
  * 破境突破（最低等级门槛 + 十脉圆满 + 破境修为）：
- * - 炼气→筑基最低 Lv.100 且十重全通，筑基→开光最低 Lv.200 …
+ * - 炼气→筑基最低 Lv.40 且十重全通，筑基→开光最低 Lv.120 …
  * - 可选择压境不破继续升级；真正破境时完整保留等级，并将压境溢出永久凝为【夯基底蕴】！
  */
 export function tryBreakthrough(state: PlayerState, templateId: string): GrowthActionResult {

@@ -147,9 +147,9 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
   const gearRoute: RecoveryAction | null = regionalGearRoute(player,
     player.battleSession?.regionChallenge?.regionOrder ?? worldView(player).selectedRegion) ?? {
     kind: 'expedition',
-    title: '秘境刷装积累灵器与修为',
+    title: '秘境历练积累装备与修为',
     button: '前往秘境行',
-    detail: `当前体力 ${stamina} · 刷取更高品阶套装、专属神装与培元丹。`,
+    detail: `当前体力 ${stamina} · 历练赢取更高品阶套装、神装与培元丹。`,
   };
   if (totalPulls > 0) {
     const readyTickets = tickets + Math.floor(fateTokens / 100);
@@ -209,7 +209,7 @@ export function buildGrowthCompass(player: PlayerState, battle?: BattleState): G
     actions.push({
       kind: 'auto_equip',
       inlineAction: 'auto_equip_safe',
-      title: `背包有 ${equipPlan.safeSwaps.length} 件更强灵器可披挂`,
+      title: `背包有 ${equipPlan.safeSwaps.length} 件更强装备可披挂`,
       detail: `首推【${top.displayName}】给${top.heroName}，一键全队换装战力 +${formatPower(equipPlan.totalSafePowerDelta)}！`,
       button: '✦ 一键全队披挂',
     });
@@ -284,7 +284,7 @@ export function buildGrowthCompass(player: PlayerState, battle?: BattleState): G
       actions.push({
         kind: 'workshop',
         title: `洞府可淬灵强化装备（淬灵石 ×${stones}）`,
-        detail: '强化武器与防具可直接放大主属性白字，且受全队战力曲线加成。',
+        detail: '淬炼强化主战装备，可直接抬升基础属性与全队仙道战力。',
         button: '去洞府淬灵',
       });
     }
@@ -312,8 +312,10 @@ export function buildGrowthCompass(player: PlayerState, battle?: BattleState): G
   if (actions.length < 3) {
     actions.push({
       kind: 'expedition',
-      title: '再探适配秘境刷取高品套装与神装',
-      detail: '击败精英与魔主必出本卷专属套装，连刷 3 趟保底本卷命名器纹神装！',
+      title: '再探适配秘境获取高品套装与神装',
+      detail: prog.features.gearForge
+        ? '击败精英与魔主必出本卷专属套装，三探保底本卷命名器纹神装！'
+        : '击败精英与魔主可获更高品阶套装与精良装备，稳步抬升战力！',
       button: '重整再探',
     });
   }

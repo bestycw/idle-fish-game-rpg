@@ -191,7 +191,7 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
                           setDesktopInspect(null);
                         }}
                       >
-                        卸下此灵器
+                        卸下此装备
                       </button>
                     ) : blocked ? (
                       <p className="w-full text-center font-mono text-[11px] text-rose-300">{blocked}</p>
@@ -204,7 +204,7 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
                           setDesktopInspect(null);
                         }}
                       >
-                        ✦ 穿上此灵器
+                        ✦ 穿上此装备
                       </button>
                     )}
                   </footer>
@@ -212,9 +212,9 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
               );
             })() : (
               <div className="rounded-xl border border-dashed border-white/12 bg-white/[0.02] px-3 py-2.5 text-[11px] leading-relaxed text-stone-400">
-                <strong className="block font-display text-xs text-amber-200/90">✦ 灵器检视台</strong>
+                <strong className="block font-display text-xs text-amber-200/90">✦ 装备检视台</strong>
                 <p className="mt-1">
-                  点选左侧任一佩装或候补灵器，即可在此细察词缀、套装与属性增减，绝不遮挡六脉佩装盘。
+                  点选左侧任一佩装或候补装备，即可在此细察词缀、套装与属性增减，绝不遮挡六脉佩装盘。
                 </p>
               </div>
             )}

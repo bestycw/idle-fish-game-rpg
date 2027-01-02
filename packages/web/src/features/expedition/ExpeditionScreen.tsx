@@ -807,10 +807,10 @@ export function ExpeditionScreen({
                   <div className="rounded-xl border border-amber-400/18 bg-white/[0.025] px-3 py-2 text-[11px] space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <span className="font-medium text-amber-200/95">
-                        ✦ 本卷秘藏 · {lootPreview.setName}
+                        ✦ 本卷套装 · {lootPreview.setName}
                       </span>
                       <span className="font-mono text-[10px] text-stone-400">
-                        三探必现本卷秘藏神装 ({sigPity}/3)
+                        三探必现本卷专属神装 ({sigPity}/3)
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1184,7 +1184,7 @@ export function ExpeditionScreen({
       setPlayer(applied.state);
       playSfx('win');
       pushNotice(
-        `✦ 已为全队一键披挂 ${applied.changed} 件更强灵器！战力 ${formatPower(beforeEquipPower)} → ${formatPower(afterP)} (+${formatPower(Math.max(0, afterP - beforeEquipPower))})`,
+        `✦ 已为全队一键披挂 ${applied.changed} 件更强装备！战力 ${formatPower(beforeEquipPower)} → ${formatPower(afterP)} (+${formatPower(Math.max(0, afterP - beforeEquipPower))})`,
       );
     };
 
@@ -1325,9 +1325,9 @@ export function ExpeditionScreen({
                   .filter((c) => /灵石|修为|经验|培元丹|装备|寻访/.test(c.label))
                   .slice(0, 4);
                 const shownPrimary = primaryChips.length ? primaryChips : chips.slice(0, 4);
-                // 悟道印已在下方独立金色横幅完整展示，不再在折叠区单条复读
+                // 悟道印已在下方独立金色横幅完整展示，装备在下方「本趟所获装备」独立展示，均不在折叠区重复复读
                 const secondaryChips = chips.filter(
-                  (c) => !shownPrimary.includes(c) && !/悟道印/.test(c.label),
+                  (c) => !shownPrimary.includes(c) && !/悟道印/.test(c.label) && c.label !== '装备',
                 );
                 // 仅在真实首通本卷（run.firstRealmCleared === true）时展示「首通礼赏」金色横幅，杜绝重复通关误报首通
                 const isGenuineFirstClear = run.firstRealmCleared === true;
@@ -1435,8 +1435,8 @@ export function ExpeditionScreen({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] text-muted-foreground">
                     {isDefeated
-                      ? `✦ 折戟抢回保底灵器（${keptEquip.length} 件）`
-                      : `本趟所获器物（${keptEquip.length} 件）`}
+                      ? `✦ 折戟抢回保底装备（${keptEquip.length} 件）`
+                      : `本趟所获装备（${keptEquip.length} 件）`}
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {safeCount > 0 && equipPowerDelta > 0 ? (() => {
@@ -1972,7 +1972,7 @@ export function ExpeditionScreen({
                 node.kind === 'stele' && optCount >= 2
                   ? `${optCount === 2 ? '二' : optCount === 3 ? '三' : optCount}选一机缘`
                   : node.kind === 'skirmish' && !progression.features.gearForge
-                    ? '灵石与灵器'
+                    ? '灵石与装备'
                     : style.summaryTag;
               return (
                 <button
@@ -2245,8 +2245,8 @@ export function ExpeditionScreen({
                 </div>
                 <p className="mt-1.5 text-[11px] text-stone-300">
                   {resolveExpeditionTreasureDropSpec(player, run.realmId, run.shaTier ?? 0).eligible
-                    ? `倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，通关必夺魔主高阶灵器与奇珍`
-                    : `倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，通关必夺魔主精良灵器与丰厚灵石`}
+                    ? `倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，通关必夺魔主高阶装备与奇珍`
+                    : `倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，通关必夺魔主精良装备与丰厚灵石`}
                 </p>
               </div>
               <p className="mt-2 font-mono text-[10px] text-amber-300/80">风险提示：战败仅保底 40% 基础材 + 1 件最高品质装备</p>
@@ -2717,7 +2717,7 @@ export function ExpeditionScreen({
             <header className="space-y-1">
               <h3 className="font-display text-lg font-bold text-amber-100">确认见好就收 · 平安撤离？</h3>
               <p className="text-xs leading-relaxed text-stone-300">
-                当前位于【{realm.name}】第 {run.depth}/{run.maxDepth} 层。撤离将全额带走本趟已暂存收获并提前结束本局，已投入体力不退还。
+                当前位于【{realm.name}】第 {run.depth}/{run.maxDepth} 层。撤离将全额带走本趟已暂存收获并提前结束本趟探境，已投入体力不退还。
               </p>
             </header>
             <div className="flex flex-wrap gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 font-mono text-[11px] text-stone-200">

@@ -359,7 +359,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                   <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
                     <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] sm:justify-start">
                       <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-amber-200">
-                        {riverEraForTemplate(activeCoreShowcase.id)}
+                        出身·{riverEraForTemplate(activeCoreShowcase.id)}
                       </span>
                       <span className="font-mono text-stone-400">
                         35 位历代道友 · 良缘相迎

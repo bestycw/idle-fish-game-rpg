@@ -6,8 +6,6 @@ import {
   getGameProgression,
   realityView,
   hasOwnedRareCompanion,
-  isDangerEntryBoss,
-  markCh2GearGuideSeen,
   resolveWorldPreset,
   tItem,
   huntBattleReadout,
@@ -28,7 +26,6 @@ import { cn } from '@/lib/utils';
 import {
   settlementShowsRewardBlock,
 } from './BattleSettlementPanel';
-import { Ch2GearGuideDialogue } from './Ch2GearGuideDialogue';
 import { RealityEquipmentSummary } from '../inventory/RealityEquipmentSummary';
 import { LootStage } from './LootStage';
 import { BattleLinkHighlight, BattleSummaryPanel } from '../battle/BattleSummaryPanel';
@@ -124,27 +121,18 @@ export function ResultScreen({
   const retryHint = !won && session?.source === 'dungeon' && recovery && canRehearseHunt(player,battle,sourceId,session)
     ? mutation?.counter ?? recovery.actions.find(action => action.kind === 'formation')?.detail ?? '调整阵容后，先免费试打这一阵。' : undefined;
   const retryFree = retryHint && !mutation && canScavenge(player,sourceId);
-  const dangerEntry = battleSource === 'chapter' && isDangerEntryBoss(player.battleSession?.regionChallenge);
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const canViewRealityFeedback = won && battleSource === 'dungeon' && Boolean(realityView(player).comparison);
   const [logOpen, setLogOpen] = useState(false);
   const [equipped, setEquipped] = useState<{ count: number; gain: number }>();
-  const [gearGuideOpen, setGearGuideOpen] = useState(
-    () =>
-      !won &&
-      !retryHint &&
-      Boolean(player.tutorialFlags?.ch2GearGuidePending),
-  );
   const showTeachGacha =
     !won &&
-    !gearGuideOpen &&
     Boolean(player.tutorialFlags?.ch1EliteTicketGranted) &&
     !hasOwnedRareCompanion(player) &&
     Boolean(onGoGacha);
   const showGearCta =
     !won &&
-    !gearGuideOpen &&
-    Boolean(player.tutorialFlags?.ch2GearGuideSeen) &&
+    Boolean(player.tutorialFlags?.ch2GearGuideSeen || player.tutorialFlags?.ch2GearGuidePending) &&
     Boolean(onGoGear);
   const chapterMidWave =
     battleSource === 'chapter' && won && Boolean(chapterNextBattleHint);
@@ -185,13 +173,6 @@ export function ResultScreen({
   const worldPreset = resolveWorldPreset(player);
   const hunt = battleSource === 'dungeon' ? huntBattleReadout(battle, player.battleSession?.dungeonId ?? '') : null;
   const ticketName = tItem('ticket', worldPreset);
-
-  const closeGearGuide = (goGear: boolean) => {
-    setGearGuideOpen(false);
-    const next = markCh2GearGuideSeen(player);
-    if (goGear) onGoGear?.(next);
-    else setPlayer(next);
-  };
 
   useDialogKeyboard(logOpen, () => setLogOpen(false));
 
@@ -256,12 +237,6 @@ export function ResultScreen({
     <div className={cn('result-stage relative flex min-h-0 w-full flex-1 flex-col overflow-hidden', huntClear && 'hunt-result', night && 'night-pass night-result')}>
       {comparisonOpen ? <RealityEquipmentSummary player={player} setPlayer={setPlayer}
         onClose={() => setComparisonOpen(false)} /> : null}
-      {!dangerEntry && gearGuideOpen && onGoGear ? (
-        <Ch2GearGuideDialogue
-          onGoGear={() => closeGearGuide(true)}
-          onDismiss={() => closeGearGuide(false)}
-        />
-      ) : null}
       <div
         className="pointer-events-none absolute inset-0 result-stage-vignette"
         aria-hidden
@@ -428,12 +403,10 @@ export function ResultScreen({
                   战败
                 </p>
                 <p className="mt-8 max-w-sm text-center text-sm leading-relaxed text-muted-foreground">
-                  {gearGuideOpen
-                    ? '先回洞府整备灵器……'
-                    : player.tutorialFlags?.ch1EliteTicketGranted &&
+                  {player.tutorialFlags?.ch1EliteTicketGranted &&
                         !hasOwnedRareCompanion(player)
                       ? `${ticketName}已备妥，可先赴寻访邀道友助阵，再回来破此一劫。`
-                      : player.tutorialFlags?.ch2GearGuideSeen
+                      : player.tutorialFlags?.ch2GearGuideSeen || player.tutorialFlags?.ch2GearGuidePending
                         ? '可先赴秘境历练、吐纳升境或调阵换位，再回来破劫。'
                         : '阵脚已散。需要时可翻开战报，细究克敌之策。'}
                 </p>

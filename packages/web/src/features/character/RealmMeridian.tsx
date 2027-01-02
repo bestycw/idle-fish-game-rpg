@@ -267,7 +267,7 @@ export function RealmMeridian({
                       : ''}</p>
               <p className="realm-preview-note">
                 {canBreak
-                  ? '仙道战力已计入大境倍率与经脉共鸣，故破境跃升显著高于单维白字增量。'
+                  ? '仙道战力已计入大境倍率与经脉共鸣，故破境跃升显著高于单项基础属性增量。'
                   : '每重经脉按阶梯等级启脉，消耗修为周天吐纳当场点亮，提升角色本体四维与仙道共鸣战力。'}
               </p>
             </section>

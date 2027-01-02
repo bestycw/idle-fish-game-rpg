@@ -629,6 +629,18 @@ const MAIDEN_UNSAFE_BLESSING_IDS = new Set<string>([
   'blessing_primordial_echo',
 ]);
 
+/** 按秘宝品阶由高到低稳定排序（同阶保留原有相对顺序），确保三选一左侧显眼呈现最高品阶 */
+export function sortBlessingIdsByTierDesc(ids: readonly string[]): string[] {
+  return [...ids]
+    .map((id, index) => ({
+      id,
+      index,
+      order: BLESSING_TIER_META[EXPEDITION_BLESSING_MAP.get(id)?.poolTier ?? 'mortal'].order,
+    }))
+    .sort((a, b) => b.order - a.order || a.index - b.index)
+    .map((entry) => entry.id);
+}
+
 /**
  * 按六阶动态概率表抽选 N 张不重复天道秘宝（支持抽中已有未满重秘宝以触发「升重 Ⅰ→Ⅱ→Ⅲ」！）
  */
@@ -643,26 +655,51 @@ export function rollTieredBlessings(
     focusTag?: BlessingTag;
     maidenSafe?: boolean;
     excludeIds?: ReadonlySet<string>;
+    sortByTierDesc?: boolean;
   } = {},
 ): string[] {
-  const minOrder = opts.minTier ? BLESSING_TIER_META[opts.minTier].order : 0;
+  const rawMinOrder = opts.minTier ? BLESSING_TIER_META[opts.minTier].order : 0;
   const maxOrder = opts.maxTier ? BLESSING_TIER_META[opts.maxTier].order : 99;
-  const eligible = EXPEDITION_BLESSINGS.filter((b) => {
-    const cap = b.maxRank ?? 3;
-    const cur = ownedStacks[b.id] ?? 0;
+  const minOrder = Math.min(rawMinOrder, maxOrder);
+
+  const passesSafetyAndMax = (b: ExpeditionBlessingDef): boolean => {
     const order = BLESSING_TIER_META[b.poolTier].order;
-    if (cur >= cap || order < minOrder || order > maxOrder) return false;
+    if (order > maxOrder) return false;
     if (opts.maidenSafe && (b.isPact || MAIDEN_UNSAFE_BLESSING_IDS.has(b.id))) return false;
     if (opts.excludeIds?.has(b.id)) return false;
     return true;
+  };
+
+  // 三级严格封顶回退：strict(min..max & cur<cap) → relaxMin(0..max & cur<cap) → relaxCap(0..max)，永不绕过 maxOrder！
+  const strictEligible = EXPEDITION_BLESSINGS.filter((b) => {
+    if (!passesSafetyAndMax(b)) return false;
+    const cap = b.maxRank ?? 3;
+    const cur = ownedStacks[b.id] ?? 0;
+    const order = BLESSING_TIER_META[b.poolTier].order;
+    return cur < cap && order >= minOrder;
   });
+  const relaxMinEligible =
+    strictEligible.length >= count
+      ? strictEligible
+      : EXPEDITION_BLESSINGS.filter((b) => {
+          if (!passesSafetyAndMax(b)) return false;
+          const cap = b.maxRank ?? 3;
+          const cur = ownedStacks[b.id] ?? 0;
+          return cur < cap;
+        });
   const pool =
-    eligible.length >= count
-      ? eligible
-      : EXPEDITION_BLESSINGS.filter((b) => !opts.excludeIds?.has(b.id) && (!opts.maidenSafe || !MAIDEN_UNSAFE_BLESSING_IDS.has(b.id)));
+    strictEligible.length >= count
+      ? strictEligible
+      : relaxMinEligible.length >= count
+        ? relaxMinEligible
+        : EXPEDITION_BLESSINGS.filter(passesSafetyAndMax);
 
   const picked: string[] = [];
   const tierOrder: BlessingPoolTier[] = ['mortal', 'spirit', 'mystic', 'earth', 'immortal', 'primordial'];
+  const fallbackTier: BlessingPoolTier =
+    tierOrder
+      .filter((t) => BLESSING_TIER_META[t].order <= maxOrder)
+      .slice(-1)[0] ?? 'mortal';
 
   const pickOneTier = (): BlessingPoolTier => {
     const weights = tierOrder.map((t) => {
@@ -670,13 +707,15 @@ export function rollTieredBlessings(
       return ord >= minOrder && ord <= maxOrder ? (odds[t] ?? 0) : 0;
     });
     const total = weights.reduce((a, b) => a + b, 0);
-    if (total <= 0) return 'spirit';
+    if (total <= 0) {
+      return BLESSING_TIER_META.spirit.order <= maxOrder ? 'spirit' : fallbackTier;
+    }
     let roll = rng.next() * total;
     for (let i = 0; i < tierOrder.length; i += 1) {
       roll -= weights[i]!;
       if (roll <= 0) return tierOrder[i]!;
     }
-    return maxOrder <= 2 ? 'mystic' : 'immortal';
+    return fallbackTier;
   };
 
   for (let i = 0; i < count; i += 1) {
@@ -705,7 +744,7 @@ export function rollTieredBlessings(
     picked.push(chosen.id);
   }
 
-  return picked;
+  return opts.sortByTierDesc === false ? picked : sortBlessingIdsByTierDesc(picked);
 }
 
 export function applyExpeditionBlessingsOnStart(
@@ -737,7 +776,7 @@ export function applyExpeditionBlessingsOnStart(
 
   // 同系羁绊开战效果
   for (const syn of synergies) {
-    state.log.push(`✦ 激活局内羁绊【${syn.name}】：${syn.blurb}`);
+    state.log.push(`✦ 激活秘境羁绊【${syn.name}】：${syn.blurb}`);
     if (syn.id === 'syn_burst') {
       for (const u of state.player.units) {
         if (!u.shadeOf) {

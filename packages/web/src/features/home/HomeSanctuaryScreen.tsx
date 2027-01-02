@@ -103,7 +103,7 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     label: '开光',
     minLevel: 120,
     unlockTitle: '灵宝四态 · 洗炼祈愿 · 中段三卷',
-    unlockDetail: 'Lv.120 破入开光（或渡第四劫）解封本命法宝四态四脉、词缀洗炼、流派祈愿、雷纹渡劫、道藏进阶积木，以及「落鸦绝壁」「血煞古陵」「镜花幻界」与中阶玄珍。',
+    unlockDetail: 'Lv.120 破入开光（或渡第四劫）解封本命法宝四态四脉、词缀洗炼、流派祈愿、雷纹渡劫、道藏进阶法纹，以及「落鸦绝壁」「血煞古陵」「镜花幻界」与中阶玄珍。',
     echo: '灵目初开，利害局势一眼洞穿。',
   },
   {

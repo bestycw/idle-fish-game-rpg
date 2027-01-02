@@ -114,7 +114,7 @@ export function GachaPoolPreviewModal({ player, banner = 'core', open, onClose }
                 if (!eraIds.length) return null;
                 return (
                   <section key={era}>
-                    <p className="mb-1.5 font-mono text-[10px] tracking-[0.18em] text-primary/70">{era}</p>
+                    <p className="mb-1.5 font-mono text-[10px] tracking-[0.18em] text-primary/70">出身·{era}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {eraIds.map((id) => {
                         const t = getTemplate(id);

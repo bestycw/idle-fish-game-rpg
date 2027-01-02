@@ -585,7 +585,7 @@ export const EXPEDITION_TALENTS: readonly ExpeditionTalentDef[] = [
     maxLevel: 1,
     baseCost: 18,
     costStep: 0,
-    blurb: (lv) => (lv > 0 ? '已生效：营火调息回血升至 60%，且可在局内随时临阵改法阵！' : '解锁营火高阶调息（回血 60%）与局内临阵重编因果法阵。'),
+    blurb: (lv) => (lv > 0 ? '已生效：营火调息回血升至 60%，且可在秘境中随时临阵改法阵！' : '解锁营火高阶调息（回血 60%）与秘境中临阵重编因果法阵。'),
   },
 ] as const;
 
@@ -598,8 +598,10 @@ export interface ExpeditionMetaState {
   talents: Partial<Record<ExpeditionTalentId, number>>;
   /** 每卷魔主连续未出命名神装的保底计数（达 2 次后第 3 趟必出本卷专属命名器纹！） */
   signaturePityByRealm?: Partial<Record<ExpeditionRealmId, number>>;
-  /** 是否已消耗过新手「首探免费」机会（任何实际结算——通关/撤离/战败——都会消耗，1层未操作返回选卷不消耗） */
+  /** 是否已消耗过新手「首探免费」机会（任何非 0 战免费撤退的结算都会消耗，1层未操作返回选卷不消耗） */
   maidenUsed?: boolean;
+  /** 是否已完成过至少一趟有效首探（通关或至少打赢 1 战后的平安撤离），用于稳定持久化解封洞府与【初试锋芒】 */
+  firstRunCompleted?: boolean;
   /** 未迈出第一步取消返回时锁定的开局随机种子（防止 0 消耗反复进退白嫖刷新开局赐福与第 1 层岔路） */
   lockedEntrySeed?: number;
   /** 未迈出第一步取消返回时锁定的满额开局三选一秘宝列表（彻底堵死切祈愿/引魔香/煞阶参数偷看改牌） */
@@ -658,6 +660,7 @@ export function normalizeExpeditionMeta(raw: unknown): ExpeditionMetaState {
     talents,
     ...(Object.keys(signaturePityByRealm).length ? { signaturePityByRealm } : {}),
     ...(o.maidenUsed ? { maidenUsed: true } : {}),
+    ...(o.firstRunCompleted ? { firstRunCompleted: true } : {}),
     ...(lockedEntrySeed != null ? { lockedEntrySeed } : {}),
     ...(lockedOpeningChoices && lockedOpeningChoices.length === 3 ? { lockedOpeningChoices } : {}),
     ...(freeExploreRewardDay ? { freeExploreRewardDay, freeExploreRewardCount } : {}),

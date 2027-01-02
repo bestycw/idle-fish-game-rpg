@@ -254,8 +254,8 @@ export function getCaveMarketStock(
       kind: 'item',
       title: '寻访帖 ×1',
       subtitle: prog.features.soulAspects
-        ? '邀访名宿道友与唤醒古圣法相之凭信（每日限购 1 张）'
-        : '邀访名宿道友之凭信（每日限购 1 张）',
+        ? '邀访历代道友与唤醒古圣法相之凭信（每日限购 1 张）'
+        : '邀访历代道友之凭信（每日限购 1 张）',
       goldCost: 540,
       maxStock: 1,
       itemId: 'ticket',
@@ -277,8 +277,10 @@ export function getCaveMarketStock(
     {
       id: `offer_gear_${pickedSlot}_${market.refreshCount}`,
       kind: 'equipment',
-      title: `坊市秘藏 · ${CORE_SLOT_LABELS[pickedSlot] ?? pickedSlot}（${equipLevel} 阶）`,
-      subtitle: '六大灵器部位精良以上装备，必带条件词缀或器纹',
+      title: `坊市精选 · ${CORE_SLOT_LABELS[pickedSlot] ?? pickedSlot}（${equipLevel} 阶）`,
+      subtitle: prog.features.gearForge
+        ? '精良以上装备，必带条件词缀或专属器纹'
+        : '精良以上过渡装备，助你稳步冲刺筑基',
       goldCost: 380 + chapter * 40,
       maxStock: 1,
       equipSlot: pickedSlot,
@@ -420,7 +422,7 @@ export function buyCaveMarketOffer(
         caveMarket: nextMarket,
       },
       item: gear,
-      message: `购得坊市秘藏【${equipmentDisplayName(gear)}】（品阶 ${gear.itemLevel}）。`,
+      message: `购得坊市精选【${equipmentDisplayName(gear)}】（品阶 ${gear.itemLevel}）。`,
     };
   }
 

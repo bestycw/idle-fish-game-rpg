@@ -28,7 +28,7 @@ import {
   type DaoFoundationSummary,
   type SecretDiscoveryId,
 } from './daoOpen.js';
-import { getProgressionBand } from './progressionLadder.js';
+import { getProgressionBand, hasCompletedFirstExpedition } from './progressionLadder.js';
 
 export type ProgressiveStage = 1 | 2 | 3;
 
@@ -199,7 +199,7 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
     unlocks: [
       { name: '道友 · 寻访', tag: '扩充五人九宫阵 · 初入长河良缘相迎' },
       { name: '洞府 · 摸鱼道场', tag: '离线灵脉随时可收 · 带薪摸鱼可连押加码' },
-      { name: '洞府 · 装备强化', tag: '淬炼首批灵器 · 战力立升' },
+      { name: '洞府 · 装备强化', tag: '淬炼首批装备 · 战力立升' },
     ],
     ctaLabel: '步入洞府 · 开启灵脉 →',
     ctaTarget: 'workshop:dojo',
@@ -256,12 +256,6 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   const metaMap = state.expeditionMeta?.highestClearedTierByRealm ?? {};
   const clearedRealms = Object.keys(metaMap);
   const cult = getCultivationMetrics(state);
-  // 完整结束首趟秘境（凯旋/归卷）或已有胜场才结束 Act 1，绝不在首趟秘境半路打断玩家！
-  const hasFinishedFirstRun =
-    wins >= 1 ||
-    state.expeditionRun?.phase === 'finished' ||
-    clearedRealms.length > 0 ||
-    (state.expeditionMeta?.seals ?? 0) > 0;
   const hasArtifact = Boolean(state.natalArtifact);
   const hasDojoTouched = Boolean(state.gathering) || Boolean(state.idleDojo?.quickDay);
 
@@ -736,12 +730,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
       { itemId: 'gold', count: 120 },
     ],
     checkReady(state) {
-      return (
-        (state.wins ?? 0) >= 1 ||
-        state.expeditionRun?.phase === 'finished' ||
-        Object.keys(state.expeditionMeta?.highestClearedTierByRealm ?? {}).length > 0 ||
-        (state.expeditionMeta?.seals ?? 0) > 0
-      );
+      return hasCompletedFirstExpedition(state);
     },
   },
   {
@@ -986,13 +975,47 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
         const canCultNow = previewCultivationStep(state, 'hero').ready;
         const canPillNow = previewPillLevelUp(state, 'hero', 1).ready;
         const canInfuseNow = tryInfuseXiuweiToLevel(state, 'hero').ok;
-        if (canCultNow || canPillNow || canInfuseNow) {
+        const hero = getProgress(state, 'hero');
+        const heroNodes = Math.min(CULTIVATION_NODES_PER_TIER, Math.max(0, Math.floor(hero.cultivationNodes ?? 0)));
+        const nextReqLv =
+          heroNodes < CULTIVATION_NODES_PER_TIER
+            ? cultivationNodeMinLevel(0, heroNodes)
+            : minBreakthroughLevel(0);
+        const missingXiuweiOnly = hero.breakthroughTier === 0 && hero.level >= nextReqLv && !canCultNow;
+        if (canCultNow) {
           effectiveTarget = 'home';
-          effectiveTargetLabel = canCultNow
-            ? '去仙途吐纳破境'
-            : canPillNow
-              ? '去仙途服丹冲筑基'
-              : '去仙途化修为冲筑基';
+          effectiveTargetLabel = '去仙途吐纳破境';
+          effectiveActionHint = `冲破炼气十重并升至 Lv.${realmStartLevel(1)} 破入【筑基境】，即可启封本命法宝与天道四枝！`;
+        } else if (missingXiuweiOnly) {
+          const d = new Date();
+          const todayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const boughtXiuweiToday =
+            state.caveMarket?.day === todayKey ? (state.caveMarket.purchased?.offer_xiuwei ?? 0) : 0;
+          const xiuweiStockLimit = prog.cultivation.maxTier >= 4 ? 1 : 2;
+          const marketTier = Math.max(prog.cultivation.maxTier, Math.floor(prog.cultivation.maxLevel / 120));
+          const xiuweiCount = Math.round(90 * Math.min(5, 1 + marketTier * 0.45));
+          const xiuweiGoldCost = Math.max(180, Math.round(xiuweiCount * (prog.cultivation.maxTier >= 4 ? 2.0 : 2.2)));
+          const canBuyXiuwei =
+            prog.features.caveMarket &&
+            boughtXiuweiToday < xiuweiStockLimit &&
+            getItemCount(state, 'gold') >= xiuweiGoldCost;
+          const needXiuwei =
+            heroNodes < CULTIVATION_NODES_PER_TIER
+              ? cultivationNodeCost(0, heroNodes)
+              : breakthroughCost(0);
+          const shortXiuwei = Math.max(1, needXiuwei - getItemCount(state, 'xiuwei'));
+          if (canBuyXiuwei) {
+            effectiveTarget = 'workshop:market';
+            effectiveTargetLabel = '去坊市买修为囊';
+            effectiveActionHint = `等级已达筑基要求，仅缺 ${shortXiuwei} 修为（需 ${needXiuwei}）！可直奔坊市购入凝神修为囊冲刺破境！`;
+          } else {
+            effectiveTarget = 'trials:expedition';
+            effectiveTargetLabel = '去秘境攒修为';
+            effectiveActionHint = `等级已达筑基要求，仅缺 ${shortXiuwei} 修为（需 ${needXiuwei}）！赴秘境历练或洞府吐纳攒足修为即可破入筑基！`;
+          }
+        } else if (canPillNow || canInfuseNow) {
+          effectiveTarget = 'home';
+          effectiveTargetLabel = canPillNow ? '去仙途服丹冲筑基' : '去仙途化修为冲筑基';
           effectiveActionHint = `冲破炼气十重并升至 Lv.${realmStartLevel(1)} 破入【筑基境】，即可启封本命法宝与天道四枝！`;
         } else {
           effectiveTarget = 'trials:expedition';
@@ -1133,7 +1156,7 @@ export function ascensionOrderRealmGate(
       realmTitle: '第一劫 · 问心',
       scrollLabel: '一重·炼气初境',
       tierLabel: '第一劫',
-      recommendedPower: 18000,
+      recommendedPower: 34000,
       recommendedPartySize: 5,
     },
     2: {

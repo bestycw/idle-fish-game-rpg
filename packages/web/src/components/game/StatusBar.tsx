@@ -150,7 +150,7 @@ export function StatusBar({
     progression.features.expeditionTalents ||
     progression.features.expeditionPrayer ||
     progression.tabs.codex;
-  const showAscensionProgress = progression.features.ascension;
+  const showAscensionProgress = progression.features.ascension && progression.act >= 3;
   const clearedRegions = worldView(player).clearedRegions.length;
   const staminaPct = Math.max(0, Math.min(100, Math.round((stamina.current / Math.max(1, stamina.max)) * 100)));
 

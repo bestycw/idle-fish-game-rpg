@@ -47,7 +47,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
       return (b.itemLevel ?? 1) - (a.itemLevel ?? 1) || b.enhanceLevel - a.enhanceLevel;
     });
   const selected = items.find(item => item.id === selectedId) ?? items[0];
-  if (!selected) return <p className="stage-empty">暂无装备。先去山海秘境收获第一件器物。</p>;
+  if (!selected) return <p className="stage-empty">暂无装备。先去山海秘境收获第一件装备。</p>;
   const targets = items.filter(item => item.slot === selected.slot && item.id !== selected.id && item.enhanceLevel < selected.enhanceLevel);
   const target = targets.find(item => item.id === targetId) ?? targets[0];
   const milestone = Math.min(ENHANCE_MAX, (Math.floor(selected.enhanceLevel / 5) + 1) * 5);
@@ -81,7 +81,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
   const inheritReason = selected.enhanceLevel <= 0 ? '来源尚未强化。' : !target ? '没有强化更低的同槽位目标。' : player.gold < ENHANCE_INHERIT_GOLD ? `还缺继承费用：${goldName}${ENHANCE_INHERIT_GOLD}。` : '';
   return <section className="enhance-workbench" aria-label="装备强化工作台">
     <aside className="enhance-directory">
-      <header><strong>器物目录</strong><span>{items.length} 件</span></header>
+      <header><strong>装备目录</strong><span>{items.length} 件</span></header>
       <div>{items.map(item => <button type="button" key={item.id} aria-pressed={item.id === selected.id}
         data-equip-id={item.id}
         aria-label={`加工${equipmentDisplayName(item)}`} style={equipmentRarityStyle(item.rarity)}
@@ -119,7 +119,7 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
             ✦ 已臻化境 · 满级 +{ENHANCE_MAX}
           </div>
           <p className="text-xs text-stone-200">
-            此灵器基础属性已淬炼至极境。后续获得更高品阶同槽位灵器时，可无损转移全部强化等级。
+            此装备基础属性已淬炼至极境。后续获得更高品阶同槽位装备时，可无损转移全部强化等级。
           </p>
           <button
             type="button"

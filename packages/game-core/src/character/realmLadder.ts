@@ -84,19 +84,19 @@ export function tierForLevel(level: number): number {
   return matched;
 }
 
-/** 破入下一境的最低等级门槛（如炼气→筑基最低 Lv.100） */
+/** 破入下一境的最低等级门槛（如炼气→筑基最低 Lv.40） */
 export function minBreakthroughLevel(tier: number): number {
   return LEVEL_CAP_BY_TIER[clampRealmTier(tier)]!;
 }
 
-/** 进入当前境的基准起步等级（炼气 = 1，筑基 = 100，开光 = 200…） */
+/** 进入当前境的基准起步等级（炼气 = 1，筑基 = 40，开光 = 120…） */
 export function realmStartLevel(tier: number): number {
   const t = clampRealmTier(tier);
   if (t <= 0) return 1;
   return LEVEL_CAP_BY_TIER[t - 1]!;
 }
 
-/** 当前境区间宽度（如炼气 99、筑基 100、开光 120…） */
+/** 当前境区间宽度（如炼气 39、筑基 80、开光 120…） */
 export function realmLevelSpan(tier: number): number {
   return Math.max(50, minBreakthroughLevel(tier) - realmStartLevel(tier));
 }
@@ -119,8 +119,8 @@ export function overLevelFoundationGain(level: number, tier: number): number {
 
 /**
  * 将新千级坐标单调映射至旧版有效等级脊柱（1..116）：
- * - 炼气 Lv.1..100 → 旧 1..20（保证十章/秘境/装备平衡 100% 守恒！）
- * - 筑基 Lv.100..200 → 旧 20..24 … 化神 Lv.860..1120 → 旧 40..46 … 大罗 Lv.5460..6200 → 旧 108..116
+ * - 炼气 Lv.1..40 → 旧 1..32.2（保证十章/秘境/装备平衡 100% 守恒！）
+ * - 筑基 Lv.40..120 → 旧 32.2..56.5 … 化神 Lv.860..1120 → 旧 108..112.5 … 大罗 Lv.5460..6200 → 旧 108..116
  */
 export function mapLevelToLegacyLevel(level: number): number {
   const lv = Math.max(1, level);
@@ -195,7 +195,7 @@ export function effectiveLevelForStats(level: number, tier: number): EffectiveLe
   }
   const overLevels = lv - threshold;
   const span = Math.max(100, realmLevelSpan(t));
-  // 严格锚定当前境破境线处的连续映射值，杜绝 Lv.100→101 / Lv.200→201 压境倒跌！
+  // 严格锚定当前境破境线处的连续映射值，杜绝 Lv.40→41 / Lv.120→121 压境倒跌！
   // 炼气~化神压境每级均具显性攻防增长（零 +0 死水），仙界高境柔和封顶防大罗通胀
   const legacyAtCap = mapLevelToLegacyLevel(threshold);
   // 压境软倍率上限严守 < 下一境 jump，确保任意压境级数破入下一境永远带来实打实的 +12%~+32% 真实属性跃迁！

@@ -35,7 +35,7 @@ function offerTag(
     return { label: '残魂', cls: 'meta-pill', featured: true };
   }
   if (offer.kind === 'equipment') {
-    return { label: '秘藏', cls: 'meta-pill', featured: true };
+    return { label: '精选', cls: 'meta-pill', featured: true };
   }
   return null;
 }
@@ -102,9 +102,9 @@ export function CaveMarketPanel({
               title="云游坊市说明"
               body={
                 progression.features.soulAspects
-                  ? '上卷为每日轮换稀珍（天材地宝、名宿残魂、六槽秘藏）；下卷为日常补给。勾选心愿标签可高亮契合残魂。'
+                  ? '上卷为每日轮换稀珍（天材地宝、名宿残魂、六槽精选）；下卷为日常补给。勾选心愿标签可高亮契合残魂。'
                   : progression.features.natalArtifact
-                    ? '上卷为每日轮换稀珍（初阶地珍与六槽秘藏）；下卷为日常补给与淬灵资材。破入开光境（Lv.120）后解封中阶玄珍，金丹境再享双珍席位。'
+                    ? '上卷为每日轮换稀珍（初阶地珍与六槽精选）；下卷为日常补给与淬灵资材。破入开光境（Lv.120）后解封中阶玄珍，金丹境再享双珍席位。'
                     : '初阶货栈供应日常硬通货（82 折特惠培元丹匣、培元丹、修为囊、淬灵石、寻访帖与当境过渡装）。破入筑基境（Lv.40）后扩充奇珍与秘境补给。'
               }
             />
@@ -158,7 +158,9 @@ export function CaveMarketPanel({
       {featuredOffers.length > 0 ? (
         <section className="folio-frame reveal-up rounded-2xl px-4 py-3 sm:px-6 sm:py-4">
           <div className="mb-1.5 flex items-center justify-between border-b border-amber-400/15 pb-2">
-            <span className="seal-tag">今日稀珍</span>
+            <span className="seal-tag">
+              {featuredOffers.some((o) => o.kind === 'treasure' || o.kind === 'aspect_shard') ? '今日稀珍' : '坊市精选'}
+            </span>
             <span className="font-mono text-[11px] text-amber-200/75">每日轮换</span>
           </div>
 

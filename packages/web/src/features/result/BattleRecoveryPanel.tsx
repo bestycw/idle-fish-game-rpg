@@ -19,6 +19,6 @@ export function BattleRecoveryPanel({ recovery, onAction }: {
       <span>{recovery.dangerNote ? `${recovery.gearRoute.title} · ` : ''}{recovery.gearRoute.detail}</span>
       <button type="button" onClick={() => onAction(recovery.gearRoute!)}>前往秘境历练 →</button>
     </div> : null}
-    <small>调顺站位、补强灵器与道友修为后，随时可重返试炼再战。</small>
+    <small>调顺站位、补强装备与道友修为后，随时可重返试炼再战。</small>
   </section>;
 }

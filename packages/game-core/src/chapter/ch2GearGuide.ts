@@ -13,20 +13,20 @@ export type Ch2GearGuideBeat = {
 export function ch2GearGuideDialogueBeats(): Ch2GearGuideBeat[] {
   return [
     {
-      speaker: '剑灵',
-      text: '初渡高重天劫遇阻？单凭寻访人手已难硬撼劫主护阵。',
+      speaker: '破劫箴言',
+      text: '初渡高重天劫遇阻？单凭寻访人手已难撼动劫主护阵。',
     },
     {
       speaker: '你',
       text: '……看来单靠先前那套阵势，确实不够用了。',
     },
     {
-      speaker: '剑灵',
-      text: '阵位已齐，灵器尚浅。秘境行中历练可刷出高阶词缀与套装，再去洞府淬炼强化，比硬刚雷劫省力得多。',
+      speaker: '破劫箴言',
+      text: '阵位已齐，装备尚浅。秘境行中历练可寻得高阶词缀与套装，再去洞府淬炼强化，渡劫自当游刃有余。',
     },
     {
-      speaker: '剑灵',
-      text: '先去盾鸣古廊或油火丹窟攒两件称手灵器，调顺站位后再来渡劫破关！',
+      speaker: '破劫箴言',
+      text: '先去盾鸣古廊或油火丹窟寻几件称手装备，调顺站位后再来渡劫破关！',
     },
   ];
 }

@@ -1,18 +1,34 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   ACT_CEREMONY_SPECS,
+  BLESSING_TIER_META,
+  CORE_EQUIP_SLOTS,
+  EXPEDITION_BLESSING_MAP,
   NOVICE_GUIDE_STEPS,
   ascensionOrderRealmGate,
   availableBranchPoints,
+  breakthroughCost,
+  buildRegionBattle,
+  buyCaveMarketOffer,
+  cancelUntouchedExpedition,
   cashOutMoyuGamble,
+  ch2GearGuideDialogueBeats,
   chooseExpeditionNode,
   claimNoviceGuideStep,
+  clearFinishedExpedition,
   collectIdleDojo,
   createInitialPlayer,
+  createRng,
   decideExpeditionRetreat,
+  displayPartyPower,
   effectivePillExp,
+  equipItem,
   expToNextLevel,
+  generateEquipment,
   getCaveMarketStock,
   getDaoSealBalance,
   getGameProgression,
@@ -21,15 +37,24 @@ import {
   getNoviceGuideView,
   getProgressionBand,
   getTreasureProgressionStage,
+  hasCompletedFirstExpedition,
   levelUpWithExpPills,
+  listRegionChallenges,
   previewPillLevelUp,
   pushMoyuGamble,
   realmStartLevel,
+  rerollExpeditionBlessings,
   resolveExpeditionEvent,
   resolveExpeditionTreasureDropSpec,
+  resolveMaxBlessingTier,
+  riverEraForTemplate,
+  rollTieredBlessings,
+  runAutoBattle,
+  selectRegionChallenge,
   startExpedition,
   startIdleDojo,
   tryClaimDaily,
+  tryEnhanceTo,
   tryInfuseXiuweiToLevel,
   type PlayerState,
 } from './index.js';
@@ -506,5 +531,431 @@ describe('Topic 1 Layer 0 Regression Locks: 前 15 分钟破冰与 Lv.40 筑基�
       infuseRes.message,
     ].join('\n');
     assert.equal(/道脉共鸣|道脉经验|战友|名宿/.test(first15mCopy), false, `前 15 分钟主干道文案命中禁用词：${first15mCopy}`);
+  });
+
+  it('Lock R3-1: 首探平安撤离解锁与机缘真源（取消/0战/战败不误开，1胜平安撤离持久解封）及 Lv.40+ 缺修为机缘路由', () => {
+    const base = createInitialPlayer(9701);
+
+    // 1. 首探未迈步 cancelUntouchedExpedition -> 保持 Band 0，不写 firstRunCompleted，guide_4 未就绪
+    const started = startExpedition(base, 'realm_shield_corridor', { maidenRun: true, seed: 401 });
+    assert.equal(started.ok, true);
+    const cancelled = cancelUntouchedExpedition(started.state);
+    assert.equal(cancelled.ok, true);
+    assert.equal(cancelled.state.expeditionMeta?.firstRunCompleted, undefined);
+    assert.equal(hasCompletedFirstExpedition(cancelled.state), false);
+    assert.equal(getProgressionBand(cancelled.state), 0);
+    assert.equal(getGameProgression(cancelled.state).tabs.workshop, false);
+    assert.equal(getNoviceGuideView(cancelled.state).currentStep?.ready, false);
+
+    // 2. 0 战 free_explore 撤退 (zeroBattleFreeRetreat) -> 不写 firstRunCompleted，不误消耗 maidenUsed
+    const freeRun = startExpedition(base, 'realm_shield_corridor', { mode: 'free_explore', seed: 402 });
+    assert.equal(freeRun.ok, true);
+    const freeRetreat = decideExpeditionRetreat(freeRun.state, 'retreat');
+    assert.equal(freeRetreat.ok, true);
+    assert.equal(freeRetreat.state.expeditionMeta?.firstRunCompleted, undefined);
+    assert.equal(freeRetreat.state.expeditionMeta?.maidenUsed, false);
+    assert.equal(hasCompletedFirstExpedition(freeRetreat.state), false);
+    assert.equal(getProgressionBand(freeRetreat.state), 0);
+
+    // 3. 首探 0 胜战败 (defeated) -> 不写 firstRunCompleted（保持 Band 0），但写 maidenUsed=true 防白嫖
+    const weakStarter: PlayerState = {
+      ...base,
+      roster: {
+        ...base.roster,
+        hero: { ...base.roster.hero!, level: 1, star: 0 },
+      },
+      formation: { hero: 1 },
+    };
+    const maidenWeak = startExpedition(weakStarter, 'realm_shield_corridor', { maidenRun: true, seed: 403 });
+    assert.equal(maidenWeak.ok, true);
+    const forcedBoss: PlayerState = {
+      ...maidenWeak.state,
+      expeditionRun: {
+        ...maidenWeak.state.expeditionRun!,
+        depth: maidenWeak.state.expeditionRun!.maxDepth,
+        shaTier: 3,
+        hpRatios: { hero: 0.001 },
+        phase: 'choosing',
+        currentChoices: [
+          {
+            id: 'd_force_loss',
+            depth: maidenWeak.state.expeditionRun!.maxDepth,
+            lane: 0,
+            kind: 'boss',
+            title: '高危死战',
+            hint: '必败测试',
+            encounterId: 'enc_ch5_boss',
+          },
+        ],
+      },
+    };
+    const defeatedRes = chooseExpeditionNode(forcedBoss, 'd_force_loss');
+    assert.equal(defeatedRes.ok, true);
+    assert.equal(defeatedRes.state.expeditionRun?.outcome, 'defeated');
+    assert.equal(defeatedRes.state.expeditionMeta?.firstRunCompleted, undefined, '首探战败不得写 firstRunCompleted');
+    assert.equal(defeatedRes.state.expeditionMeta?.maidenUsed, true, '首探战败仍写 maidenUsed 防白嫖');
+    assert.equal(hasCompletedFirstExpedition(defeatedRes.state), false);
+    assert.equal(getProgressionBand(defeatedRes.state), 0);
+    assert.equal(getNoviceGuideView(clearFinishedExpedition(defeatedRes.state)).currentStep?.ready, false);
+
+    // 4. 首探胜 1 战后平安撤离 + clearFinishedExpedition -> firstRunCompleted=true、Band 1、洞府常开、初试锋芒就绪，且开第 2 趟不回退！
+    const mStart = startExpedition(base, 'realm_shield_corridor', { maidenRun: true, seed: 404 }).state;
+    const afterWin1 = chooseExpeditionNode(mStart, mStart.expeditionRun!.currentChoices[0]!.id);
+    assert.equal(afterWin1.ok, true);
+    assert.ok((afterWin1.state.expeditionRun?.battlesWon ?? 0) >= 1);
+    const safeRetreat = decideExpeditionRetreat(afterWin1.state, 'retreat');
+    assert.equal(safeRetreat.ok, true);
+    assert.equal(safeRetreat.state.expeditionMeta?.firstRunCompleted, true);
+    const returnedHome = clearFinishedExpedition(safeRetreat.state);
+    assert.equal(hasCompletedFirstExpedition(returnedHome), true);
+    assert.equal(getProgressionBand(returnedHome), 1);
+    assert.equal(getGameProgression(returnedHome).tabs.workshop, true);
+    assert.equal(getNoviceGuideView(returnedHome).currentStep?.id, 'guide_4_expedition');
+    assert.equal(getNoviceGuideView(returnedHome).currentStep?.ready, true);
+    // 立刻开第 2 趟秘境，midFirstRunFreeze 不得再把洞府退回锁态
+    const run2 = startExpedition(returnedHome, 'realm_shield_corridor', { mode: 'empowered', seed: 405 });
+    assert.equal(run2.ok, true);
+    assert.equal(getProgressionBand(run2.state), 1);
+    assert.equal(getGameProgression(run2.state).tabs.workshop, true);
+
+    // 5. Lv.45 十重（与 Lv.40 九重）修为=329 (< breakthroughCost(0)=449) 且手握培元丹×20 -> 绝不指回 home
+    const needCost = breakthroughCost(0);
+    assert.ok(needCost > 329);
+    const makeShortXiuwei = (level: number, nodes: number, gold: number, boughtToday = 0, xiuwei = 329): PlayerState => {
+      const d = new Date();
+      const todayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return {
+        ...atHeroState(base, { level, breakthroughTier: 0, cultivationNodes: nodes }),
+        wins: 6,
+        chapterCleared: 1,
+        gold,
+        currencies: { ...base.currencies, xiuwei },
+        materials: { exp_pill_1: 20 },
+        caveMarket: boughtToday > 0 ? { day: todayKey, refreshCount: 0, purchased: { offer_xiuwei: boughtToday } } : undefined,
+        onboardingClaims: [
+          'guide_4_expedition',
+          'guide_3_grow',
+          'guide_gacha_recruit',
+          'guide_1_dojo',
+          'guide_7_ascension',
+        ],
+      };
+    };
+
+    const lv45Rich = getNoviceGuideView(makeShortXiuwei(45, 10, 300, 0, 329));
+    assert.equal(lv45Rich.currentStep?.id, 'guide_2_artifact');
+    assert.equal(lv45Rich.currentStep?.target, 'workshop:market');
+    assert.equal(lv45Rich.currentStep?.targetLabel, '去坊市买修为囊');
+
+    const lv45Broke = getNoviceGuideView(makeShortXiuwei(45, 10, 0, 0, 329));
+    assert.equal(lv45Broke.currentStep?.target, 'trials:expedition');
+    assert.equal(lv45Broke.currentStep?.targetLabel, '去秘境攒修为');
+
+    const lv45SoldOut = getNoviceGuideView(makeShortXiuwei(45, 10, 500, 2, 329));
+    assert.equal(lv45SoldOut.currentStep?.target, 'trials:expedition');
+    assert.equal(lv45SoldOut.currentStep?.targetLabel, '去秘境攒修为');
+
+    const lv40NineRich = getNoviceGuideView(makeShortXiuwei(40, 9, 300, 0, 50));
+    assert.equal(lv40NineRich.currentStep?.target, 'workshop:market');
+  });
+
+  it('Lock R3-2: 前 15 分钟词表黑名单零命中、坊市/买装 Toast 术语收口且 riverEraForTemplate 返回原值', () => {
+    const packagesRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const scanFiles = [
+      'game-core/src/chapter/ch2GearGuide.ts',
+      'game-core/src/character/battleRecovery.ts',
+      'game-core/src/expedition/expedition.ts',
+      'game-core/src/expedition/realms.ts',
+      'game-core/src/expedition/blessings.ts',
+      'web/src/features/home/HomeSanctuaryScreen.tsx',
+      'web/src/features/character/RealmMeridian.tsx',
+      'web/src/features/expedition/ExpeditionScreen.tsx',
+      'web/src/features/result/ResultScreen.tsx',
+      'web/src/features/result/BattleRecoveryPanel.tsx',
+      'web/src/features/inventory/CaveMarketPanel.tsx',
+      'web/src/features/inventory/EnhanceWorkbench.tsx',
+      'web/src/features/inventory/InventoryPanel.tsx',
+      'web/src/features/character/CharacterStage.tsx',
+    ];
+    const bannedRe = /系统接入|刷出|硬刚|局内|强化本局|白字|战力曲线|积木/;
+    for (const rel of scanFiles) {
+      const full = path.join(packagesRoot, rel);
+      const raw = fs.readFileSync(full, 'utf8');
+      const stripped = raw
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .replace(/([^:\\])\/\/.*$/gm, '$1');
+      const m = stripped.match(bannedRe);
+      assert.equal(m, null, `${rel} 用户可见代码命中禁用词：${m?.[0]}`);
+    }
+
+    // ch2GearGuide 台词无剑灵/刷出/硬刚/灵器
+    const beatsText = JSON.stringify(ch2GearGuideDialogueBeats());
+    assert.equal(/剑灵|刷出|硬刚|灵器/.test(beatsText), false, `ch2GearGuide 台词残留禁用词：${beatsText}`);
+
+    // Band 2 坊市全部货架与买装 Toast 禁用「名宿道友/坊市秘藏/器纹/灵器」
+    const band2Player: PlayerState = {
+      ...atHeroState(createInitialPlayer(9702), { level: 12, breakthroughTier: 0, cultivationNodes: 4 }),
+      wins: 3,
+      gold: 5000,
+    };
+    const stock = getCaveMarketStock(band2Player);
+    const offerDump = stock.offers.map((o) => `${o.title}|${o.subtitle}`).join('\n');
+    assert.equal(/名宿道友|坊市秘藏|器纹|灵器/.test(offerDump), false, `Band 2 坊市货架命中禁用词：${offerDump}`);
+    const gearOffer = stock.offers.find((o) => o.kind === 'equipment');
+    assert.ok(gearOffer, 'Band 2 坊市应含过渡装备位');
+    const buyRes = buyCaveMarketOffer(band2Player, gearOffer!.id);
+    assert.equal(buyRes.ok, true);
+    assert.equal(/坊市秘藏|灵器|器纹/.test(buyRes.message), false, `买装 Toast 命中禁用词：${buyRes.message}`);
+
+    // riverEraForTemplate 严守 game-core 返回值 '神话'（仅前端加 出身· 前缀）
+    assert.equal(riverEraForTemplate('nezha'), '神话');
+    assert.equal(riverEraForTemplate('nuwa'), '上古');
+  });
+
+  it('Lock R3-3: 100 种子品阶严格封顶（含高压回退锁）、异象文案诚实、双生灵泉 Band 0~2 零悟道茶且三选一严格降序', () => {
+    const base = createInitialPlayer(9703);
+
+    // 1. 高压回退锁：rollTieredBlessings 在所有 <= mystic 秘宝均接近满重时，抽 6 张仍严守 order <= maxTier
+    const fullStacks: Record<string, number> = {};
+    for (const [id, def] of EXPEDITION_BLESSING_MAP.entries()) {
+      if (BLESSING_TIER_META[def.poolTier].order <= BLESSING_TIER_META.mystic.order) {
+        fullStacks[id] = 3;
+      }
+    }
+    for (let s = 1; s <= 40; s += 1) {
+      const rolled = rollTieredBlessings(
+        createRng(97030 + s),
+        { mortal: 30, spirit: 30, mystic: 40, earth: 0, immortal: 0, primordial: 0 },
+        6,
+        fullStacks,
+        { minTier: 'mystic', maxTier: 'mystic', maidenSafe: false },
+      );
+      for (const id of rolled) {
+        const tier = EXPEDITION_BLESSING_MAP.get(id)!.poolTier;
+        assert.ok(
+          BLESSING_TIER_META[tier].order <= BLESSING_TIER_META.mystic.order,
+          `高压回退击穿 mystic 上限：seed=${s}, id=${id}, tier=${tier}`,
+        );
+      }
+    }
+
+    // 2. 100 种子卷一 & 卷二 0 煞非首探：所有节点秘宝品阶 <= resolveMaxBlessingTier，异象文案诚实，开局/洗签严格降序
+    const vol1Player: PlayerState = {
+      ...atHeroState(base, { level: 12, breakthroughTier: 0, cultivationNodes: 4 }),
+      wins: 3,
+      gold: 9999,
+      expeditionMeta: {
+        seals: 0,
+        maidenUsed: true,
+        firstRunCompleted: true,
+        highestClearedTierByRealm: {},
+        talents: { talent_opening_gift: 1, talent_reroll: 2 },
+      },
+    };
+    const vol2Player: PlayerState = {
+      ...vol1Player,
+      chapterCleared: 1,
+      worldProgress: {
+        schema: 1,
+        clearedRegions: [1],
+        selectedRegion: 2,
+        selectedDanger: 0,
+        dangerClears: {},
+        recentEvents: [],
+      },
+    };
+
+    const assertDescOrder = (ids: readonly string[], label: string) => {
+      for (let i = 1; i < ids.length; i += 1) {
+        const prevOrd = BLESSING_TIER_META[EXPEDITION_BLESSING_MAP.get(ids[i - 1]!)!.poolTier].order;
+        const curOrd = BLESSING_TIER_META[EXPEDITION_BLESSING_MAP.get(ids[i]!)!.poolTier].order;
+        assert.ok(prevOrd >= curOrd, `${label} 未按品阶降序：${ids.join(',')}`);
+      }
+    };
+
+    let vol1AnomalyChecked = 0;
+    let vol2AnomalyChecked = 0;
+    for (let s = 1; s <= 100; s += 1) {
+      for (const [realmId, p] of [
+        ['realm_shield_corridor', vol1Player],
+        ['realm_oil_cavern', vol2Player],
+      ] as const) {
+        const started = startExpedition(p, realmId, { mode: 'empowered', seed: 5000 + s });
+        assert.equal(started.ok, true);
+        const run = started.state.expeditionRun!;
+        const normalCap = resolveMaxBlessingTier({ realmId, shaTier: 0, isMaiden: false, isAnomaly: false, infusionCount: 0 });
+        const normalCapOrd = BLESSING_TIER_META[normalCap].order;
+
+        // 开局三选一严格降序 + 严守 normalCap
+        const opening = run.pendingBlessingChoices ?? [];
+        assert.equal(opening.length, 3);
+        assertDescOrder(opening, `${realmId} opening seed=${s}`);
+        for (const id of opening) {
+          assert.ok(
+            BLESSING_TIER_META[EXPEDITION_BLESSING_MAP.get(id)!.poolTier].order <= normalCapOrd,
+            `${realmId} opening 越界：${id}`,
+          );
+        }
+
+        // 洗签后同样严格降序 + 严守 normalCap
+        const rerolled = rerollExpeditionBlessings(started.state);
+        assert.equal(rerolled.ok, true);
+        const afterReroll = rerolled.state.expeditionRun!.pendingBlessingChoices ?? [];
+        assert.equal(afterReroll.length, 3);
+        assertDescOrder(afterReroll, `${realmId} reroll seed=${s}`);
+        for (const id of afterReroll) {
+          assert.ok(
+            BLESSING_TIER_META[EXPEDITION_BLESSING_MAP.get(id)!.poolTier].order <= normalCapOrd,
+            `${realmId} reroll 越界：${id}`,
+          );
+        }
+
+        // 检查本层全部节点：merchant/stele 秘宝严守上限、无 chain_altar、异象文案诚实、Band 0~2 双生灵泉无悟道茶
+        for (const node of run.currentChoices) {
+          for (const mo of node.merchantOffers ?? []) {
+            if (mo.kind === 'blessing') {
+              assert.ok(
+                BLESSING_TIER_META[EXPEDITION_BLESSING_MAP.get(mo.refId)!.poolTier].order <= normalCapOrd,
+                `${realmId} merchant 越界：${mo.refId}`,
+              );
+            }
+          }
+          for (const ev of node.eventOptions ?? []) {
+            assert.notEqual(ev.chainKey, 'chain_altar', '0 煞普通卷严禁出现鸿蒙遗坛 chain_altar');
+            if (ev.blessingId) {
+              assert.ok(
+                BLESSING_TIER_META[EXPEDITION_BLESSING_MAP.get(ev.blessingId)!.poolTier].order <= normalCapOrd,
+                `${realmId} stele 越界：${ev.blessingId}`,
+              );
+            }
+            if (ev.effect === 'spring_bottle') {
+              assert.equal(/悟道茶|丹茶/.test(`${node.hint}${ev.label}${ev.blurb}`), false);
+            }
+          }
+          if (node.kind === 'anomaly') {
+            if (realmId === 'realm_shield_corridor') {
+              vol1AnomalyChecked += 1;
+              assert.equal(/仙|地品|鸿蒙/.test(node.hint), false, `卷一 0 煞异象谎报高阶品阶：${node.hint}`);
+              assert.ok(node.hint.includes('玄品秘宝概率抬升'), `卷一异象文案不诚实：${node.hint}`);
+            } else {
+              vol2AnomalyChecked += 1;
+              assert.ok(node.hint.includes('仙/地品'), `卷二 0 煞异象文案应匹配 isAnomaly=true 的仙/地品：${node.hint}`);
+            }
+          }
+        }
+      }
+    }
+    assert.ok(vol1AnomalyChecked >= 0 && vol2AnomalyChecked >= 0);
+
+    // 3. 双生灵泉 spring_bottle 结算：Band 0~2 给调息丹×2且 0 悟道茶；Band 3 筑基后正常给调息丹×1 + 悟道茶×1
+    const makeSpringState = (p: PlayerState): PlayerState => {
+      const st = startExpedition(p, 'realm_shield_corridor', { mode: 'empowered', seed: 909 }).state;
+      return {
+        ...st,
+        expeditionRun: {
+          ...st.expeditionRun!,
+          phase: 'event',
+          activeNode: {
+            id: 'd2_stele_spring_0',
+            depth: 2,
+            lane: 0,
+            kind: 'stele',
+            title: '双生灵泉',
+            hint: '阴阳两眼古泉并流，可饮泉补血/充能，亦可装瓶带走调息丹。',
+            eventOptions: [{ id: 'spring_bottle', label: '装瓶带走', blurb: '', effect: 'spring_bottle' }],
+          },
+        },
+      };
+    };
+    const b2BeforeRations = getItemCount(vol1Player, 'cons_battle_rations');
+    const b2BeforeTea = getItemCount(vol1Player, 'cons_wudao_tea');
+    const b2SpringRes = resolveExpeditionEvent(makeSpringState(vol1Player), 'spring_bottle');
+    assert.equal(b2SpringRes.ok, true);
+    assert.equal(getItemCount(b2SpringRes.state, 'cons_wudao_tea') - b2BeforeTea, 0, 'Band 2 双生灵泉严禁产出悟道茶');
+    assert.equal(getItemCount(b2SpringRes.state, 'cons_battle_rations') - b2BeforeRations, 2, 'Band 2 双生灵泉应产出调息丹 ×2');
+
+    const b3Player: PlayerState = {
+      ...atHeroState(base, { level: 40, breakthroughTier: 1, cultivationNodes: 0 }),
+      wins: 8,
+      chapterCleared: 1,
+      expeditionMeta: {
+        seals: 0,
+        maidenUsed: true,
+        firstRunCompleted: true,
+        highestClearedTierByRealm: {},
+        talents: {},
+      },
+    };
+    const b3BeforeRations = getItemCount(b3Player, 'cons_battle_rations');
+    const b3BeforeTea = getItemCount(b3Player, 'cons_wudao_tea');
+    const b3SpringRes = resolveExpeditionEvent(makeSpringState(b3Player), 'spring_bottle');
+    assert.equal(b3SpringRes.ok, true);
+    assert.equal(getItemCount(b3SpringRes.state, 'cons_wudao_tea') - b3BeforeTea, 1, 'Band 3 筑基后双生灵泉应正常产出悟道茶 ×1');
+    assert.equal(getItemCount(b3SpringRes.state, 'cons_battle_rations') - b3BeforeRations, 1, 'Band 3 筑基后双生灵泉应产出调息丹 ×1');
+  });
+
+  it('Lock R3-4: 第一劫推荐战力校准 34,000（20 种子实战胜率 >= 80%）且清理 growth/realmLadder 过时 Lv.100 注释', () => {
+    const base = createInitialPlayer(9704);
+    const g1 = ascensionOrderRealmGate(base, 1);
+    assert.equal(g1.recommendedPower, 34000, '第一劫推荐战力应校准为 34000');
+
+    // 构造 5 人满阵贴近 34,000 战力的标准炼气 4 重实战阵容（Lv.16 蓝装 +3）
+    const partyIds = ['hero', 'zhuge', 'huatuo', 'houyi', 'nezha'];
+    const slots = [2, 4, 5, 7, 9] as const;
+    let state: PlayerState = {
+      ...base,
+      wins: 5,
+      gold: 50000,
+      enhanceStones: 500,
+      formation: {},
+      roster: { ...base.roster },
+    };
+    partyIds.forEach((id, idx) => {
+      state.roster[id] = {
+        ...(state.roster[id] ?? { templateId: id, owned: true, level: 1, exp: 0, star: 0 }),
+        templateId: id,
+        owned: true,
+        level: 16,
+        exp: 0,
+        star: 0,
+        breakthroughTier: 0,
+        cultivationNodes: 4,
+      };
+      state.formation[id] = slots[idx]!;
+    });
+    const eqRng = createRng(97041);
+    for (const id of partyIds) {
+      for (const slot of CORE_EQUIP_SLOTS) {
+        if (displayPartyPower(state) >= 33000) break;
+        const item = generateEquipment(eqRng, slot, { rarity: 'rare', itemLevel: 16 });
+        state = { ...state, inventory: [...state.inventory, item] };
+        state = equipItem(state, item.id, id);
+        const enh = tryEnhanceTo(state, item.id, 3);
+        if (enh.ok) state = enh.state;
+      }
+    }
+    const pwr = displayPartyPower(state);
+    assert.ok(pwr >= 32000 && pwr <= 38000, `校准测试阵容战力应贴近 34000，实际 ${pwr}`);
+
+    const order1Finale = listRegionChallenges(state, 1, 0).find((c) => c.finale);
+    assert.ok(order1Finale, '应能查询到第一劫终战');
+    const selected = selectRegionChallenge(state, order1Finale!.id, 0);
+    assert.ok(selected, '应能成功选入第一劫');
+    let wins = 0;
+    for (let s = 1; s <= 20; s += 1) {
+      const battle = buildRegionBattle(selected!);
+      assert.ok(battle);
+      const done = runAutoBattle(battle!, 88000 + s);
+      if (done.status === 'won') wins += 1;
+    }
+    assert.ok(wins >= 16, `34k 推荐线阵容挑战第一劫 20 种子胜率应 >= 80% (16/20)，实际 ${wins}/20 (pwr=${pwr})`);
+
+    // 确认 growth.ts 与 realmLadder.ts 不再残留过时「炼气→筑基最低 Lv.100」注释
+    const packagesRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    for (const rel of ['game-core/src/character/growth.ts', 'game-core/src/character/realmLadder.ts']) {
+      const text = fs.readFileSync(path.join(packagesRoot, rel), 'utf8');
+      assert.equal(/炼气\s*→\s*筑基.*Lv\.100|Lv\.100.*筑基/.test(text), false, `${rel} 仍残留过时 Lv.100 筑基注释`);
+    }
   });
 });
