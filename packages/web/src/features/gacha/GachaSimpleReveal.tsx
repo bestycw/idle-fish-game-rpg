@@ -178,7 +178,7 @@ export function GachaSimpleReveal({
 
   const headerTitle =
     revealReady && peak === 'legendary'
-      ? '✦ 金光破霄 · 传说名宿降世 ✦'
+      ? '✦ 金光破霄 · 传说道友降世 ✦'
       : revealReady && peak === 'epic'
         ? '◈ 紫气东来 · 史诗道友现身 ◈'
         : revealReady

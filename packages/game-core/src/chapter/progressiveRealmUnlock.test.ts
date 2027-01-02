@@ -340,13 +340,13 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     }
   });
 
-  it('压境老怪防锁死：炼气 Lv.105 不破筑基仍可解锁 Stage 3 玩法与筑基装穿戴', () => {
+  it('压境老怪防锁死：炼气 Lv.120 不破筑基仍可解锁 Stage 3 玩法与筑基装穿戴', () => {
     const base = createInitialPlayer(2003);
     const qiMaster: PlayerState = {
       ...base,
       roster: {
         ...base.roster,
-        hero: { ...base.roster.hero!, level: 105, breakthroughTier: 0 },
+        hero: { ...base.roster.hero!, level: 120, breakthroughTier: 0 },
       },
     };
     const prog = getGameProgression(qiMaster);

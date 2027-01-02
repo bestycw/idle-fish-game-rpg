@@ -142,11 +142,11 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
             <h2>寻访</h2>
             <InfoTip
               iconOnly
-              title="名宿寻访说明"
+              title="道友寻访说明"
               body={
                 canAspectBanner
-                  ? '「名宿寻访」35 位各具独门机制的历代名宿道友；「名宿法相」72 尊古圣英灵零养成随时附体并激活传说羁绊；全游统一消耗 1 张寻访帖，满星传说自动返帖、史诗/稀有返灵石。'
-                  : '「名宿寻访」35 位各具独门机制的历代名宿道友，重复自动升星，满星传说直接返帖。破境择选【诸圣法相道】后将再启名宿法相池。'
+                  ? '「道友寻访」35 位各具独门机制的历代道友；「诸圣法相」72 尊古圣英灵零养成随时附体并激活传说羁绊；全游统一消耗 1 张寻访帖，满星传说自动返帖、史诗/稀有返灵石。'
+                  : '「道友寻访」35 位各具独门机制的历代道友，重复自动升星，满星传说直接返帖。破境择选【诸圣法相道】后将再启诸圣法相池。'
               }
             />
           </div>
@@ -166,8 +166,8 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
         {canAspectBanner ? (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {([
-            ['core', '名宿寻访', true],
-            ['aspect', '名宿法相', canAspectBanner],
+            ['core', '道友寻访', true],
+            ['aspect', '诸圣法相', canAspectBanner],
           ] as const)
             .filter(([, , visible]) => visible)
             .map(([key, label]) => (
@@ -219,7 +219,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                 </strong>
                 <p className="mt-0.5 text-[11px] text-stone-400">
                   {Object.keys(player.formation).length < 5
-                    ? `尚余 ${5 - Object.keys(player.formation).length} 个空位 · 新名宿可一键上阵`
+                    ? `尚余 ${5 - Object.keys(player.formation).length} 个空位 · 新道友可一键上阵`
                     : '五人九宫阵已满员 · 可随时调整阵型'}
                 </p>
               </div>
@@ -340,7 +340,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
             return (
               <section
                 className="folio-frame reveal-up relative overflow-hidden rounded-2xl border border-amber-400/35 bg-gradient-to-br from-amber-500/[0.12] via-[#13232a]/95 to-[#0b151a]/98 p-3.5 sm:p-5"
-                aria-label="当期传说名宿海报"
+                aria-label="当期传说道友海报"
               >
                 <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-4">
                   <div className="relative mb-3 shrink-0 sm:mb-2">
@@ -352,7 +352,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                       className="h-24 w-24 rounded-xl border border-amber-400/55 shadow-[0_0_28px_rgba(245,158,11,0.24)] sm:h-36 sm:w-36"
                     />
                     <span className="absolute -bottom-2.5 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-300/65 bg-[#1b1307]/98 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200 shadow-[0_4px_12px_rgba(0,0,0,0.85)]">
-                      ✦ 传说名宿 · {roleLabel(activeCoreShowcase.role)}
+                      ✦ 传说道友 · {roleLabel(activeCoreShowcase.role)}
                     </span>
                   </div>
 
@@ -362,7 +362,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                         {riverEraForTemplate(activeCoreShowcase.id)}
                       </span>
                       <span className="font-mono text-stone-400">
-                        35 位历代名宿 · 良缘相迎
+                        35 位历代道友 · 良缘相迎
                       </span>
                       {alreadyOwned ? (
                         <button
@@ -446,7 +446,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                   )}
                 >
                   <span className="whitespace-nowrap">
-                    {teachPull ? '✦ 教学寻访 ×1' : banner === 'aspect' ? '✦ 唤醒法相 ×1' : '✦ 寻访名宿 ×1'}
+                    {teachPull ? '✦ 教学寻访 ×1' : banner === 'aspect' ? '✦ 唤醒法相 ×1' : '✦ 寻访道友 ×1'}
                   </span>
                   <span className="mt-0.5 whitespace-nowrap text-[10px] font-normal text-stone-200/95">
                     {tickets < 1 ? `缺 ${GACHA_TICKET_COST} ${ticketName}` : `${GACHA_TICKET_COST} ${ticketName}`}
@@ -556,11 +556,11 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
             className="fixed inset-0 z-[60] flex flex-col bg-[#081217]/95 backdrop-blur-md"
             role="dialog"
             aria-modal="true"
-            aria-label="名宿法相唤醒结果"
+            aria-label="诸圣法相唤醒结果"
           >
             <header className="shrink-0 border-b border-amber-400/20 px-4 py-3 text-center">
               <p className="font-mono text-[10px] tracking-[0.26em] text-amber-300/85">
-                {hasLegendary ? '✦ 金光破霄 · 传说名宿降世 ✦' : '✦ 诸圣法相 · 唤醒揭晓 ✦'}
+                {hasLegendary ? '✦ 金光破霄 · 传说道友降世 ✦' : '✦ 诸圣法相 · 唤醒揭晓 ✦'}
               </p>
               <h2 className="mt-0.5 font-display text-lg font-bold text-amber-100">
                 共唤醒 {revealAspectItems.length} 道法相残韵

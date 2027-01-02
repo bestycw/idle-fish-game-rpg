@@ -113,7 +113,7 @@ export function PartnerRosterScreen({
           <span className="font-mono text-xs text-muted-foreground">
             {owned.length}/{summaries.length} 已获 · 阵位 {deployedCount}/5
             {deployedCount < 5 && availableGachaPulls >= 1 && progression.features.gacha
-              ? ' · 阵未满必出新名宿'
+              ? ' · 阵未满必出新道友'
               : ` · 修为 ${player.currencies.xiuwei}`}
           </span>
         </div>
@@ -138,7 +138,7 @@ export function PartnerRosterScreen({
               {availableGachaPulls >= 1
                 ? progression.features.soulAspects
                   ? `✦ 寻访 / 法相 · 帖×${availableGachaPulls}`
-                  : `✦ 寻访名宿 · 帖×${availableGachaPulls}`
+                  : `✦ 寻访道友 · 帖×${availableGachaPulls}`
                 : progression.features.soulAspects
                   ? '寻访 · 唤醒法相'
                   : '寻访道友'}

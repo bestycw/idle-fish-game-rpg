@@ -58,7 +58,7 @@ test('catch-up action reports actual paid training level and stats without mutat
   const after = deriveGrowthStats(getTemplate('huatuo')!, getProgress(actual.state, 'huatuo'));
   assert.ok(action.detail.includes(`攻击 +${displayStat(after.atk) - displayStat(prior.atk)}`));
   assert.ok(action.detail.includes(`生命 +${displayStat(after.maxHp) - displayStat(prior.maxHp)}`));
-  assert.ok(action.detail.includes(`道脉共鸣 Lv${getProgress(actual.state, 'huatuo').level}`));
+  assert.ok(action.detail.includes(`全队同享 Lv${getProgress(actual.state, 'huatuo').level}`));
   assert.equal(regionalGrowthPlan(state, 3)!.growth?.targetId, 'huatuo');
   assert.deepEqual(state, before);
   const next = createUnitFromTemplate(getTemplate('hero')!, 2);

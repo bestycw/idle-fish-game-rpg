@@ -17,12 +17,15 @@ import {
   getDaoSealBalance,
   getGameProgression,
   getIdleDojoView,
+  getItemCount,
+  getNoviceGuideView,
   getProgressionBand,
   getTreasureProgressionStage,
   levelUpWithExpPills,
   previewPillLevelUp,
   pushMoyuGamble,
   realmStartLevel,
+  resolveExpeditionEvent,
   resolveExpeditionTreasureDropSpec,
   startExpedition,
   startIdleDojo,
@@ -274,5 +277,234 @@ describe('Topic 1 Layer 0 Regression Locks: 前 15 分钟破冰与 Lv.40 筑基�
     for (const bad of blacklist) {
       assert.equal(joined.includes(bad), false, `前 15 分钟核心文案命中黑名单研发腔：${bad}`);
     }
+  });
+
+  it('Lock R2-1: 120 组随机种子扫描 Band 0~2 全秘境事件，零「悟道印/器胚碎片/赤焰丹心/洞府秘藏」剧透且资产 100% 吻合', () => {
+    const leakRegex = /悟道印|秘境灵枢|天材地宝|赤焰丹心|器胚碎片|洞府秘藏/;
+    const band2Base: PlayerState = {
+      ...atHeroState(createInitialPlayer(9201), { level: 16, cultivationNodes: 5, breakthroughTier: 0 }),
+      wins: 5,
+      chapterCleared: 1,
+      gold: 300,
+    };
+
+    let steleChecked = 0;
+    let meditateChecked = 0;
+    let tombChecked = 0;
+    for (let seed = 1; seed <= 120; seed += 1) {
+      const start =
+        seed <= 60
+          ? startExpedition(createInitialPlayer(9300 + seed), 'realm_shield_corridor', { maidenRun: true, seed })
+          : startExpedition({ ...band2Base, seed: 9400 + seed }, seed % 2 === 0 ? 'realm_oil_cavern' : 'realm_shield_corridor', {
+              mode: 'empowered',
+              seed: 9400 + seed,
+            });
+      assert.equal(start.ok, true);
+      let state = start.state;
+      // 进入第 2~3 层以触发各种 stele / chain_foreshadow / anomaly 节点
+      for (let step = 0; step < 3; step += 1) {
+        const run = state.expeditionRun;
+        if (!run || run.phase === 'finished') break;
+        if (run.phase === 'choosing') {
+          const choices = run.currentChoices;
+          for (const node of choices) {
+            const nodeText = [
+              node.title,
+              node.hint,
+              ...(node.eventOptions ?? []).flatMap((o) => [o.label, o.blurb]),
+            ].join('\n');
+            assert.equal(
+              leakRegex.test(nodeText),
+              false,
+              `Band 0~2 seed=${seed} depth=${run.depth} 节点泄露未解锁词：${nodeText}`,
+            );
+          }
+          const stele = choices.find((c) => c.kind === 'stele');
+          if (stele) {
+            steleChecked += 1;
+            const opened = chooseExpeditionNode(state, stele.id);
+            assert.equal(opened.ok, true);
+            const active = opened.state.expeditionRun?.activeNode;
+            for (const opt of active?.eventOptions ?? []) {
+              const optText = `${opt.label}\n${opt.blurb}`;
+              assert.equal(leakRegex.test(optText), false, `事件选项泄露：${optText}`);
+              const beforeGold = opened.state.expeditionRun?.bag.gold ?? 0;
+              const res = resolveExpeditionEvent(opened.state, opt.id);
+              if (res.ok) {
+                assert.equal(leakRegex.test(res.message), false, `事件结算文案泄露：${res.message}`);
+                assert.equal(getDaoSealBalance(res.state), 0, `Band 0~2 不得写入幽灵悟道印 (${opt.effect})`);
+                assert.equal(Object.keys(res.state.treasures ?? {}).length, 0, 'Band 0~2 不得写入奇珍');
+                assert.equal(res.state.expeditionRun?.bag.fragments ?? 0, 0, 'Band 0~2 不得写入器胚碎片');
+                if (opt.effect === 'meditate_mindset') {
+                  meditateChecked += 1;
+                  assert.ok((res.state.expeditionRun?.nextBattleBonusQi ?? 0) >= 20, 'Band 0~2 参碑应真实给予下战 +20 气');
+                }
+                if (opt.effect === 'tomb_loot') {
+                  tombChecked += 1;
+                  assert.equal(
+                    (res.state.expeditionRun?.bag.gold ?? 0) - beforeGold,
+                    55,
+                    'Band 0~2 启棺取宝应严格 +55 灵石与文案一致',
+                  );
+                }
+              }
+            }
+            // 实际推进一层
+            const firstOpt = active?.eventOptions?.[0];
+            if (firstOpt) {
+              const adv = resolveExpeditionEvent(opened.state, firstOpt.id);
+              if (adv.ok) state = adv.state;
+              else break;
+            } else {
+              break;
+            }
+          } else {
+            const pick = choices.find((c) => c.kind === 'skirmish') ?? choices[0];
+            if (!pick) break;
+            const res = chooseExpeditionNode(state, pick.id);
+            if (!res.ok) break;
+            state = res.state;
+            if (state.expeditionRun?.phase === 'event') {
+              const opt = state.expeditionRun.activeNode?.eventOptions?.[0];
+              if (opt) {
+                const evRes = resolveExpeditionEvent(state, opt.id);
+                if (evRes.ok) state = evRes.state;
+              }
+            }
+          }
+        } else {
+          break;
+        }
+      }
+    }
+    assert.ok(steleChecked >= 20, `120 种子应至少覆盖 20 次古碑节点，实际 ${steleChecked}`);
+    assert.ok(meditateChecked >= 10, `应覆盖参碑调息事件，实际 ${meditateChecked}`);
+    assert.ok(tombChecked >= 3, `应覆盖古修遗冢启棺事件，实际 ${tombChecked}`);
+  });
+
+  it('Lock R2-2: Band 2 首通卷二「油火丹窟」0 奇珍改赠筑基冲刺重赏，破入筑基（Band 3）后首通方赠【赤焰丹心】', () => {
+    const base = createInitialPlayer(9501);
+    const makeStrongAt = (level: number, breakthroughTier: number): PlayerState => {
+      const hero = { ...base.roster.hero!, level, breakthroughTier, cultivationNodes: 10 };
+      const roster: PlayerState['roster'] = { ...base.roster, hero };
+      for (const [id, entry] of Object.entries(roster)) {
+        if (entry?.owned) {
+          roster[id] = { ...entry, level, breakthroughTier, cultivationNodes: 10 };
+        }
+      }
+      return {
+        ...base,
+        roster,
+        wins: 10,
+        chapterCleared: 1,
+        gold: 500,
+        currencies: { ...base.currencies, xiuwei: 200 },
+        treasures: {},
+      };
+    };
+
+    // Band 2 (Lv.39 未筑基) 强制推进至油火丹窟第 6 层 Boss 并击破
+    const b2Start = startExpedition(makeStrongAt(39, 0), 'realm_oil_cavern', { mode: 'empowered', seed: 42 });
+    assert.equal(b2Start.ok, true);
+    const b2Run = b2Start.state.expeditionRun!;
+    const b2AtBoss: PlayerState = {
+      ...b2Start.state,
+      expeditionRun: {
+        ...b2Run,
+        depth: b2Run.maxDepth,
+        phase: 'choosing',
+        currentChoices: [
+          {
+            id: 'd6_boss',
+            depth: b2Run.maxDepth,
+            lane: 0,
+            kind: 'boss',
+            title: '油火丹窟·秘境魔主',
+            hint: '终层镇守之敌',
+            encounterId: 'enc_ch2_boss',
+          },
+        ],
+      },
+    };
+    const b2Cleared = chooseExpeditionNode(b2AtBoss, 'd6_boss');
+    assert.equal(b2Cleared.ok, true);
+    assert.equal(b2Cleared.state.expeditionRun?.phase, 'finished');
+    assert.equal(
+      Object.values(b2Cleared.state.treasures ?? {}).reduce((a, b) => a + (b ?? 0), 0),
+      0,
+      'Band 2 首通油火丹窟严禁发放隐身奇珍【赤焰丹心】',
+    );
+    assert.ok(!b2Cleared.message.includes('赤焰丹心'), `Band 2 结算文案不得含赤焰丹心：${b2Cleared.message}`);
+    assert.ok(b2Cleared.message.includes('筑基冲刺重赏'), `应明确告知改赠筑基冲刺重赏：${b2Cleared.message}`);
+    assert.ok(getItemCount(b2Cleared.state, 'exp_pill_1') >= 4, '应真实入账小培元丹 ×4');
+
+    // Band 3 (Lv.40 已破筑基) 首通油火丹窟 → 正常获赠【赤焰丹心】
+    const b3Start = startExpedition(makeStrongAt(40, 1), 'realm_oil_cavern', { mode: 'empowered', seed: 42 });
+    assert.equal(b3Start.ok, true);
+    const b3Run = b3Start.state.expeditionRun!;
+    const b3AtBoss: PlayerState = {
+      ...b3Start.state,
+      expeditionRun: {
+        ...b3Run,
+        depth: b3Run.maxDepth,
+        phase: 'choosing',
+        currentChoices: [
+          {
+            id: 'd6_boss',
+            depth: b3Run.maxDepth,
+            lane: 0,
+            kind: 'boss',
+            title: '油火丹窟·秘境魔主',
+            hint: '终层镇守之敌',
+            encounterId: 'enc_ch2_boss',
+          },
+        ],
+      },
+    };
+    const b3Cleared = chooseExpeditionNode(b3AtBoss, 'd6_boss');
+    assert.equal(b3Cleared.ok, true);
+    assert.equal(b3Cleared.state.treasures?.treasure_crimson_heart ?? 0, 1, 'Band 3 筑基后首通油火丹窟应正常获赠【赤焰丹心】');
+  });
+
+  it('Lock R2-3: Lv.38 化修为机缘正确回指仙途、压境门槛对齐 realmStartLevel(2) 且主干道零「道脉共鸣/名宿/战友」', () => {
+    const base = createInitialPlayer(9601);
+    const lv38Infuse: PlayerState = {
+      ...atHeroState(base, { level: 38, breakthroughTier: 0, cultivationNodes: 10 }),
+      wins: 6,
+      chapterCleared: 1,
+      currencies: { ...base.currencies, xiuwei: 250 },
+      materials: {},
+      onboardingClaims: [
+        'guide_4_expedition',
+        'guide_3_grow',
+        'guide_gacha_recruit',
+        'guide_1_dojo',
+        'guide_7_ascension',
+      ],
+    };
+    const gv = getNoviceGuideView(lv38Infuse);
+    assert.equal(gv.currentStep?.id, 'guide_2_artifact');
+    assert.equal(gv.currentStep?.target, 'home', 'Lv.38 0丹但修为充足时当前机缘应指回仙途化修为');
+    assert.ok(gv.currentStep?.targetLabel.includes('化修为'), `文案应提示化修为，实际：${gv.currentStep?.targetLabel}`);
+
+    const infuseRes = tryInfuseXiuweiToLevel(lv38Infuse, 'hero');
+    assert.equal(infuseRes.ok, true);
+    assert.ok(!/道脉共鸣|道脉经验/.test(infuseRes.message), `化修为文案不得含道脉共鸣：${infuseRes.message}`);
+
+    // progressionLadder.ts 压境阈值锚定 realmStartLevel(2) = 120（非硬编码 100）
+    const lv105Qi = atHeroState(base, { level: 105, breakthroughTier: 0 });
+    assert.equal(getProgressionBand(lv105Qi), 2, '炼气 Lv.105 尚未达开光门槛 Lv.120，应守住 Band 2');
+    const lv120Qi = atHeroState(base, { level: realmStartLevel(2), breakthroughTier: 0 });
+    assert.equal(getProgressionBand(lv120Qi), 3, '炼气压境达 realmStartLevel(2)=120 方解封 Band 3');
+
+    // 前 15 分钟指南与仪式文案 0 命中「道脉共鸣|道脉经验|战友|名宿」
+    const first15mSteps = NOVICE_GUIDE_STEPS.filter((s) => s.act <= 2);
+    const first15mCopy = [
+      JSON.stringify(first15mSteps),
+      JSON.stringify(ACT_CEREMONY_SPECS[1]),
+      JSON.stringify(ACT_CEREMONY_SPECS[2]),
+      infuseRes.message,
+    ].join('\n');
+    assert.equal(/道脉共鸣|道脉经验|战友|名宿/.test(first15mCopy), false, `前 15 分钟主干道文案命中禁用词：${first15mCopy}`);
   });
 });

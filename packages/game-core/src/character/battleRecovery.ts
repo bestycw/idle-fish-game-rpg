@@ -226,7 +226,7 @@ export function buildGrowthCompass(player: PlayerState, battle?: BattleState): G
     actions.push({
       kind: 'formation',
       title: `九宫阵仍有 ${5 - deployedIds.length} 处空位未满编`,
-      detail: `可将备战名宿【${spareName}】编入九宫阵，立刻补足承伤与输出火力！`,
+      detail: `可将备战道友【${spareName}】编入九宫阵，立刻补足承伤与输出火力！`,
       button: '去补阵上人',
     });
   } else if (deployedIds.length >= 2 && !hasFront) {
@@ -248,7 +248,7 @@ export function buildGrowthCompass(player: PlayerState, battle?: BattleState): G
     if (tickets > 0) {
       actions.push({
         kind: 'gacha',
-        title: `持有 ${tickets} 张寻访帖可邀新名宿`,
+        title: `持有 ${tickets} 张寻访帖可邀新道友`,
         detail: `持有寻访帖 ×${tickets} · 扩充 5 人阵容或激活宿命羁绊！`,
         button: '前往寻访',
       });

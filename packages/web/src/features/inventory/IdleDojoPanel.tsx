@@ -8,6 +8,7 @@ import {
   computeIdleDojoYield,
   getGameProgression,
   getIdleDojoView,
+  getItemCount,
   getStaminaView,
   hasUpgradedMoyuGamble,
   pushMoyuGamble,
@@ -161,8 +162,15 @@ export function IdleDojoPanel({
     pushNotice(res.message);
   };
 
-  const { herbs: legacyHerbs, stock: pillStock, unitCost: herbUnitCost } = brewPreview(player, BREW_PILL_ID);
+  const { herbs: legacyHerbs, unitCost: herbUnitCost } = brewPreview(player, BREW_PILL_ID);
+  const totalExpPills =
+    getItemCount(player, 'exp_pill_1') +
+    getItemCount(player, 'exp_pill_2') +
+    getItemCount(player, 'exp_pill_3') +
+    getItemCount(player, 'exp_pill_4');
   const hasLegacyHerbs = legacyHerbs >= herbUnitCost;
+  const showMultiplierFormula =
+    view.effectiveMultiplier > 1.001 || view.demonClears > 0 || ascMult > 1.001;
 
   return (
     <div className={hasLegacyHerbs ? 'grid grid-cols-1 items-start gap-4 pb-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] lg:pb-4' : 'mx-auto max-w-5xl space-y-4 pb-20 lg:pb-4'}>
@@ -170,31 +178,33 @@ export function IdleDojoPanel({
       <article className="folio-frame reveal-up space-y-4 px-4 py-4 sm:px-6 sm:py-5">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-amber-300/85">
-              <InfoTip
-                label={`基础 ×${view.tier.multiplier.toFixed(2)}${view.demonClears > 0 ? ` · 道心 ×${view.daoHeartMultiplier.toFixed(2)}` : ''} → 综合 ×${view.effectiveMultiplier.toFixed(2)}`}
-                title="道场吐纳倍率"
-                body={
-                  <>
-                    <p>破劫境界基础倍率：×{view.tier.multiplier.toFixed(2)}</p>
-                    <p>
-                      永久道心加成：×{view.daoHeartMultiplier.toFixed(2)}（已斩 {view.demonClears} 重心魔）
-                    </p>
-                    <p>
-                      综合道场倍率：×{view.effectiveMultiplier.toFixed(2)}
-                      {isCapped ? '（已达道场稳态软顶 ×4.50）' : ''}
-                    </p>
-                    <p>同期秘境收益倍率：×{ascMult.toFixed(2)}</p>
-                  </>
-                }
-                meta={
-                  view.nextTier
-                    ? `再渡 1 劫破劫升至【${view.nextTier.title} ×${view.nextTier.multiplier.toFixed(2)}】`
-                    : '已登双界极境'
-                }
-              />
-              <span className="font-mono text-stone-400">秘境 ×{ascMult.toFixed(2)}</span>
-            </div>
+            {showMultiplierFormula ? (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-amber-300/85">
+                <InfoTip
+                  label={`基础 ×${view.tier.multiplier.toFixed(2)}${view.demonClears > 0 ? ` · 道心 ×${view.daoHeartMultiplier.toFixed(2)}` : ''} → 综合 ×${view.effectiveMultiplier.toFixed(2)}`}
+                  title="道场吐纳倍率"
+                  body={
+                    <>
+                      <p>破劫境界基础倍率：×{view.tier.multiplier.toFixed(2)}</p>
+                      <p>
+                        永久道心加成：×{view.daoHeartMultiplier.toFixed(2)}（已斩 {view.demonClears} 重心魔）
+                      </p>
+                      <p>
+                        综合道场倍率：×{view.effectiveMultiplier.toFixed(2)}
+                        {isCapped ? '（已达道场稳态软顶 ×4.50）' : ''}
+                      </p>
+                      <p>同期秘境收益倍率：×{ascMult.toFixed(2)}</p>
+                    </>
+                  }
+                  meta={
+                    view.nextTier
+                      ? `再渡 1 劫破劫升至【${view.nextTier.title} ×${view.nextTier.multiplier.toFixed(2)}】`
+                      : '已登双界极境'
+                  }
+                />
+                <span className="font-mono text-stone-400">秘境 ×{ascMult.toFixed(2)}</span>
+              </div>
+            ) : null}
             <h3 className="whitespace-nowrap font-display text-xl font-bold tracking-wider text-stone-100 sm:text-2xl">
               {view.tier.title}
             </h3>
@@ -208,7 +218,7 @@ export function IdleDojoPanel({
                 data-guide-id="guide-dojo-rest"
                 disabled={view.quickLeft <= 0}
                 onClick={onPushMoyu}
-                className="btn-seal col-span-2 min-h-[36px] whitespace-nowrap px-3.5 py-2 text-xs sm:col-auto"
+                className="btn-seal col-span-2 min-h-[38px] whitespace-nowrap px-3.5 py-2 text-xs sm:col-auto sm:h-[38px] sm:py-0"
               >
                 {canGamble
                   ? `带薪摸鱼 · 可连押加码 (${view.quickLeft}/${view.quickLimit})`
@@ -219,7 +229,7 @@ export function IdleDojoPanel({
                 <button
                   type="button"
                   onClick={onCashOutMoyu}
-                  className="btn-jade btn-jade--gold min-h-[36px] px-3 py-2 text-center text-xs leading-tight"
+                  className="btn-jade btn-jade--gold min-h-[38px] whitespace-nowrap px-3 py-2 text-center text-xs leading-tight sm:h-[38px] sm:py-0"
                 >
                   {gambleStreak === 2
                     ? sealsOpen
@@ -232,7 +242,7 @@ export function IdleDojoPanel({
                 <button
                   type="button"
                   onClick={onPushMoyu}
-                  className="btn-seal flex min-h-[36px] flex-col items-center justify-center px-2.5 py-1.5 text-center leading-tight"
+                  className="btn-seal flex min-h-[38px] flex-col items-center justify-center px-2.5 py-1.5 text-center leading-tight sm:h-[38px] sm:flex-row sm:gap-1 sm:px-3 sm:py-0"
                 >
                   {gambleStreak === 1 ? (
                     <>
@@ -256,7 +266,7 @@ export function IdleDojoPanel({
               type="button"
               onClick={onCollect}
               disabled={view.active && !view.canCollect}
-              className={`btn-jade min-h-[36px] whitespace-nowrap px-3.5 py-2 text-xs ${view.canCollect ? 'btn-jade--gold' : ''} ${dailyAvailable ? '' : 'col-span-2 sm:col-auto'}`}
+              className={`btn-jade min-h-[38px] whitespace-nowrap px-3.5 py-2 text-xs sm:h-[38px] sm:py-0 ${view.canCollect ? 'btn-jade--gold' : ''} ${dailyAvailable ? '' : 'col-span-2 sm:col-auto'}`}
             >
               {!view.active
                 ? '开启吐纳'
@@ -271,19 +281,19 @@ export function IdleDojoPanel({
                 title={
                   sealsOpen
                     ? staminaFull
-                      ? '当前体力已满，仍可立即领取每日免费寻访帖 ×1 与悟道印 +5（耗体后再领还可额外获 +20 体）'
+                      ? '当前体力已满，仍可立即免费领取每日寻访帖 ×1 与悟道印 +5（耗体后再领还可额外获 +20 体）'
                       : '领取每日免费体力 +20、寻访帖 ×1 与悟道印 +5'
                     : staminaFull
-                      ? '当前体力已满，仍可立即领取每日免费寻访帖 ×1（耗体后再领还可额外获 +20 体）'
+                      ? '当前体力已满，仍可立即免费领取每日寻访帖 ×1（耗体后再领还可额外获 +20 体）'
                       : '领取每日免费体力 +20 与寻访帖 ×1'
                 }
-                className="btn-jade btn-jade--gold min-h-[36px] whitespace-nowrap px-3 py-2 text-xs"
+                className="btn-jade btn-jade--gold min-h-[38px] whitespace-nowrap px-3 py-2 text-xs sm:h-[38px] sm:py-0"
               >
                 {confirmFullDaily && staminaFull
-                  ? '确认满体领帖×1'
+                  ? '确认免费领帖×1'
                   : staminaFull
-                    ? '摸鱼补给 · 帖×1 (满体)'
-                    : '摸鱼补给'}
+                    ? '免费领帖×1 (满体)'
+                    : '免费领补给'}
               </button>
             ) : null}
           </div>
@@ -401,7 +411,7 @@ export function IdleDojoPanel({
         })()}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-xs text-stone-300">
           <span>
-            当境培元丹库存 <b className="font-mono text-amber-200">{pillStock}</b> 颗
+            当境培元丹库存 <b className="font-mono text-amber-200">{totalExpPills}</b> 颗
             <span className="ml-1.5 text-[11px] text-stone-400">（吐纳每 3 小时直产 1 颗 · 秘境同步掉落）</span>
           </span>
           <button type="button" onClick={onGear} className="text-[11px] text-amber-200/90 hover:text-amber-100">

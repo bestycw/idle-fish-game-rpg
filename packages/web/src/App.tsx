@@ -279,7 +279,10 @@ export default function App() {
   }, []);
 
   const progression = useMemo(() => getGameProgression(player), [player]);
+  const prevCaveMarketRef = useRef(progression.features.caveMarket);
+  const autoFocusedMarketRef = useRef(Boolean(player.caveMarket));
   const homeNavBadge = useMemo(() => {
+    if (player.expeditionRun?.maidenFree && player.expeditionRun.phase !== 'finished') return false;
     const cultReady = previewCultivationStep(player, 'hero').ready;
     const branchReady = progression.availableBranchPoints > 0;
     return cultReady || branchReady;
@@ -356,6 +359,37 @@ export default function App() {
       dismissObtain();
     }
   }, [screen, dismissNotice, dismissObtain]);
+
+  // 炼气 4 重（Lv.10）首次启封初阶坊市货栈：静默切好默认落点「坊市货栈」，并飘单条揭幕喜报避免自然动线断链
+  useEffect(() => {
+    const opened = progression.features.caveMarket;
+    if (opened && !prevCaveMarketRef.current) {
+      prevCaveMarketRef.current = true;
+      if (!player.caveMarket) {
+        autoFocusedMarketRef.current = false;
+        setWorkshopTab('market');
+      }
+      if (screen !== 'prologue' && screen !== 'battle' && screen !== 'battle_prep' && !player.expeditionRun) {
+        pushNotice('✦ 炼气四重功成！洞府【初阶坊市货栈】已启封，今日 82 折特惠培元丹匣限时上架！');
+      }
+    } else if (!opened) {
+      prevCaveMarketRef.current = false;
+      autoFocusedMarketRef.current = false;
+    }
+  }, [progression.features.caveMarket, player.caveMarket, screen, player.expeditionRun]);
+
+  // Band 2 初阶坊市首次进入洞府自动落点「坊市货栈」，避免滞留旧「摸鱼道场」错失 82 折丹匣
+  useEffect(() => {
+    if (
+      screen === 'workshop' &&
+      progression.features.caveMarket &&
+      !player.caveMarket &&
+      !autoFocusedMarketRef.current
+    ) {
+      autoFocusedMarketRef.current = true;
+      setWorkshopTab('market');
+    }
+  }, [screen, progression.features.caveMarket, player.caveMarket]);
 
   // 跨幕自动触发「新幕揭幕」玉简仪式（严禁在秘境行进中、秘境终战动画、结算卷或刚直跳寻访页时弹窗打断！）
   useEffect(() => {
@@ -548,6 +582,15 @@ export default function App() {
     const prog = getGameProgression(playerRef.current);
     if (target === 'home') {
       setScreen('home');
+    } else if (target === 'workshop:market') {
+      if (prog.tabs.workshop && prog.features.caveMarket) {
+        autoFocusedMarketRef.current = true;
+        setWorkshopTab('market');
+        setScreen('workshop');
+      } else {
+        setScreen('home');
+        pushNotice('升至炼气 4 重（Lv.10）或累计 3 胜后开启初阶坊市货栈。');
+      }
     } else if (target === 'workshop:dojo') {
       if (prog.tabs.workshop && prog.features.idleDojo) {
         if (brewPreview(playerRef.current, BREW_PILL_ID).count > 0) {
@@ -565,9 +608,8 @@ export default function App() {
         setWorkshopTab('artifact');
         setScreen('workshop');
       } else {
-        setTrialsCategory('expedition');
-        setScreen('trials');
-        pushNotice('升至炼气 4 重（Lv.10+）或再探 1 趟秘境后启封本命法宝。');
+        setScreen('home');
+        pushNotice('破入筑基境（Lv.40）后启封本命法宝。');
       }
     } else if (target === 'characters') {
       setScreen('characters');
@@ -894,6 +936,13 @@ export default function App() {
           onNavigate={handleGuideNavigate}
           onOpenCharacter={(id, initialTab) => openCharacter(id, 'home', initialTab)}
           onOpenFormation={() => openFormation('home')}
+          onSuppressActCeremony={(act) => {
+            if (act > seenActRef.current) {
+              seenActRef.current = act;
+              writeSeenAct(act);
+            }
+            setCeremonyAct((cur) => (cur === act ? null : cur));
+          }}
           pushNotice={pushNotice}
         />
       ) : null}

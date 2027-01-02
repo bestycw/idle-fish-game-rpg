@@ -118,7 +118,7 @@ export function CaveMarketPanel({
                 disabled={refreshExhausted || player.gold < refreshCost}
                 onClick={handleRefresh}
                 title="每日最多刷新 3 次，灵石费用按 150 → 300 → 600 递增"
-                className="btn-jade btn-jade--gold shrink-0 whitespace-nowrap px-3 py-1.5 text-xs"
+                className="btn-jade btn-jade--gold min-h-[36px] shrink-0 whitespace-nowrap px-3 py-1.5 text-xs"
               >
                 {refreshExhausted
                   ? `↻ 刷新已满 (${market.refreshCount}/${CAVE_MARKET_MAX_REFRESH_PER_DAY})`
@@ -198,10 +198,10 @@ export function CaveMarketPanel({
                       onClick={() => handleBuy(offer.id)}
                       className={
                         soldOut || cantAfford
-                          ? 'min-h-[34px] cursor-not-allowed rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs text-stone-300'
+                          ? 'min-h-[36px] cursor-not-allowed rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs text-stone-300'
                           : isTreasure
-                            ? 'btn-gilt min-h-[34px] px-3.5 py-1.5 text-xs'
-                            : 'btn-jade min-h-[34px] px-3.5 py-1.5 text-xs'
+                            ? 'btn-gilt min-h-[36px] px-3.5 py-1.5 text-xs'
+                            : 'btn-jade min-h-[36px] px-3.5 py-1.5 text-xs'
                       }
                     >
                       {soldOut ? '售罄' : cantAfford ? `差 ${offer.goldCost - player.gold}石` : '购入'}
@@ -267,10 +267,10 @@ export function CaveMarketPanel({
                     onClick={() => handleBuy(offer.id)}
                     className={
                       soldOut || cantAfford
-                        ? 'min-h-[34px] cursor-not-allowed rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1 text-xs text-stone-300'
+                        ? 'min-h-[36px] cursor-not-allowed rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs text-stone-300'
                         : isDiscountDeal
-                          ? 'btn-gilt min-h-[34px] px-3.5 py-1 text-xs font-semibold'
-                          : 'btn-jade btn-jade--gold min-h-[34px] px-3 py-1 text-xs'
+                          ? 'btn-gilt min-h-[36px] px-3.5 py-1.5 text-xs font-semibold'
+                          : 'btn-jade btn-jade--gold min-h-[36px] px-3.5 py-1.5 text-xs'
                     }
                   >
                     {soldOut ? '售罄' : cantAfford ? `差 ${offer.goldCost - player.gold}石` : '购入'}

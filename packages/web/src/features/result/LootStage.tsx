@@ -244,7 +244,7 @@ export function LootStage({ player, settlement, setPlayer, onTrySource, outfitAc
     })}</div>}
     {settlement.firstClearChapter && !player.battleSession?.regionChallenge?.finale ? <p className="stage-action-result">区域首通 · {settlement.firstClearChapter.name.replace(/^第[一二三四五六七八九十\d]+章\s*[·・]\s*/, '')}</p> : null}
     {exp.length > 0 && <details className="loot-experience">
-      <summary>{equalExp ? `道脉经验 +${exp[0].expGained}` : '上阵道脉经验'}
+      <summary>{equalExp ? `全队经验 +${exp[0].expGained}` : '上阵全队经验'}
         {levels.map(row => <b key={row.templateId}>{row.name} ↑ Lv.{row.levelAfter}</b>)}
       </summary>
       {exp.map(row => <div key={row.templateId}><span>{row.name} Lv.{row.levelAfter}</span>

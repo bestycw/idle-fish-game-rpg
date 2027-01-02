@@ -66,18 +66,18 @@ export function GachaPoolPreviewModal({ player, banner = 'core', open, onClose }
       >
         <header className="shrink-0 border-b border-border/50 px-4 py-3">
           <p className="font-mono text-[10px] tracking-[0.2em] text-primary/75">
-            {banner === 'aspect' ? `诸圣法相池 · 共 ${SOUL_ASPECT_REGISTRY.length} 尊` : `名宿寻访池 · 共 ${ids.length} 位`}
+            {banner === 'aspect' ? `诸圣法相池 · 共 ${SOUL_ASPECT_REGISTRY.length} 尊` : `道友寻访池 · 共 ${ids.length} 位`}
           </p>
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg">
-              {banner === 'aspect' ? '诸圣法相名录' : '寻访名宿名录'}
+              {banner === 'aspect' ? '诸圣法相名录' : '寻访道友名录'}
             </h2>
             <button type="button" onClick={onClose} className="min-h-[36px] px-2.5 py-1 text-sm text-primary">关闭</button>
           </div>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
             {banner === 'aspect'
               ? '点选查看法相词条与定位 · 已唤醒会标注'
-              : '本卷共录 35 位历代名宿 · 点选查看招牌绝学'}
+              : '本卷共录 35 位历代道友 · 点选查看招牌绝学'}
           </p>
         </header>
 

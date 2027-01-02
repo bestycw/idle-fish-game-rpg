@@ -11,6 +11,7 @@ import {
   isMaxRealm,
   minBreakthroughLevel,
   realmStartLevel,
+  tryInfuseXiuweiToLevel,
 } from '../character/growth.js';
 import { previewCultivationStep } from '../character/cultivationPreview.js';
 import { previewPillLevelUp } from '../reward/expPills.js';
@@ -196,7 +197,7 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
     title: '洞府初开',
     poeticLine: '首探归来灵气初聚，你的随身洞府已为你敞开摸鱼灵脉与淬灵强化台。',
     unlocks: [
-      { name: '道友 · 名宿寻访', tag: '扩充五人九宫阵 · 初入长河良缘相迎' },
+      { name: '道友 · 寻访', tag: '扩充五人九宫阵 · 初入长河良缘相迎' },
       { name: '洞府 · 摸鱼道场', tag: '离线灵脉随时可收 · 带薪摸鱼可连押加码' },
       { name: '洞府 · 装备强化', tag: '淬炼首批灵器 · 战力立升' },
     ],
@@ -677,6 +678,7 @@ export function claimOnboardingMilestone(
 
 export type NoviceGuideTarget =
   | 'home'
+  | 'workshop:market'
   | 'workshop:dojo'
   | 'workshop:artifact'
   | 'characters'
@@ -772,10 +774,10 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     id: 'guide_gacha_recruit',
     order: 3,
     act: 2,
-    title: '广邀名宿',
-    actionHint: '携刚获寻访帖赴「道友 · 寻访」招揽第 3 位名宿并上阵，九宫阵容初具规模！',
+    title: '广邀道友',
+    actionHint: '携刚获寻访帖赴「道友 · 寻访」招揽第 3 位道友并上阵，九宫阵容初具规模！',
     target: 'gacha',
-    targetLabel: '去寻访名宿',
+    targetLabel: '去寻访道友',
     rewardLabel: '寻访帖 ×1 · 小培元丹 ×4 · 灵石 +160',
     rewards: [
       { itemId: 'ticket', count: 1 },
@@ -916,6 +918,8 @@ export function isGuideTargetUnlocked(prog: GameProgressionView, target: NoviceG
     case 'characters':
     case 'trials:expedition':
       return true;
+    case 'workshop:market':
+      return prog.tabs.workshop && prog.features.caveMarket;
     case 'workshop:dojo':
       return prog.tabs.workshop && prog.features.idleDojo;
     case 'workshop:artifact':
@@ -981,9 +985,14 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
       if (effectiveTarget === 'workshop:artifact') {
         const canCultNow = previewCultivationStep(state, 'hero').ready;
         const canPillNow = previewPillLevelUp(state, 'hero', 1).ready;
-        if (canCultNow || canPillNow) {
+        const canInfuseNow = tryInfuseXiuweiToLevel(state, 'hero').ok;
+        if (canCultNow || canPillNow || canInfuseNow) {
           effectiveTarget = 'home';
-          effectiveTargetLabel = canCultNow ? '去仙途吐纳破境' : '去仙途服丹冲筑基';
+          effectiveTargetLabel = canCultNow
+            ? '去仙途吐纳破境'
+            : canPillNow
+              ? '去仙途服丹冲筑基'
+              : '去仙途化修为冲筑基';
           effectiveActionHint = `冲破炼气十重并升至 Lv.${realmStartLevel(1)} 破入【筑基境】，即可启封本命法宝与天道四枝！`;
         } else {
           effectiveTarget = 'trials:expedition';
@@ -993,9 +1002,14 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
       } else if (effectiveTarget === 'trials:ascension') {
         const canCultNow = previewCultivationStep(state, 'hero').ready;
         const canPillNow = previewPillLevelUp(state, 'hero', 1).ready;
-        if (canCultNow || canPillNow) {
+        const canInfuseNow = tryInfuseXiuweiToLevel(state, 'hero').ok;
+        if (canCultNow || canPillNow || canInfuseNow) {
           effectiveTarget = 'home';
-          effectiveTargetLabel = canCultNow ? '去仙途吐纳冲重' : '去仙途服丹升级';
+          effectiveTargetLabel = canCultNow
+            ? '去仙途吐纳冲重'
+            : canPillNow
+              ? '去仙途服丹升级'
+              : '去仙途化修为升级';
           effectiveActionHint = '手头资源充裕！在仙途升至 Lv.10 并吐纳冲破【炼气 4 重】（或累计 3 胜），立刻解封破劫飞升与初阶坊市！';
         } else {
           effectiveTarget = 'trials:expedition';

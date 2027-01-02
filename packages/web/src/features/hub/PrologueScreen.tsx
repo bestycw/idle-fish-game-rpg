@@ -166,7 +166,7 @@ export function PrologueScreen({
             <p className="text-xs leading-relaxed text-stone-300/95">
               午夜电脑骤然蓝屏，古青剑芒破屏而出——
               <br />
-              窗外铺开「盾鸣古廊」，名宿【{companionName}】正执兵相候。
+              窗外铺开「盾鸣古廊」，道友【{companionName}】正执兵相候。
             </p>
           </div>
 

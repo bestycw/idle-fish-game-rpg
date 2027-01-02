@@ -84,7 +84,7 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
       {showTickets ? (
         <>
           <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
-          <div className="flex shrink-0 items-center gap-0.5" title={`寻访帖 ${tickets}（名宿寻访与法相唤醒唯一凭证）`}>
+          <div className="flex shrink-0 items-center gap-0.5" title={`寻访帖 ${tickets}（道友寻访与法相唤醒唯一凭证）`}>
             <ResourceArt itemId="ticket" preset={preset} className="h-3 w-3 shrink-0" />
             <span className="text-stone-400">寻访帖</span>
             <span className="font-mono text-[11px] font-semibold tabular-nums text-stone-100">
@@ -199,7 +199,7 @@ export function StatusBar({
           <ResourceSymbol kind="xiuwei" size={13} className="text-stone-400" />
           <span className="text-[11px] text-muted-foreground">修为</span>
           <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">
-            {xiuwei}
+            {xiuwei.toLocaleString('en-US')}
           </span>
         </div>
 
@@ -231,14 +231,14 @@ export function StatusBar({
           <ResourceSymbol kind="gold" size={13} className="text-stone-400" />
           <span className="text-[11px] text-muted-foreground">{tItem('gold', preset)}</span>
           <span className="font-mono text-xs font-semibold tabular-nums text-stone-100">
-            {player.gold}
+            {player.gold.toLocaleString('en-US')}
           </span>
         </div>
 
         {showTickets ? (
           <div
             className="hidden shrink-0 items-center gap-1 md:flex"
-            title={`寻访帖 ${tickets}（名宿寻访与法相唤醒唯一凭证）`}
+            title={`寻访帖 ${tickets}（道友寻访与法相唤醒唯一凭证）`}
           >
             <span className="mr-1 h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
             <ResourceArt itemId="ticket" preset={preset} className="h-3.5 w-3.5 shrink-0" />

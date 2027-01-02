@@ -40,6 +40,7 @@ import {
 } from '../chapter/progressionLadder.js';
 import {
   clampTreasureToMaxTier,
+  getTreasureProgressionStage,
   grantHeavenlyTreasure,
   HEAVENLY_TREASURE_MAP,
   resolveExpeditionTreasureDropSpec,
@@ -591,8 +592,11 @@ function buildChainForeshadowNode(
   chainKey: ExpeditionChainKey,
   depth: number,
   lane: number,
-  isFreeExplore = false,
+  opts: { isFreeExplore?: boolean; allowSeals?: boolean; allowFragments?: boolean } = {},
 ): ExpeditionNode {
+  const isFreeExplore = Boolean(opts.isFreeExplore);
+  const canGainSeals = !isFreeExplore && Boolean(opts.allowSeals);
+  const allowFragments = Boolean(opts.allowFragments);
   const meta: Record<
     ExpeditionChainKey,
     { title: string; hint: string; acceptLabel: string; acceptBlurb: string }
@@ -621,7 +625,9 @@ function buildChainForeshadowNode(
       title: '散修遗碑 · 奇遇暗线',
       hint: '一名无名散修坐化于此，怀中紧攥一枚温热灵印，似有未了遗愿。',
       acceptLabel: '灵血刻名 · 承接【散修遗印】',
-      acceptBlurb: '全队微耗 5% 血量刻碑承接遗愿；深入第 4 层后必遇【洞府秘藏】回馈高阶秘宝与丰厚碎片！',
+      acceptBlurb: allowFragments
+        ? '全队微耗 5% 血量刻碑承接遗愿；深入第 4 层后必遇【洞府秘藏】回馈高阶秘宝与丰厚碎片！'
+        : '全队微耗 5% 血量刻碑承接遗愿；深入第 4 层后必遇【古修暗藏】回馈高阶秘宝与丰厚灵石！',
     },
     chain_altar: {
       title: '鸿蒙刻痕 · 奇遇暗线',
@@ -656,10 +662,16 @@ function buildChainForeshadowNode(
     },
     chain_seal: {
       id: 'meditate_seal',
-      label: isFreeExplore ? '静坐参碑 · 试阵调息（回血 25% + 20 气）' : '静坐参碑 · 悟道印 +3 & 回血 10%',
-      blurb: isFreeExplore
-        ? '稳健参悟残碑，无损回复全队 25% 血量并令下战开局 +20 灵气（0 体力试阵不产悟道印）。'
-        : '稳健参悟残碑，无损回复全队 10% 生命并积累 3 点悟道印。',
+      label: canGainSeals
+        ? '静坐参碑 · 悟道印 +3 & 回血 10%'
+        : isFreeExplore
+          ? '静坐参碑 · 试阵调息（回血 25% + 20 气）'
+          : '静坐参碑 · 调息聚气（回血 20% + 20 气）',
+      blurb: canGainSeals
+        ? '稳健参悟残碑，无损回复全队 10% 生命并积累 3 点悟道印。'
+        : isFreeExplore
+          ? '稳健参悟残碑，无损回复全队 25% 血量并令下战开局 +20 灵气（0 体力试阵）。'
+          : '稳健参悟残碑，无损回复全队 20% 生命并令下战开局 +20 灵气。',
       effect: 'meditate_mindset',
     },
     chain_altar: {
@@ -720,6 +732,7 @@ function buildChainPayoffNode(
   const tierLabel = BLESSING_TIER_META[def.poolTier].label;
 
   const isFree = ctx.mode === 'free_explore';
+  const canGainSeals = !isFree && Boolean(ctx.allowSeals);
   const overCap = Boolean(ctx.freeExploreOverCap);
   const titles: Record<ExpeditionChainKey, { title: string; hint: string; action: string }> = {
     chain_sword: {
@@ -742,11 +755,15 @@ function buildChainPayoffNode(
         : `镜光赐法 · 领【${tierLabel}·${def.name}】+ 灵石 40`,
     },
     chain_seal: {
-      title: '散修洞府开启 · 暗线收束',
-      hint: '【散修遗印】在石壁上亮起金纹，隐秘洞府轰然洞开，内藏前辈毕生所悟！',
+      title: ctx.allowFragments ? '散修洞府开启 · 暗线收束' : '古修暗藏开启 · 暗线收束',
+      hint: ctx.allowFragments
+        ? '【散修遗印】在石壁上亮起金纹，隐秘洞府轰然洞开，内藏前辈毕生所悟！'
+        : '【散修遗印】在石壁上亮起金纹，石壁暗藏轰然洞开，内藏前辈毕生珍藏！',
       action: overCap
-        ? `开启洞府 · 得【${tierLabel}·${def.name}】+ 下战全员 30 气`
-        : `开启洞府 · 得【${tierLabel}·${def.name}】+ 器胚碎片 8`,
+        ? `开启暗藏 · 得【${tierLabel}·${def.name}】+ 下战全员 30 气`
+        : ctx.allowFragments
+          ? `开启洞府 · 得【${tierLabel}·${def.name}】+ 器胚碎片 8`
+          : `开启暗藏 · 得【${tierLabel}·${def.name}】+ 灵石 55`,
     },
     chain_altar: {
       title: '鸿蒙遗坛降世 · 暗线收束',
@@ -773,10 +790,16 @@ function buildChainPayoffNode(
       },
       {
         id: 'meditate',
-        label: ctx.mode === 'free_explore' ? '散去执念 · 试阵调息（回血 25% + 20 气）' : '散去执念 · 稳健调息',
-        blurb: ctx.mode === 'free_explore'
-          ? '改为回复全队 25% 血量并令下战开局 +20 灵气（0 体力试阵不产悟道印）。'
-          : '改为回复全队 10% 血量并获 3 点悟道印。',
+        label: canGainSeals
+          ? '散去执念 · 稳健调息'
+          : isFree
+            ? '散去执念 · 试阵调息（回血 25% + 20 气）'
+            : '散去执念 · 调息聚气（回血 20% + 20 气）',
+        blurb: canGainSeals
+          ? '改为回复全队 10% 血量并获 3 点悟道印。'
+          : isFree
+            ? '改为回复全队 25% 血量并令下战开局 +20 灵气（0 体力试阵）。'
+            : '改为回复全队 20% 血量并令下战开局 +20 灵气。',
         effect: 'meditate_mindset',
       },
     ],
@@ -806,7 +829,11 @@ function buildCuratedSteleNode(
         !(k === 'chain_altar' && (ctx.maidenFree || ((ctx.shaTier ?? 0) === 0 && ctx.realmId !== 'realm_void_abyss'))),
     );
     if (unused.length) {
-      return buildChainForeshadowNode(rng.pick(unused), depth, lane, ctx.mode === 'free_explore');
+      return buildChainForeshadowNode(rng.pick(unused), depth, lane, {
+        isFreeExplore: ctx.mode === 'free_explore',
+        allowSeals: ctx.allowSeals,
+        allowFragments: ctx.allowFragments,
+      });
     }
   }
 
@@ -842,6 +869,7 @@ function buildCuratedSteleNode(
       : baseVariants;
   const variant = steleVariants[Math.floor(rng.next() * steleVariants.length)] ?? 0;
   const isFreeExplore = ctx.mode === 'free_explore';
+  const canGainSeals = !isFreeExplore && Boolean(ctx.allowSeals);
   if (variant === 0) {
     return {
       id: `d${depth}_stele_blood_${lane}`,
@@ -860,12 +888,18 @@ function buildCuratedSteleNode(
         },
         {
           id: 'meditate',
-          label: isFreeExplore ? '静坐参碑 · 试阵调息（回血 25% + 20 气）' : '静坐参碑 · 悟道印 +3',
-          blurb: isFreeExplore
-            ? '0 体力试阵：无损恢复全队 25% 血量并令下战全员开局 +20 灵气（不产永久悟道印）。'
-            : ctx.hasCausalForge
+          label: canGainSeals
+            ? '静坐参碑 · 悟道印 +3'
+            : isFreeExplore
+              ? '静坐参碑 · 试阵调息（回血 25% + 20 气）'
+              : '静坐参碑 · 调息聚气（回血 20% + 20 气）',
+          blurb: canGainSeals
+            ? ctx.hasCausalForge
               ? '无损恢复全队 10% 血量并积累 3 点悟道印（用于秘境灵枢与《道藏》推演）。'
-              : '无损恢复全队 10% 血量并积累 3 点悟道印（用于秘境灵枢强化）。',
+              : '无损恢复全队 10% 血量并积累 3 点悟道印（用于秘境灵枢强化）。'
+            : isFreeExplore
+              ? '0 体力试阵：无损恢复全队 25% 血量并令下战全员开局 +20 灵气。'
+              : '无损恢复全队 20% 血量并令下战全员开局 +20 灵气。',
           effect: 'meditate_mindset',
         },
         {
@@ -893,18 +927,28 @@ function buildCuratedSteleNode(
           id: 'tomb_loot',
           label: overCap
             ? '研读古棺残阵（下战全员 +35 气）'
-            : '启棺取宝（灵石 +35 · 器胚碎片 +4）',
+            : ctx.allowFragments
+              ? '启棺取宝（灵石 +35 · 器胚碎片 +4）'
+              : '启棺取宝（灵石 +55）',
           blurb: overCap
             ? '今日 0 体力赏金已满：微耗 10% 血研读棺中残阵，换取下战全员开局 +35 灵气先手！'
-            : '全队承受 10% 禁制反噬掉血，立刻将大笔灵石与器胚碎片收入暂存袋！',
+            : ctx.allowFragments
+              ? '全队承受 10% 禁制反噬掉血，立刻将大笔灵石与器胚碎片收入暂存袋！'
+              : '全队承受 10% 禁制反噬掉血，立刻将灵石 +55 收入暂存袋！',
           effect: 'tomb_loot',
         },
         {
           id: 'meditate',
-          label: isFreeExplore ? '恭敬祭拜 · 回血 25% + 20 气' : '恭敬祭拜 · 灵气回春',
-          blurb: isFreeExplore
-            ? '0 体力试阵：无损回复全队 25% 血量并令下战 +20 灵气（不产永久悟道印）。'
-            : '无损回复全队 10% 血量并获 3 点悟道印。',
+          label: canGainSeals
+            ? '恭敬祭拜 · 灵气回春'
+            : isFreeExplore
+              ? '恭敬祭拜 · 回血 25% + 20 气'
+              : '恭敬祭拜 · 回血 20% + 20 气',
+          blurb: canGainSeals
+            ? '无损回复全队 10% 血量并获 3 点悟道印。'
+            : isFreeExplore
+              ? '0 体力试阵：无损回复全队 25% 血量并令下战 +20 灵气。'
+              : '无损回复全队 20% 血量并令下战开局 +20 灵气。',
           effect: 'meditate_mindset',
         },
         {
@@ -943,10 +987,16 @@ function buildCuratedSteleNode(
         },
         {
           id: 'meditate',
-          label: isFreeExplore ? '记下阵纹 · 回血 25% + 20 气' : '记下阵纹 · 悟道印 +3',
-          blurb: isFreeExplore
-            ? '0 体力试阵：无损恢复全队 25% 血量并令下战 +20 灵气（不产永久悟道印）。'
-            : '无损恢复全队 10% 血并增加 3 点悟道印。',
+          label: canGainSeals
+            ? '记下阵纹 · 悟道印 +3'
+            : isFreeExplore
+              ? '记下阵纹 · 回血 25% + 20 气'
+              : '记下阵纹 · 回血 20% + 20 气',
+          blurb: canGainSeals
+            ? '无损恢复全队 10% 血并增加 3 点悟道印。'
+            : isFreeExplore
+              ? '0 体力试阵：无损恢复全队 25% 血量并令下战 +20 灵气。'
+              : '无损恢复全队 20% 血量并令下战开局 +20 灵气。',
           effect: 'meditate_mindset',
         },
       ],
@@ -1039,10 +1089,16 @@ function buildCuratedSteleNode(
       },
       {
         id: 'meditate',
-        label: isFreeExplore ? '抄录榜文 · 回血 25% + 20 气' : '抄录榜文 · 悟道印 +3',
-        blurb: isFreeExplore
-          ? '0 体力试阵：无损回血 25% 并令下战开局 +20 灵气（不产永久悟道印）。'
-          : '无损回血 10% 并积累 3 点悟道印。',
+        label: canGainSeals
+          ? '抄录榜文 · 悟道印 +3'
+          : isFreeExplore
+            ? '抄录榜文 · 回血 25% + 20 气'
+            : '抄录榜文 · 回血 20% + 20 气',
+        blurb: canGainSeals
+          ? '无损回血 10% 并积累 3 点悟道印。'
+          : isFreeExplore
+            ? '0 体力试阵：无损回血 25% 并令下战开局 +20 灵气。'
+            : '无损回血 20% 并令下战开局 +20 灵气。',
         effect: 'meditate_mindset',
       },
     ],
@@ -1132,7 +1188,9 @@ function buildNodeByKind(
         {
           id: 'bypass_anomaly',
           label: '稳健绕行（避开异象）',
-          blurb: '无战斗直接进入下一层，拾取少量器胚碎片。',
+          blurb: ctx.allowFragments
+            ? '无战斗直接进入下一层，拾取少量器胚碎片。'
+            : '无战斗直接进入下一层，顺手拾取少量灵石。',
           effect: 'bypass_anomaly',
         },
       ],
@@ -1286,7 +1344,7 @@ function generateLayerNodes(
         kind: 'boss',
         title: `${realm.name}·秘境魔主`,
         hint: resolvedCtx.maidenFree
-          ? '终层镇守之敌，胜后满载凯旋并开启随身洞府与名宿寻访！'
+          ? '终层镇守之敌，胜后满载凯旋并开启随身洞府与道友寻访！'
           : resolvedCtx.allowSeals
             ? '终层镇守之敌，胜后满载凯旋、收获永久悟道印并解锁更高煞阶！'
             : '终层镇守之敌，胜后满载凯旋并带走本趟全额战利品！',
@@ -2012,10 +2070,22 @@ function finalizeExpeditionPayout(
         ...next,
         currencies: { ...next.currencies, ticket: (next.currencies.ticket ?? 0) + 1 },
       };
-      realmBreakNote = '，✦ 首通盾鸣古廊获赠【寻访帖 ×1】，可去道友·寻访再邀 1 位战友！';
+      realmBreakNote = '，✦ 首通盾鸣古廊获赠【寻访帖 ×1】，可去道友·寻访再邀 1 位道友！';
     } else if (run.realmId === 'realm_oil_cavern') {
-      next = grantHeavenlyTreasure(next, 'treasure_crimson_heart', 1);
-      realmBreakNote = '，✦ 首通油火丹窟破格获赠奇珍【赤焰丹心】！';
+      if (getTreasureProgressionStage(next) >= 1) {
+        next = grantHeavenlyTreasure(next, 'treasure_crimson_heart', 1);
+        realmBreakNote = '，✦ 首通油火丹窟破格获赠奇珍【赤焰丹心】！';
+      } else {
+        const boost = transactItems(next, {
+          gain: [
+            { itemId: 'gold', count: 220 },
+            { itemId: 'exp_pill_1', count: 4 },
+            { itemId: 'xiuwei', count: 120 },
+          ],
+        });
+        if (boost.ok) next = boost.state;
+        realmBreakNote = '，✦ 首通油火丹窟获赠筑基冲刺重赏（灵石 +220 · 小培元丹 ×4 · 修为 +120）！';
+      }
     } else if (run.realmId === 'realm_raven_cliff') {
       const unlocked = unlockSoulAspect(next, 'aspect_libai');
       next = unlocked.state;
@@ -2608,7 +2678,10 @@ function executeExpeditionBattle(
   const rng = createRng(battleSeed ^ 0x517cc1b7);
   const freeExploreHasRewardNow = isEmpoweredBattle || getFreeExploreRewardsRemaining(nextState) > 0;
   const deltaGold = freeExploreHasRewardNow ? realm.baseGoldPerDepth * (isBoss ? 3 : isElite ? 2 : 1) : 0;
-  const deltaFragments = freeExploreHasRewardNow ? realm.baseFragmentsPerDepth * (isBoss ? 3 : isElite ? 2 : 1) : 0;
+  const deltaFragments =
+    freeExploreHasRewardNow && getGameProgression(nextState).features.gearForge
+      ? realm.baseFragmentsPerDepth * (isBoss ? 3 : isElite ? 2 : 1)
+      : 0;
   const deltaEnhanceStones = freeExploreHasRewardNow
     ? (isBoss ? 4 : isElite ? 2 : 1) + (isEmpoweredBattle && isBoss && rng.next() < 0.35 ? 1 : 0)
     : 0;
@@ -2952,21 +3025,33 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
   const isFreeExplore = run.mode === 'free_explore';
 
   if (opt.effect === 'meditate_mindset') {
+    const canGainSeals = !isFreeExplore && getGameProgression(nextState).features.expeditionTalents;
     const hpRatios: Record<string, number> = { ...run.hpRatios };
-    for (const id of Object.keys(hpRatios)) hpRatios[id] = Math.min(1, (hpRatios[id] ?? 1) + (isFreeExplore ? 0.25 : 0.1));
-    if (!isFreeExplore) {
+    const healAmt = canGainSeals ? 0.1 : isFreeExplore ? 0.25 : 0.2;
+    for (const id of Object.keys(hpRatios)) hpRatios[id] = Math.min(1, (hpRatios[id] ?? 1) + healAmt);
+    if (canGainSeals) {
       const codex = normalizeDaoCodex(nextState.daoCodex);
       nextState = { ...nextState, daoCodex: { ...codex, mindset: codex.mindset + 3 } };
     }
-    const note = isFreeExplore
-      ? '静坐参碑（自由试阵）：全队调息回血 25%，下战开局 +20 真气。'
-      : '静坐参碑：悟道印 +3，全队小幅调息。';
+    const note = canGainSeals
+      ? '静坐参碑：悟道印 +3，全队小幅调息。'
+      : isFreeExplore
+        ? '静坐参碑（自由试阵）：全队调息回血 25%，下战开局 +20 真气。'
+        : '静坐参碑：全队调息回血 20%，下战开局 +20 灵气。';
     const advanced = advanceLayer(
       nextState,
-      { ...run, hpRatios, nextBattleBonusQi: run.nextBattleBonusQi + (isFreeExplore ? 20 : 0) },
+      { ...run, hpRatios, nextBattleBonusQi: run.nextBattleBonusQi + (canGainSeals ? 0 : 20) },
       note,
     );
-    return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: isFreeExplore ? '试阵调息回血 25% 且下战 +20 气！' : '悟道印 +3，继续探索！' };
+    return {
+      ok: true,
+      state: { ...nextState, expeditionRun: advanced },
+      message: canGainSeals
+        ? '悟道印 +3，继续探索！'
+        : isFreeExplore
+          ? '试阵调息回血 25% 且下战 +20 气！'
+          : '调息聚气：全队回血 20%，下战开局 +20 灵气！',
+    };
   }
 
   if (opt.effect === 'scavenge_supplies') {
@@ -2987,8 +3072,15 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
   }
 
   if (opt.effect === 'bypass_anomaly') {
-    const bag = { ...run.bag, fragments: run.bag.fragments + 2 };
-    const advanced = advanceLayer(nextState, { ...run, bag }, '稳健绕开异象阵眼，拾得器胚碎片 +2。');
+    const allowFrags = getGameProgression(nextState).features.gearForge;
+    const bag = allowFrags
+      ? { ...run.bag, fragments: run.bag.fragments + 2 }
+      : { ...run.bag, gold: run.bag.gold + 20 };
+    const advanced = advanceLayer(
+      nextState,
+      { ...run, bag },
+      allowFrags ? '稳健绕开异象阵眼，拾得器胚碎片 +2。' : '稳健绕开异象阵眼，顺手拾得灵石 +20。',
+    );
     return { ok: true, state: { ...nextState, expeditionRun: advanced }, message: '已绕开异象，进入下一层。' };
   }
 
@@ -3204,6 +3296,7 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
     const metaCap = normalizeExpeditionMeta(nextState.expeditionMeta);
     const usedFree = metaCap.freeExploreRewardDay === today ? (metaCap.freeExploreRewardCount ?? 0) : 0;
     const isOverCapFree = isFreeExplore && usedFree >= FREE_EXPLORE_DAILY_REWARD_LIMIT;
+    const allowFrags = getGameProgression(nextState).features.gearForge;
     if (chainKey === 'chain_pill') {
       if (isFreeExplore) {
         for (const id of Object.keys(hpRatios)) {
@@ -3218,9 +3311,14 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
       else bag = { ...bag, gold: bag.gold + 40 };
     } else if (chainKey === 'chain_seal') {
       if (isOverCapFree) nextBattleBonusQi += 30;
-      else bag = { ...bag, fragments: bag.fragments + 8 };
+      else if (allowFrags) bag = { ...bag, fragments: bag.fragments + 8 };
+      else bag = { ...bag, gold: bag.gold + 55 };
     } else if (chainKey === 'chain_sword' || chainKey === 'chain_altar') {
-      if (!isOverCapFree) bag = { ...bag, gold: bag.gold + 25, fragments: bag.fragments + 4 };
+      if (!isOverCapFree) {
+        bag = allowFrags
+          ? { ...bag, gold: bag.gold + 25, fragments: bag.fragments + 4 }
+          : { ...bag, gold: bag.gold + 45 };
+      }
     }
     const chainTreasureMap: Record<ExpeditionChainKey, TreasureId> = {
       chain_sword: 'treasure_chaos_embryo',

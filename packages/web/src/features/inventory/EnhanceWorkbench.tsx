@@ -218,7 +218,9 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
             ].filter(Boolean).join(' · ')}（可先点「强化一次」）
           </p>
         ) : (
-          <p>100%成功 · 每级基础属性 +12%（+5 达 +60%）· 词缀保持不变</p>
+          <p>
+            100%成功 · 当前基础属性 +{selected.enhanceLevel * 12}%（每级 +12%{milestone > selected.enhanceLevel ? `，+${milestone} 达 +${milestone * 12}%` : ''}）· 词缀保持不变
+          </p>
         )}
       </div> : mode === 'inherit' ? <div className="enhance-actions">
         <button type="button" className={inheritReason ? 'stage-ghost !border-white/15 !text-stone-300/80 cursor-not-allowed' : 'stage-primary'} disabled={Boolean(inheritReason)} onClick={() => target && setPlayer(state => {

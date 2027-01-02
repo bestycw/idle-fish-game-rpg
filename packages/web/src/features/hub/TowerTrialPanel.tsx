@@ -34,8 +34,8 @@ export function TowerTrialPanel({ player, setPlayer, onChallenge, onCharacter, p
           <div><dt>{stage.milestone ? '本层首通' : `第${milestone}层首通`}</dt><dd>寻访帖 +{TOWER_MILESTONE_TICKETS} · 培元丹 ×2</dd></div></dl>
         <p className="stage-help">
           {floor > 30
-            ? '已踏入 30 层之上的无尽天劫域：敌势随层数持续攀升，通层兼得丰厚修为与道脉经验。'
-            : '按当前九宫阵型迎战守敌，通层即得修为与道脉经验；第 30 层之上开启无尽天劫域。'}
+            ? '已踏入 30 层之上的无尽天劫域：敌势随层数持续攀升，通层兼得丰厚修为与全队经验。'
+            : '按当前九宫阵型迎战守敌，通层即得修为与全队经验；第 30 层之上开启无尽天劫域。'}
         </p>
         <button type="button" className="stage-primary" disabled={!open || stamina.current < 5} onClick={onChallenge}>
           {!open ? '尚未开放' : stamina.current < 5 ? '体力不足' : `挑战第${floor}层 →`}</button>

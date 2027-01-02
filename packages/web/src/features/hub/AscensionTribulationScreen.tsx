@@ -10,7 +10,6 @@ import {
   formatPower,
   formatStat,
   getDailyTrialSpec,
-  getDojoRealmTier,
   getEncounterModifier,
   getGameProgression,
   getRealmGrade,
@@ -112,7 +111,7 @@ export function AscensionTribulationScreen({
   player,
   setPlayer,
   onChallenge,
-  onReality,
+  onReality: _onReality,
   onFormation,
   pushNotice,
 }: {
@@ -128,6 +127,7 @@ export function AscensionTribulationScreen({
   const canThunderMarks = progression.features.ascensionThunderMarks;
   const frontier = worldFrontier(player);
   const [selectedOrder, setSelectedOrder] = useState<number>(frontier);
+  const [mobileShowAllTiers, setMobileShowAllTiers] = useState(false);
   const [thunderMarks, setThunderMarks] = useState<0 | 1 | 2 | 3>(0);
   const activeMarks: 0 | 1 | 2 | 3 = canThunderMarks ? thunderMarks : 0;
   const [dailyLast, setDailyLast] = useState<BattleTelemetry | null>(null);
@@ -136,7 +136,6 @@ export function AscensionTribulationScreen({
     title: string;
     summary: string;
   } | null>(null);
-  const dojoTier = getDojoRealmTier(player);
   const dailySpec = useMemo(() => getDailyTrialSpec(), []);
   const tribMechanic = useMemo(() => getTribulationMechanic(selectedOrder), [selectedOrder]);
   const todayBest = player.dailyTrialBest?.day === dailySpec.day ? player.dailyTrialBest : null;
@@ -220,7 +219,7 @@ export function AscensionTribulationScreen({
 
   return (
     <section className="grid grid-cols-1 items-start gap-2.5 sm:gap-4 lg:grid-cols-[296px_minmax(0,1fr)]">
-      {/* 移动端：顶部横滑十重天阶玉简书签（一排收拢，绝不把渡劫按钮挤到屏底！） */}
+      {/* 移动端：顶部天阶玉简书签（与桌面端对齐默认折叠远期 3~10 劫，零横滑截切与远期剧透！） */}
       <div className="min-w-0 space-y-1 lg:hidden">
         <div className="flex items-baseline justify-between px-0.5 text-xs">
           <span className="font-display font-bold text-amber-200/90">十劫飞升天阶</span>
@@ -228,32 +227,59 @@ export function AscensionTribulationScreen({
             已渡 {view.clearedRegions.length}/10 劫
           </span>
         </div>
-        <nav className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5" aria-label="十重破劫天阶书签">
-          {TRIBULATION_LADDER.map((tier) => {
-            const cleared = clearedSet.has(tier.order);
-            const open = worldRegionOpen(player, tier.order);
-            const isFrontier = tier.order === frontier && !cleared;
-            const active = tier.order === selectedOrder;
-            return (
-              <button
-                key={tier.order}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedOrder(tier.order)}
-                className={`btn-tablet shrink-0 px-3 py-1.5 text-xs ${
-                  isFrontier ? 'btn-tablet--crimson' : ''
-                } ${!open && !active ? 'border-white/15 bg-white/[0.03] text-stone-300' : ''}`}
-              >
-                <span className="font-display">{tier.tierLabel}</span>
-                {cleared ? (
-                  <span className="text-[10px] text-emerald-300">✓</span>
-                ) : isFrontier ? (
-                  <span className="text-[10px] text-amber-300">✦</span>
-                ) : null}
-              </button>
-            );
-          })}
-        </nav>
+        {(() => {
+          const visibleMax = Math.min(10, Math.max(frontier + 1, selectedOrder));
+          const shownTiers = mobileShowAllTiers
+            ? TRIBULATION_LADDER
+            : TRIBULATION_LADDER.filter((t) => t.order <= visibleMax);
+          const hiddenCount = TRIBULATION_LADDER.length - shownTiers.length;
+          return (
+            <nav className="no-scrollbar -mx-1 flex flex-wrap items-center gap-1.5 px-1 pb-0.5" aria-label="十重破劫天阶书签">
+              {shownTiers.map((tier) => {
+                const cleared = clearedSet.has(tier.order);
+                const open = worldRegionOpen(player, tier.order);
+                const isFrontier = tier.order === frontier && !cleared;
+                const active = tier.order === selectedOrder;
+                return (
+                  <button
+                    key={tier.order}
+                    type="button"
+                    data-ascension-tier={tier.order}
+                    aria-pressed={active}
+                    onClick={() => setSelectedOrder(tier.order)}
+                    className={`btn-tablet min-h-[36px] shrink-0 px-3 py-1.5 text-xs ${
+                      isFrontier ? 'btn-tablet--crimson' : ''
+                    } ${!open && !active ? 'border-white/15 bg-white/[0.03] text-stone-300' : ''}`}
+                  >
+                    <span className="font-display">{tier.tierLabel}</span>
+                    {cleared ? (
+                      <span className="text-[10px] text-emerald-300">✓</span>
+                    ) : isFrontier ? (
+                      <span className="text-[10px] text-amber-300">✦</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+              {hiddenCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setMobileShowAllTiers(true)}
+                  className="btn-subtle min-h-[36px] shrink-0 px-2.5 py-1.5 text-[11px] text-stone-300"
+                >
+                  后续({visibleMax + 1}~10劫) ▾
+                </button>
+              ) : visibleMax < 10 ? (
+                <button
+                  type="button"
+                  onClick={() => setMobileShowAllTiers(false)}
+                  className="btn-subtle min-h-[36px] shrink-0 px-2.5 py-1.5 text-[11px] text-stone-300"
+                >
+                  收起远期 ▴
+                </button>
+              ) : null}
+            </nav>
+          );
+        })()}
       </div>
 
       {/* 桌面端：左侧线装十重天阶目录 */}
@@ -400,7 +426,7 @@ export function AscensionTribulationScreen({
               </div>
             </div>
 
-            <div className="space-y-1 text-[11px] text-stone-300/90">
+            <div className="space-y-1.5 text-[11px] text-stone-300/90">
               {realmGate.recommendedPower ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
                   <span className={partyPower >= realmGate.recommendedPower ? 'text-emerald-300' : 'text-amber-200'}>
@@ -408,7 +434,7 @@ export function AscensionTribulationScreen({
                   </span>
                   {realmGate.recommendedPartySize ? (
                     <span className={deployedCount >= realmGate.recommendedPartySize ? 'text-emerald-300' : 'text-amber-200'}>
-                      · 建议 {realmGate.recommendedPartySize} 人满阵（当前 {deployedCount} 人）
+                      建议 {realmGate.recommendedPartySize} 人满阵（当前 {deployedCount} 人）
                     </span>
                   ) : null}
                 </div>
@@ -423,9 +449,9 @@ export function AscensionTribulationScreen({
                       : '永久抬升装备品阶与灵脉产率'}
                 </span>
                 {!isCleared && selectedOrder === 1 ? (
-                  <span className="text-amber-300/95">· 首通启封卷二「油火丹窟」</span>
+                  <span className="text-amber-300/95">✦ 首通启封卷二「油火丹窟」</span>
                 ) : !isCleared && selectedOrder >= 3 && selectedOrder <= 5 ? (
-                  <span className="text-amber-300/95">· 首通赠大道道果 +1</span>
+                  <span className="text-amber-300/95">✦ 首通赠大道道果 +1</span>
                 ) : null}
               </div>
               {isCleared ? (
@@ -511,7 +537,7 @@ export function AscensionTribulationScreen({
               <button
                 type="button"
                 onClick={onFormation}
-                className="btn-jade shrink-0 px-3 py-2 text-xs sm:px-3.5 sm:py-2.5"
+                className="btn-jade min-h-[38px] shrink-0 px-3 py-2 text-xs sm:px-3.5 sm:py-2.5"
               >
                 ❖ 九宫阵盘
               </button>
@@ -521,7 +547,7 @@ export function AscensionTribulationScreen({
               data-guide-id="guide-ascension-go"
               disabled={!canAttemptOrder || !bossChoice}
               onClick={handleChallengeBoss}
-              className="btn-seal flex-1 cursor-pointer whitespace-nowrap px-3.5 py-2 text-xs disabled:cursor-not-allowed disabled:!border-white/15 disabled:!bg-[#241b1b] disabled:!text-stone-200 disabled:!shadow-none disabled:opacity-100 sm:flex-initial sm:min-w-[260px] sm:px-6 sm:py-3 sm:text-sm"
+              className="btn-seal min-h-[38px] flex-1 cursor-pointer whitespace-nowrap px-3.5 py-2 text-xs disabled:cursor-not-allowed disabled:!border-white/15 disabled:!bg-[#241b1b] disabled:!text-stone-200 disabled:!shadow-none disabled:opacity-100 sm:flex-initial sm:min-w-[260px] sm:px-6 sm:py-3 sm:text-sm"
             >
               {!isOpen
                 ? '需先渡过前一重天劫'
@@ -533,7 +559,7 @@ export function AscensionTribulationScreen({
                       : '0 体力重战验构筑 →'
                     : activeMarks > 0
                       ? `引 ${activeMarks} 纹天雷 · 冲${selectedThunder.gradeTitle} →`
-                      : `免费迎战 · 渡${currentMeta.tierLabel}天劫 →`}
+                      : `免费迎战 · 渡${currentMeta.tierLabel} →`}
             </button>
           </div>
         </article>
@@ -583,7 +609,7 @@ export function AscensionTribulationScreen({
           <button
             type="button"
             onClick={handleRunDailyTrial}
-            className="btn-jade shrink-0 px-3.5 py-1.5 text-xs"
+            className="btn-jade min-h-[36px] shrink-0 px-3.5 py-1.5 text-xs"
           >
             0 体力迎战 →
           </button>
@@ -598,20 +624,11 @@ export function AscensionTribulationScreen({
           ) : null}
         </div>
 
-        {/* 双界人间录（单句诗意引文） */}
+        {/* 双界人间录（单句诗意引文；移除冗余摸鱼道场跨模块导流条） */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3 text-xs">
           <p className="min-w-0 flex-1 italic text-stone-400">
             「{latestEcho ? latestEcho.mortalEcho : '工位没变，你有了另一种活法。'}」
           </p>
-          {onReality ? (
-            <button
-              type="button"
-              onClick={onReality}
-              className="btn-jade shrink-0 px-3 py-1 text-xs"
-            >
-              双界摸鱼道场 (×{dojoTier.multiplier.toFixed(2)}) →
-            </button>
-          ) : null}
         </div>
       </div>
       {dailyReplay ? (

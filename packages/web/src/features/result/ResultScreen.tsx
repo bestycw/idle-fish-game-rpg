@@ -368,9 +368,17 @@ export function ResultScreen({
                         ? '三纹九霄天雷渡尽，永久加持《道藏》四段因果暴走与双界道场收益！'
                         : '天劫已破，洞府摸鱼道场倍率与秘境收益同步攀升！'}
                   </p>
-                  {settlement.firstClearChapter && order <= 4 ? (
+                  {settlement.firstClearChapter && order >= 3 && order <= 5 && progression.act >= 3 ? (
                     <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300/65 bg-amber-500/20 px-3.5 py-1 text-xs font-semibold text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
                       <span>✦ 首通证道赐礼：大道道果 +1（回仙途点亮天道四枝）</span>
+                    </div>
+                  ) : settlement.firstClearChapter && order === 1 ? (
+                    <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300/65 bg-amber-500/20 px-3.5 py-1 text-xs font-semibold text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+                      <span>✦ 首通证道赐礼：启封卷二「油火丹窟」与筑基冲刺重赏！</span>
+                    </div>
+                  ) : settlement.firstClearChapter && order === 2 ? (
+                    <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300/65 bg-amber-500/20 px-3.5 py-1 text-xs font-semibold text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+                      <span>✦ 首通证道赐礼：洞府灵脉产率永久跃升！</span>
                     </div>
                   ) : null}
                   <blockquote className="mx-auto mt-4 max-w-lg rounded-xl border border-amber-400/25 bg-black/30 px-4 py-3 text-left">
@@ -424,7 +432,7 @@ export function ResultScreen({
                     ? '先回洞府整备灵器……'
                     : player.tutorialFlags?.ch1EliteTicketGranted &&
                         !hasOwnedRareCompanion(player)
-                      ? `${ticketName}已备妥，可先赴寻访邀名宿助阵，再回来破此一劫。`
+                      ? `${ticketName}已备妥，可先赴寻访邀道友助阵，再回来破此一劫。`
                       : player.tutorialFlags?.ch2GearGuideSeen
                         ? '可先赴秘境历练、吐纳升境或调阵换位，再回来破劫。'
                         : '阵脚已散。需要时可翻开战报，细究克敌之策。'}
@@ -583,10 +591,14 @@ export function ResultScreen({
             {compact && !repeatRemaining && batchButton}
             <button
               type="button"
-              onClick={onBackToHub}
+              onClick={
+                isAscensionFinale && won && !hideAscensionRepeatNoise && onCultivate
+                  ? onCultivate
+                  : onBackToHub
+              }
               aria-label={compact && !fromHub ? '收下 · 返回秘境' : undefined}
               className={cn(
-                'rounded-xl py-3.5 text-sm font-medium transition',
+                'min-h-[42px] rounded-xl py-3.5 text-sm font-medium transition',
                 isAscensionFinale && won
                   ? 'gold w-full max-w-md py-3.5 text-base font-bold tracking-wider shadow-[0_8px_32px_rgba(226,160,74,0.34)]'
                   : (towerRun && won && !towerLowStamina) || (!won && isAscensionFinale)
@@ -618,7 +630,7 @@ export function ResultScreen({
               {dungeonCleared ? (
                 <button
                   type="button"
-                  className="stage-text-link inline-flex min-h-[34px] items-center justify-center px-3 py-1 text-xs"
+                  className="stage-text-link inline-flex min-h-[36px] items-center justify-center px-3 py-1 text-xs"
                   onClick={onRestartBattle}
                 >
                   ❖ 九宫阵盘再战 ›
@@ -627,14 +639,14 @@ export function ResultScreen({
               <button
                 type="button"
                 onClick={() => setLogOpen(true)}
-                className="inline-flex min-h-[34px] items-center justify-center rounded-lg px-4 py-1.5 text-center text-xs tracking-[0.2em] text-muted-foreground/80 transition hover:bg-white/[0.04] hover:text-foreground/80"
+                className="inline-flex min-h-[36px] items-center justify-center rounded-lg px-4 py-1.5 text-center text-xs tracking-[0.2em] text-muted-foreground/80 transition hover:bg-white/[0.04] hover:text-foreground/80"
               >
                 本场战报
               </button>
               {canViewRealityFeedback ? (
                 <button
                   type="button"
-                  className="stage-text-link inline-flex min-h-[34px] items-center justify-center px-3 py-1 text-xs"
+                  className="stage-text-link inline-flex min-h-[36px] items-center justify-center px-3 py-1 text-xs"
                   onClick={() => setComparisonOpen(true)}
                 >
                   查看主角现实反馈 ›

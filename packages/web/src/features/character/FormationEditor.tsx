@@ -710,17 +710,23 @@ export function FormationEditor({
                     ) : null}
                     {t ? (
                       <>
-                        <div
-                          className={cn(
-                            'truncate text-xs font-medium',
-                            isSelected && 'text-primary',
-                          )}
-                        >
-                          {displayName}{protectedSlots.has(slot) && <span className="twin-mark">护</span>}
-                          {assistSlots.has(slot) && <span className="twin-mark">合</span>}
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={cn(
+                              'min-w-0 truncate text-xs font-medium',
+                              isSelected && 'text-primary',
+                            )}
+                          >
+                            {displayName}{protectedSlots.has(slot) && <span className="twin-mark">护</span>}
+                            {assistSlots.has(slot) && <span className="twin-mark">合</span>}
+                          </span>
+                          <span className="shrink-0 font-mono text-[9.5px] font-semibold text-amber-300/95">
+                            ★{prog?.star ?? 0}
+                          </span>
                         </div>
-                        <div className="truncate whitespace-nowrap font-mono text-[9.5px] text-muted-foreground">
-                          <span className="text-teal-200/85">{roleLabel(t.role)}</span> · Lv{prog?.level ?? 1} · ★{prog?.star ?? 0}
+                        <div className="mt-0.5 flex items-center justify-between gap-1 font-mono text-[9px] text-muted-foreground">
+                          <span className="shrink-0 text-teal-200/85">{roleLabel(t.role)}</span>
+                          <span className="shrink-0">Lv{prog?.level ?? 1}</span>
                         </div>
                         {hiddenDuo ? (
                           <div className="mt-0.5 truncate font-mono text-[9px] font-semibold text-amber-200">

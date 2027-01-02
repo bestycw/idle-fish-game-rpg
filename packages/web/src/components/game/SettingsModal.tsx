@@ -187,7 +187,7 @@ export function SettingsModal({
               <div className="min-w-0">
                 <strong>前尘旧卷（完整双界序章）</strong>
                 <p className="mt-0.5 text-[10px] text-stone-400">
-                  随时重温午夜 23:58 蓝屏跨界与初遇名宿的九幕完整叙事，不影响当前存档进度。
+                  随时重温午夜 23:58 蓝屏跨界与初遇道友的九幕完整叙事，不影响当前存档进度。
                 </p>
               </div>
               <button

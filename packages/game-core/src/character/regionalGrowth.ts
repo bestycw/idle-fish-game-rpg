@@ -49,7 +49,7 @@ export function recruitCatchUpAction(state: PlayerState, templateId: string): Re
   const preview = previewRecruitTraining(state, templateId);
   if (!preview.ready) return null;
   const overview = partnerOverview(state, templateId)!;
-  const progression = `道脉共鸣 Lv${overview.progress.level} · 修炼 ${breakthroughLabel(overview.progress.breakthroughTier)}${overview.progress.cultivationNodes ?? 0}重 → ${breakthroughLabel(preview.tier)}${preview.nodes}重`;
+  const progression = `全队同享 Lv${overview.progress.level} · 修炼 ${breakthroughLabel(overview.progress.breakthroughTier)}${overview.progress.cultivationNodes ?? 0}重 → ${breakthroughLabel(preview.tier)}${preview.nodes}重`;
   return { kind: 'character', targetId: templateId, title: `${template.name} · 可追赶训练`,
     button: '查看培养', cost: preview.cost,
     detail: `消耗 ${preview.cost} 修为 · ${progression} · ${overview.statRows.map(row =>

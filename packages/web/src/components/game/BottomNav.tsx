@@ -50,7 +50,7 @@ export function BottomNav({
             : id === 'trials'
               ? ' · 秘境进行中或可破劫'
               : id === 'characters'
-                ? ' · 可寻访新名宿'
+                ? ' · 可寻访新道友'
                 : ' · 洞府有可办事项';
         return (
           <button

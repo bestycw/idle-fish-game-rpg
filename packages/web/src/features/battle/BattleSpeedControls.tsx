@@ -34,7 +34,7 @@ export function BattleSpeedControls({
               disabled={disabled}
               onClick={() => onSpeed(s)}
               className={cn(
-                'min-w-[2.25rem] rounded-md border px-2 py-1 font-mono text-[11px] tabular-nums transition',
+                'min-h-[36px] min-w-[36px] rounded-md border px-2 py-1 font-mono text-[11px] tabular-nums transition',
                 on
                   ? 'border-amber-400/70 bg-primary text-primary-foreground shadow-sm'
                   : 'border-white/12 bg-white/[0.04] text-stone-200 hover:border-amber-400/40 hover:bg-white/[0.1] hover:text-amber-100',
@@ -52,7 +52,7 @@ export function BattleSpeedControls({
           disabled={disabled}
           onClick={onSkip}
           className={cn(
-            'rounded-md border border-border/70 px-2.5 py-1 font-mono text-[11px] text-foreground/90 transition',
+            'min-h-[36px] min-w-[44px] rounded-md border border-border/70 px-3 py-1 font-mono text-[11px] text-foreground/90 transition',
             'hover:border-primary/45 hover:bg-primary/10 hover:text-primary',
             disabled && 'pointer-events-none opacity-45',
           )}

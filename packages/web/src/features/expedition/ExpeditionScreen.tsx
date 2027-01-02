@@ -1836,7 +1836,7 @@ export function ExpeditionScreen({
       : undefined;
 
   return (
-    <section className="space-y-4 pb-20 sm:pb-16">
+    <section className="space-y-4 pb-24 sm:pb-16">
       {/* 1. 无框山海画布顶栏 + 悬浮星图（首探第 1 层隐藏进阶控件，兑现 3 秒看懂、2 步出剑！） */}
       <header className="reveal-up space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2383,8 +2383,8 @@ export function ExpeditionScreen({
         </div>
       )}
 
-      {/* 本局已激活羁绊 + 已得四阶秘宝 + 连锁暗线标记（全部支持点击/悬浮玉简查看） */}
-      {(runSynergies.length > 0 || run.blessings.length > 0 || (run.chainFlags?.length ?? 0) > 0) && (
+      {/* 本局已激活羁绊 + 已得四阶秘宝 + 连锁暗线标记（首探第 1 层顶栏已显「开局获赐」，此处不重复渲染） */}
+      {!isMaidenFirstFloor && (runSynergies.length > 0 || run.blessings.length > 0 || (run.chainFlags?.length ?? 0) > 0) && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {runSynergies.map((syn) => (
             <span
@@ -2524,11 +2524,11 @@ export function ExpeditionScreen({
         )}
       </div>
 
-      {/* 可折叠行程与最近战况（合并原「上战大捷」的连携高光与回放入口，零重复占位） */}
-      <div className="flex flex-wrap gap-2 text-xs">
+      {/* 可折叠行程与最近战况（合并原「上战大捷」的连携高光与回放入口，零重复占位；手机单行防折行与底栏避让） */}
+      <div className="grid grid-cols-1 gap-2 text-xs sm:flex sm:flex-wrap">
         {run.lastBattleSummary && (
-          <details className="xuan-scroll-panel flex-1 rounded-lg p-2.5 text-foreground">
-            <summary className="cursor-pointer font-medium">
+          <details className="xuan-scroll-panel min-w-0 flex-1 rounded-lg p-2.5 text-foreground">
+            <summary className="cursor-pointer truncate font-medium">
               最近战况：{run.lastBattleSummary.title}（{run.lastBattleSummary.won ? '胜' : '败'} · {run.lastBattleSummary.turns}回合
               {run.lastBattleSummary.ruleDamageSharePct != null ? ` · 因果 ${run.lastBattleSummary.ruleDamageSharePct}%` : ''}
               {run.lastBattleSummary.maxChainDepth ? ` · ${run.lastBattleSummary.maxChainDepth}段连携` : ''}

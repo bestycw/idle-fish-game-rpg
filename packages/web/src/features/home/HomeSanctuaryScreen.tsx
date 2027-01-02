@@ -1,4 +1,5 @@
 import {
+  ACT_CEREMONY_SPECS,
   CULTIVATION_NODES_PER_TIER,
   DAO_BRANCHES,
   NATAL_ARTIFACT_FORM_MAP,
@@ -18,6 +19,7 @@ import {
   displayPartyPower,
   formatMainPct,
   formatPower,
+  getCaveMarketStock,
   getGameProgression,
   getIdleDojoView,
   getItemCount,
@@ -49,6 +51,7 @@ import {
   xiuweiInfuseCost,
   worldFrontier,
   type DaoBranchId,
+  type GameAct,
   type NoviceGuideTarget,
   type PlayerState,
 } from '@moyu/game-core';
@@ -92,7 +95,7 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     label: '筑基',
     minLevel: 40,
     unlockTitle: '本命法宝 · 天道四枝 · 修炼塔',
-    unlockDetail: 'Lv.40 破入筑基解锁本命法宝（凡器）、天道四枝星盘、秘境灵枢、定向神锻、修炼塔、煞阶、初阶地珍与高阶摸鱼加码，第三劫随之启封。',
+    unlockDetail: 'Lv.40 破入筑基解锁本命法宝（凡器）、天道四枝星盘、秘境灵枢、定向神锻、修炼塔、煞阶、初阶地珍与高阶摸鱼加码，第三劫（需先渡前两劫）同步启封。',
     echo: '筑就道基，杂务纷扰已难乱你分毫心神。',
   },
   {
@@ -258,6 +261,7 @@ export function HomeSanctuaryScreen({
   onNavigate,
   onOpenCharacter,
   onOpenFormation,
+  onSuppressActCeremony,
   pushNotice,
 }: {
   player: PlayerState;
@@ -265,6 +269,7 @@ export function HomeSanctuaryScreen({
   onNavigate: (target: NoviceGuideTarget) => void;
   onOpenCharacter: (id: string, initialTab?: 'stats' | 'realm' | 'skill' | 'gear') => void;
   onOpenFormation: () => void;
+  onSuppressActCeremony?: (act: GameAct) => void;
   pushNotice: (msg: string) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -342,16 +347,18 @@ export function HomeSanctuaryScreen({
     getItemCount(player, 'exp_pill_3') +
     getItemCount(player, 'exp_pill_4');
   const power = displayPartyPower(player);
+  const previewLevelSteps = pillStep.ready
+    ? Math.max(1, effectiveUpgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps)
+    : 1;
   const nextLvPowerDelta = (() => {
-    const previewSteps = pillStep.ready
-      ? Math.max(1, effectiveUpgradeMode === 'max' && maxAffordLevels > 0 ? maxAffordLevels : wantSteps)
-      : 1;
     const simPlayer: PlayerState = {
       ...player,
-      roster: { ...player.roster, hero: { ...heroProg, level: heroProg.level + previewSteps } },
+      roster: { ...player.roster, hero: { ...heroProg, level: heroProg.level + previewLevelSteps } },
     };
     return Math.max(0, displayPartyPower(simPlayer) - power);
   })();
+  const nextLvDeltaLabel =
+    previewLevelSteps > 1 ? `升${previewLevelSteps}级战力` : '下级战力';
   const cultivatePowerDelta = (() => {
     const richSim: PlayerState = {
       ...player,
@@ -407,6 +414,13 @@ export function HomeSanctuaryScreen({
   };
 
   const dojo = getIdleDojoView(player, now);
+  const discountPillOffer = progression.features.caveMarket
+    ? getCaveMarketStock(player).offers.find((o) => o.id === 'offer_plugin_destiny_pack_daily')
+    : undefined;
+  const showBand2MarketCallout =
+    progression.features.caveMarket &&
+    !progression.features.natalArtifact &&
+    Boolean(discountPillOffer && discountPillOffer.remaining > 0);
   const latestAnecdote = dojo.recentAnecdotes.length > 0 ? dojo.recentAnecdotes[dojo.recentAnecdotes.length - 1] : null;
   const artifact = normalizeNatalArtifact(player.natalArtifact);
   const artifactForm = artifact ? NATAL_ARTIFACT_FORM_MAP.get(artifact.form ?? 'sword') : null;
@@ -422,6 +436,8 @@ export function HomeSanctuaryScreen({
     powerBefore: number;
     powerAfter: number;
     note: string;
+    unlocks?: readonly { name: string; tag: string }[];
+    ctaLabel?: string;
   } | null>(null);
   const realmMapRef = useRef<HTMLElement | null>(null);
 
@@ -435,6 +451,11 @@ export function HomeSanctuaryScreen({
       const toTier = getProgress(ms.state, 'hero').breakthroughTier;
       const toRealm = breakthroughLabel(toTier);
       const powerAfter = displayPartyPower(ms.state);
+      const nextAct = getGameProgression(ms.state).act;
+      const mergesAct3 = toTier === 1 && nextAct >= 3;
+      if (mergesAct3) {
+        onSuppressActCeremony?.(3);
+      }
       setPlayer(ms.state);
       playSfx('win');
       setBreakthroughModal({
@@ -443,6 +464,8 @@ export function HomeSanctuaryScreen({
         powerBefore,
         powerAfter,
         note: ms.note || res.message,
+        unlocks: mergesAct3 ? ACT_CEREMONY_SPECS[3].unlocks : undefined,
+        ctaLabel: mergesAct3 ? '收摄灵气 · 择道筑基 →' : undefined,
       });
       pushNotice(ms.note ? `${res.message} · ${ms.note}` : res.message);
       return;
@@ -688,20 +711,20 @@ export function HomeSanctuaryScreen({
                   <span>
                     <span className="text-stone-400">Lv.{nextNodeMinLv} 启 {nextLayerLabel}</span>
                     {nextLvPowerDelta > 0 ? (
-                      <span className="ml-2.5 text-amber-200/90">下级战力 +{formatPower(nextLvPowerDelta)}</span>
+                      <span className="ml-2.5 text-amber-200/90">{nextLvDeltaLabel} +{formatPower(nextLvPowerDelta)}</span>
                     ) : null}
                   </span>
                 ) : nextRealmName ? (
                   <span>
                     <span className="text-stone-400">Lv.{minLv} 破入{nextRealmName}</span>
                     {nextLvPowerDelta > 0 ? (
-                      <span className="ml-2.5 text-amber-200/90">下级战力 +{formatPower(nextLvPowerDelta)}</span>
+                      <span className="ml-2.5 text-amber-200/90">{nextLvDeltaLabel} +{formatPower(nextLvPowerDelta)}</span>
                     ) : null}
                   </span>
                 ) : (
                   <span className="text-stone-400">
                     大罗无境 · 等级无限递增
-                    {nextLvPowerDelta > 0 ? ` · 下级战力 +${formatPower(nextLvPowerDelta)}` : ''}
+                    {nextLvPowerDelta > 0 ? ` · ${nextLvDeltaLabel} +${formatPower(nextLvPowerDelta)}` : ''}
                   </span>
                 )}
               </p>
@@ -1008,7 +1031,7 @@ export function HomeSanctuaryScreen({
               <button
                 type="button"
                 onClick={onClaimGuide}
-                className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
+                className="btn-seal min-h-[38px] shrink-0 px-5 py-2 text-xs sm:text-sm"
               >
                 收下机缘礼赏 →
               </button>
@@ -1023,7 +1046,7 @@ export function HomeSanctuaryScreen({
                   playSfx('click');
                   onNavigate(curStep.target);
                 }}
-                className="btn-seal shrink-0 px-5 py-2 text-xs sm:text-sm"
+                className="btn-seal min-h-[38px] shrink-0 px-5 py-2 text-xs sm:text-sm"
               >
                 {curStep.targetLabel} →
               </button>
@@ -1055,6 +1078,36 @@ export function HomeSanctuaryScreen({
           </div>
         </section>
       )}
+
+      {/* Band 2 炼气 4 重初阶坊市货栈轻量揭幕引导条：未购每日 82 折丹匣时显 1 键直达，买完即自动隐退零常驻膨胀 */}
+      {showBand2MarketCallout && discountPillOffer ? (
+        <div
+          data-callout="band2-market-deal"
+          className="reveal-up flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-amber-500/[0.08] px-3.5 py-2.5 text-xs"
+        >
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded border border-amber-300/60 bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                82折特惠
+              </span>
+              <strong className="font-display text-amber-100">初阶坊市货栈已启封</strong>
+            </div>
+            <p className="text-[11px] text-stone-300">
+              今日限购「{discountPillOffer.title}」仅 {discountPillOffer.goldCost} 灵石，省石囤丹冲筑基！
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('click');
+              onNavigate('workshop:market');
+            }}
+            className="btn-gilt min-h-[38px] shrink-0 px-3.5 py-1.5 text-xs font-semibold"
+          >
+            直达坊市货栈 →
+          </button>
+        </div>
+      ) : null}
 
       {/* 历史/已达成的破境与百级天道里程碑（仅当确有待领项时浮出一行轻盈金条，绝不占常驻空间） */}
       {milestoneView.pendingCount > 0 ? (
@@ -1138,7 +1191,7 @@ export function HomeSanctuaryScreen({
               onClick={() => onNavigate('gacha')}
               className="btn-jade btn-jade--gold min-h-[36px] px-3 py-1 text-[11px]"
             >
-              ✦ 寻访名宿 · 帖×{availableGachaPulls} ›
+              ✦ 寻访道友 · 帖×{availableGachaPulls} ›
             </button>
           ) : null}
           <button
@@ -1464,12 +1517,25 @@ export function HomeSanctuaryScreen({
               </div>
             </div>
             <p className="text-xs leading-relaxed text-stone-300/90">{breakthroughModal.note}</p>
+            {breakthroughModal.unlocks && breakthroughModal.unlocks.length > 0 ? (
+              <div className="space-y-1.5 rounded-xl border border-amber-400/25 bg-black/35 px-3.5 py-2.5 text-left">
+                <div className="font-mono text-[10px] tracking-[0.2em] text-amber-300/90">
+                  ✦ {breakthroughModal.toRealm}新启 · 大道初分
+                </div>
+                {breakthroughModal.unlocks.map((u) => (
+                  <div key={u.name} className="flex flex-col gap-0.5 border-t border-white/[0.06] pt-1.5 first:border-t-0 first:pt-0">
+                    <strong className="font-display text-xs text-amber-100">{u.name}</strong>
+                    <span className="text-[11px] leading-snug text-stone-300/90">{u.tag}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={() => setBreakthroughModal(null)}
               className="btn-gilt min-h-[42px] w-full text-sm font-semibold"
             >
-              收摄灵气 · 继赴仙途 →
+              {breakthroughModal.ctaLabel ?? '收摄灵气 · 继赴仙途 →'}
             </button>
           </section>
         </div>

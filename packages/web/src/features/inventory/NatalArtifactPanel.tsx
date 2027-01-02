@@ -621,8 +621,8 @@ export function NatalArtifactPanel({
             <InfoTip
               iconOnly
               title="天材地宝 · 三阶梯队 × 一物三用"
-              body="初阶地珍（渡第一劫 / 卷二油火丹窟 / 一煞秘境起）、中阶玄珍（二煞 / 卷三+ / 心魔劫）、传说天宝（三煞+ / 金丹坊市 / 万法归墟 / 元婴云游）。每枚均可自由三选一：祭炼开神通、吞服换修为悟道印、或寄拍变现。"
-              meta="梯度产出：卷二/一煞起产初阶地珍 · 绝不抢占前期节奏"
+              body="初阶地珍（破入筑基后 · 卷二油火丹窟 / 一煞秘境 / 坊市稀珍起）、中阶玄珍（二煞 / 卷三+ / 心魔劫）、传说天宝（三煞+ / 金丹坊市 / 万法归墟 / 元婴云游）。每枚均可自由三选一：祭炼开神通、吞服换修为悟道印、或寄拍变现。"
+              meta="梯度产出：破入筑基后起产初阶地珍 · 绝不抢占前期节奏"
             />
           </div>
           <span className="text-[10px] text-stone-400">点奇珍名查神通</span>
@@ -703,7 +703,7 @@ export function NatalArtifactPanel({
           </div>
         ) : (
           <p className="border-y border-white/[0.08] py-3 text-xs text-stone-400">
-            奇珍匣暂无存货（渡第一劫 / 卷二油火丹窟 / 一煞秘境起产初阶地珍；二煞 / 卷三+ / 心魔劫产中阶玄珍；三煞+ / 金丹坊市 / 万法归墟产传说天宝）
+            奇珍匣暂无存货（破入筑基后 · 卷二油火丹窟 / 一煞秘境 / 坊市稀珍起产初阶地珍；二煞 / 卷三+ / 心魔劫产中阶玄珍；三煞+ / 金丹坊市 / 万法归墟产传说天宝）
           </p>
         )}
 
@@ -766,7 +766,7 @@ export function NatalArtifactPanel({
             </h3>
             <p className="relative mt-1 text-xs text-amber-200/85">{awakenCeremony.formLabel}</p>
             <p className="relative mt-2.5 text-xs leading-relaxed text-stone-300">
-              本命灵宝已与血脉相连，战时自动御灵随战，后续可吞噬闲置灵器或祭炼奇珍蜕变四态神通！
+              本命法宝已与血脉相连，战时自动御灵随战，后续可吞噬闲置灵器或祭炼奇珍蜕变神通！
             </p>
             <button
               type="button"

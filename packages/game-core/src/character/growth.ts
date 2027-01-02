@@ -868,7 +868,7 @@ export function tryInfuseXiuweiToLevel(state: PlayerState, templateId = 'hero'):
   const leveled = grantCharacterExpAndLevel(spentState, targetId, needExp);
   const ms = grantCrossedMilestones(s, leveled.state);
   const newLv = getProgress(ms.state, targetId).level;
-  const baseMsg = `化修为淬体：消耗 ${cost} 修为，全队道脉共鸣升至 Lv.${newLv}！`;
+  const baseMsg = `化修为淬体：消耗 ${cost} 修为，全队同步升至 Lv.${newLv}！`;
   return {
     ok: true,
     state: ms.state,

@@ -410,7 +410,7 @@ export function ExpeditionMiniBattleModal({
               onClick={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
               aria-label="摸鱼老板键伪装"
               title="老板键一键伪装（Alt+B / Option+B）"
-              className="btn-subtle min-h-[32px] px-2 py-1 text-[11px] text-stone-200 sm:px-2.5"
+              className="btn-subtle min-h-[36px] min-w-[40px] px-2 py-1 text-[11px] text-stone-200 sm:px-2.5"
             >
               伪装
             </button>
@@ -418,7 +418,7 @@ export function ExpeditionMiniBattleModal({
               <button
                 type="button"
                 onClick={() => setPlaying((p) => !p)}
-                className="btn-subtle min-h-[32px] px-2 py-1 text-[11px] text-amber-100 sm:px-2.5"
+                className="btn-subtle min-h-[36px] min-w-[42px] px-2.5 py-1 text-[11px] text-amber-100"
               >
                 {playing ? '暂停' : '继续'}
               </button>
@@ -430,7 +430,7 @@ export function ExpeditionMiniBattleModal({
                   type="button"
                   aria-pressed={speedMult === spd}
                   onClick={() => pickSpeed(spd)}
-                  className={`min-h-[30px] px-1.5 font-mono text-[10px] transition sm:px-2 sm:text-[11px] ${
+                  className={`min-h-[36px] min-w-[36px] px-2 font-mono text-[11px] transition ${
                     speedMult === spd
                       ? 'bg-amber-400/25 font-bold text-amber-100'
                       : 'text-stone-400 hover:text-stone-200'
@@ -443,7 +443,7 @@ export function ExpeditionMiniBattleModal({
             <button
               type="button"
               onClick={() => setLogOpen(true)}
-              className="btn-subtle min-h-[32px] px-2 py-1 text-[11px] text-stone-200 sm:px-2.5"
+              className="btn-subtle min-h-[36px] min-w-[42px] px-2.5 py-1 text-[11px] text-stone-200"
             >
               战报
             </button>
@@ -455,7 +455,7 @@ export function ExpeditionMiniBattleModal({
                     setCursor(replayEvents.length);
                     setPlaying(false);
                   }}
-                  className="btn-jade min-h-[32px] px-2.5 py-1 text-[11px]"
+                  className="btn-jade min-h-[36px] px-3 py-1 text-[11px]"
                 >
                   跳过 ››
                 </button>
@@ -467,7 +467,7 @@ export function ExpeditionMiniBattleModal({
                   setCursor(0);
                   setPlaying(true);
                 }}
-                className="btn-subtle min-h-[32px] px-2 py-1 text-[11px] sm:px-2.5"
+                className="btn-subtle min-h-[36px] min-w-[42px] px-2.5 py-1 text-[11px]"
               >
                 重播
               </button>
@@ -591,7 +591,7 @@ export function ExpeditionMiniBattleModal({
                     setCursor(replayEvents.length);
                     setPlaying(false);
                   }}
-                  className="btn-jade px-3 py-1.5 text-xs"
+                  className="btn-jade min-h-[36px] px-3 py-1.5 text-xs"
                 >
                   跳过 ››
                 </button>
@@ -641,7 +641,7 @@ export function ExpeditionMiniBattleModal({
                       onClose();
                       onAdjustFormation();
                     }}
-                    className="btn-jade flex-1 px-4 py-2 text-xs sm:flex-none sm:py-2.5"
+                    className="btn-jade min-h-[38px] flex-1 px-4 py-2 text-xs sm:flex-none sm:py-2.5"
                   >
                     ❖ 调阵再战
                   </button>
@@ -649,7 +649,7 @@ export function ExpeditionMiniBattleModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="btn-seal flex-1 px-5 py-2 text-xs sm:w-auto sm:flex-none sm:py-2.5 sm:text-sm"
+                  className="btn-seal min-h-[38px] flex-1 px-5 py-2 text-xs sm:w-auto sm:flex-none sm:py-2.5 sm:text-sm"
                 >
                   {continueLabel ?? (won ? '收下战利品 · 继续前行 →' : '继续 →')}
                 </button>

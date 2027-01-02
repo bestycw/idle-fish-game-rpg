@@ -105,8 +105,8 @@ export function getProgressionBand(state: PlayerState): ProgressionBand {
   if (m.maxTier >= 2 || m.cleared >= 4 || m.maxLevel >= realmStartLevel(3)) {
     return 4;
   }
-  // Band 3: 筑基铸宝（严守破入筑基境 tier>=1 / 渡第3劫 / 炼气压境老怪 Lv.100+；绝不因炼气期渡第一劫提前 27 级引爆！）
-  if (m.maxTier >= 1 || m.cleared >= 3 || m.maxLevel >= 100) {
+  // Band 3: 筑基铸宝（严守破入筑基境 tier>=1 / 渡第3劫 / 压境达开光门槛 realmStartLevel(2)）
+  if (m.maxTier >= 1 || m.cleared >= 3 || m.maxLevel >= realmStartLevel(2)) {
     return 3;
   }
   // Band 2: 坊市破劫（炼气 4 重 / Lv.10 / 累计 3 胜 — 与主卡「Lv.10 启 4 重」严丝合缝！）

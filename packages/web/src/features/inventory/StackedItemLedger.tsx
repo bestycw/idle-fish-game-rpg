@@ -1,4 +1,5 @@
 import {
+  getGameProgression,
   listOwnedStackables,
   resolveWorldPreset,
   tItem,
@@ -16,6 +17,7 @@ export function StackedItemLedger({
 }) {
   const items = listOwnedStackables(player).filter((it) => it.id !== 'reroll_dust');
   const preset = resolveWorldPreset(player);
+  const progression = getGameProgression(player);
 
   return (
     <details className="console-details mb-2">
@@ -48,7 +50,9 @@ export function StackedItemLedger({
           ))
         ) : (
           <p className="col-span-full text-xs text-muted-foreground">
-            核心五大资源（灵石/寻访帖/修为/器魂材/悟道印）可在顶栏或洞府摸鱼道场查看。
+            {progression.features.expeditionTalents || progression.features.gearForge
+              ? '常用资源（灵石/寻访帖/修为/器胚碎片/悟道印）可在顶栏或洞府查看。'
+              : '常用资源（灵石、修为与寻访帖等）可在顶栏或洞府摸鱼道场查看。'}
           </p>
         )}
       </div>

@@ -212,13 +212,13 @@ export function RealmMeridian({
             })}
 
             <div className="absolute left-1/2 top-1/2 w-[6.5rem] -translate-x-1/2 -translate-y-1/2 text-center">
-              <p className="font-mono text-[9px] tracking-[0.38em] text-muted-foreground/65">
+              <p className="font-mono text-[9px] tracking-[0.38em] text-stone-300">
                 {atMax && nodesFull ? '至境' : '本境'}
               </p>
               <h3 className="font-display mt-0.5 text-[34px] leading-none tracking-[0.2em] text-foreground">
                 {realm}
               </h3>
-              <p className="mt-1.5 font-mono text-[10px] text-primary/75">
+              <p className="mt-1.5 font-mono text-[10px] text-amber-200/95">
                 {nodesFull
                   ? nextRealm
                     ? `圆满 · ${nextRealm}`
@@ -226,11 +226,11 @@ export function RealmMeridian({
                   : `${nextLayer}重 · ${layerGain}`}
               </p>
               {stackedHere ? (
-                <p className="mt-0.5 font-mono text-[9px] text-muted-foreground/80">
+                <p className="mt-0.5 font-mono text-[9px] text-stone-300">
                   本境已叠 {stackedHere}
                 </p>
               ) : (
-                <p className="mt-0.5 font-mono text-[9px] text-muted-foreground/70">
+                <p className="mt-0.5 font-mono text-[9px] text-stone-300">
                   每重 {layerGain}
                 </p>
               )}
@@ -277,7 +277,7 @@ export function RealmMeridian({
               {perkHere.map((p) => `${p.label} · ${p.effectLine}`).join('  ')}
             </p>
           ) : currentTier === 0 ? (
-            <p className="mb-1.5 text-center font-mono text-[10px] text-muted-foreground/70">
+            <p className="mb-1.5 text-center font-mono text-[10px] text-stone-300">
               炼气夯基阶段 · 破入筑基大境启本命神通，主属性大幅跃升
             </p>
           ) : null}
@@ -322,7 +322,7 @@ export function RealmMeridian({
             </button>
           )}
           {preview.ready || canBreak ? (
-            <p className="mt-1.5 text-center font-mono text-[10px] leading-snug tabular-nums text-muted-foreground">
+            <p className="mt-1.5 text-center font-mono text-[10px] leading-snug tabular-nums text-stone-300">
               {canBreak ? hint : '已达启脉等级，消耗修为当场点亮本重经脉'}
             </p>
           ) : null}
