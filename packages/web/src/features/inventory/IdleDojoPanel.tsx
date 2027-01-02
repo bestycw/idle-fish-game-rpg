@@ -158,7 +158,7 @@ export function IdleDojoPanel({
   const hasLegacyHerbs = legacyHerbs >= herbUnitCost;
 
   return (
-    <div className={hasLegacyHerbs ? 'grid grid-cols-1 items-start gap-4 pb-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] lg:pb-4' : 'mx-auto max-w-4xl space-y-4 pb-20 lg:pb-4'}>
+    <div className={hasLegacyHerbs ? 'grid grid-cols-1 items-start gap-4 pb-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] lg:pb-4' : 'mx-auto max-w-5xl space-y-4 pb-20 lg:pb-4'}>
       {/* 1. 双界摸鱼台主卷宗（V26 拆除旧版35%宽“告别灵草中转”公告墓碑；仅当老档存留旧灵草时才显一键清仓炼丹卡） */}
       <article className="folio-frame reveal-up space-y-4 px-4 py-4 sm:px-6 sm:py-5">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -201,7 +201,7 @@ export function IdleDojoPanel({
                 data-guide-id="guide-dojo-rest"
                 disabled={view.quickLeft <= 0}
                 onClick={onPushMoyu}
-                className="btn-seal col-span-2 whitespace-nowrap px-3.5 py-2 text-xs sm:col-auto"
+                className="btn-seal col-span-2 min-h-[36px] whitespace-nowrap px-3.5 py-2 text-xs sm:col-auto"
               >
                 {canGamble
                   ? `带薪摸鱼 · 可连押加码 (${view.quickLeft}/${view.quickLimit})`
@@ -212,7 +212,7 @@ export function IdleDojoPanel({
                 <button
                   type="button"
                   onClick={onCashOutMoyu}
-                  className="btn-jade btn-jade--gold px-3 py-2 text-center text-xs leading-tight"
+                  className="btn-jade btn-jade--gold min-h-[36px] px-3 py-2 text-center text-xs leading-tight"
                 >
                   {gambleStreak === 2
                     ? `稳收 ${r2MultLabel} (+2印)`
@@ -223,7 +223,7 @@ export function IdleDojoPanel({
                 <button
                   type="button"
                   onClick={onPushMoyu}
-                  className="btn-seal flex flex-col items-center justify-center px-2.5 py-1.5 text-center leading-tight"
+                  className="btn-seal flex min-h-[36px] flex-col items-center justify-center px-2.5 py-1.5 text-center leading-tight"
                 >
                   {gambleStreak === 1 ? (
                     <>
@@ -245,7 +245,7 @@ export function IdleDojoPanel({
               type="button"
               onClick={onCollect}
               disabled={view.active && !view.canCollect}
-              className={`btn-jade whitespace-nowrap px-3.5 py-2 text-xs ${view.canCollect ? 'btn-jade--gold' : ''} ${dailyAvailable ? '' : 'col-span-2 sm:col-auto'}`}
+              className={`btn-jade min-h-[36px] whitespace-nowrap px-3.5 py-2 text-xs ${view.canCollect ? 'btn-jade--gold' : ''} ${dailyAvailable ? '' : 'col-span-2 sm:col-auto'}`}
             >
               {!view.active
                 ? '开启吐纳'
@@ -258,7 +258,7 @@ export function IdleDojoPanel({
                 type="button"
                 onClick={onClaimDaily}
                 title={staminaFull ? '当前体力已满，仍可立即领取每日免费寻访帖 ×1 与悟道印 +5（耗体后再领还可额外获 +20 体）' : '领取每日免费体力 +20、寻访帖 ×1 与悟道印 +5'}
-                className="btn-jade btn-jade--gold whitespace-nowrap px-3 py-2 text-xs"
+                className="btn-jade btn-jade--gold min-h-[36px] whitespace-nowrap px-3 py-2 text-xs"
               >
                 {confirmFullDaily && staminaFull
                   ? '确认满体领帖×1'

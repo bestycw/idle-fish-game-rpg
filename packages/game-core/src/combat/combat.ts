@@ -424,7 +424,16 @@ function resolveTraitStrike(state: BattleState, owner: UnitRuntime, hit: Strike,
 function resolveRuleDamage(state: BattleState, owner: UnitRuntime, target: UnitRuntime, damage: number,
   report: Parameters<HitContext['strike']>[2], rng?: Rng,
   options: {credit?: boolean; arrow?: boolean; bypass?: boolean; beforeReport?: (result: DamageResult) => void} = {}) {
-  const result = absorbDamage(target, damage, options.bypass);
+  let effectiveDmg = damage;
+  // 统一接入首回合防 1T FTK 校验（与 ruleBus.dealRuleDamage 100% 同源）
+  if (state.antiFtkTurn1 && state.turn <= 1 && state.enemy.units.includes(target)) {
+    const capHit = Math.max(1, Math.floor(target.maxHp * 0.36));
+    const floorHp = Math.max(1, Math.floor(target.maxHp * 0.22));
+    const maxHpLoss = Math.max(0, target.hp - floorHp);
+    const maxAllowed = options.bypass ? maxHpLoss : target.shield + maxHpLoss;
+    effectiveDmg = Math.max(0, Math.min(effectiveDmg, capHit, maxAllowed));
+  }
+  const result = absorbDamage(target, effectiveDmg, options.bypass);
   options.beforeReport?.(result);
   emit(state, 'follow_up', {actor:owner.name,actorUid:owner.uid,target:target.name,targetUid:target.uid,
     amount:result.amount, ...(options.bypass ? {} : {absorbed:result.absorbed}),

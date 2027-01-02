@@ -288,8 +288,10 @@ export default function App() {
   const dojoNavBadge = useMemo(() => {
     if (!progression.tabs.workshop) return false;
     const view = getIdleDojoView(player);
-    // 新开洞府未启灵脉、灵脉蓄满 ≥4 小时、尚未铸本命或行囊有新奇珍时亮标
-    const dojoSub = progression.features.idleDojo && (!view.active || view.readyHours >= 4);
+    // 新开洞府未启灵脉、首次解锁且带薪摸鱼未尝鲜、灵脉蓄满 ≥4 小时、尚未铸本命或行囊有新奇珍时亮标
+    const dojoSub =
+      progression.features.idleDojo &&
+      (!view.active || view.readyHours >= 4 || (!player.idleDojo?.quickDay && view.quickLeft > 0));
     const artifactSub =
       progression.features.natalArtifact &&
       (!player.natalArtifact || totalTreasureCount(player) > 0);
@@ -549,7 +551,7 @@ export default function App() {
       } else {
         setTrialsCategory('expedition');
         setScreen('trials');
-        pushNotice('先完成首趟秘境（或升至 Lv.10 炼气 3 重）开启洞府摸鱼道场。');
+        pushNotice('先完成首趟秘境（或升至 Lv.6 炼气 3 重）开启洞府摸鱼道场。');
       }
     } else if (target === 'workshop:artifact') {
       if (prog.tabs.workshop && prog.features.natalArtifact) {
@@ -586,7 +588,7 @@ export default function App() {
         setScreen('gacha');
       } else {
         setScreen('characters');
-        pushNotice('完成首趟秘境（或升至 Lv.10 炼气 3 重）后开启道友寻访。');
+        pushNotice('完成首趟秘境（或升至 Lv.6 炼气 3 重）后开启道友寻访。');
       }
     }
   };
@@ -726,7 +728,7 @@ export default function App() {
   const showDock = screen !== 'prologue' && !combatFocus;
   const scrollMain =
     screen === 'home' ||
-    (screen === 'trials' && trialsCategory !== 'dungeons') ||
+    screen === 'trials' ||
     screen === 'workshop' ||
     screen === 'codex' ||
     screen === 'gacha' ||

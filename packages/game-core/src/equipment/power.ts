@@ -1,6 +1,8 @@
 import {
   deriveGrowthStats,
+  effectiveLevelForStats,
   getProgress,
+  minBreakthroughLevel,
 } from '../character/growth.js';
 import { getTemplate } from '../character/templates.js';
 import { normalizeFormation } from '../formation/formation.js';
@@ -53,9 +55,9 @@ const W: Record<keyof EquipmentBonuses, number> = {
   finalDmgBonus: 200,
 };
 
-/** 条件词战斗仍按真实 %；战力读数勿再 ×12 抬成「一件顶半身」 */
-const CONDITION_PER_PCT = 4;
-const COMBAT_T3_SCORE = 80;
+/** 条件词战斗仍按真实 %；战力读数收敛至温和权重，杜绝单件史诗饰品抵 4 名同级道友造成 12× 队内断层 */
+const CONDITION_PER_PCT = 2.0;
+const COMBAT_T3_SCORE = 42;
 
 /**
  * 全队战力读数缩表（与 `CHAPTER_BANDS` 同倍率）。
@@ -127,19 +129,43 @@ function addBonuses(a: EquipmentBonuses, b: EquipmentBonuses): EquipmentBonuses 
 function growthToBonuses(state: PlayerState, templateId: string): EquipmentBonuses {
   const template = getTemplate(templateId);
   if (!template) return emptyBonuses();
-  const g = deriveGrowthStats(template, getProgress(state, templateId));
+  const prog = getProgress(state, templateId);
+  const g = deriveGrowthStats(template, prog);
+  // 连续身法与五维评级计算（消除 Math.round(spd) / Math.floor(rating) 离散跳变造成的 ±50%~69% 升级战力锯齿！）
+  const lv = Math.max(1, prog.level);
+  const tier = Math.max(0, prog.breakthroughTier);
+  const eff = effectiveLevelForStats(lv, tier);
+  const effLv = eff.effectiveLevel;
+  const firstBreakLv = minBreakthroughLevel(0);
+  const breakthroughLvRamp = lv >= 15 ? Math.min(1, (lv - 15) / Math.max(1, firstBreakLv - 15)) : 0;
+  let smoothSpdFactor = (1 + (effLv - 1) * 0.01 + tier * (0.01 + 0.06 * breakthroughLvRamp)) * eff.overSpdMult;
+  if (tier > 0 && lv >= minBreakthroughLevel(tier - 1)) {
+    const prevEff = effectiveLevelForStats(lv, tier - 1);
+    const prevSpdFloor =
+      (1 + (prevEff.effectiveLevel - 1) * 0.01 + (tier - 1) * (0.01 + 0.06 * breakthroughLvRamp)) *
+      prevEff.overSpdMult *
+      (lv >= firstBreakLv ? 1.06 : 1);
+    if (smoothSpdFactor < prevSpdFloor) smoothSpdFactor = prevSpdFloor;
+  }
+  const intSpdBase = Math.max(1, Math.round(template.baseSpd * smoothSpdFactor));
+  const smoothSpd = Math.max(1, template.baseSpd * smoothSpdFactor + (g.spd - intSpdBase));
+  const smoothCrit = g.critRating + ((effLv - 1) * 0.4 - Math.floor((effLv - 1) * 0.4));
+  const smoothCritDmg = g.critDmgRating + ((effLv - 1) * 0.3 - Math.floor((effLv - 1) * 0.3));
+  const smoothPen = g.penRating + ((effLv - 1) * 0.25 - Math.floor((effLv - 1) * 0.25));
+  const smoothMastery = g.masteryRating + ((effLv - 1) * 0.35 - Math.floor((effLv - 1) * 0.35));
+  const smoothTenacity = g.tenacityRating + ((effLv - 1) * 0.2 - Math.floor((effLv - 1) * 0.2));
   return {
     ...emptyBonuses(),
     atk: g.atk,
     def: g.def,
     res: g.res,
     maxHp: g.maxHp,
-    spd: g.spd,
-    critRating: g.critRating,
-    critDmgRating: g.critDmgRating,
-    penRating: g.penRating,
-    masteryRating: g.masteryRating,
-    tenacityRating: g.tenacityRating,
+    spd: smoothSpd,
+    critRating: smoothCrit,
+    critDmgRating: smoothCritDmg,
+    penRating: smoothPen,
+    masteryRating: smoothMastery,
+    tenacityRating: smoothTenacity,
     fortuneRating: g.fortuneRating,
     dodge: g.dodge,
     lifesteal: g.lifesteal,

@@ -331,6 +331,36 @@ export const TERM_LEXICON: TermEntry[] = [
     family: 'aid',
     blurb: '每次行动开始，按生命上限比例抬血。通常 4%。可被驱散。',
   },
+  {
+    id: 'rare_echo',
+    name: '回响',
+    family: 'rating',
+    blurb: '施放主动技能后有概率追加回响余波，再次对目标造成部分威力。',
+  },
+  {
+    id: 'rare_qi_siphon',
+    name: '锁息',
+    family: 'rating',
+    blurb: '攻击命中时压制并削减敌方灵气，拖慢敌方大招节奏。',
+  },
+  {
+    id: 'rare_crit_resist',
+    name: '抗暴',
+    family: 'rating',
+    blurb: '降低被敌方打出暴击的概率，稳固前排承伤下限。',
+  },
+  {
+    id: 'rare_counter',
+    name: '反击',
+    family: 'rating',
+    blurb: '受击后有概率立刻反手斩击攻击者。',
+  },
+  {
+    id: 'rare_qi_refund',
+    name: '回元',
+    family: 'rating',
+    blurb: '施放主动技能后立刻返还固定点数的灵气，加快大招循环。',
+  },
 ];
 
 const BY_ID = new Map(TERM_LEXICON.map((e) => [e.id, e]));

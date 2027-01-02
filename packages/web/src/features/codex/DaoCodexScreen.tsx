@@ -245,24 +245,34 @@ export function DaoCodexScreen({
   const focusedKnown = focusedResonance ? discoveredSet.has(focusedResonance.id) : false;
   const focusedRevealed = focusedResonance ? focusedKnown || revealedSet.has(focusedResonance.id) : false;
 
+  const artifactOnly = showArtifactBranch && !progression.features.causalForge;
+
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-1 sm:p-2">
-      {/* 极简 3 页首：因果法阵台 / 积木百科 / 证道与构筑码 */}
+      {/* 极简 3 页首：按已择大道动态展示主标题（主修万物器灵道时首屏直推万物赋予台，绝不用未选分支泼冷水！） */}
       <header className="space-y-3 border-b border-white/10 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <h2 className="font-display text-xl font-bold tracking-wide text-amber-100">
-              《道藏》因果法阵
+              {artifactOnly ? '《道藏》万物赋予台' : '《道藏》因果法阵'}
             </h2>
             <InfoTip
               iconOnly
-              title="《道藏》自编因果法阵"
-              body="自由拼装【因 × 果 × 律】因果法阵，让一记动作引动的道韵自动触发下一重法阵，织出永动连携并在下方演武桩 0 体力瞬测。"
+              title={artifactOnly ? '《道藏》万物赋予台' : '《道藏》自编因果法阵'}
+              body={
+                artifactOnly
+                  ? '给人物、武器、胸甲三槽铭刻法则道韵，在实战中自动触发三才共鸣；后续择选【因果阵道】后将同步解封自编因果回路。'
+                  : '自由拼装【因 × 果 × 律】因果法阵，让一记动作引动的道韵自动触发下一重法阵，织出永动连携并在下方演武桩 0 体力瞬测。'
+              }
             />
           </div>
           <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
-            <span>法阵 <b className="text-stone-100">{customLaws.length}/{slotCap}</b></span>
-            <span>阵法连携 <b className="text-stone-100">{causalGraph.edges.length}</b></span>
+            {progression.features.causalForge ? (
+              <>
+                <span>法阵 <b className="text-stone-100">{customLaws.length}/{slotCap}</b></span>
+                <span>阵法连携 <b className="text-stone-100">{causalGraph.edges.length}</b></span>
+              </>
+            ) : null}
             {showArtifactBranch ? (
               <span>
                 共鸣{' '}
@@ -280,7 +290,7 @@ export function DaoCodexScreen({
         <nav className="flex flex-wrap items-center gap-1 border-t border-white/6 pt-1" aria-label="道藏分类">
           {(
             [
-              ['forge', '自编因果法阵'],
+              ['forge', artifactOnly ? '万物赋予台' : '自编因果法阵'],
               ['blocks', `大道万象谱 (${blocks.length})`],
               ['archive', '证道流派'],
             ] as const
@@ -373,16 +383,9 @@ export function DaoCodexScreen({
               onOpenReplay={(battle, title) => setReplay({ battle, title })}
               onOpenFormation={() => setFormationOpen(true)}
             />
-          ) : (
-            <section className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 text-xs text-stone-300">
-              <strong className="font-display text-sm text-amber-100">因果法阵图 · 未择【因果阵道】</strong>
-              <p className="mt-1 text-stone-400">
-                当前主修【万物器灵道】，可直接操控下方「万物赋予台」铭刻三槽道韵；下次破劫获大道道果后择选【因果阵道】即可解封自编因果法阵与木桩演武。
-              </p>
-            </section>
-          )}
+          ) : null}
 
-          {/* D. 万物赋予台（仅选【万物器灵道】或已悟道韵时纯净揭幕，避免纯因果分支玩家困惑） */}
+          {/* D. 万物赋予台（主修万物器灵道时直置首屏核心；双修时紧跟因果法阵下方） */}
           {progression.features.twinForge && (progression.chosenBranches.includes('artifact') || canAssignArts) ? (
             <section className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
@@ -391,7 +394,7 @@ export function DaoCodexScreen({
                   <InfoTip
                     iconOnly
                     title="万物赋予台"
-                    body="给人物、武器、胸甲三槽贴附法则道韵，直接接入上方同一张因果回路，触发隐藏三才共鸣。"
+                    body="给人物、武器、胸甲三槽贴附法则道韵，触发隐藏三才共鸣并在实战中自动联动。"
                   />
                 </div>
               </div>
@@ -410,6 +413,17 @@ export function DaoCodexScreen({
                 </div>
               )}
             </section>
+          ) : null}
+
+          {!progression.features.causalForge ? (
+            <details className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-2.5 text-xs text-stone-400">
+              <summary className="cursor-pointer select-none font-display text-stone-300">
+                ▸ 后续大道预告 · 自编因果法阵（下次破劫择选【因果阵道】解封）
+              </summary>
+              <p className="mt-1.5 leading-relaxed text-stone-400">
+                当前主修【万物器灵道】，上方「万物赋予台」即可铭刻人物、武器与胸甲三槽道韵；下次渡劫获大道道果后择选【因果阵道】，将同步开放自编因果法阵与木桩演武。
+              </p>
+            </details>
           ) : null}
         </div>
       ) : null}

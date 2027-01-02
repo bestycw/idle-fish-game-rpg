@@ -57,9 +57,9 @@ export function PartyReadinessStrip({
           <button
             type="button"
             onClick={onFormation}
-            className="btn-jade px-2.5 py-1 text-xs"
+            className="btn-jade min-h-[36px] px-2.5 py-1 text-xs"
           >
-            调整阵容 →
+            ❖ 九宫阵盘 →
           </button>
         ) : null}
       </div>

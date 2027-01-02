@@ -37,9 +37,11 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
   onFormation?: () => void;
 }) {
   const [desktopInspect, setDesktopInspect] = useState<DesktopInspectTarget>(null);
+  const [activeSheetTab, setActiveSheetTab] = useState<'stats' | 'realm' | 'skill' | 'gear'>(initialTab ?? 'gear');
   useEffect(() => {
     setDesktopInspect(null);
-  }, [templateId]);
+    setActiveSheetTab(initialTab ?? 'gear');
+  }, [templateId, initialTab]);
 
   const progression = getGameProgression(player);
   const preset = resolveWorldPreset(player);
@@ -72,7 +74,7 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
         <button
           type="button"
           onClick={onBack}
-          className="btn-subtle min-h-[34px] shrink-0 px-2.5 py-1 text-xs"
+          className="btn-subtle min-h-[36px] shrink-0 px-2.5 py-1 text-xs"
         >
           ← 名录
         </button>
@@ -88,7 +90,7 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
               key={id}
               aria-pressed={active}
               onClick={() => onSelect(id)}
-              className={`btn-tablet min-h-[34px] shrink-0 gap-1.5 px-2.5 py-1 text-xs ${
+              className={`btn-tablet min-h-[36px] shrink-0 gap-1.5 px-2.5 py-1 text-xs ${
                 active ? '!border-amber-400/75 !bg-amber-500/16 !text-amber-100' : ''
               }`}
             >
@@ -104,8 +106,13 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
         })}
       </nav>
 
-      {/* 黄金双栏：左主卷（舒展 6 脉佩装 + 精炼属性/境界/技能） + 右侧固定 320px 零遮挡灵器检视与神龛栏 */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      {/* 黄金双栏：仅在「装备」页展示右侧 320px 零遮挡灵器检视栏；切到「属性/境界/技能」释放 100% 横向呼吸感！ */}
+      {(() => {
+        const showGearSidebar = activeSheetTab === 'gear';
+        const showAspectSidebar = !showGearSidebar && progression.features.soulAspects;
+        const hasRightCol = showGearSidebar || showAspectSidebar;
+        return (
+      <div className={hasRightCol ? 'grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]' : 'grid grid-cols-1 items-start gap-6'}>
         <CharacterSheet
           key={`${templateId}-${initialTab ?? 'gear'}`}
           player={player}
@@ -117,8 +124,13 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
           onGoGacha={onGoGacha}
           onFormation={onFormation}
           onDesktopInspect={setDesktopInspect}
+          onTabChange={(nextTab) => {
+            setActiveSheetTab(nextTab);
+            if (nextTab !== 'gear') setDesktopInspect(null);
+          }}
         />
 
+        {hasRightCol ? (
         <aside
           className={
             showMobileSidebar
@@ -126,7 +138,8 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
               : 'hidden lg:block lg:space-y-5 lg:border-l lg:border-white/[0.08] lg:pl-6'
           }
         >
-          {/* 桌面端专属内嵌零遮挡装备检视面板（绝不悬浮覆盖六脉佩装槽） */}
+          {/* 桌面端专属内嵌零遮挡装备检视面板（仅装备页渲染，绝不在属性/境界/技能页死挂空框） */}
+          {showGearSidebar ? (
           <section className="hidden lg:block" aria-label="桌面端装备检视">
             {desktopInspect && inspectItem ? (() => {
               const worn = charEquipMap[desktopInspect.slot] === inspectItem.id;
@@ -206,6 +219,7 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
               </div>
             )}
           </section>
+          ) : null}
 
           {progression.features.soulAspects ? (
             <SoulAspectPanel
@@ -217,7 +231,7 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
             />
           ) : null}
 
-          {effects.length > 0 ? (
+          {showGearSidebar && effects.length > 0 ? (
             <section className="space-y-2 border-t border-white/[0.08] pt-4">
               <header className="flex items-center justify-between text-xs">
                 <strong className="font-display text-sm text-amber-100">装备特技</strong>
@@ -242,7 +256,7 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
             </section>
           ) : null}
 
-          {sets.size > 0 ? (
+          {showGearSidebar && sets.size > 0 ? (
             <section className="space-y-2 border-t border-white/[0.08] pt-4">
               <header className="flex items-center justify-between text-xs">
                 <strong className="font-display text-sm text-amber-100">套装组合</strong>
@@ -288,7 +302,10 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
             </section>
           ) : null}
         </aside>
+        ) : null}
       </div>
+        );
+      })()}
     </div>
   );
 }

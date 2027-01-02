@@ -238,6 +238,7 @@ type CharacterSheetProps = {
   onNotice?: (msg: string) => void;
   onGoGacha?: () => void;
   onDesktopInspect?: (target: DesktopInspectTarget) => void;
+  onTabChange?: (tab: SheetTab) => void;
 };
 
 /* ─── Morph Stone Section ─────────────────────────────────────── */
@@ -331,6 +332,7 @@ export function CharacterSheet({
   onGoGacha,
   onFormation,
   onDesktopInspect,
+  onTabChange,
 }: CharacterSheetProps) {
   const preset = resolveWorldPreset(player);
   const notice = onNotice ?? (() => undefined);
@@ -965,7 +967,7 @@ export function CharacterSheet({
               <button
                 type="button"
                 onClick={runAutoEquip}
-                className="btn-jade btn-jade--gold min-h-[34px] px-3 py-1.5 text-xs"
+                className="btn-jade btn-jade--gold min-h-[36px] px-3 py-1.5 text-xs"
               >
                 一键装备
               </button>
@@ -974,16 +976,16 @@ export function CharacterSheet({
               <button
                 type="button"
                 onClick={onFormation}
-                className="btn-jade min-h-[34px] px-3 py-1.5 text-xs"
+                className="btn-jade min-h-[36px] px-3 py-1.5 text-xs"
               >
-                ❖ 调阵
+                ❖ 九宫阵盘
               </button>
             ) : null}
           </div>
         ) : null}
       </header>
 
-      {/* 常驻「双节拍养成条」：精简为纯状态概览，冲重/破境统一收归【仙途】与【境界】页签，消灭三地重复入口与中阿混用 */}
+      {/* 常驻「双节拍养成条」：冲重/破境统一收归【仙途】主庭，消除多头重复入口 */}
       {owned && template.isHero ? (() => {
         const nodesFull = nodes >= CULTIVATION_NODES_PER_TIER;
         const nextNodeMinLv = !nodesFull ? cultivationNodeMinLevel(progress.breakthroughTier, nodes) : minBreakLv;
@@ -1001,11 +1003,11 @@ export function CharacterSheet({
             <span className="font-mono text-[10px] text-stone-400">
               {nodesFull
                 ? progress.level >= minBreakLv
-                  ? '已达破境等级 · 前往仙途/境界页破境'
+                  ? '已达破境等级 · 返回仙途破境'
                   : `待 Lv.${minBreakLv} 破境`
                 : progress.level >= nextNodeMinLv
-                  ? `已达启脉等级 · 可启 ${nodes + 1} 重（仙途/境界页吐纳）`
-                  : `待 Lv.${nextNodeMinLv} 启 ${nodes + 1} 重 · 仙途/境界页可吐纳`}
+                  ? `已达启脉等级 · 可回仙途冲 ${nodes + 1} 重`
+                  : `待 Lv.${nextNodeMinLv} 启 ${nodes + 1} 重`}
             </span>
           </div>
         );
@@ -1026,6 +1028,7 @@ export function CharacterSheet({
             type="button"
             onClick={() => {
               setTab(t.id);
+              onTabChange?.(t.id);
               if (t.id !== 'gear') {
                 setPickingSlot(null);
                 setPreviewItemId(null);

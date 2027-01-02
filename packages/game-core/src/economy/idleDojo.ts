@@ -1,5 +1,5 @@
 import { transactItems } from '../items/ledger.js';
-import { expToNextLevel, getProgress, grantCharacterExpAndLevel, syncRosterResonance } from '../character/growth.js';
+import { expToNextLevel, getProgress, grantCharacterExpAndLevel, realmStartLevel, syncRosterResonance } from '../character/growth.js';
 import { grantCrossedMilestones } from '../character/milestones.js';
 import { realmExpPillFor } from '../reward/expPills.js';
 import { GATHER_CAP, GATHER_HOUR, HERB_ID, normalizeGathering } from '../reward/gathering.js';
@@ -142,10 +142,10 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
   };
 }
 
-/** 辟谷境（tier >= 3）、压境 Lv.320 或破劫三重起，摸鱼道场离线蓄满上限由 12h 跃升至 24h */
+/** 辟谷境（tier >= 3）、压境达辟谷门槛或破劫三重起，摸鱼道场离线蓄满上限由 12h 跃升至 24h */
 export function effectiveDojoCapHours(player: PlayerState): number {
   const cult = getCultivationMetrics(player);
-  return cult.maxTier >= 3 || cult.maxLevel >= 320 || ascensionTierCount(player) >= 3 ? 24 : GATHER_CAP;
+  return cult.maxTier >= 3 || cult.maxLevel >= realmStartLevel(3) || ascensionTierCount(player) >= 3 ? 24 : GATHER_CAP;
 }
 
 /** 洞府初开（Act 2+）立刻开放带薪摸鱼连押加码，与前端 progressiveDisclosure.features.moyuGamble 100% 同源 */
@@ -156,28 +156,21 @@ export function canUseMoyuGamble(player: PlayerState): boolean {
 /** 渡过第一劫（或筑基境）后解锁高阶摸鱼加码（每日次数 3→4，2/3 轮倍率跃升 ×2.0 / ×3.5） */
 export function hasUpgradedMoyuGamble(player: PlayerState): boolean {
   const cult = getCultivationMetrics(player);
-  return cult.maxTier >= 1 || cult.maxLevel >= 100 || ascensionTierCount(player) >= 1 || hasDaoBranch(player, 'demon');
+  return cult.maxTier >= 1 || cult.maxLevel >= realmStartLevel(1) || ascensionTierCount(player) >= 1 || hasDaoBranch(player, 'demon');
 }
 
 export function effectiveQuickLimit(player: PlayerState): number {
   return hasUpgradedMoyuGamble(player) ? IDLE_DOJO_QUICK_LIMIT + 1 : IDLE_DOJO_QUICK_LIMIT;
 }
 
-/** V22.1 G4：摸鱼台倍率与大境界/压境等级双轨取高，避免纯修/压境玩家产率卡死 ×1.0 */
+/** V22.1 G4：摸鱼台倍率与大境界/压境等级双轨取高（严格挂靠 realmLadder 唯一真源），避免纯修/压境玩家产率卡死 ×1.0 */
 export function realmDojoOrder(player: PlayerState): number {
   const cult = getCultivationMetrics(player);
   const t = cult.maxTier;
   const lv = cult.maxLevel;
-  if (t >= 10 || lv >= 2140) return 10;
-  if (t >= 9 || lv >= 1760) return 9;
-  if (t >= 8 || lv >= 1420) return 8;
-  if (t >= 7 || lv >= 1120) return 7;
-  if (t >= 6 || lv >= 860) return 6;
-  if (t >= 5 || lv >= 640) return 5;
-  if (t >= 4 || lv >= 460) return 4;
-  if (t >= 3 || lv >= 320) return 3;
-  if (t >= 2 || lv >= 200) return 2;
-  if (t >= 1 || lv >= 100) return 1;
+  for (let order = 10; order >= 1; order -= 1) {
+    if (t >= order || lv >= realmStartLevel(order)) return order;
+  }
   return 0;
 }
 

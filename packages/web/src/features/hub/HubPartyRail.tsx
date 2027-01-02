@@ -112,7 +112,7 @@ export function HubPartyRail({ player, goal, onOpenFormation, onOpenCharacter }:
             )}
           </p>
           <GhostButton className="mt-2 w-full" onClick={onOpenFormation}>
-            调整阵容
+            ❖ 九宫阵盘
           </GhostButton>
         </div>
       </Panel>

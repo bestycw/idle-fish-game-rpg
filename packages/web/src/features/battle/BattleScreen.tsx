@@ -13,7 +13,7 @@ import { playSfx } from '@/lib/sfx';
 import { BattleGrid } from './BattleGrid';
 import { BattleEncounterBar } from './BattleEncounterBar';
 import { useBattleGridFx } from './useBattleGridFx';
-import { BattleSpeedControls, type BattleSpeed } from './BattleSpeedControls';
+import type { BattleSpeed } from './BattleSpeedControls';
 
 type BattleScreenProps = {
   battle: BattleState;
@@ -147,6 +147,59 @@ export function BattleScreen({
         modifierLabels={modifierLabels}
         resonanceLabels={resonanceLabels}
         onBossKey={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
+        controls={
+          <>
+            <button
+              type="button"
+              disabled={battle.status !== 'ongoing'}
+              onClick={onTogglePlayback}
+              className="inline-flex min-h-[28px] shrink-0 items-center rounded border border-white/15 bg-black/35 px-2 py-0.5 text-[11px] text-stone-200 transition hover:border-amber-400/50 disabled:opacity-40"
+            >
+              {playing ? '暂停' : '继续'}
+            </button>
+            <div className="inline-flex overflow-hidden rounded border border-white/15 bg-black/35 font-mono text-[11px]">
+              {([1, 2, 3] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={battle.status !== 'ongoing'}
+                  aria-pressed={speed === s}
+                  onClick={() => onSpeed(s)}
+                  className={`min-h-[28px] px-1.5 py-0.5 transition ${
+                    speed === s ? 'bg-amber-400/25 font-semibold text-amber-200' : 'text-stone-300 hover:text-white'
+                  }`}
+                >
+                  {s}×
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setLogOpen(true)}
+              className="inline-flex min-h-[28px] shrink-0 items-center rounded border border-white/15 bg-black/35 px-2 py-0.5 text-[11px] text-stone-200 transition hover:border-amber-400/50"
+            >
+              战报
+            </button>
+            <button
+              type="button"
+              disabled={battle.status !== 'ongoing'}
+              onClick={onSkip}
+              className="inline-flex min-h-[28px] shrink-0 items-center rounded border border-amber-400/55 bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-100 transition hover:bg-amber-500/30 disabled:opacity-40"
+            >
+              跳过 ››
+            </button>
+            {!repeatRemaining && onDevInstantWin && import.meta.env.DEV ? (
+              <button
+                type="button"
+                disabled={battle.status !== 'ongoing'}
+                onClick={onDevInstantWin}
+                className="inline-flex min-h-[28px] shrink-0 items-center rounded border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-200"
+              >
+                瞬胜
+              </button>
+            ) : null}
+          </>
+        }
       />
 
       <div className="battle-tactical-scroll flex flex-1 flex-col justify-center px-2 pt-1 sm:px-5">
@@ -205,18 +258,6 @@ export function BattleScreen({
         </details>
         </div>
       </div>
-      <footer className="battle-toolbar">
-      <button type="button" className="battle-log-trigger" onClick={onTogglePlayback}
-        disabled={battle.status !== 'ongoing'}>{playing ? '暂停' : '继续战斗'}</button>
-      <BattleSpeedControls
-        speed={speed}
-        onSpeed={onSpeed}
-        onSkip={onSkip}
-        onDevInstantWin={repeatRemaining ? undefined : onDevInstantWin}
-        disabled={battle.status !== 'ongoing'}
-      />
-      <button type="button" onClick={() => setLogOpen(true)} className="battle-log-trigger">完整战报</button>
-      </footer>
       {repeatRemaining > 0 && <div className="battle-batch-actions">
         <button type="button" onClick={onStopBatch}>停止连刷（余 {repeatRemaining}）</button>
         <button type="button" onClick={onSkipBatch}>跳过整批 · 含本场 {repeatRemaining + 1} 场</button>

@@ -157,7 +157,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
           title: '工位没变，你踏入了山海劫域',
           lines: [
             '现实里一小时，异界已是一场周天吐纳。',
-            '抬头望去，一座玄铁古廊已在写字楼窗外铺开——古今名宿【' + companionName + '】正仗兵相候。',
+            '抬头望去，一座盾鸣古廊已在写字楼窗外铺开——古今名宿【' + companionName + '】正仗兵相候。',
           ],
           cta: '迎上前去 →',
         },
@@ -166,7 +166,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
           title: `${quickName.trim() || '云行者'} × ${companionName} · 首战将启`,
           lines: [
             '「工位是你的洞府，摸鱼即是吐纳。」',
-            '先择一道开局秘宝，亲手打穿玄铁古廊第一战——战利品、洞府灵脉与带薪摸鱼皆在身后展开！',
+            '先择一道开局秘宝，亲手打穿盾鸣古廊第一战——战利品、洞府灵脉与带薪摸鱼皆在身后展开！',
           ],
           cta: '✦ 执剑入界 · 开启首战 →',
         },
@@ -174,7 +174,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
       const cur = quickBeats[Math.min(quickIntroBeat, quickBeats.length - 1)]!;
       const isLast = quickIntroBeat >= quickBeats.length - 1;
       return (
-        <section className="mx-auto flex min-h-[72vh] w-full max-w-lg flex-col items-center justify-center px-4 py-8 text-center">
+        <section className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-xl flex-col items-center justify-center px-4 py-8 text-center">
           <div key={quickIntroBeat} className="folio-frame reveal-up relative w-full overflow-hidden space-y-5 px-6 py-8 sm:px-8 sm:py-10">
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="font-mono tracking-[0.18em] text-amber-300/85">{cur.badge}</span>
@@ -239,7 +239,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
               工位没变，你有了另一种活法。
             </h2>
             <p className="text-xs leading-relaxed text-stone-300/90">
-              午夜电脑蓝屏的一瞬，玄铁古廊已在眼前展开——古今名宿神魂应召同行。
+              午夜电脑蓝屏的一瞬，盾鸣古廊已在眼前展开——古今名宿神魂应召同行。
               <br />
               你与初始道友【{companionName}】并肩而立，10 秒入界，亲手打响第一战。
             </p>

@@ -252,37 +252,37 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(res2.state.idleDojo?.gambleStreak, 1);
   });
 
-  it('千级破境门槛 + 压境夯基单调更强不变量（Lv.99 拦截、Lv.100 可破、Lv.250 破境保等级且凝底蕴不倒退）', () => {
+  it('千级破境门槛 + 压境夯基单调更强不变量（Lv.39 拦截、Lv.40 筑基可破、Lv.190 破境保等级且凝底蕴不倒退）', () => {
     let p = grantCurrency(createInitialPlayer(2001), 'xiuwei', 5000);
-    // Lv.99（即便手动 10 脉）未达筑基门槛 Lv.100，破境必被拦截
-    const lv99: PlayerState = {
+    // Lv.39（即便手动 10 脉）未达筑基门槛 Lv.40，破境必被拦截
+    const lv39: PlayerState = {
       ...p,
       roster: {
         ...p.roster,
-        hero: { ...p.roster.hero!, level: 99, cultivationNodes: 10, breakthroughTier: 0 },
+        hero: { ...p.roster.hero!, level: 39, cultivationNodes: 10, breakthroughTier: 0 },
       },
     };
-    assert.equal(minBreakthroughLevel(0), 100);
-    assert.equal(tryBreakthrough(lv99, 'hero').ok, false);
+    assert.equal(minBreakthroughLevel(0), 40);
+    assert.equal(tryBreakthrough(lv39, 'hero').ok, false);
 
-    // 压境至 炼气 Lv.250 再破筑基：保留 Lv.250、写入永久 foundationPct、且战力严格递增
-    const lv250: PlayerState = {
+    // 压境至 炼气 Lv.190 再破筑基：保留 Lv.190、写入永久 foundationPct、且战力严格递增
+    const lv190: PlayerState = {
       ...p,
       roster: {
         ...p.roster,
-        hero: { ...p.roster.hero!, level: 250, cultivationNodes: 10, breakthroughTier: 0 },
+        hero: { ...p.roster.hero!, level: 190, cultivationNodes: 10, breakthroughTier: 0 },
       },
     };
     const heroTpl = getTemplate('hero')!;
-    const beforeStats = deriveGrowthStats(heroTpl, getProgress(lv250, 'hero'));
-    const bt = tryBreakthrough(lv250, 'hero');
+    const beforeStats = deriveGrowthStats(heroTpl, getProgress(lv190, 'hero'));
+    const bt = tryBreakthrough(lv190, 'hero');
     assert.equal(bt.ok, true);
     if (bt.ok) {
       const afterHero = getProgress(bt.state, 'hero');
       assert.equal(afterHero.breakthroughTier, 1);
-      assert.equal(afterHero.level, 250, '压境破境后必须保留已修等级');
-      assert.equal(overLevelCount(250, 0), 150);
-      const expectedGain = overLevelFoundationGain(250, 0);
+      assert.equal(afterHero.level, 190, '压境破境后必须保留已修等级');
+      assert.equal(overLevelCount(190, 0), 150);
+      const expectedGain = overLevelFoundationGain(190, 0);
       assert.ok(expectedGain > 0 && expectedGain <= 0.035);
       assert.equal(afterHero.foundationPct, expectedGain);
       const afterStats = deriveGrowthStats(heroTpl, afterHero);
@@ -293,8 +293,8 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
 
   it('无限升级 + 1-① 道脉共鸣 + 流派 1 双节拍阶梯启脉 + 炼气极境秘闻与雷劫减压', () => {
     let p = grantCurrency(createInitialPlayer(2002), 'xiuwei', 2000);
-    // 连续注灵直接突破 Lv.100 达到 炼气 Lv.220+（绝不封顶！）
-    const leveled = grantCharacterExpAndLevel(p, 'hero', 1_200_000);
+    // 连续注灵直接突破 Lv.40 达到 炼气 Lv.220+（绝不封顶！）
+    const leveled = grantCharacterExpAndLevel(p, 'hero', 1_300_000);
     p = checkOverLevelSecrets(leveled.state);
     const hero = getProgress(p, 'hero');
     assert.ok(hero.level >= 220, `无限升级应突破 Lv.220，实际 Lv.${hero.level}`);
@@ -306,7 +306,7 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(cultivationNodeMinLevel(0, 1), 3);
     assert.equal(cultivationNodeMinLevel(0, 2), 6);
     assert.equal(cultivationNodeMinLevel(0, 3), 10);
-    assert.equal(cultivationNodeMinLevel(0, 9), 95);
+    assert.equal(cultivationNodeMinLevel(0, 9), 38);
     for (let i = 0; i < 10; i += 1) {
       const r = tryCultivateNode(p, 'hero');
       assert.equal(r.ok, true, r.message);
@@ -324,9 +324,9 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
       ...p,
       roster: { ...p.roster, hero: { ...p.roster.hero!, level: lv, breakthroughTier: 0 } },
     });
-    assert.equal(overLevelThunderRelief(withLv(150)), 0.06);
-    assert.equal(overLevelThunderRelief(withLv(200)), 0.12);
-    assert.equal(overLevelThunderRelief(withLv(260)), 0.15);
+    assert.equal(overLevelThunderRelief(withLv(90)), 0.06);
+    assert.equal(overLevelThunderRelief(withLv(140)), 0.12);
+    assert.equal(overLevelThunderRelief(withLv(190)), 0.15);
 
     // 经验丹同样支持在 Lv.200+ 无限继续升级，不被境限卡死（1 颗特级丹直涨 ≥3 级！）
     const withPills: PlayerState = {
@@ -355,7 +355,7 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(prog.features.natalArtifact, true);
     assert.equal(prog.features.moyuGamble, true);
     assert.ok(prog.unlockedRealmIds.includes('realm_oil_cavern'));
-    assert.equal(prog.unlockedRealmIds.includes('realm_raven_cliff'), false, '落鸦断崖归属 Band 4（Lv.200/第二劫）');
+    assert.equal(prog.unlockedRealmIds.includes('realm_raven_cliff'), false, '落鸦断崖归属 Band 4（Lv.120/第二劫）');
 
     const tier1Gear: Equipment = {
       id: 'test-zhuji-sword',
@@ -368,8 +368,8 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
       enhanceLevel: 0,
       socketCount: 0,
     };
-    assert.equal(canWearEquipment(tier1Gear, 0, 50), false);
-    assert.equal(canWearEquipment(tier1Gear, 0, 105), true);
+    assert.equal(canWearEquipment(tier1Gear, 0, 30), false);
+    assert.equal(canWearEquipment(tier1Gear, 0, 45), true);
   });
 
   it('存档 V21 → V22 无损迁移：老档等级自动映射至千级阶梯且无战力倒退', () => {

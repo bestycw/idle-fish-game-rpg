@@ -222,7 +222,7 @@ export interface AscensionOrderSpec {
  * - 彻底消灭旧版四重（3800）倒挂低于三重（6400）及六/七重被白板 6 回合平推的断层。
  */
 export const ASCENSION_ORDER_BENCHMARKS: readonly AscensionOrderSpec[] = [
-  { order: 1, bossHp: 680, bossAtk: 52, bossDef: 26, mobHp: 240, mobAtk: 36, shieldPct: 0.14 },
+  { order: 1, bossHp: 780, bossAtk: 60, bossDef: 28, mobHp: 270, mobAtk: 42, shieldPct: 0.15 },
   { order: 2, bossHp: 2200, bossAtk: 145, bossDef: 68, mobHp: 780, mobAtk: 95, shieldPct: 0.15 },
   { order: 3, bossHp: 5800, bossAtk: 310, bossDef: 145, mobHp: 2050, mobAtk: 210, shieldPct: 0.16 },
   { order: 4, bossHp: 11800, bossAtk: 510, bossDef: 220, mobHp: 4100, mobAtk: 340, shieldPct: 0.16 },

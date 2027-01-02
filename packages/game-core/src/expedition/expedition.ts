@@ -1166,7 +1166,7 @@ function buildNodeByKind(
             kind: 'item' as const,
             refId: TEA_ITEM_ID,
             label: '悟道茶 ×1',
-            blurb: '重窥本层岔路并增加 2 点悟道印。',
+            blurb: '重窥本层迷雾岔路，并为全队下战赐福 +15 灵气。',
             costGold: Math.max(25, Math.round(50 * discountMult)),
           };
     return {
@@ -2459,6 +2459,11 @@ function executeExpeditionBattle(
     }
   }
 
+  // 终局第六卷「万法归墟」关底魔主启用首回合防 1T FTK 保护（与高难天劫同口径，杜绝满配化神一回合秒杀魔主）
+  if (isBoss && run.realmId === 'realm_void_abyss') {
+    battle.antiFtkTurn1 = true;
+  }
+
   // 战前锁定敌我初始生命/护盾/灵气快照，供全屏战盘逐帧重演精准还原开局盾与残血
   battle.initialUnitsSnapshot = {
     player: battle.player.units.map((u) => ({
@@ -2582,7 +2587,9 @@ function executeExpeditionBattle(
   const freeExploreHasRewardNow = isEmpoweredBattle || getFreeExploreRewardsRemaining(nextState) > 0;
   const deltaGold = freeExploreHasRewardNow ? realm.baseGoldPerDepth * (isBoss ? 3 : isElite ? 2 : 1) : 0;
   const deltaFragments = freeExploreHasRewardNow ? realm.baseFragmentsPerDepth * (isBoss ? 3 : isElite ? 2 : 1) : 0;
-  const deltaEnhanceStones = freeExploreHasRewardNow ? (isBoss ? 4 : isElite ? 2 : 1) : 0;
+  const deltaEnhanceStones = freeExploreHasRewardNow
+    ? (isBoss ? 4 : isElite ? 2 : 1) + (isEmpoweredBattle && isBoss && rng.next() < 0.35 ? 1 : 0)
+    : 0;
   const deltaHerbs = 0;
   const droppedEquipThisBattle: Equipment[] = [];
   const droppedTreasureNamesThisBattle: string[] = [];
@@ -2592,7 +2599,8 @@ function executeExpeditionBattle(
     fragments: run.bag.fragments + deltaFragments,
     enhanceStones: run.bag.enhanceStones + deltaEnhanceStones,
     herbs: run.bag.herbs + deltaHerbs,
-    spiritOre: run.bag.spiritOre + (isEmpoweredBattle && isBoss && rng.next() < 0.35 ? 1 : 0),
+    // 彻底停产已退役孤岛材料「留影矿」(mat_ore_spirit)，改为上方额外淬灵石直补！
+    spiritOre: run.bag.spiritOre,
     equipment: [...run.bag.equipment],
     treasures: [...(run.bag.treasures ?? [])],
     discoveredResonances: [

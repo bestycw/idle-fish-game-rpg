@@ -121,9 +121,9 @@ export function PartnerRosterScreen({
           <button
             type="button"
             onClick={onOpenFormation}
-            className="btn-jade px-3.5 py-1.5 text-xs"
+            className="btn-jade min-h-[36px] px-3.5 py-1.5 text-xs"
           >
-            ❖ 调整阵容
+            ❖ 九宫阵盘
           </button>
           {onGoGacha && progression.features.gacha ? (
             <button
@@ -131,12 +131,14 @@ export function PartnerRosterScreen({
               onClick={onGoGacha}
               className={
                 availableGachaPulls >= 1
-                  ? 'btn-seal relative px-4 py-1.5 text-xs'
-                  : 'btn-gilt px-4 py-1.5 text-xs'
+                  ? 'btn-seal relative min-h-[36px] px-4 py-1.5 text-xs'
+                  : 'btn-gilt min-h-[36px] px-4 py-1.5 text-xs'
               }
             >
               {availableGachaPulls >= 1
-                ? `✦ 寻访名宿 · 可抽 ${availableGachaPulls}`
+                ? progression.features.soulAspects
+                  ? `✦ 寻访 / 法相 · 帖×${availableGachaPulls}`
+                  : `✦ 寻访名宿 · 帖×${availableGachaPulls}`
                 : progression.features.soulAspects
                   ? '寻访 · 唤醒法相'
                   : '寻访道友'}

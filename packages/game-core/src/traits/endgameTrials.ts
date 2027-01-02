@@ -358,11 +358,19 @@ const DAILY_THEMES: readonly Omit<DailyTrialSpec, 'day' | 'seed'>[] = [
   {
     title: '天雷极速劫阵',
     affixName: '先手劫雷',
-    affixBlurb: '敌全员开战 +35 气抢先放大招，考验开战护盾、分身替死与盾碎反震！',
-    encounterId: 'boss_shield_stack',
-    pressure: 1.2,
+    affixBlurb: '双边灵气激荡（敌开战 +35 气、我方 +25 气且速攻对冲），考验开战护盾、分身替死与快节奏斩杀！',
+    encounterId: 'boss_archers',
+    pressure: 1.05,
     applyModifier(b) {
-      for (const f of b.enemy.units) f.qi = Math.min(f.maxQi, f.qi + 35);
+      for (const f of b.enemy.units) {
+        f.qi = Math.min(f.maxQi, f.qi + 35);
+        f.maxHp = Math.max(1, Math.round(f.maxHp * 0.72));
+        f.hp = f.maxHp;
+        f.atk = Math.max(1, Math.round(f.atk * 1.15));
+      }
+      for (const u of b.player.units) {
+        u.qi = Math.min(u.maxQi, u.qi + 25);
+      }
     },
   },
 ];

@@ -235,6 +235,14 @@ export function ExpeditionScreen({
     pendingResult: { ok: boolean; state: PlayerState; message: string; battle?: BattleState };
   } | null>(null);
   const gambleTimerRef = useRef<number | null>(null);
+  const [portalStamp, setPortalStamp] = useState<{ mult: string } | null>(null);
+  const portalTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (portalTimerRef.current) window.clearTimeout(portalTimerRef.current);
+    };
+  }, []);
 
   const run = player.expeditionRun;
 
@@ -479,21 +487,21 @@ export function ExpeditionScreen({
               .map((lockedR) => {
                 const unlockHint =
                   lockedR.id === 'realm_oil_cavern'
-                    ? '渡过第一劫 / 筑基境 Lv.100 启封'
+                    ? '渡过第一劫启封'
                     : lockedR.id === 'realm_raven_cliff' ||
                         lockedR.id === 'realm_blood_tomb' ||
                         lockedR.id === 'realm_mirror_realm'
-                      ? '渡过第二劫 / 开光境 Lv.200 启封'
-                      : '元婴境 Lv.640 / 第七劫 启封';
+                      ? '渡过第二劫启封'
+                      : '渡过第七劫或元婴境启封';
                 return (
                   <button
                     key={lockedR.id}
                     type="button"
-                    onClick={() => pushNotice(`【${lockedR.name}】尚未启封：需达 ${unlockHint}`)}
-                    className="btn-tablet min-h-[34px] shrink-0 px-2.5 py-1.5 text-xs opacity-50"
+                    onClick={() => pushNotice(`【${lockedR.name}】尚未启封：${unlockHint}`)}
+                    className="btn-tablet min-h-[36px] shrink-0 px-2.5 py-1.5 text-xs opacity-75"
                   >
-                    <span className="font-mono text-[10px] text-stone-400">未启</span>
-                    <span className="font-display">{lockedR.name}</span>
+                    <span className="font-mono text-[10px] text-stone-300">未启</span>
+                    <span className="font-display text-stone-200">{lockedR.name}</span>
                   </button>
                 );
               })}
@@ -548,25 +556,25 @@ export function ExpeditionScreen({
                 .map((lockedR) => {
                   const unlockHint =
                     lockedR.id === 'realm_oil_cavern'
-                      ? '渡过第一劫 / 筑基境 Lv.100 启封'
+                      ? '渡过第一劫启封'
                       : lockedR.id === 'realm_raven_cliff' ||
                           lockedR.id === 'realm_blood_tomb' ||
                           lockedR.id === 'realm_mirror_realm'
-                        ? '渡过第二劫 / 开光境 Lv.200 启封'
-                        : '元婴境 Lv.640 / 第七劫 启封';
+                        ? '渡过第二劫启封'
+                        : '渡过第七劫或元婴境启封';
                   return (
                     <div
                       key={lockedR.id}
-                      className="flex items-center justify-between gap-2 px-2.5 py-2.5 text-left opacity-50"
+                      className="flex items-center justify-between gap-2 px-2.5 py-2.5 text-left opacity-75"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[10px] text-stone-500">未启</span>
-                          <strong className="truncate font-display text-xs font-medium text-stone-400">{lockedR.name}</strong>
+                          <span className="font-mono text-[10px] text-stone-400">未启</span>
+                          <strong className="truncate font-display text-xs font-medium text-stone-200">{lockedR.name}</strong>
                         </div>
-                        <p className="mt-0.5 truncate text-[10px] text-stone-500">{unlockHint}</p>
+                        <p className="mt-0.5 truncate text-[10px] text-stone-300/85">{unlockHint}</p>
                       </div>
-                      <span className="shrink-0 font-display text-[10px] text-stone-600">{CN_NUM[lockedR.depth] ?? lockedR.depth}层</span>
+                      <span className="shrink-0 font-display text-[10px] text-stone-400">{CN_NUM[lockedR.depth] ?? lockedR.depth}层</span>
                     </div>
                   );
                 })}
@@ -951,7 +959,7 @@ export function ExpeditionScreen({
                   <button
                     type="button"
                     onClick={() => setFormationOpen(true)}
-                    className="btn-jade px-2.5 py-1.5 text-xs sm:px-3"
+                    className="btn-jade min-h-[36px] px-2.5 py-1.5 text-xs sm:px-3"
                   >
                     <span>❖ 九宫阵盘</span>
                   </button>
@@ -959,7 +967,7 @@ export function ExpeditionScreen({
                     <button
                       type="button"
                       onClick={() => setTalentOpen(true)}
-                      className="btn-jade px-2.5 py-1.5 text-xs sm:px-3"
+                      className="btn-jade min-h-[36px] px-2.5 py-1.5 text-xs sm:px-3"
                     >
                       <span>秘境灵枢</span>
                       <span className="font-mono text-[10px] text-stone-400">{daoSeals}印</span>
@@ -972,7 +980,7 @@ export function ExpeditionScreen({
                     <button
                       type="button"
                       onClick={() => setKarmaOpen(true)}
-                      className={`btn-jade px-2.5 py-1.5 text-xs sm:px-3 ${
+                      className={`btn-jade min-h-[36px] px-2.5 py-1.5 text-xs sm:px-3 ${
                         karma.demonReady ? 'btn-jade--gold' : ''
                       }`}
                     >
@@ -1362,14 +1370,25 @@ export function ExpeditionScreen({
                           </span>
                           <span className="min-w-0 flex-1">{firstClearText}</span>
                         </div>
-                        {onNavigate && /寻访|法相/.test(firstClearText) ? (
+                        {onNavigate && /法相/.test(firstClearText) ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPlayer(clearFinishedExpedition(player));
+                              onNavigate('characters');
+                            }}
+                            className="btn-jade btn-jade--gold min-h-[36px] shrink-0 whitespace-nowrap px-3 py-1 text-[11px]"
+                          >
+                            去附体法相 →
+                          </button>
+                        ) : onNavigate && /寻访/.test(firstClearText) ? (
                           <button
                             type="button"
                             onClick={() => {
                               setPlayer(clearFinishedExpedition(player));
                               onNavigate('gacha');
                             }}
-                            className="btn-jade btn-jade--gold shrink-0 whitespace-nowrap px-2.5 py-1 text-[11px]"
+                            className="btn-jade btn-jade--gold min-h-[36px] shrink-0 whitespace-nowrap px-3 py-1 text-[11px]"
                           >
                             前往寻访 →
                           </button>
@@ -1380,7 +1399,7 @@ export function ExpeditionScreen({
                               setPlayer(clearFinishedExpedition(player));
                               onNavigate('workshop:artifact');
                             }}
-                            className="btn-jade btn-jade--gold shrink-0 whitespace-nowrap px-2.5 py-1 text-[11px]"
+                            className="btn-jade btn-jade--gold min-h-[36px] shrink-0 whitespace-nowrap px-3 py-1 text-[11px]"
                           >
                             处置奇珍 →
                           </button>
@@ -1488,6 +1507,9 @@ export function ExpeditionScreen({
                               </strong>
                             </div>
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-stone-300">
+                              {rec.statDiffs.length > 0 ? (
+                                <span className="text-[9px] text-stone-400">换装净增</span>
+                              ) : null}
                               {rec.statDiffs.map((d) => (
                                 <span
                                   key={d.label}
@@ -2170,10 +2192,16 @@ export function ExpeditionScreen({
               onClick={() => {
                 const res = decideExpeditionRetreat(player, 'push_deeper');
                 if (res.ok) {
+                  const nextMult = (run.riskMultiplier * 1.4).toFixed(2);
                   setPlayer(res.state);
                   playSfx('win');
                   onClearNotice?.();
-                  pushNotice(`✦ 定契加码！倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，直闯关底魔主！`);
+                  setPortalStamp({ mult: nextMult });
+                  if (portalTimerRef.current) window.clearTimeout(portalTimerRef.current);
+                  portalTimerRef.current = window.setTimeout(() => {
+                    setPortalStamp(null);
+                  }, 520);
+                  pushNotice(`✦ 定契加码！倍率跃升至 ×${nextMult}，直闯关底魔主！`);
                 } else {
                   pushNotice(res.message);
                 }
@@ -2619,6 +2647,25 @@ export function ExpeditionScreen({
           pushNotice={pushNotice}
           onClose={() => setTalentOpen(false)}
         />
+      ) : null}
+
+      {portalStamp ? (
+        <div
+          className="pointer-events-none fixed inset-0 z-[115] flex items-center justify-center bg-black/30 backdrop-blur-[1px]"
+          aria-hidden="true"
+        >
+          <div className="reveal-up flex flex-col items-center gap-2 rounded-2xl border border-amber-400/60 bg-[#10181f]/95 px-8 py-6 text-center shadow-[0_0_48px_rgba(245,158,11,0.38)]">
+            <span className="vermilion-seal h-14 w-14 rounded-xl text-2xl font-bold shadow-[0_0_24px_rgba(225,29,72,0.45)]">
+              契
+            </span>
+            <strong className="font-display text-lg tracking-[0.18em] text-amber-200">
+              定契加码 · 直闯魔主
+            </strong>
+            <span className="font-mono text-sm font-bold text-amber-300">
+              收益倍率跃升 ×{portalStamp.mult}
+            </span>
+          </div>
+        </div>
       ) : null}
 
       {retreatConfirmOpen ? (

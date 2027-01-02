@@ -14,9 +14,9 @@
 .danger-entry-brief > header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .danger-entry-brief > header span { color: var(--muted-foreground); font-size: 11px; }
 .danger-entry-brief > p { font-size: 12px; line-height: 1.55; }
-.battle-recovery-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.battle-recovery-actions article { display: flex; gap: 8px; align-items: center; min-width: 0; border: 1px solid var(--border); padding: 8px; border-radius: 3px; background: var(--background); }
-.battle-recovery-actions article:first-child { grid-column: 1 / -1; background: var(--jade-50); border-color: var(--jade-300); }
+.battle-recovery-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.battle-recovery-actions article { display: flex; gap: 8px; align-items: center; min-width: 0; border: 1px solid var(--border); padding: 9px 10px; border-radius: 8px; background: var(--background); }
+.battle-recovery-actions article:first-child { background: var(--jade-50); border-color: var(--jade-300); }
 .battle-recovery-index { color: var(--muted-foreground); font: 11px var(--font-mono); flex-shrink: 0; align-self: flex-start; padding-top: 3px; }
 .battle-recovery-actions article > div { flex: 1; min-width: 0; }
 .battle-recovery-actions strong { font-size: 12px; color: var(--foreground); }

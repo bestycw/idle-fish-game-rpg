@@ -87,19 +87,21 @@ export function comparePartnerSwap(state: PlayerState, incomingId: string, repla
 
 export { buildDirectionsForPartner, partyBuildDirections, type BuildDirection, type BuildDirectionId } from './buildDirections.js';
 
-/** 合并同次十连中的新卡/重复卡，保留所有碎片和星尘，不改变实际资产。 */
+/** 合并同次十连中的新卡/重复卡，保留所有碎片、满星灵石与寻访帖返利，不改变实际资产。 */
 export function summarizeGachaReceipts(items: readonly GachaPullItem[]) {
   const byId = new Map<string, {
     templateId: string; name: string; rarity: GachaPullItem['rarity']; isNew: boolean;
-    copies: number; shards: number; stardust: number;
+    copies: number; shards: number; stardust: number; gold: number; tickets: number;
   }>();
   for (const item of items) {
     const row = byId.get(item.templateId) ?? { templateId: item.templateId, name: item.name, rarity: item.rarity,
-      isNew: false, copies: 0, shards: 0, stardust: 0 };
+      isNew: false, copies: 0, shards: 0, stardust: 0, gold: 0, tickets: 0 };
     row.isNew ||= item.kind === 'new';
     row.copies++;
     row.shards += item.shardsGained;
     row.stardust += item.stardustGained ?? 0;
+    row.gold += item.goldGained ?? 0;
+    row.tickets += item.ticketGained ?? 0;
     byId.set(item.templateId, row);
   }
   return [...byId.values()];

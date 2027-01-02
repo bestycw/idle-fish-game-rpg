@@ -141,9 +141,10 @@ export function AscensionTribulationScreen({
   const daoOpen = useMemo(() => normalizeDaoOpen(player.daoOpen), [player.daoOpen]);
   const earnedGrade = getRealmGrade(player, selectedOrder);
   const selectedThunder = thunderSpecForMarks(activeMarks);
+  const overRelief = useMemo(() => overLevelThunderRelief(player), [player]);
   const effectiveThunderMult = useMemo(
-    () => resolveThunderMarkMultipliers(activeMarks, overLevelThunderRelief(player)),
-    [activeMarks, player],
+    () => resolveThunderMarkMultipliers(activeMarks, overRelief),
+    [activeMarks, overRelief],
   );
   const activeLaws = player.activeLaws ?? [];
 
@@ -393,36 +394,23 @@ export function AscensionTribulationScreen({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-stone-400">
-              <InfoTip
-                label={firstClearPack ? '首渡证道礼' : isCleared ? '✓ 已领证道礼' : '境界收益'}
-                title="首渡证道礼与境界收益"
-                tone="stone"
-                body={
-                  <div className="space-y-1">
-                    <p>
-                      {firstClearPack
-                        ? formatFirstClearRewardLine(firstClearPack)
-                        : isCleared
-                          ? '已领首渡证道礼，可随时 0 体力重战验招。'
-                          : '破劫后永久抬升装备品阶、摸鱼道场产率与秘境深度。'}
-                    </p>
-                  </div>
-                }
-              />
-              {!isCleared && selectedOrder <= 4 ? (
-                <span className="text-amber-300/90">首通赠 · 大道道果 +1</span>
+            <div className="space-y-1 text-[11px] text-stone-400">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>
+                  <b className="font-medium text-stone-300">{firstClearPack ? '首渡证道礼：' : isCleared ? '✓ 已领证道礼' : '境界收益：'}</b>
+                  {firstClearPack
+                    ? formatFirstClearRewardLine(firstClearPack)
+                    : isCleared
+                      ? '可随时 0 体力重战验招'
+                      : '永久抬升装备品阶与灵脉产率'}
+                </span>
+                {!isCleared && selectedOrder <= 4 ? (
+                  <span className="text-amber-300/90">· 首通赠大道道果 +1</span>
+                ) : null}
+              </div>
+              {isCleared ? (
+                <p className="text-[11px] text-amber-200/80">人间回响：「{currentMeta.mortalEcho}」</p>
               ) : null}
-              <InfoTip
-                label={isCleared ? '人间回响' : '待启人间回响'}
-                title={`${currentMeta.realmTitle} · 人间回响`}
-                tone="stone"
-                body={
-                  isCleared
-                    ? `「${currentMeta.mortalEcho}」`
-                    : '破劫后解锁本重境界对应的现实工位逆袭记录。'
-                }
-              />
             </div>
           </div>
 
@@ -466,9 +454,9 @@ export function AscensionTribulationScreen({
                     })}
                   </div>
                   <p className="text-[11px] text-stone-400">
-                    {selectedOrder < 4 && activeMarks === 3
-                      ? selectedThunder.rewardSummary.replace(/ · 雷劫金身需法阵连携破阵/, '')
-                      : selectedThunder.rewardSummary}
+                    {activeMarks === 0
+                      ? '0纹·顺天渡劫：标准敌压（血×1.00 · 攻×1.00），稳拿首通大道道果与秘境解封。'
+                      : `${selectedThunder.gradeTitle}：当前实算敌压（血×${effectiveThunderMult.hpMult.toFixed(2)} · 攻×${effectiveThunderMult.atkMult.toFixed(2)}${activeMarks === 3 && selectedOrder >= 4 ? ' · 雷劫金身需法阵连携破阵' : ''}）${overRelief > 0 ? ` · 压境减压已抵消 ${Math.round(overRelief * 100)}%` : ''}。`}
                   </p>
                 </>
               ) : null}
@@ -577,7 +565,7 @@ export function AscensionTribulationScreen({
             onClick={handleRunDailyTrial}
             className="btn-jade shrink-0 px-3.5 py-1.5 text-xs"
           >
-            0 体力冲榜 →
+            0 体力迎战 →
           </button>
           {dailyLast && dailyLast.ruleTriggers.length > 0 ? (
             <div className="flex w-full flex-wrap gap-1.5 pt-0.5">

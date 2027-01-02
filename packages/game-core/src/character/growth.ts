@@ -158,12 +158,12 @@ export function levelCapForTier(tier: number): number {
 
 /**
  * 流派 1 双节拍阶梯互锁：前密后疏的十重经脉启脉等级比例（nodeIndex = 0..9 → 一重..十重）。
- * - 炼气（Lv.1..100）：1 / 5 / 10 / 18 / 28 / 40 / 55 / 70 / 85 / 95，Lv.100 破入筑基
- * - 筑基（Lv.100..200）：100 / 104 / 109 / 117 / 127 / 140 / 155 / 170 / 185 / 195，Lv.200 破入开光
+ * - 炼气（Lv.1..40）：1 / 3 / 6 / 10 / 14 / 19 / 24 / 29 / 34 / 38，Lv.40 破入筑基（首小时即可亲历首次大境飞升！）
+ * - 筑基（Lv.40..120）：40 / 44 / 50 / 58 / 67 / 77 / 87 / 98 / 107 / 116，Lv.120 破入开光
  * - 开光及以上按同比例平滑映射至 [realmStartLevel(tier), minBreakthroughLevel(tier) - 1]
  */
 export const CULTIVATION_NODE_LEVEL_FRACS: readonly number[] = [
-  0, 0.02, 0.05, 0.09, 0.18, 0.32, 0.48, 0.65, 0.82, 0.95,
+  0, 0.05, 0.13, 0.23, 0.34, 0.46, 0.59, 0.72, 0.84, 0.95,
 ] as const;
 
 /** 点亮本境第 nodeIndex 重（0..9 → 一重..十重）所需的最低角色等级 */
@@ -207,7 +207,7 @@ export function expToNextLevel(level: number, breakthroughTier?: number): number
   if (breakthroughTier == null) return base;
   const over = overLevelCount(lv, breakthroughTier);
   if (over <= 0) return base;
-  const ratio = over / realmLevelSpan(breakthroughTier);
+  const ratio = over / Math.max(100, realmLevelSpan(breakthroughTier));
   return Math.max(base, Math.round(base * (1 + 0.55 * Math.pow(ratio, 1.25))));
 }
 
@@ -534,8 +534,9 @@ export function deriveGrowthStats(
   const eff = effectiveLevelForStats(lv, tier);
   const effLv = eff.effectiveLevel;
   const levelFactor = (1 + (effLv - 1) * 0.035) * eff.overMainMult;
-  // Lv.1 基准测试严格维持 REALM_TIER_MAIN_PCT (0.04)；随等级达破境门槛（Lv.100 筑基起），大境突破真实赋予显著攻防血与身法跃迁
-  const breakthroughLvRamp = lv >= 20 ? Math.min(1, (lv - 20) / 80) : 0;
+  // Lv.1 基准测试严格维持 REALM_TIER_MAIN_PCT (0.04)；随等级达破境门槛（Lv.40 筑基起），大境突破真实赋予显著攻防血与身法跃迁
+  const firstBreakLv = minBreakthroughLevel(0);
+  const breakthroughLvRamp = lv >= 15 ? Math.min(1, (lv - 15) / Math.max(1, firstBreakLv - 15)) : 0;
   const tierBonus =
     (1 + tier * REALM_TIER_MAIN_PCT) *
     (tier >= 1 ? 1 + tier * 0.24 * breakthroughLvRamp : 1);
@@ -586,9 +587,9 @@ export function deriveGrowthStats(
   const starNonCultPct = acc.mainPct - cultPct;
   const curNodes = Math.max(0, Math.min(CULTIVATION_NODES_PER_TIER, progress.cultivationNodes ?? 0));
 
-  // Lv.1~79 保持原始公式（严格兼容低级数值测试）；Lv.80+ 启用本境线性等级推进 × 压境对数增速，彻底消灭筑基→化神任何「+0/+2 微幅死水」并严守大罗万级上限！
+  // Lv.1~39 保持原始公式（严格兼容低级数值测试）；Lv.40 筑基起启用本境线性等级推进 × 压境对数增速，彻底消灭筑基→化神任何「+0/+2 微幅死水」并严守大罗万级上限！
   let scale: number;
-  if (tier >= 1 && lv >= 80) {
+  if (tier >= 1 && lv >= firstBreakLv) {
     const lvFactorAt = (t: number, atLv: number): number => {
       const tEff = effectiveLevelForStats(atLv, t);
       return (1 + (tEff.effectiveLevel - 1) * 0.035) * tEff.overMainMult;
@@ -610,7 +611,7 @@ export function deriveGrowthStats(
       const tEff = effectiveLevelForStats(evalLv, t);
       const jump =
         t === 1
-          ? 1.32
+          ? 1.5
           : t <= 6
             ? 1.28
             : t === 7
@@ -622,7 +623,7 @@ export function deriveGrowthStats(
                   : t <= 12
                     ? 1.042
                     : 1.032;
-      const inTierGain = t === 1 ? 0.22 : t <= 6 ? 0.18 : t === 7 ? 0.15 : t <= 9 ? 0.125 : 0.092;
+      const inTierGain = t === 1 ? 0.52 : t <= 6 ? 0.18 : t === 7 ? 0.15 : t <= 9 ? 0.125 : 0.092;
       const baseAtEnter = prevFullAtNextCap * jump;
       const inTierRatio = (1 + inTierGain * withinFrac) * tEff.overMainMult;
       const baseT = baseAtEnter * inTierRatio;
@@ -656,7 +657,7 @@ export function deriveGrowthStats(
     const prevSpdFloor =
       (1 + (prevEff.effectiveLevel - 1) * 0.01 + (tier - 1) * (0.01 + 0.06 * breakthroughLvRamp)) *
       prevEff.overSpdMult *
-      (lv >= 80 ? 1.06 : 1);
+      (lv >= firstBreakLv ? 1.06 : 1);
     if (spdFactor < prevSpdFloor) spdFactor = prevSpdFloor;
   }
 
@@ -678,16 +679,13 @@ export function deriveGrowthStats(
       : lv > 1
         ? (lv - 1) * resSlopeEarly
         : 0;
-  const atkEarlyAt100 = template.baseAtk <= 15 ? (100 - 16) * 0.14 : 0;
-  // 压境与跨境统一单调防死水底坡（全阶恒定 0.24 / 0.55，彻底消灭 T0→T1 压境破境 ATK 反跌及 Lv.444..1120 死水）
+  // 压境与跨境统一单调防死水底坡（炼气 Lv.1..40 已具充足平滑斜率，筑基 Lv.40+ 启用恒定 0.24 / 0.55 防死水底坡）
   const atkOverFloor =
-    lv > 100
-      ? atkEarlyAt100 + (lv - 100) * 0.24 + (template.baseAtk <= 15 ? (lv - 100) * 0.06 : 0)
-      : lv > 16 && template.baseAtk <= 15
-        ? (lv - 16) * 0.14
-        : 0;
-  // 压境与跨境生命同步连续防死水兜底（全阶恒定 0.55，杜绝破境反跌与 linearTail 封顶后断崖，且不扰动 Lv.1..100 标定）
-  const hpOverFloor = lv > 100 ? (lv - 100) * 0.55 : 0;
+    lv > firstBreakLv
+      ? (lv - firstBreakLv) * 0.24 + (template.baseAtk <= 15 ? (lv - firstBreakLv) * 0.06 : 0)
+      : 0;
+  // 压境与跨境生命同步连续防死水兜底（全阶恒定 0.55，杜绝破境反跌与 linearTail 封顶后断崖，且不扰动炼气期标定）
+  const hpOverFloor = lv > firstBreakLv ? (lv - firstBreakLv) * 0.55 : 0;
 
   return {
     atk: roundTenth(template.baseAtk * scale * (1 + acc.atkPct) + atkOverFloor),

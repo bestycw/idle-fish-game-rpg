@@ -134,11 +134,11 @@ export function resolveRegionChallengeWin(
       view = { ...view, dangerClears: { ...view.dangerClears, [region.order]: choice.dangerLevel },
         recentEvents: [...view.recentEvents, { id: `danger:${region.order}:${choice.dangerLevel}`, region: region.order,
           text: `${region.name}险境${choice.dangerLevel}突破，新的布阵考验留下了记录。` }].slice(-12) };
-      const fateGain = amount * 5;
-      next = grantCurrency(next, 'fateToken', fateGain);
-      lines.push(`险境${choice.dangerLevel}首次首领胜利：寻访缘分 +${fateGain}。`,
+      const goldBonus = amount * 15;
+      next = { ...next, gold: next.gold + goldBonus };
+      lines.push(`险境${choice.dangerLevel}首次首领胜利：灵石 +${goldBonus}。`,
         choice.dangerLevel < REGION_DANGER_MAX ? '下一档险境开放，也可继续当前档或回访其他地区。' : '本地区五档险境已突破，可回访其他地区或继续刷装构筑。');
-    } else lines.push(`险境${choice.dangerLevel}挑战完成；首次寻访缘分奖励不重复发放。`);
+    } else lines.push(`险境${choice.dangerLevel}挑战完成；首通赏不重复发放。`);
     if (choice.finale) lines.push(exclusive
       ? `险境专属：${exclusive.name}${choice.dangerLevel > previous ? '（本档首次必得）' : ''}。`
       : `险境专属本局未出，之后每次首领胜利 ${Math.round(DANGER_EXCLUSIVE_REPEAT_CHANCE * 100)}% 掉落。`);

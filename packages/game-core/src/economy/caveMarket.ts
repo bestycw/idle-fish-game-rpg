@@ -186,7 +186,9 @@ export function getCaveMarketStock(
             id: 'offer_charm',
             kind: 'item' as const,
             title: '引魔香 ×2',
-            subtitle: '秘境燃香引异象，奇物与法相残魂掉率 +25%',
+            subtitle: prog.features.soulAspects
+              ? '秘境燃香引异象，奇物与法相残魂掉率 +25%'
+              : '秘境燃香引异象，奇物与秘藏掉率 +25%',
             goldCost: 70,
             maxStock: 2,
             itemId: 'cons_encounter_charm',
@@ -448,8 +450,14 @@ export function refreshCaveMarket(
   if (!paid.ok) {
     return { ok: false, state, message: `灵石不足（本次刷新坊市需 ${cost} 灵石）。` };
   }
-  // 保留全部每日限购项（含寻访帖、培元丹匣、凝神修为囊及 _daily 插件特惠），刷新仅轮换黑货奇珍/装备/残魂与秘境三宝，彻底堵死刷新连购 4 张寻访帖漏洞！
-  const DAILY_LOCKED_OFFER_IDS = new Set(['offer_fate', 'offer_exp_pills', 'offer_xiuwei']);
+  // 保留全部「常备补给 · 每日限购」项（寻访帖、培元丹匣、凝神修为囊、淬灵石、器胚碎片及 _daily 插件特惠），刷新仅轮换黑货奇珍/装备/残魂与秘境补给！
+  const DAILY_LOCKED_OFFER_IDS = new Set([
+    'offer_fate',
+    'offer_exp_pills',
+    'offer_xiuwei',
+    'offer_enhance',
+    'offer_fragments',
+  ]);
   const preservedDaily: Record<string, number> = {};
   for (const [offerId, count] of Object.entries(market.purchased ?? {})) {
     if ((offerId.endsWith('_daily') || DAILY_LOCKED_OFFER_IDS.has(offerId)) && count > 0) {

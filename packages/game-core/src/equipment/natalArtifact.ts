@@ -207,8 +207,8 @@ export const ARTIFACT_TEMPERAMENTS: Record<ArtifactTemperamentId, ArtifactTemper
 export type TreasureTier = 1 | 2 | 3;
 
 export const TREASURE_TIER_LABELS: Record<TreasureTier, string> = {
-  1: '初阶地宝',
-  2: '中阶灵宝',
+  1: '初阶地珍',
+  2: '中阶玄珍',
   3: '传说天宝',
 };
 
@@ -637,7 +637,7 @@ export function resolveExpeditionTreasureDropSpec(
       baseChance: 0,
       chance: 0,
       preferLegendary: false,
-      label: '渡第一劫后启封地宝',
+      label: '渡第一劫后启封地珍',
       lockReason: '渡过第一劫（或铸就本命入卷二）后开启天材地宝掉落',
     };
   }
@@ -648,8 +648,8 @@ export function resolveExpeditionTreasureDropSpec(
       baseChance: 0,
       chance: 0,
       preferLegendary: false,
-      label: '一煞起产地宝',
-      lockReason: '首卷 0 煞不产天材地宝，升至【一煞】起产出初阶地宝',
+      label: '一煞起产地珍',
+      lockReason: '首卷 0 煞不产天材地宝，升至【一煞】起产出初阶地珍',
     };
   }
 
@@ -679,7 +679,7 @@ export function resolveExpeditionTreasureDropSpec(
     baseChance: Math.round(baseChance * 100) / 100,
     chance,
     preferLegendary,
-    label: maxTier === 3 ? '含传说天宝' : maxTier === 2 ? '中阶灵宝池' : '初阶地宝池',
+    label: maxTier === 3 ? '含传说天宝' : maxTier === 2 ? '中阶玄珍池' : '初阶地珍池',
   };
 }
 

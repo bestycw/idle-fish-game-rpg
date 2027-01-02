@@ -67,41 +67,44 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
     `攻击 +${displayStat(after.atk) - displayStat(before.atk)} · 生命 +${displayStat(after.maxHp) - displayStat(before.maxHp)}`;
   const catchUp = prioritized.map(unit => recruitCatchUpAction(player, unit.templateId)).find(action => action != null);
   if (catchUp) actions.push(catchUp);
-  for (const unit of catchUp ? [] : prioritized) {
-    const template = getTemplate(unit.templateId);
-    if (!template) continue;
-    const progress = getProgress(player, unit.templateId);
-    const cultivation = previewCultivationStep(player, unit.templateId);
-    if (cultivation.ready) {
-      const atk = cultivation.stats.find(row => row.key === 'atk')!;
-      const hp = cultivation.stats.find(row => row.key === 'maxHp')!;
-      actions.push({ kind: 'character', targetId: unit.templateId, title: `${unit.name} · 可${cultivation.action === 'breakthrough' ? '破境' : '修炼'}`,
-        cost: cultivation.cost, button: '查看培养',
-        detail: `消耗 ${cultivation.cost} 修为 · 攻击 +${displayStat(atk.after) - displayStat(atk.before)} · 生命 +${displayStat(hp.after) - displayStat(hp.before)}` });
-      break;
-    }
-    if (previewPillLevelUp(player, unit.templateId, 1).ready) {
-      const upgraded = levelUpWithExpPills(player, unit.templateId, 1);
-      if (upgraded.ok) {
-        const after = getProgress(upgraded.state, unit.templateId);
-        const pills = Object.values(upgraded.pillsUsed).reduce((sum, count) => sum + count, 0);
-        const costs = Object.entries(upgraded.pillsUsed).map(([id, count]) => `${tItem(id, resolveWorldPreset(player))}×${count}`).join('、');
-        actions.push({ kind: 'character', targetId: unit.templateId, title: `${unit.name} · 有培元丹可升级`, button: '查看培养',
-          cost: pills, detail: `服用 ${costs} · Lv${progress.level} → Lv${after.level} · ${deltaLine(deriveGrowthStats(template, progress), deriveGrowthStats(template, after))}` });
-        break;
+  // 1-① 道脉共鸣：周天吐纳与服丹升级统一在主角（仙途）触发并共鸣全队，严禁指去无修炼按钮的共鸣道友页！
+  if (!catchUp && isOwned(player, 'hero')) {
+    const heroTemplate = getTemplate('hero');
+    if (heroTemplate) {
+      const heroProgress = getProgress(player, 'hero');
+      const heroCult = previewCultivationStep(player, 'hero');
+      if (heroCult.ready) {
+        const atk = heroCult.stats.find(row => row.key === 'atk')!;
+        const hp = heroCult.stats.find(row => row.key === 'maxHp')!;
+        actions.push({
+          kind: 'character',
+          targetId: 'hero',
+          title: `仙途 · 可${heroCult.action === 'breakthrough' ? '破境飞升' : '周天吐纳冲重'}（全队共鸣）`,
+          cost: heroCult.cost,
+          button: '前往修炼',
+          detail: `消耗 ${heroCult.cost} 修为全队同步提升 · 主角攻击 +${displayStat(atk.after) - displayStat(atk.before)} · 生命 +${displayStat(hp.after) - displayStat(hp.before)}`,
+        });
+      } else if (previewPillLevelUp(player, 'hero', 1).ready) {
+        const upgraded = levelUpWithExpPills(player, 'hero', 1);
+        if (upgraded.ok) {
+          const after = getProgress(upgraded.state, 'hero');
+          const pills = Object.values(upgraded.pillsUsed).reduce((sum, count) => sum + count, 0);
+          const costs = Object.entries(upgraded.pillsUsed).map(([id, count]) => `${tItem(id, resolveWorldPreset(player))}×${count}`).join('、');
+          actions.push({
+            kind: 'character',
+            targetId: 'hero',
+            title: '仙途 · 有培元丹可升全队等级',
+            button: '前往服丹',
+            cost: pills,
+            detail: `服用 ${costs} · 全队 Lv${heroProgress.level} → Lv${after.level} · 主角${deltaLine(deriveGrowthStats(heroTemplate, heroProgress), deriveGrowthStats(heroTemplate, after))}`,
+          });
+        }
       }
-    }
-    const training = previewRecruitTraining(player, unit.templateId);
-    if (training.ready) {
-      const after = { ...progress, level: training.level, breakthroughTier: training.tier, cultivationNodes: training.nodes };
-      actions.push({ kind: 'character', targetId: unit.templateId, title: `${unit.name} · 可追赶训练`, cost: training.cost, button: '查看培养',
-        detail: `消耗 ${training.cost} 修为 · ${deltaLine(deriveGrowthStats(template, progress), deriveGrowthStats(template, after))}` });
-      break;
     }
   }
   const noCast = units.filter(unit => unit.skillCastCount === 0 && (unit.dead || unit.hp <= 0));
   const bossAdvice = discipleDefeatHint(battle);
-  const formationAction: RecoveryAction = { kind: 'formation', title: entry?.exposed.length ? '先检查受压站位' : '调整对位与保护', button: '调整布阵',
+  const formationAction: RecoveryAction = { kind: 'formation', title: entry?.exposed.length ? '先检查受压站位' : '调整对位与保护', button: '九宫阵盘',
     detail: bossAdvice ?? entry?.positioning ?? formationTacticalHints(battle, firstDown?.uid)[1] ?? battle.mixed?.prepHint ??
       '索敌严格按同列由前向后阻挡，前排肉盾还能替同列后排分摊 35% 穿透伤，调换前后与分列往往立竿见影。' };
   if (bossAdvice || entry?.exposed.length || (!entry && noCast.length >= 2)) actions.unshift(formationAction);
@@ -239,46 +242,38 @@ export function buildGrowthCompass(player: PlayerState, battle?: BattleState): G
     if (formAct) actions.push(formAct);
   }
 
-  // 3. 寻访扩编（统一使用寻访帖）
+  // 3. 寻访扩编（单通货：仅使用寻访帖，彻底清零退役寻访缘分文案）
   if (prog.features.gacha) {
     const tickets = player.currencies?.ticket ?? 0;
-    const fateProgress = Math.max(0, Math.floor(player.currencies?.fateToken ?? 0)) % 100;
     if (tickets > 0) {
       actions.push({
         kind: 'gacha',
-        title: `可立刻寻访 ${tickets} 次邀新名宿`,
-        detail: `持有寻访帖 ×${tickets}${fateProgress > 0 ? `（寻访缘分 ${fateProgress}/100）` : ''} · 扩充 5 人阵容或激活宿命羁绊！`,
+        title: `持有 ${tickets} 张寻访帖可邀新名宿`,
+        detail: `持有寻访帖 ×${tickets} · 扩充 5 人阵容或激活宿命羁绊！`,
         button: '前往寻访',
       });
     }
   }
 
-  // 4. 周天吐纳 / 破境 / 培元丹升级
-  const orderedHeroes = [...deployedIds].sort((a, b) => (a === 'hero' ? -1 : b === 'hero' ? 1 : 0));
-  for (const id of orderedHeroes) {
-    const tpl = getTemplate(id);
-    if (!tpl) continue;
-    const name = id === 'hero' ? (player.narrative?.heroName?.trim() || tpl.name) : tpl.name;
-    const cult = previewCultivationStep(player, id);
+  // 4. 周天吐纳 / 破境 / 培元丹升级（1-① 道脉共鸣：统一聚焦主角仙途修炼）
+  if (isOwned(player, 'hero')) {
+    const cult = previewCultivationStep(player, 'hero');
     if (cult.ready) {
       actions.push({
         kind: 'character',
-        targetId: id,
-        title: `${name} 可立刻${cult.action === 'breakthrough' ? '破境飞升' : '周天吐纳'}`,
-        detail: `消耗 ${cult.cost} 修为立刻抬升攻防血上限，破境还将带来全属性大跃迁！`,
+        targetId: 'hero',
+        title: `仙途可立刻${cult.action === 'breakthrough' ? '破境飞升' : '周天吐纳冲重'}`,
+        detail: `消耗 ${cult.cost} 修为全队同步抬升攻防血上限，破境还将带来全属性大跃迁！`,
         button: '去修炼突破',
       });
-      break;
-    }
-    if (previewPillLevelUp(player, id, 1).ready) {
+    } else if (previewPillLevelUp(player, 'hero', 1).ready) {
       actions.push({
         kind: 'character',
-        targetId: id,
-        title: `${name} 有培元丹可直接升级`,
-        detail: '服用背包内培元丹立涨属性，逼近下一次破境门槛！',
+        targetId: 'hero',
+        title: '仙途有培元丹可升全队等级',
+        detail: '服用背包内培元丹立涨全队属性，逼近下一次破境门槛！',
         button: '去服丹升级',
       });
-      break;
     }
   }
 

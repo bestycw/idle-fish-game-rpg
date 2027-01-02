@@ -25,17 +25,17 @@ import { sumEquipmentBonuses } from '../equipment/bonuses.js';
 import { skipPrologueToMainline } from '../narrative/onboarding.js';
 
 it('流派 1 双节拍互锁：周天吐纳当场点亮经脉并立爆主属性，严格受前密后疏等级阶梯约束（杜绝 Lv.4 炼气 10 重）', () => {
-  // 炼气十重前密后疏启脉线：1 / 3 / 6 / 10 / 19 / 33 / 49 / 65 / 82 / 95
+  // 炼气十重前密后疏启脉线（锚定 Lv.40 筑基）：1 / 3 / 6 / 10 / 14 / 19 / 24 / 29 / 34 / 38
   assert.deepEqual(
     Array.from({ length: CULTIVATION_NODES_PER_TIER }, (_, i) => cultivationNodeMinLevel(0, i)),
-    [1, 3, 6, 10, 19, 33, 49, 65, 82, 95],
+    [1, 3, 6, 10, 14, 19, 24, 29, 34, 38],
   );
   assert.equal(maxUnlockedCultivationNodes(1, 0), 1);
   assert.equal(maxUnlockedCultivationNodes(2, 0), 1);
   assert.equal(maxUnlockedCultivationNodes(3, 0), 2);
   assert.equal(maxUnlockedCultivationNodes(6, 0), 3);
   assert.equal(maxUnlockedCultivationNodes(10, 0), 4);
-  assert.equal(maxUnlockedCultivationNodes(95, 0), 10);
+  assert.equal(maxUnlockedCultivationNodes(38, 0), 10);
 
   for (const seed of [7, 1004, 2001]) {
     let state: PlayerState = {

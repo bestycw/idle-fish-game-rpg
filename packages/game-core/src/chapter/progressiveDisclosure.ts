@@ -10,6 +10,7 @@ import {
   getProgress,
   isMaxRealm,
   minBreakthroughLevel,
+  realmStartLevel,
 } from '../character/growth.js';
 import { previewCultivationStep } from '../character/cultivationPreview.js';
 import { previewPillLevelUp } from '../reward/expPills.js';
@@ -209,7 +210,7 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
     poeticLine: '天劫既渡，大道道果凝成——阵道、法相、魔修、器灵四枝任你亲手拍板先后！',
     unlocks: [
       { name: '天道四枝星盘', tag: '自由择道 · 绝不排队' },
-      { name: '定向锻造 & 修炼塔', tag: '破劫纵深 · 装备锻造与试炼塔启封' },
+      { name: '定向锻造 & 修炼塔', tag: '破劫纵深 · 装备锻造与修炼塔启封' },
       { name: '高阶摸鱼加码', tag: '每日 4 次 · 连押倍率跃升至 ×2.0 / ×3.5' },
     ],
     ctaLabel: '前往仙途 · 拍板择道 →',
@@ -292,11 +293,11 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   const stage3Open = band >= 3;
   const stage4Open = band >= 4;
 
-  const idleDojoCap24h = band >= 4 && (cult.maxTier >= 3 || cult.maxLevel >= 320 || cleared >= 4);
+  const idleDojoCap24h = band >= 4 && (cult.maxTier >= 3 || cult.maxLevel >= realmStartLevel(3) || cleared >= 4);
   const marketDoubleTreasure = band >= 5;
-  const avatarRoam = band >= 4 && (cult.maxTier >= 5 || cult.maxLevel >= 640 || cleared >= 7);
+  const avatarRoam = band >= 4 && (cult.maxTier >= 5 || cult.maxLevel >= realmStartLevel(5) || cleared >= 7);
 
-  // 秘境星图严格贴合 6 档梯度：Band 0~2 盾鸣古廊 → Band 3 开油火丹窟 → Band 4 开落鸦/血煞/镜花 → 七劫/元婴开万法归墟
+  // 秘境星图严格贴合 6 档梯度：Band 0~2 盾鸣古廊 → Band 3 开油火丹窟 → Band 4 开落鸦/血煞/镜花 → 元婴境/七劫开万法归墟
   const oilOpen = band >= 3 || clearedRealms.includes('realm_oil_cavern');
   const midRealms2Open =
     band >= 4 ||
@@ -309,7 +310,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   );
   const abyssOpen =
     cult.maxTier >= 5 ||
-    cult.maxLevel >= 640 ||
+    cult.maxLevel >= realmStartLevel(5) ||
     (cleared >= 6 && maxClearedSha >= 2) ||
     cleared >= 7 ||
     clearedRealms.includes('realm_void_abyss');
@@ -331,15 +332,15 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   if (!stage1Open) {
     nextRealmUnlock = {
       stage: 1,
-      requirementLabel: '完成首探 或 炼气 3 重（Lv.10）',
+      requirementLabel: '完成首探 或 炼气 3 重',
       unlockSummary: '洞府 · 摸鱼道场 · 装备强化 · 道友寻访',
-      shortTag: '首探 / Lv.10 · 洞府初开',
+      shortTag: '首探 / 炼气3重 · 洞府初开',
       readyToBreak: false,
     };
   } else if (!stage2aOpen) {
     nextRealmUnlock = {
       stage: 2,
-      requirementLabel: '炼气 4 重（Lv.18）或 累计 3 胜',
+      requirementLabel: '炼气 4 重（Lv.10）或 累计 3 胜',
       unlockSummary: '初阶坊市货栈 · 破劫飞升（筹备第一劫）',
       shortTag: '炼气4重 · 坊市与第一劫',
       readyToBreak: false,
@@ -347,65 +348,57 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   } else if (!stage2bOpen) {
     nextRealmUnlock = {
       stage: 3,
-      requirementLabel: '渡过第一劫 · 问心 或 筑基境（Lv.100）',
-      unlockSummary: '本命法宝 · 秘境灵枢 · 定向锻造 · 修炼塔 · 油火丹窟与初阶地宝',
-      shortTag: '第一劫 / 筑基 · 铸本命与二卷',
+      requirementLabel: '渡过第一劫 · 问心',
+      unlockSummary: '本命法宝 · 秘境灵枢 · 定向锻造 · 修炼塔 · 油火丹窟与初阶地珍',
+      shortTag: '渡过第一劫 · 铸本命与二卷',
       readyToBreak: readyToBreakNow,
     };
   } else if (!stage4Open) {
     nextRealmUnlock = {
       stage: 4,
-      requirementLabel: '渡过第二劫 或 开光境（Lv.200）',
-      unlockSummary: '法宝四态四脉 · 词缀洗炼 · 祈愿雷纹 · 落鸦/古陵/幻界与中阶灵宝',
-      shortTag: '第二劫 / 开光 · 灵宝与中段三卷',
+      requirementLabel: '渡过第二劫 · 破障',
+      unlockSummary: '法宝四态四脉 · 词缀洗炼 · 祈愿雷纹 · 落鸦/古陵/幻界与中阶玄珍',
+      shortTag: '渡过第二劫 · 灵宝与中段三卷',
       readyToBreak: readyToBreakNow,
     };
   } else if (cult.maxTier < 1) {
     nextRealmUnlock = {
       stage: 5,
-      requirementLabel: '筑基境（Lv.100）',
-      unlockSummary: '第三劫（筑基）· 筑基灵器装等跃升 · 大道底蕴',
-      shortTag: '筑基 / Lv.100 · 第三劫与大境跃升',
+      requirementLabel: `筑基境（Lv.${realmStartLevel(1)}）`,
+      unlockSummary: '第三劫 · 筑基灵器装等跃升 · 大道底蕴',
+      shortTag: `筑基境 Lv.${realmStartLevel(1)} · 第三劫跃升`,
       readyToBreak: readyToBreakNow,
     };
   } else if (cult.maxTier < 2) {
     nextRealmUnlock = {
       stage: 6,
-      requirementLabel: '开光境（Lv.200）',
-      unlockSummary: '第四劫（开光）· 开光高阶器纹 · 灵脉进阶',
-      shortTag: '开光 / Lv.200 · 第四劫与高阶器纹',
+      requirementLabel: `开光境（Lv.${realmStartLevel(2)}）`,
+      unlockSummary: '第四劫 · 开光高阶器纹 · 灵脉进阶',
+      shortTag: `开光境 Lv.${realmStartLevel(2)} · 第四劫跃升`,
       readyToBreak: readyToBreakNow,
     };
   } else if (!idleDojoCap24h) {
     nextRealmUnlock = {
       stage: 7,
-      requirementLabel: '辟谷境（Lv.320）或 第四劫',
+      requirementLabel: `辟谷境（Lv.${realmStartLevel(3)}）`,
       unlockSummary: '摸鱼道场 24h 灵脉离线蓄满上限',
-      shortTag: '辟谷 / Lv.320 · 24h 灵脉上限',
+      shortTag: `辟谷境 Lv.${realmStartLevel(3)} · 24h 灵脉上限`,
       readyToBreak: readyToBreakNow,
     };
   } else if (!marketDoubleTreasure) {
     nextRealmUnlock = {
       stage: 8,
-      requirementLabel: '金丹境（Lv.460）或 第四劫',
+      requirementLabel: `金丹境（Lv.${realmStartLevel(4)}）`,
       unlockSummary: '坊市双奇珍黑货 · 传说天宝解封 · 高阶培元丹产线',
-      shortTag: '金丹 / Lv.460 · 传说天宝与双珍',
+      shortTag: `金丹境 Lv.${realmStartLevel(4)} · 传说天宝与双珍`,
       readyToBreak: readyToBreakNow,
     };
-  } else if (!avatarRoam) {
+  } else if (!avatarRoam || !abyssOpen) {
     nextRealmUnlock = {
       stage: 9,
-      requirementLabel: '元婴境（Lv.640）或 第七劫',
-      unlockSummary: '元婴出窍 · 身外化身云游走私秘宝',
-      shortTag: '元婴 / Lv.640 · 化身云游',
-      readyToBreak: readyToBreakNow,
-    };
-  } else if (!abyssOpen) {
-    nextRealmUnlock = {
-      stage: 10,
-      requirementLabel: '元婴境（Lv.640）或 第七劫',
-      unlockSummary: '万法归墟 · 八层深渊',
-      shortTag: '元婴 / Lv.640 · 万法归墟',
+      requirementLabel: `元婴境（Lv.${realmStartLevel(5)}）`,
+      unlockSummary: '元婴出窍化身云游 · 万法归墟八层深渊',
+      shortTag: `元婴境 Lv.${realmStartLevel(5)} · 化身云游与归墟`,
       readyToBreak: readyToBreakNow,
     };
   }
@@ -415,7 +408,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
       act: 1,
       actBadge: '炼气初入',
       actTitle: '初入仙途',
-      nextActHint: '踏入「盾鸣古廊」完成首探（或升至 Lv.10 炼气 3 重），开启【洞府 · 摸鱼道场 · 装备强化 · 道友寻访】',
+      nextActHint: '踏入「盾鸣古廊」完成首探（或炼气 3 重），开启【洞府 · 摸鱼道场 · 装备强化 · 道友寻访】',
       cultivation: cult,
       nextRealmUnlock,
       chosenBranches,
@@ -839,7 +832,7 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     actionHint: '前往秘境·破劫飞升 0 体力渡过第一劫，解锁本命法宝并夺得首枚【大道道果】！',
     target: 'trials:ascension',
     targetLabel: '去渡第一劫',
-    rewardLabel: '初阶地宝【太乙青金】×1 · 悟道印 +15',
+    rewardLabel: '初阶地珍【太乙青金】×1 · 悟道印 +15',
     rewards: [],
     daoSeals: 15,
     treasureId: 'treasure_taiyi_gold',
@@ -1009,11 +1002,11 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
           if (canCultNow || canPillNow) {
             effectiveTarget = 'home';
             effectiveTargetLabel = canCultNow ? '去仙途吐纳冲重' : '去仙途服丹升级';
-            effectiveActionHint = '先升至 Lv.18 / 炼气 4 重（或累计 3 胜）开启破劫飞升，渡过第一劫后即可铸就本命法宝！';
+            effectiveActionHint = '先升至 Lv.10 冲破【炼气 4 重】（或累计 3 胜）开启破劫飞升，渡过第一劫后即可铸就本命法宝！';
           } else {
             effectiveTarget = 'trials:expedition';
             effectiveTargetLabel = '去秘境历练';
-            effectiveActionHint = '继续秘境历练并升至 Lv.18 / 炼气 4 重开启第一劫，渡劫后即可解封本命法宝！';
+            effectiveActionHint = '继续秘境历练并升至 Lv.10 冲破【炼气 4 重】开启第一劫，渡劫后即可解封本命法宝！';
           }
         }
       } else if (effectiveTarget === 'trials:ascension') {
@@ -1022,16 +1015,16 @@ export function getNoviceGuideView(state: PlayerState): NoviceGuideView {
         if (canCultNow || canPillNow) {
           effectiveTarget = 'home';
           effectiveTargetLabel = canCultNow ? '去仙途吐纳冲重' : '去仙途服丹升级';
-          effectiveActionHint = '手头资源充裕！在仙途服丹升级并吐纳冲破【炼气 4 重 / Lv.18】（或累计 3 胜），立刻解封破劫飞升与初阶坊市！';
+          effectiveActionHint = '手头资源充裕！在仙途升至 Lv.10 并吐纳冲破【炼气 4 重】（或累计 3 胜），立刻解封破劫飞升与初阶坊市！';
         } else {
           effectiveTarget = 'trials:expedition';
           effectiveTargetLabel = '去秘境历练';
-          effectiveActionHint = '再探秘境累计 3 胜（或升至 Lv.18 / 炼气 4 重）解封破劫飞升，再 0 体力渡首重天劫';
+          effectiveActionHint = '再探秘境累计 3 胜（或升至 Lv.10 冲破炼气 4 重）解封破劫飞升，再 0 体力渡首重天劫';
         }
       } else if (effectiveTarget === 'workshop:dojo') {
         effectiveTarget = 'trials:expedition';
         effectiveTargetLabel = '踏入秘境';
-        effectiveActionHint = '先完成首趟秘境（或升至 Lv.10 炼气 3 重）开启洞府灵脉，再点「带薪摸鱼」';
+        effectiveActionHint = '先完成首趟秘境（或升至 Lv.6 炼气 3 重）开启洞府灵脉，再点「带薪摸鱼」';
       } else {
         effectiveTarget = 'home';
         effectiveTargetLabel = '前往仙途';
@@ -1104,15 +1097,15 @@ export function ascensionOrderRealmGate(
   const o = Math.max(1, Math.min(10, Math.floor(order)));
   if (o <= 1) return { unlocked: true, requiredLabel: '炼气4重', minTier: 0, minLevel: 1 };
   const specs: Record<number, { minTier: number; minLevel: number; label: string }> = {
-    2: { minTier: 1, minLevel: 30, label: 'Lv.30 或 筑基境' },
-    3: { minTier: 1, minLevel: 100, label: '筑基境（或 Lv.100）' },
-    4: { minTier: 2, minLevel: 200, label: '开光境（或 Lv.200）' },
-    5: { minTier: 3, minLevel: 320, label: '辟谷境（或 Lv.320）' },
-    6: { minTier: 4, minLevel: 460, label: '金丹境（或 Lv.460）' },
-    7: { minTier: 5, minLevel: 640, label: '元婴境（或 Lv.640）' },
-    8: { minTier: 6, minLevel: 740, label: '元婴后期（Lv.740）或 化神境' },
+    2: { minTier: 1, minLevel: 24, label: '炼气后期（Lv.24）或 筑基境' },
+    3: { minTier: 1, minLevel: realmStartLevel(1), label: `筑基境（Lv.${realmStartLevel(1)}）` },
+    4: { minTier: 2, minLevel: realmStartLevel(2), label: `开光境（Lv.${realmStartLevel(2)}）` },
+    5: { minTier: 3, minLevel: realmStartLevel(3), label: `辟谷境（Lv.${realmStartLevel(3)}）` },
+    6: { minTier: 4, minLevel: realmStartLevel(4), label: `金丹境（Lv.${realmStartLevel(4)}）` },
+    7: { minTier: 5, minLevel: realmStartLevel(5), label: `元婴境（Lv.${realmStartLevel(5)}）` },
+    8: { minTier: 6, minLevel: 720, label: '元婴后期（Lv.720）或 化神境' },
     9: { minTier: 6, minLevel: 800, label: '元婴圆满（Lv.800）或 化神境' },
-    10: { minTier: 6, minLevel: 860, label: '化神境（或 Lv.860）' },
+    10: { minTier: 6, minLevel: realmStartLevel(6), label: `化神境（Lv.${realmStartLevel(6)}）` },
   };
   const spec = specs[o] ?? specs[10]!;
   const cult = getCultivationMetrics(state);

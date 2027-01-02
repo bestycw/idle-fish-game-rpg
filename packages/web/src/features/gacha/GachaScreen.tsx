@@ -135,14 +135,14 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
             <button
               type="button"
               onClick={onBack}
-              className="btn-subtle min-h-[34px] px-2.5 py-1 text-xs"
+              className="btn-subtle min-h-[36px] px-2.5 py-1 text-xs"
             >
               ← 返回
             </button>
             <h2>寻访</h2>
             <InfoTip
               iconOnly
-              title="寻访卡池说明"
+              title="名宿寻访说明"
               body={
                 canAspectBanner
                   ? '「名宿寻访」35 位各具独门机制的历代名宿道友；「名宿法相」72 尊古圣英灵零养成随时附体并激活传说羁绊；全游统一消耗 1 张寻访帖，满星传说自动返帖、史诗/稀有返灵石。'
@@ -152,7 +152,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
           </div>
           <div className="partner-recruit-wallet">
             <span className="resource-with-label"><ResourceArt itemId="ticket" preset={preset} />{ticketName} <b>{tickets}</b></span>
-            <span>{banner === 'aspect' ? `法相 ${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length}` : banner === 'core' ? `传说3.5% · 保底${pityLeft}` : `传说1% · 保底${pityLeft}`}</span>
+            <span>{banner === 'aspect' ? `法相 ${ownedAspectCount}/${SOUL_ASPECT_REGISTRY.length}` : banner === 'core' ? `传说3.5% · ${pityLeft}帖必遇传说` : `传说1% · ${pityLeft}帖必遇传说`}</span>
           </div>
           <button
             type="button"
@@ -226,9 +226,9 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               <button
                 type="button"
                 onClick={onFormation}
-                className="btn-subtle shrink-0 px-3 py-1.5 text-xs text-amber-200"
+                className="btn-subtle min-h-[36px] shrink-0 px-3 py-1.5 text-xs text-amber-200"
               >
-                调整阵容 →
+                ❖ 九宫阵盘 →
               </button>
             </div>
           </div>
@@ -245,9 +245,9 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               <button
                 type="button"
                 onClick={onFormation}
-                className="btn-subtle min-h-[34px] shrink-0 px-2.5 py-1 text-[11px] text-amber-200"
+                className="btn-subtle min-h-[36px] shrink-0 px-2.5 py-1 text-[11px] text-amber-200"
               >
-                调整阵容 →
+                ❖ 九宫阵盘 →
               </button>
             </div>
           </div>

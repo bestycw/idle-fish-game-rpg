@@ -23,7 +23,7 @@ export type StartHunt = (
   mutation?: HuntMutationId,
 ) => void;
 
-export type TrialsCategory = 'expedition' | 'ascension' | 'dungeons' | 'tower';
+export type TrialsCategory = 'expedition' | 'ascension' | 'tower';
 type Props = {
   player: PlayerState;
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
@@ -68,8 +68,7 @@ export function TrialsScreen({
   // 若目标分页尚未到揭幕幕次，纯净回落至秘境行
   const effectiveCategory: TrialsCategory =
     (category === 'ascension' && !progression.features.ascension) ||
-    (category === 'tower' && !canTower) ||
-    category === 'dungeons'
+    (category === 'tower' && !canTower)
       ? 'expedition'
       : category;
 

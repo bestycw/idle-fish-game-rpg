@@ -1,6 +1,7 @@
 import { scaleChainValue } from '../combat/ruleBus.js';
 import { isLiving } from '../combat/lifecycle.js';
-import { tierForLevel } from '../character/realmLadder.js';
+import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
+import { realmExpPillFor } from '../reward/expPills.js';
 import { isPluginInstalled, registerPlugin, type GamePlugin } from './pluginHost.js';
 
 export interface DestinyDuoDef {
@@ -148,28 +149,29 @@ export const DESTINY_DUOS_PLUGIN: GamePlugin = {
       },
     });
 
-    // 3. 洞府坊市扩展钩子：每日特惠当境培元丹匣（V25 移除纯 2:1 雾露灵草中转，直接 82 折直供当境培元丹）
+    // 3. 洞府坊市扩展钩子：每日特惠当境培元丹匣（与 caveMarket.ts 的 realmExpPillFor 100% 同源，严格按正价 82 折派生，零滞后零倒挂！）
     ctx.registerCaveMarketOfferProvider((state, _marketCtx) => {
-      const heroTier = Math.max(0, state.roster?.hero?.breakthroughTier ?? 0);
-      const heroLevel = Math.max(1, state.roster?.hero?.level ?? 1);
-      const effectiveTier = Math.max(heroTier, tierForLevel(heroLevel));
-      const pill =
-        effectiveTier >= 6
-          ? { id: 'exp_pill_4', label: '特级培元丹', cost: 360 }
-          : effectiveTier >= 4
-            ? { id: 'exp_pill_3', label: '大培元丹', cost: 180 }
-            : effectiveTier >= 2
-              ? { id: 'exp_pill_2', label: '中培元丹', cost: 120 }
-              : { id: 'exp_pill_1', label: '小培元丹', cost: 56 };
+      const cult = getCultivationMetrics(state);
+      const chapter = Math.max(0, state.chapterCleared ?? 0);
+      const marketPill = realmExpPillFor(Math.max(cult.maxTier, chapter), cult.maxLevel);
+      const regularBoxCost =
+        marketPill.id === 'exp_pill_4'
+          ? 660
+          : marketPill.id === 'exp_pill_3'
+            ? 330
+            : marketPill.id === 'exp_pill_2'
+              ? 220
+              : 100;
+      const dailyCost = Math.max(40, Math.round((regularBoxCost / 3) * 2 * 0.82));
       return [
         {
           id: 'offer_plugin_destiny_pack_daily',
           kind: 'item',
-          title: `特惠${pill.label}匣 ×2`,
+          title: `特惠${marketPill.label}匣 ×2`,
           subtitle: '洞府每日 82 折直供当境培元丹 · 限购 1 份',
-          goldCost: pill.cost,
+          goldCost: dailyCost,
           maxStock: 1,
-          itemId: pill.id,
+          itemId: marketPill.id,
           itemCount: 2,
         },
       ];

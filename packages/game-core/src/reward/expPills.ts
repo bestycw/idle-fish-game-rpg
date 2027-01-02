@@ -6,6 +6,7 @@ import {
   grantCharacterExpAndLevel,
   isOwned,
   maxUnlockedCultivationNodes,
+  realmStartLevel,
   syncRosterResonance,
 } from '../character/growth.js';
 import { grantCrossedMilestones } from '../character/milestones.js';
@@ -50,11 +51,11 @@ export function effectivePillExp(itemId: string, level: number, breakthroughTier
   return Math.max(def.exp, Math.round(stepExp * def.levelRatio));
 }
 
-/** 按境界/等级选择对应品阶培元丹 ID 与中文名（供摸鱼台、坊市、修炼塔、里程碑统一调用） */
+/** 按境界/等级选择对应品阶培元丹 ID 与中文名（挂靠 realmLadder 唯一真源：化神/金丹/开光/炼气筑基） */
 export function realmExpPillFor(tier: number, level: number): { id: string; label: string } {
-  if (tier >= 6 || level >= 860) return { id: 'exp_pill_4', label: '特级培元丹' };
-  if (tier >= 4 || level >= 460) return { id: 'exp_pill_3', label: '大培元丹' };
-  if (tier >= 2 || level >= 200) return { id: 'exp_pill_2', label: '中培元丹' };
+  if (tier >= 6 || level >= realmStartLevel(6)) return { id: 'exp_pill_4', label: '特级培元丹' };
+  if (tier >= 4 || level >= realmStartLevel(4)) return { id: 'exp_pill_3', label: '大培元丹' };
+  if (tier >= 2 || level >= realmStartLevel(2)) return { id: 'exp_pill_2', label: '中培元丹' };
   return { id: 'exp_pill_1', label: '小培元丹' };
 }
 
@@ -261,7 +262,16 @@ export function previewPillLevelUp(
   state: PlayerState,
   templateId: string,
   levels: number,
-): { ready: boolean; actualLevels: number; costLine: string; effectLine: string; needExp: number; haveExpFromPills: number } {
+): {
+  ready: boolean;
+  actualLevels: number;
+  pillsNeeded: number;
+  pillsUsed: Record<string, number>;
+  costLine: string;
+  effectLine: string;
+  needExp: number;
+  haveExpFromPills: number;
+} {
   const anchor = getProgress(state, 'hero');
   const progress = getProgress(state, templateId);
   const lvBase = Math.max(anchor.level, progress.level);
@@ -271,10 +281,31 @@ export function previewPillLevelUp(
   const plan = simulatePillPlan(state, target);
   const ready = needExp > 0 && plan.levelsAchieved >= target;
   const actualLevels = ready ? plan.levelsAchieved : target;
+  // 精确计算升 target 级所需丹药颗数（持有不足时也按当境主力丹品推算需几颗，杜绝前端出现「余3丹·不足」却不说需几丹！）
+  const usedCount = Object.values(plan.pillsUsed).reduce((sum, c) => sum + c, 0);
+  let pillsNeeded = usedCount;
+  if (!ready && needExp > 0) {
+    const primaryPill = realmExpPillFor(anchor.breakthroughTier, anchor.level);
+    const heldFirst = EXP_PILL_DEFS.find((d) => materialCount(state, d.id) > 0);
+    const refId = heldFirst?.id ?? primaryPill.id;
+    const unitExp = Math.max(1, effectivePillExp(refId, anchor.level, anchor.breakthroughTier));
+    pillsNeeded = Math.max(1, Math.ceil(needExp / unitExp));
+  }
+  const PILL_LABEL: Record<string, string> = {
+    exp_pill_1: '小培元丹',
+    exp_pill_2: '中培元丹',
+    exp_pill_3: '大培元丹',
+    exp_pill_4: '特级培元丹',
+  };
+  const usedDetail = EXP_PILL_DEFS.filter((d) => (plan.pillsUsed[d.id] ?? 0) > 0)
+    .map((d) => `${PILL_LABEL[d.id]}×${plan.pillsUsed[d.id]}`)
+    .join(' + ');
   return {
     ready,
     actualLevels,
-    costLine: `需经验 ${needExp} · 丹药约 ${pool}`,
+    pillsNeeded,
+    pillsUsed: plan.pillsUsed,
+    costLine: ready && usedDetail ? `消耗 ${usedDetail}（需经验 ${needExp}）` : `需约 ${pillsNeeded} 颗培元丹（需经验 ${needExp} · 现有丹药约 ${pool}）`,
     effectLine: `Lv.${lvBase} → Lv.${lvBase + actualLevels}`,
     needExp,
     haveExpFromPills: pool,

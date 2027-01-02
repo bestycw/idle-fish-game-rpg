@@ -33,6 +33,7 @@ import {
   type RogueAvatarEncounter,
 } from '../chapter/daoOpen.js';
 import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
+import { realmStartLevel } from '../character/realmLadder.js';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -47,7 +48,7 @@ export const AVATAR_ROAM_STAMINA = 10;
 
 export function canDispatchAvatar(player: PlayerState, realmId: ExpeditionRealmId): boolean {
   const cult = getCultivationMetrics(player);
-  const realmGate = cult.maxTier >= 5 || cult.maxLevel >= 640 || (player.chapterCleared ?? 0) >= 5;
+  const realmGate = cult.maxTier >= 5 || cult.maxLevel >= realmStartLevel(5) || (player.chapterCleared ?? 0) >= 5;
   if (!realmGate) return false;
   const meta = normalizeExpeditionMeta(player.expeditionMeta);
   const realmCleared = meta.highestClearedTierByRealm[realmId] != null;

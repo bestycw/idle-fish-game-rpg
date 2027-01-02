@@ -45,16 +45,13 @@ import {
   huntMatchup,
   gearDungeonChoiceBrief,
   placeUnit,
-  TWIN, GEAR_TIER_LABELS, knowsTwin, hasTrait,
+  GEAR_TIER_LABELS, hasTrait,
   prepareHuntTraits, supportsHuntTraits, wildTactics, WILD, activeField, FIELDS,
-  prepareEnemyWeaponSpirit,
-  MIRROR_BAIT_BONUS_DROP_CHANCE,
   formatStat,
   runAutoBattle,
   summarizeBattle,
 } from '@moyu/game-core';
 import { useMemo, useState } from 'react';
-import { MirrorSwitch, FieldSwitch } from '@/components/game/MirrorHunt';
 import { DangerEntryBrief } from './DangerEntryBrief';
 import { FormationEditor } from '../character/FormationEditor';
 import { TeamPresetBar } from '../character/TeamPresetBar';
@@ -64,7 +61,6 @@ import { BattleGridEnemyOnly } from './BattleGrid';
 import { cn } from '@/lib/utils';
 import { ScavengeInfo } from '@/components/game/ScavengeInfo';
 import { TwinPanel } from '@/components/game/TwinPanel';
-import { rememberMirror } from '@moyu/game-core';
 
 export type BattlePrepKind = 'dungeon' | 'chapter';
 
@@ -131,10 +127,6 @@ export function buildPreparedBattle(
     ...(config.kind === 'dungeon' ? gearSquadOptions(config.dungeonId) : {}),
     ...createBattleDisplayOpts(player, index, displayContext),
   });
-  if (config.mirrorBait && config.kind === 'dungeon' && isGearDungeonId(config.dungeonId) &&
-      getGearDungeon(config.dungeonId)?.tier === 'normal') {
-    prepareEnemyWeaponSpirit(player, battle);
-  }
   return battle;
 }
 
@@ -166,12 +158,10 @@ export function BattlePrepScreen({
     : '');
   const tower = config.dungeonId === 'tower' ? towerStage(getTowerFloor(player)) : null;
 
-  const [altered, setAltered] = useState(Boolean(config.mirror));
-  const [baited, setBaited] = useState(Boolean(config.mirrorBait));
   const [trial, setTrial] = useState<{ preview: BattleState; won: boolean; text: string }>();
   const preview = useMemo(
-    () => (encounter ? buildPreparedBattle(player, {...config,mirror:altered, mirrorBait:baited}, config.encounterIndex) : null),
-    [player, config, encounter, altered, baited],
+    () => (encounter ? buildPreparedBattle(player, { ...config, mirror: false, mirrorBait: false }, config.encounterIndex) : null),
+    [player, config, encounter],
   );
   const tacticalHints = preview ? formationTacticalHints(preview) : [];
   const shieldHint = preview ? shieldTacticalHint(preview) : undefined;
@@ -223,34 +213,28 @@ export function BattlePrepScreen({
   const scavenge = config.kind === 'dungeon' && huntOpening(player,config.dungeonId,config).scavenge;
   const showTwin = config.kind === 'dungeon' && supportsHuntTraits(config.dungeonId, scavenge);
   const normalHunt = showTwin && gear && gear.tier === 'normal';
-  const canMirror = Boolean(normalHunt && knowsTwin(player) && config.dungeonId === TWIN.source);
-  const mirror = canMirror && altered;
+  const mirror = false;
   const field = normalHunt && activeField(player,config.dungeonId);
-  const canUseMirrorBait = Boolean(config.kind === 'dungeon' && isGearDungeonId(config.dungeonId) &&
-    gear && gear.tier === 'normal' && !scavenge && !mirror && !field && !config.challenge && !config.huntMutation && player.mirrorBait &&
-    !player.battleSession);
-  const mirrorBait = canUseMirrorBait && baited;
-  const canStart = Boolean(preview && partyCount > 0 && !teachNeedDeploy && (scavenge || staminaHave >= staminaCost) &&
-    (!mirrorBait || !config.mirrorBait && !player.battleSession));
+  const mirrorBait = false;
+  const canStart = Boolean(preview && partyCount > 0 && !teachNeedDeploy && (scavenge || staminaHave >= staminaCost));
   const realityPrep = !scavenge && realityView(player).preparation;
   const rankPreview = useMemo(() => {
     if (!preview || !gear || config.kind !== 'dungeon') return null;
     const shown = structuredClone(preview);
     if (showTwin || config.huntMutation) {
-      prepareHuntTraits(player, shown, config.dungeonId, mirror,
-        config.challenge ? structuredClone(player.twin?.disciple) : undefined, mirrorBait, config.huntMutation);
-      if (mirrorBait) prepareEnemyWeaponSpirit(player, shown);
+      prepareHuntTraits(player, shown, config.dungeonId, false,
+        config.challenge ? structuredClone(player.twin?.disciple) : undefined, false, config.huntMutation);
     }
     return shown;
-  }, [preview, gear, config, player, mirror, mirrorBait, showTwin]);
+  }, [preview, gear, config, player, showTwin]);
 
   const handleStart = () => {
     if (teachNeedDeploy) {
       pushNotice('蓝卡还在替补席——点席下伙伴上阵后再开。');
       return;
     }
-    const fresh = buildPreparedBattle(player, {...config,mirror, mirrorBait}, config.encounterIndex);
-    if (fresh) onConfirmStart(fresh, scavenge, mirror, mirrorBait);
+    const fresh = buildPreparedBattle(player, { ...config, mirror: false, mirrorBait: false }, config.encounterIndex);
+    if (fresh) onConfirmStart(fresh, scavenge, false, false);
   };
 
   if (!encounter) {
@@ -328,16 +312,6 @@ export function BattlePrepScreen({
           dungeonId={config.dungeonId} encounterIndex={config.encounterIndex} mutation={config.huntMutation} pushNotice={pushNotice} />}
         {showTwin && !mutation && !hasTrait(player) && <p className="night-clue">{normalHunt
           ? '异种随机出没 · 击败有机会领悟特性' : '在山海秘境领悟道韵特性后，可带入本场'}</p>}
-        {canUseMirrorBait && <button type="button" className="mirror-switch mirror-bait-switch" aria-pressed={mirrorBait}
-          onClick={() => setBaited(on => !on)}>
-          <strong>◇ 镜饵</strong><span>敌方携带一具镜铸剑灵<br />胜利另有 {(MIRROR_BAIT_BONUS_DROP_CHANCE * 100).toFixed(0)}% 装备判定</span>
-          <b>{mirrorBait ? '已启用' : '启用'}</b>
-        </button>}
-        {normalHunt && !mirrorBait && <FieldSwitch player={player} setPlayer={setPlayer} id={config.dungeonId}/>}
-        {canMirror && <MirrorSwitch active={mirror} onChange={on => {
-          setAltered(on);
-          setPlayer(current => rememberMirror(current, on));
-        }} />}
         {showTwin && <TwinPanel player={player} setPlayer={setPlayer} />}
         {!showTwin && hasTrait(player) && <p>特性暂停 · {scavenge ? '拾遗' : GEAR_TIER_LABELS[gear.tier]}不生效</p>}
         {!mutation && medicSlot && <button className="stage-text-link" type="button" onClick={() => setPlayer(current =>

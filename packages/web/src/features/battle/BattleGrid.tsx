@@ -241,16 +241,16 @@ function GridCell({
       {cellFloats?.map((f) => (
         <span
           key={f.id}
-          className="pointer-events-none absolute -top-3.5 left-1/2 z-40 flex -translate-x-1/2 justify-center"
+          className="pointer-events-none absolute -top-1 left-1/2 z-50 flex -translate-x-1/2 justify-center opacity-100"
         >
           <span
             className={cn(
-              'battle-cell-float whitespace-nowrap rounded-md bg-[#070e12]/96 px-1.5 py-0.5 font-mono font-black tracking-tight tabular-nums ring-1 ring-white/25 shadow-[0_4px_14px_rgba(0,0,0,0.94)]',
+              'battle-cell-float whitespace-nowrap rounded-md bg-[#070e12]/98 px-1.5 py-0.5 font-mono font-black tracking-tight tabular-nums opacity-100 ring-1 ring-white/30 shadow-[0_4px_14px_rgba(0,0,0,0.96)]',
               f.kind === 'crit'
                 ? 'scale-105 text-[12px] text-amber-200 ring-amber-400/85 drop-shadow-[0_0_12px_rgba(245,158,11,0.95)] sm:text-[14px]'
                 : 'text-[10.5px] sm:text-[12px]',
               f.kind === 'heal' && 'text-emerald-300 ring-emerald-400/60',
-              f.kind === 'damage' && 'text-amber-50 ring-rose-400/55',
+              f.kind === 'damage' && 'text-rose-100 ring-rose-400/75',
               f.kind === 'miss' && 'text-stone-300',
               f.kind === 'block' && 'text-sky-300 ring-sky-400/60',
             )}

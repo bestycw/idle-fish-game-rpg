@@ -51,7 +51,7 @@ export const PARALLEL_CHAPTER_REPORTS: Partial<
       tierLabel: '稍稍还手',
       workstation: '原身会议中静音，摄像头盖了张便利贴：「网络调试」。',
       pressure: '老板压迫 · █████░░░░░ 52%',
-      syncNote: '镜渊试炼的收获回填：原身第一次敢在会后不跟「收到」。',
+      syncNote: '山海秘境的收获回填：原身第一次敢在会后不跟「收到」。',
       nextHint: 'ch3 远矢台通关后，压迫条有望再掉一截。',
     },
     3: {

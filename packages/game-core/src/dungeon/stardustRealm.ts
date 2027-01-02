@@ -1,4 +1,3 @@
-import { grantCurrency } from '../character/growth.js';
 import { deployedHasT3 } from '../equipment/loadout.js';
 import { createRng } from '../shared/rng.js';
 import type { PlayerState } from '../shared/types.js';
@@ -13,7 +12,7 @@ export type StardustRealmResult = {
 };
 
 /**
- * 历史兼容薄壳：已统一转产命缘币（不再生成废弃星尘）。
+ * 历史兼容薄壳：已统一转产灵石（不再写入退役星尘或寻访缘分）。
  */
 export function runStardustRealm(state: PlayerState): StardustRealmResult {
   const rng = createRng(state.seed + (state.wins + 1) * 17 + state.inventory.length * 3);
@@ -21,7 +20,6 @@ export function runStardustRealm(state: PlayerState): StardustRealmResult {
   const gainedStardust = Math.round(
     rng.int(lo, hi) * (deployedHasT3(state, 'fx_star_dust') ? 1.1 : 1),
   );
-  let next = grantCurrency(state, 'fateToken', gainedStardust);
-  next = { ...next, seed: next.seed + 1 };
+  const next = { ...state, gold: state.gold + gainedStardust * 8, seed: state.seed + 1 };
   return { ok: true, state: next, gainedStardust };
 }

@@ -1,4 +1,5 @@
 import type { PlayerState, Rarity } from '../shared/types.js';
+import { realmStartLevel } from '../character/realmLadder.js';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -7,11 +8,11 @@ import type { PlayerState, Rarity } from '../shared/types.js';
  * 原则：禁止各系统各自打补丁！坊市货架、秘境装备品阶、六阶秘宝池、天材地宝三阶、
  * 本命法宝四境、道藏因果积木与功能解锁节奏，全部挂靠本文件单一阶梯真源：
  * - Band 0 (初入仙途): 首探进行中 — 专注九宫首战、绿→蓝基础换装
- * - Band 1 (洞府初开): 首探完成 — 开放洞府摸鱼道场、装备强化、道友寻访（核心三板斧）
- * - Band 2 (坊市破劫): 炼气4重 / Lv.10+ / 胜3场 — 开放初阶坊市（日常5样）与破劫飞升（筹备第一劫）
- * - Band 3 (渡劫铸宝): 渡第一劫 / 筑基 — 开放本命法宝（凡器）、秘境灵枢、定向锻造、修炼塔、卷二/一煞、初阶地宝与道藏基础积木
- * - Band 4 (灵宝入道): 渡第二劫 / 开光 — 解封法宝四态与四脉、词缀洗炼、流派祈愿、雷纹渡劫、卷三~五/二煞、中阶灵宝、传说橙装与道藏进阶积木
- * - Band 5 (金丹万法): 渡第四劫 / 金丹 — 解封双奇珍坊市、传说天宝、三煞+鸿蒙秘宝与道藏终局禁忌（七劫/元婴再启元婴云游与万法归墟）
+ * - Band 1 (洞府初开): 首探完成 / 炼气3重(Lv.6) — 开放洞府摸鱼道场、装备强化、道友寻访（核心三板斧）
+ * - Band 2 (坊市破劫): 炼气4重(Lv.10) / 胜3场 — 开放初阶坊市（日常核心）与破劫飞升（筹备第一劫）
+ * - Band 3 (渡劫铸宝): 渡第一劫 / 筑基(Lv.40) — 开放本命法宝（凡器）、秘境灵枢、定向锻造、修炼塔、卷二/一煞、初阶地珍与道藏基础积木
+ * - Band 4 (灵宝入道): 渡第二劫 / 开光(Lv.120) — 解封法宝四态与四脉、词缀洗炼、流派祈愿、雷纹渡劫、卷三~五/二煞、中阶玄珍、传说橙装与道藏进阶积木
+ * - Band 5 (金丹万法): 渡第四劫 / 金丹(Lv.400) — 解封双奇珍坊市、传说天宝、三煞+鸿蒙秘宝与道藏终局禁忌（元婴Lv.600/七劫再启元婴云游与万法归墟）
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
@@ -85,38 +86,38 @@ export function getProgressionBand(state: PlayerState): ProgressionBand {
       m.clearedRealms.length === 0 &&
       (state.expeditionMeta?.seals ?? 0) === 0 &&
       m.maxTier === 0 &&
-      m.maxLevel < 10 &&
+      m.maxLevel < 6 &&
       !state.natalArtifact &&
       !(state.idleDojo?.manualStarted || state.idleDojo?.quickDay),
   );
   if (midFirstRunFreeze) return 0;
 
-  // Band 5: 金丹万法（渡第4劫 / 金丹 tier>=4 / 压境 Lv.460 / 通万法归墟）
+  // Band 5: 金丹万法（渡第4劫 / 金丹 tier>=4 / 压境达金丹门槛 / 通万法归墟）
   if (
     m.cleared >= 4 ||
     m.maxTier >= 4 ||
-    m.maxLevel >= 460 ||
+    m.maxLevel >= realmStartLevel(4) ||
     m.clearedRealms.includes('realm_void_abyss')
   ) {
     return 5;
   }
-  // Band 4: 灵宝入道（渡第2劫 / 开光 tier>=2 / 压境 Lv.200）
-  if (m.cleared >= 2 || m.maxTier >= 2 || m.maxLevel >= 200) {
+  // Band 4: 灵宝入道（渡第2劫 / 开光 tier>=2 / 压境达开光门槛）
+  if (m.cleared >= 2 || m.maxTier >= 2 || m.maxLevel >= realmStartLevel(2)) {
     return 4;
   }
-  // Band 3: 渡劫铸宝（渡第1劫 / 筑基 tier>=1 / 压境 Lv.100）
-  if (m.cleared >= 1 || m.maxTier >= 1 || m.maxLevel >= 100) {
+  // Band 3: 渡劫铸宝（渡第1劫 / 筑基 tier>=1 / 压境达筑基门槛 Lv.40）
+  if (m.cleared >= 1 || m.maxTier >= 1 || m.maxLevel >= realmStartLevel(1)) {
     return 3;
   }
-  // Band 2: 坊市破劫（炼气 4 重 / Lv.18 / 累计 3 胜）
-  if (m.maxNodes >= 4 || m.maxLevel >= 18 || m.wins >= 3) {
+  // Band 2: 坊市破劫（炼气 4 重 / Lv.10 / 累计 3 胜 — 与主卡「Lv.10 启 4 重」严丝合缝！）
+  if (m.maxNodes >= 4 || m.maxLevel >= 10 || m.wins >= 3) {
     return 2;
   }
-  // Band 1: 洞府初开（完成首探 / 炼气 3 重 / Lv.10 / 已启摸鱼道场）
+  // Band 1: 洞府初开（完成首探 / 炼气 3 重 / Lv.6 / 已启摸鱼道场）
   if (
     m.hasFinishedFirstRun ||
     m.maxNodes >= 3 ||
-    m.maxLevel >= 10 ||
+    m.maxLevel >= 6 ||
     Boolean(state.idleDojo?.manualStarted || state.idleDojo?.quickDay)
   ) {
     return 1;

@@ -11,7 +11,7 @@ export type RealmDef = {
   levelCap?: number;
 };
 
-const DEFAULT_FIRST_THRESHOLD = 100;
+const DEFAULT_FIRST_THRESHOLD = 40;
 const DEFAULT_THRESHOLD_STEP = 600;
 
 /** 旧版 V21 17 境等级上限锚点（用于有效等级映射与老档迁移，勿改动！） */
@@ -20,11 +20,11 @@ export const LEGACY_LEVEL_CAP_BY_TIER: readonly number[] = [
 ];
 
 export const REALM_LADDER: readonly RealmDef[] = [
-  { label: '炼气', levelCap: 100 },
-  { label: '筑基', levelCap: 200 },
-  { label: '开光', levelCap: 320 },
-  { label: '辟谷', levelCap: 460 },
-  { label: '金丹', levelCap: 640 },
+  { label: '炼气', levelCap: 40 },
+  { label: '筑基', levelCap: 120 },
+  { label: '开光', levelCap: 240 },
+  { label: '辟谷', levelCap: 400 },
+  { label: '金丹', levelCap: 600 },
   { label: '元婴', levelCap: 860 },
   { label: '化神', levelCap: 1120 },
   { label: '炼虚', levelCap: 1420 },
@@ -112,7 +112,7 @@ export function overLevelCount(level: number, tier: number): number {
 export function overLevelFoundationGain(level: number, tier: number): number {
   const over = overLevelCount(level, tier);
   if (over <= 0) return 0;
-  const ratio = over / realmLevelSpan(tier);
+  const ratio = over / Math.max(100, realmLevelSpan(tier));
   const raw = MAX_SINGLE_REALM_FOUNDATION_PCT * (ratio / (ratio + 1.5));
   return Number(Math.min(MAX_SINGLE_REALM_FOUNDATION_PCT, raw).toFixed(4));
 }
@@ -124,25 +124,19 @@ export function overLevelFoundationGain(level: number, tier: number): number {
  */
 export function mapLevelToLegacyLevel(level: number): number {
   const lv = Math.max(1, level);
-  // 全境连续平滑阶梯映射：消除炼气 Lv.17..99 与筑基→化神 Lv.100..1120 任何「攻+0/防+0」死水，同时严守大罗万级上限：
-  // - Lv.1..6: 1..6 (1:1 锚定首章平衡)
-  // - Lv.6..16: 6..11.2
-  // - Lv.16..100 (炼气): 11.2..30.0
-  // - Lv.100..200 (筑基): 30.0..46.0
-  // - Lv.200..320 (开光): 46.0..60.0
-  // - Lv.320..460 (辟谷): 60.0..73.0
-  // - Lv.460..640 (金丹): 73.0..86.0
-  // - Lv.640..860 (元婴): 86.0..98.0
-  // - Lv.860..1120 (化神): 98.0..108.0
-  // - Lv.1120..6200 (炼虚→大罗): 108.0..116.0
+  // 全境连续平滑阶梯映射（严格单调降斜率，杜绝锯齿并保持 Lv.40 筑基与全 16 境战力锚点守恒）：
+  // - Lv.1..5: 1.00/级 → 5.0
+  // - Lv.5..7: 0.83/级 → 6.66
+  // - Lv.7..10: 0.78/级 → 9.00
+  // - Lv.10..16: 0.74/级 → 13.44
+  // - Lv.16..40 (炼气中后段): 0.69/级 → 30.00（与筑基起跳基准严丝合缝）
+  // - Lv.40..120 (筑基) → Lv.120..240 (开光) → … → Lv.6200 (大罗): 30.0..116.0
   if (lv <= 5) return lv;
-  // 平滑缓降斜率（Lv.5→16: 0.86 → 0.80 → … → 0.50），彻底消除 Lv.6→7 斜率腰斩导致的战力增幅骤跌 79% 锯齿！
   const earlyKnots: readonly [number, number][] = [
     [5, 5.0],
-    [7, 6.66],
-    [10, 8.91],
-    [13, 10.95],
-    [16, 12.84],
+    [7, 6.72],
+    [10, 9.15],
+    [16, 13.8],
   ];
   if (lv <= 16) {
     for (let i = 1; i < earlyKnots.length; i += 1) {
@@ -155,12 +149,12 @@ export function mapLevelToLegacyLevel(level: number): number {
     }
   }
   const knots: readonly [number, number][] = [
-    [16, 12.84],
-    [100, 56.5],
-    [200, 74.0],
-    [320, 86.0],
-    [460, 95.0],
-    [640, 102.0],
+    [16, 13.8],
+    [40, 32.2],
+    [120, 56.5],
+    [240, 76.0],
+    [400, 90.0],
+    [600, 100.5],
     [860, 108.0],
     [1120, 112.5],
     [LEVEL_CAP_BY_TIER[LEVEL_CAP_BY_TIER.length - 1]!, LEGACY_LEVEL_CAP_BY_TIER[LEGACY_LEVEL_CAP_BY_TIER.length - 1]!],
@@ -200,7 +194,7 @@ export function effectiveLevelForStats(level: number, tier: number): EffectiveLe
     };
   }
   const overLevels = lv - threshold;
-  const span = realmLevelSpan(t);
+  const span = Math.max(100, realmLevelSpan(t));
   // 严格锚定当前境破境线处的连续映射值，杜绝 Lv.100→101 / Lv.200→201 压境倒跌！
   // 炼气~化神压境每级均具显性攻防增长（零 +0 死水），仙界高境柔和封顶防大罗通胀
   const legacyAtCap = mapLevelToLegacyLevel(threshold);

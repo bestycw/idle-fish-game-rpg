@@ -284,7 +284,7 @@ export function NatalArtifactPanel({
                     type="button"
                     aria-pressed={awakenOwner === id}
                     onClick={() => setAwakenOwner(id)}
-                    className="btn-tablet px-2.5 py-1 text-xs"
+                    className="btn-tablet min-h-[36px] px-3 py-1 text-xs"
                   >
                     {unitDisplayName(player, id)}
                   </button>
@@ -369,7 +369,7 @@ export function NatalArtifactPanel({
                   type="button"
                   aria-pressed={art.ownerId === id}
                   onClick={() => handleRebind(id)}
-                  className="btn-tablet px-2.5 py-0.5 text-[11px]"
+                  className="btn-tablet min-h-[36px] px-3 py-1 text-[11px]"
                 >
                   {unitDisplayName(player, id)}
                 </button>
@@ -394,7 +394,7 @@ export function NatalArtifactPanel({
                               type="button"
                               aria-pressed={on}
                               onClick={() => handleSwitchForm(f.id)}
-                              className="btn-tablet whitespace-nowrap px-2.5 py-1 text-[11px] sm:text-xs"
+                              className="btn-tablet min-h-[36px] whitespace-nowrap px-2.5 py-1 text-[11px] sm:text-xs"
                             >
                               {on ? '✦ ' : ''}
                               {f.shortLabel}
@@ -518,7 +518,7 @@ export function NatalArtifactPanel({
                       type="button"
                       disabled={feedPool.length === 0}
                       onClick={handleFeedEquip}
-                      className="btn-gilt whitespace-nowrap px-3.5 py-1.5 text-xs"
+                      className="btn-gilt min-h-[36px] whitespace-nowrap px-3.5 py-1.5 text-xs"
                     >
                       吞噬{!artStage.canShapeVeins || feedFocus === 'all' ? '闲置装' : VEIN_FEED_LABEL[feedFocus]} ({feedPool.length}件 · +{feedPoolExp}蕴)
                     </button>
@@ -526,7 +526,7 @@ export function NatalArtifactPanel({
                       type="button"
                       disabled={stones < 5}
                       onClick={handleFeedStones}
-                      className="btn-jade whitespace-nowrap px-3.5 py-1.5 text-xs"
+                      className="btn-jade min-h-[36px] whitespace-nowrap px-3.5 py-1.5 text-xs"
                     >
                       淬灵石 ×5 注入 (余{stones})
                     </button>
@@ -534,7 +534,7 @@ export function NatalArtifactPanel({
                       <button
                         type="button"
                         onClick={handleAbsorbOre}
-                        className="btn-jade btn-jade--gold whitespace-nowrap px-3.5 py-1.5 text-xs"
+                        className="btn-jade btn-jade--gold min-h-[36px] whitespace-nowrap px-3.5 py-1.5 text-xs"
                       >
                         ✦ 炼化留影矿 ×{legacyOre}（+灵蕴）
                       </button>
@@ -584,7 +584,7 @@ export function NatalArtifactPanel({
                           </strong>
                           <span className="meta-pill shrink-0">{def.emitsHint}</span>
                         </div>
-                        <p className="truncate text-[11px] text-stone-400" title={def.powerBlurb}>
+                        <p className="text-[11px] leading-relaxed text-stone-300/90" title={def.powerBlurb}>
                           {def.powerBlurb}
                         </p>
                       </div>
@@ -592,7 +592,7 @@ export function NatalArtifactPanel({
                         type="button"
                         aria-pressed={equipped}
                         onClick={() => handleTogglePower(pid)}
-                        className={`shrink-0 whitespace-nowrap px-3 py-1 text-[11px] ${
+                        className={`min-h-[36px] shrink-0 whitespace-nowrap px-3 py-1 text-[11px] ${
                           equipped ? 'btn-jade btn-jade--gold' : 'btn-subtle'
                         }`}
                       >
@@ -621,8 +621,8 @@ export function NatalArtifactPanel({
             <InfoTip
               iconOnly
               title="天材地宝 · 三阶梯队 × 一物三用"
-              body="初阶地宝（渡第一劫 / 卷二油火丹窟 / 一煞秘境起）、中阶灵宝（二煞 / 卷三+ / 心魔劫）、传说天宝（三煞+ / 金丹坊市 / 万法归墟 / 元婴云游）。每枚均可自由三选一：祭炼开神通、吞服换修为悟道印、或寄拍变现。"
-              meta="梯度产出：卷二/一煞起产初阶地宝 · 绝不抢占前期节奏"
+              body="初阶地珍（渡第一劫 / 卷二油火丹窟 / 一煞秘境起）、中阶玄珍（二煞 / 卷三+ / 心魔劫）、传说天宝（三煞+ / 金丹坊市 / 万法归墟 / 元婴云游）。每枚均可自由三选一：祭炼开神通、吞服换修为悟道印、或寄拍变现。"
+              meta="梯度产出：卷二/一煞起产初阶地珍 · 绝不抢占前期节奏"
             />
           </div>
           <span className="text-[10px] text-stone-400">点奇珍名查神通</span>
@@ -703,7 +703,7 @@ export function NatalArtifactPanel({
           </div>
         ) : (
           <p className="border-y border-white/[0.08] py-3 text-xs text-stone-400">
-            奇珍匣暂无存货（渡第一劫 / 卷二油火丹窟 / 一煞秘境起产初阶地宝；二煞 / 卷三+ / 心魔劫产中阶灵宝；三煞+ / 金丹坊市 / 万法归墟产传说天宝）
+            奇珍匣暂无存货（渡第一劫 / 卷二油火丹窟 / 一煞秘境起产初阶地珍；二煞 / 卷三+ / 心魔劫产中阶玄珍；三煞+ / 金丹坊市 / 万法归墟产传说天宝）
           </p>
         )}
 

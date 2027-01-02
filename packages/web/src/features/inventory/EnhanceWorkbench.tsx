@@ -163,48 +163,60 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
       {mode === 'enhance' && !isMaxed ? <div className="enhance-actions">
         <button
           type="button"
-          className={batch.ready ? 'stage-primary' : 'stage-ghost !border-rose-400/35 !bg-white/[0.04] !text-stone-200/90 cursor-not-allowed'}
+          className={batch.ready ? 'stage-primary' : 'stage-ghost !border-rose-400/45 !bg-[#1a2228]/90 !text-stone-200 cursor-not-allowed'}
           disabled={!batch.ready}
           onClick={() => upgrade(milestone)}
         >
-          强化至 +{milestone}{' '}
-          <small className="resource-with-label">
+          <span>强化至 +{milestone}</span>
+          <small className="resource-with-label !flex-wrap !whitespace-normal">
             <span className={goldShortBatch > 0 ? 'font-semibold text-rose-300' : ''}>
-              {batch.gold}{goldName}{goldShortBatch > 0 ? `(缺${goldShortBatch})` : ''}
+              {batch.gold}{goldName}
             </span>
             {' · '}
             <ResourceArt itemId="enhance_stone" preset={preset} />
             <span className={stoneShortBatch > 0 ? 'font-semibold text-rose-300' : ''}>
-              {batch.stones}{stoneName}{stoneShortBatch > 0 ? `(缺${stoneShortBatch})` : ''}
+              {batch.stones}{stoneName}
             </span>
           </small>
         </button>
         <button
           type="button"
-          className={once.ready ? (batch.ready ? 'stage-ghost' : 'stage-primary') : 'stage-ghost !border-rose-400/35 !bg-white/[0.04] !text-stone-200/90 cursor-not-allowed'}
+          className={once.ready ? (batch.ready ? 'stage-ghost' : 'stage-primary') : 'stage-ghost !border-rose-400/45 !bg-[#1a2228]/90 !text-stone-200 cursor-not-allowed'}
           disabled={!once.ready}
           onClick={() => upgrade(selected.enhanceLevel + 1)}
         >
-          强化一次{' '}
-          <small className="resource-with-label">
+          <span>强化一次</span>
+          <small className="resource-with-label !flex-wrap !whitespace-normal">
             <span className={goldShortOnce > 0 ? 'font-semibold text-rose-300' : ''}>
-              {once.gold}{goldName}{goldShortOnce > 0 ? `(缺${goldShortOnce})` : ''}
+              {once.gold}{goldName}
             </span>
             {' · '}
             <ResourceArt itemId="enhance_stone" preset={preset} />
             <span className={stoneShortOnce > 0 ? 'font-semibold text-rose-300' : ''}>
-              {once.stones}{stoneName}{stoneShortOnce > 0 ? `(缺${stoneShortOnce})` : ''}
+              {once.stones}{stoneName}
             </span>
           </small>
         </button>
         {!once.ready ? (
-          <p role="status" className="text-rose-200/90">
-            {batch.ready || once.reason === batch.reason
-              ? once.reason
-              : `单次：${once.reason} · 阶段 +${milestone}：${batch.reason}`}
+          <p role="status" className="text-rose-200/95">
+            {`单次缺口：${[
+              goldShortOnce > 0 ? `${goldName}缺 ${goldShortOnce}` : '',
+              stoneShortOnce > 0 ? `${stoneName}缺 ${stoneShortOnce}` : '',
+            ].filter(Boolean).join(' · ') || once.reason}`}
+            {!batch.ready && (goldShortBatch !== goldShortOnce || stoneShortBatch !== stoneShortOnce)
+              ? ` ｜ 冲 +${milestone} 缺：${[
+                  goldShortBatch > 0 ? `${goldName}${goldShortBatch}` : '',
+                  stoneShortBatch > 0 ? `${stoneName}${stoneShortBatch}` : '',
+                ].filter(Boolean).join(' · ')}`
+              : ''}
           </p>
         ) : !batch.ready ? (
-          <p role="status">强化至 +{milestone}：{batch.reason}（可先点击「强化一次」）</p>
+          <p role="status" className="text-amber-200/90">
+            冲 +{milestone} 还差 {[
+              goldShortBatch > 0 ? `${goldShortBatch} ${goldName}` : '',
+              stoneShortBatch > 0 ? `${stoneShortBatch} ${stoneName}` : '',
+            ].filter(Boolean).join(' · ')}（可先点「强化一次」）
+          </p>
         ) : (
           <p>100%成功 · 每级基础属性 +12%（+5 达 +60%）· 词缀保持不变</p>
         )}

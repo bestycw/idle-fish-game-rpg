@@ -37,7 +37,6 @@ import { BattleRecoveryPanel } from './BattleRecoveryPanel';
 import { ScavengeInfo } from '@/components/game/ScavengeInfo';
 import { TwinPanel } from '@/components/game/TwinPanel';
 import { MedicChoice } from '@/components/game/MedicChoice';
-import { MirrorLoot } from '@/components/game/MirrorHunt';
 import { LEGACIES, ARTS } from '@moyu/game-core';
 
 const MORTAL_ECHO_BY_ORDER: readonly string[] = [
@@ -277,14 +276,14 @@ export function ResultScreen({
         aria-hidden
       />
 
-      <div className={cn('relative z-[1] flex min-h-0 flex-1 flex-col px-1 sm:px-2', (compact || retryHint) && 'hunt-receipt')}>
+      <div className={cn('relative z-[1] flex min-h-0 flex-1 flex-col px-2 pt-2 sm:px-4 sm:pt-3', (compact || retryHint) && 'hunt-receipt')}>
         <div className="flex shrink-0 items-center justify-end gap-2 px-1 pb-1">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
             aria-label="摸鱼老板键伪装"
             title="摸鱼老板键（快捷键 Alt+B / Option+B）"
-            className="btn-subtle px-2 py-0.5 text-[11px] text-stone-300"
+            className="btn-subtle min-h-[32px] px-2.5 py-1 text-[11px] text-stone-300"
           >
             伪装
           </button>
@@ -443,7 +442,6 @@ export function ResultScreen({
               player.twin.disciple.skills.length===2 && !player.twin.disciple.wins?'双招已成':`${player.twin.disciple.wins}/5 胜`}
             {player.twin.disciple.observed && ` · 已见${ARTS[player.twin.disciple.observed].name}`}
           </p>}
-          <MirrorLoot key={`mirror-${player.battleSession?.id ?? 'none'}`} player={player} setPlayer={setPlayer} />
           {compact && loot}
           {compact && wasFree && !showRewardBlock && <p className="stage-empty">这次拾遗未掉落装备</p>}
           {battle.field && !repeatRemaining && <p className="night-clue">{FIELDS[battle.field.key].name} · {rewards.fieldUpgrades
@@ -505,8 +503,8 @@ export function ResultScreen({
           {!night && !huntClear && !hideAscensionRepeatNoise ? loot : null}
         </div>
 
-        <footer className="pass-footer shrink-0 px-4 pb-6 pt-2 sm:px-6 sm:pb-8">
-          <div className="mx-auto w-full max-w-3xl space-y-2">
+        <footer className="pass-footer shrink-0">
+          <div className="mx-auto w-full max-w-2xl space-y-2.5">
           {actionNotice ? <p className="stage-action-result" role="status">{actionNotice}</p> : null}
           {huntClear && !compact && rewards.ticket > 0 && onGoGacha && <div className="hunt-upgrades">
             <button type="button" className="hunt-ticket" onClick={() => onGoGacha()}>{ticketName} +{rewards.ticket} · 去寻访 ›</button>
@@ -547,7 +545,7 @@ export function ResultScreen({
           ) : null}
           <div
             className={cn(
-              'grid gap-3',
+              'mx-auto grid w-full max-w-xl gap-3',
               isAscensionVictory
                 ? '!flex !justify-center'
                 : compact && !repeatRemaining && batchButton
@@ -564,12 +562,14 @@ export function ResultScreen({
                 disabled={((huntClear && !scavenge) || towerLowStamina) && affordable < 1}
                 className={cn(
                   towerRun && won && !towerLowStamina
-                    ? 'rounded-2xl bg-primary py-4 text-sm font-semibold text-primary-foreground shadow-[0_8px_28px_rgba(226,160,74,0.28)] transition hover:brightness-110'
+                    ? 'gold rounded-xl py-3.5 text-sm font-semibold transition hover:brightness-110'
                     : retryHint
                       ? 'gold'
                       : huntClear
-                        ? 'stage-primary'
-                        : 'rounded-2xl border border-border/60 bg-card/30 py-4 text-sm font-medium text-foreground/85 backdrop-blur-sm transition hover:bg-card/50',
+                        ? 'stage-primary gold'
+                        : !won && isAscensionFinale
+                          ? 'gold rounded-xl py-3.5 text-sm font-semibold transition hover:brightness-110'
+                          : 'rounded-xl border border-border/60 bg-card/30 py-3.5 text-sm font-medium text-foreground/85 backdrop-blur-sm transition hover:bg-card/50',
                   (((huntClear && !scavenge) || towerLowStamina) && affordable < 1) && 'cursor-not-allowed opacity-45',
                 )}
               >
@@ -586,14 +586,14 @@ export function ResultScreen({
               onClick={onBackToHub}
               aria-label={compact && !fromHub ? '收下 · 返回秘境' : undefined}
               className={cn(
-                'rounded-2xl py-4 text-sm font-medium transition',
+                'rounded-xl py-3.5 text-sm font-medium transition',
                 isAscensionFinale && won
                   ? 'gold w-full max-w-md py-3.5 text-base font-bold tracking-wider shadow-[0_8px_32px_rgba(226,160,74,0.34)]'
-                  : towerRun && won && !towerLowStamina
+                  : (towerRun && won && !towerLowStamina) || (!won && isAscensionFinale)
                     ? 'border border-border/65 bg-card/35 text-foreground/90 hover:bg-card/55'
                     : showSecondaryRestart
-                      ? 'bg-primary text-primary-foreground hover:brightness-110'
-                      : 'bg-primary py-[1.125rem] text-base text-primary-foreground shadow-[0_8px_32px_rgba(226,160,74,0.22)] hover:brightness-110',
+                      ? 'gold'
+                      : 'gold py-4 text-base shadow-[0_8px_32px_rgba(226,160,74,0.22)] hover:brightness-110',
               )}
             >
               {towerRun
@@ -621,7 +621,7 @@ export function ResultScreen({
                   className="stage-text-link inline-flex min-h-[34px] items-center justify-center px-3 py-1 text-xs"
                   onClick={onRestartBattle}
                 >
-                  调整阵容再战 ›
+                  ❖ 九宫阵盘再战 ›
                 </button>
               ) : null}
               <button

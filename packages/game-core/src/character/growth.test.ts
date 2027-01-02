@@ -163,18 +163,18 @@ describe('character growth', () => {
     }
   });
 
-  it('dual-beat cultivation lights 10 meridian nodes with xiuwei under level gates, then unlocks breakthrough at Lv.100', () => {
+  it('dual-beat cultivation lights 10 meridian nodes with xiuwei under level gates, then unlocks breakthrough at Lv.40', () => {
     let state = createInitialPlayer(11);
     state = {
       ...state,
       currencies: { ...state.currencies, xiuwei: 0 },
       roster: {
         ...state.roster,
-        hero: { ...state.roster.hero!, level: 100, breakthroughTier: 0, cultivationNodes: 0 },
+        hero: { ...state.roster.hero!, level: 40, breakthroughTier: 0, cultivationNodes: 0 },
         huatuo: {
           ...state.roster.huatuo!,
           owned: true,
-          level: 100,
+          level: 40,
           cultivationNodes: 0,
           breakthroughTier: 0,
         },
@@ -183,8 +183,8 @@ describe('character growth', () => {
     // 修为为 0 时无法吐纳点脉；十重未满时无法破境
     assert.equal(tryCultivateNode(state, 'huatuo').ok, false);
     assert.equal(tryBreakthrough(state, 'huatuo').ok, false);
-    assert.equal(maxUnlockedCultivationNodes(100, 0), 10);
-    assert.equal(cultivationNodeMinLevel(0, 9), 95);
+    assert.equal(maxUnlockedCultivationNodes(40, 0), 10);
+    assert.equal(cultivationNodeMinLevel(0, 9), 38);
 
     state = grantCurrency(state, 'xiuwei', 900);
     for (let i = 0; i < 10; i += 1) {
@@ -195,13 +195,13 @@ describe('character growth', () => {
     assert.equal(getProgress(state, 'huatuo').cultivationNodes, 10);
     // 十重已满，再点吐纳提示可破境
     assert.equal(tryCultivateNode(state, 'huatuo').ok, false);
-    // 满十重且达 Lv.100 → 破入筑基（重数重置为 0，等级保留 Lv.100）
+    // 满十重且达 Lv.40 → 破入筑基（重数重置为 0，等级保留 Lv.40）
     const bt = tryBreakthrough(state, 'huatuo');
     assert.equal(bt.ok, true);
     if (bt.ok) {
       assert.equal(getProgress(bt.state, 'huatuo').breakthroughTier, 1);
       assert.equal(getProgress(bt.state, 'huatuo').cultivationNodes, 0);
-      assert.equal(getProgress(bt.state, 'huatuo').level, 100);
+      assert.equal(getProgress(bt.state, 'huatuo').level, 40);
     }
   });
 
@@ -388,7 +388,7 @@ describe('character growth', () => {
     assert.ok(burst);
     assert.equal(burst.toLabel, '筑基');
     assert.match(burst.mainLine, /主属性\+32%/);
-    assert.match(burst.perkLine, /暴击约/);
+    assert.match(burst.perkLine, /暴击提高/);
     const tank = previewBreakthroughStep('menghuo', 0);
     assert.ok(tank);
     assert.match(tank.perkLine, /坚韧/);

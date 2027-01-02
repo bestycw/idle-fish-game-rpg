@@ -58,15 +58,15 @@ test('party coverage ignores unowned/invalid formation entries and is read only'
   assert.deepEqual(player, before);
 });
 
-test('same-pull new plus duplicates are combined without losing shards or dust', () => {
+test('same-pull new plus duplicates are combined without losing shards, dust, gold, or tickets', () => {
   const items: GachaPullItem[] = [
     { templateId: 'zhangfei', name: '张飞', rarity: 'legendary', kind: 'new', shardsGained: 0 },
-    { templateId: 'zhangfei', name: '张飞', rarity: 'legendary', kind: 'duplicate', shardsGained: 1 },
-    { templateId: 'zhangfei', name: '张飞', rarity: 'legendary', kind: 'duplicate', shardsGained: 0, stardustGained: 100 },
+    { templateId: 'zhangfei', name: '张飞', rarity: 'legendary', kind: 'duplicate', shardsGained: 1, goldGained: 120 },
+    { templateId: 'zhangfei', name: '张飞', rarity: 'legendary', kind: 'duplicate', shardsGained: 0, stardustGained: 100, ticketGained: 1 },
   ];
   const before = structuredClone(items);
   assert.deepEqual(summarizeGachaReceipts(items), [{ templateId: 'zhangfei', name: '张飞', rarity: 'legendary',
-    isNew: true, copies: 3, shards: 1, stardust: 100 }]);
+    isNew: true, copies: 3, shards: 1, stardust: 100, gold: 120, tickets: 1 }]);
   assert.deepEqual(items, before);
   assert.deepEqual(summarizeGachaReceipts([]), []);
 });

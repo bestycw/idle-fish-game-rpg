@@ -1,4 +1,5 @@
 import type { Equipment, PlayerState } from '../shared/types.js';
+import { realmStartLevel } from '../character/realmLadder.js';
 import { wearTierForItemLevel } from './catalog/rarity.js';
 
 /** 方案允许成员之间整套互换，但不能抢阵外装备或影铸源武器。 */
@@ -28,13 +29,13 @@ export function wearBandFromRealm(breakthroughTier: number): number {
   return 0;
 }
 
-/** 压境与共鸣穿戴兜底：达到对应大境等级门槛亦可自然穿戴（绝不因压境卡死装备） */
+/** 压境与共鸣穿戴兜底：达到对应大境等级门槛（取自 realmLadder 唯一真源）亦可自然穿戴 */
 export function wearBandFromLevel(level?: number): number {
   const lv = Math.max(1, Math.floor(level ?? 1));
-  if (lv >= 860) return 4;
-  if (lv >= 640) return 3;
-  if (lv >= 460) return 2;
-  if (lv >= 100) return 1;
+  if (lv >= realmStartLevel(6)) return 4;
+  if (lv >= realmStartLevel(5)) return 3;
+  if (lv >= realmStartLevel(4)) return 2;
+  if (lv >= realmStartLevel(1)) return 1;
   return 0;
 }
 

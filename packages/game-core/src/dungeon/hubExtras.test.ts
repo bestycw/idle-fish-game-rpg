@@ -12,15 +12,17 @@ describe('stardust realm', () => {
     assert.equal(d.name, '星尘秘境');
   });
 
-  it('grants fateToken in range without minting legacy stardust', () => {
+  it('grants gold in range without minting legacy stardust or retired fateToken', () => {
     const state = createInitialPlayer(42);
     const beforeDust = state.currencies.stardust ?? 0;
     const beforeFate = state.currencies.fateToken ?? 0;
+    const beforeGold = state.gold;
     const r = runStardustRealm(state);
     assert.ok(r.gainedStardust >= STARDUST_REALM_RANGE[0]);
     assert.ok(r.gainedStardust <= STARDUST_REALM_RANGE[1]);
     assert.equal(r.state.currencies.stardust, beforeDust);
-    assert.equal(r.state.currencies.fateToken, beforeFate + r.gainedStardust);
+    assert.equal(r.state.currencies.fateToken ?? 0, beforeFate);
+    assert.ok(r.state.gold > beforeGold);
   });
 });
 

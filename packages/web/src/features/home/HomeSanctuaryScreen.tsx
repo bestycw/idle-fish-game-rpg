@@ -81,48 +81,48 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     tier: 0,
     label: '炼气',
     minLevel: 1,
-    unlockTitle: '洞府初开 · 千级起步',
-    unlockDetail: '首探启洞府摸鱼道场、装备强化与道友寻访；炼气 4 重启初阶坊市与破劫飞升；渡第一劫启本命法宝（凡器）、秘境灵枢、卷二「油火丹窟」与初阶地宝；十重圆满且满 Lv.100 破入筑基。',
+    unlockTitle: '洞府初开 · 引气入体',
+    unlockDetail: '首探启洞府摸鱼道场、装备强化与道友寻访；炼气 4 重（Lv.10）启初阶坊市与破劫飞升；渡第一劫启本命法宝（凡器）、秘境灵枢、卷二「油火丹窟」与初阶地珍；十重圆满且满 Lv.40 破入筑基。',
     echo: '初引灵气入体，工位方寸之间已悄然生变。',
   },
   {
     tier: 1,
     label: '筑基',
-    minLevel: 100,
+    minLevel: 40,
     unlockTitle: '铸宝灵枢 · 定向神锻 · 修炼塔',
-    unlockDetail: 'Lv.100 破入筑基（或渡过第一劫）解锁本命法宝、定向神锻、修炼塔、摸鱼高倍加码、卷二「油火丹窟」与初阶地宝。',
+    unlockDetail: 'Lv.40 破入筑基（或渡过第一劫）解锁本命法宝、定向神锻、修炼塔、摸鱼高倍加码、卷二「油火丹窟」与初阶地珍，第三劫随之启封。',
     echo: '筑就道基，杂务纷扰已难乱你分毫心神。',
   },
   {
     tier: 2,
     label: '开光',
-    minLevel: 200,
+    minLevel: 120,
     unlockTitle: '灵宝四态 · 洗炼祈愿 · 中段三卷',
-    unlockDetail: 'Lv.200 破入开光（或渡过第二劫）解封本命法宝四态四脉、词缀洗炼、流派祈愿、雷纹渡劫、道藏进阶积木，以及「落鸦绝壁」「血煞古陵」「镜花幻界」与中阶灵宝。',
+    unlockDetail: 'Lv.120 破入开光（或渡过第二劫）解封本命法宝四态四脉、词缀洗炼、流派祈愿、雷纹渡劫、道藏进阶积木，以及「落鸦绝壁」「血煞古陵」「镜花幻界」与中阶玄珍。',
     echo: '灵目初开，利害局势一眼洞穿。',
   },
   {
     tier: 3,
     label: '辟谷',
-    minLevel: 320,
+    minLevel: 240,
     unlockTitle: '摸鱼灵脉 24 时辰扩容',
-    unlockDetail: 'Lv.320 破入辟谷（或压境达 Lv.320）使摸鱼道场离线蓄满上限由 12 时辰扩至 24 时辰，整日离线收益颗粒归仓。',
+    unlockDetail: 'Lv.240 破入辟谷使摸鱼道场离线蓄满上限由 12 时辰扩至 24 时辰，整日离线收益颗粒归仓。',
     echo: '不再为琐碎内耗牵绊，行止皆由己定。',
   },
   {
     tier: 4,
     label: '金丹',
-    minLevel: 460,
-    unlockTitle: '坊市双奇珍 · 高阶培元产线',
-    unlockDetail: 'Lv.460 破入金丹（或压境达 Lv.460）每日坊市必刷双奇珍黑货，洞府与秘境同步产出大培元丹助道脉长进。',
+    minLevel: 400,
+    unlockTitle: '坊市双奇珍 · 传说天宝产线',
+    unlockDetail: 'Lv.400 破入金丹每日坊市必刷双奇珍黑货与传说天宝，洞府与秘境同步产出大培元丹助道脉长进。',
     echo: '一粒金丹吞入腹，尘世与仙途皆得从容。',
   },
   {
     tier: 5,
     label: '元婴',
-    minLevel: 640,
+    minLevel: 600,
     unlockTitle: '元婴出窍 · 万法归墟启封',
-    unlockDetail: 'Lv.640 破入元婴（或压境达 Lv.640）可遣元婴携法相云游巡山，并提前踏足八层深渊「万法归墟」夺取高阶传说器纹。',
+    unlockDetail: 'Lv.600 破入元婴可遣元婴携法相云游巡山，并踏足八层深渊「万法归墟」夺取高阶传说器纹。',
     echo: '身在工位稳如松，元婴早已神游万里山海。',
   },
   {
@@ -130,7 +130,7 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     label: '化神',
     minLevel: 860,
     unlockTitle: '化神通玄 · 延展大罗极境',
-    unlockDetail: 'Lv.860 破入化神（或压境达 Lv.860）神念通达大罗体系，其后炼虚、合体至大罗延展至 Lv.6200 → ∞ 永无封顶。',
+    unlockDetail: 'Lv.860 破入化神神念通达大罗体系，其后炼虚、合体至大罗延展至 Lv.6200 → ∞ 永无封顶。',
     echo: '神念所至皆为道场，万物法则尽收掌中。',
   },
 ];
@@ -606,18 +606,18 @@ export function HomeSanctuaryScreen({
         </div>
       ) : null}
       {/* ═══════════════════════════════════════════════════════════════════════
-       * 一、周天修炼台（极简三行：经脉圆盘 + 核心状态 + 双节拍操作；四维明细点圆盘入道友页查）
+       * 一、周天修炼台（极简三行：经脉圆盘 + 核心状态 + 固定槽位操作；突破捷报独立成行不压卡片边框）
        * ═══════════════════════════════════════════════════════════════════════ */}
-      <section className={`folio-frame reveal-up relative px-4 pb-4 sm:px-6 sm:pb-5 ${ceremonyBanner ? 'mt-3 pt-8 sm:mt-1 sm:pt-8' : 'pt-6 sm:pt-7'}`}>
-        {ceremonyBanner ? (
-          <div
-            role="status"
-            className="pointer-events-none absolute -top-3 left-1/2 z-20 flex max-w-[94%] -translate-x-1/2 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-amber-300/75 bg-gradient-to-r from-[#1f1608]/96 via-[#2a1d0b]/98 to-[#1f1608]/96 px-3.5 py-1 text-center text-[11px] leading-tight shadow-[0_6px_24px_rgba(245,158,11,0.42)] sm:max-w-[34rem] sm:text-xs"
-          >
-            <strong className="shrink-0 font-display text-amber-200">{ceremonyBanner.title}</strong>
-            <span className="min-w-0 truncate text-stone-200">{ceremonyBanner.detail}</span>
-          </div>
-        ) : null}
+      {ceremonyBanner ? (
+        <div
+          role="status"
+          className="reveal-up flex items-center justify-center gap-2 rounded-xl border border-amber-300/65 bg-gradient-to-r from-[#1f1608]/95 via-[#2a1d0b]/98 to-[#1f1608]/95 px-3.5 py-2 text-center text-[11px] leading-snug shadow-[0_6px_24px_rgba(245,158,11,0.32)] sm:text-xs"
+        >
+          <strong className="shrink-0 font-display text-amber-200">{ceremonyBanner.title}</strong>
+          <span className="min-w-0 truncate text-stone-200">{ceremonyBanner.detail}</span>
+        </div>
+      ) : null}
+      <section className="folio-frame reveal-up relative px-4 py-5 sm:px-6 sm:py-6">
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
           <CultivationOrbitSvg
             realmName={realmName}
@@ -701,10 +701,9 @@ export function HomeSanctuaryScreen({
               </p>
             </div>
 
-            {/* V25 极简「1 主 + 1 次」操作栏（彻底消灭 4 按钮同义撞车与灵草中转噪音） */}
+            {/* 稳定清晰操作栏：主境突破/吐纳固定首位 + 服丹显式标单次耗丹 + 化修为永不凭空消失（一键披挂独立成条不抢槽） */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:justify-start">
               {(() => {
-                // 确定唯一金色主按钮：破境 > 冲重吐纳 > 渡一重劫 > 服丹升1级 > 化修为淬体 > 待升级状态
                 const primaryKind:
                   | 'break'
                   | 'cultivate'
@@ -723,17 +722,12 @@ export function HomeSanctuaryScreen({
                           ? 'infuse'
                           : 'wait_cultivate';
 
-                const pillConsumeCount = (pillStep.costLine.match(/×\s*(\d+)/g) ?? []).reduce(
-                  (sum, tok) => sum + Number(tok.replace(/[^\d]/g, '')),
-                  0,
-                );
+                const pillNeed = Math.max(1, pillStep.pillsNeeded || 1);
                 const pillCostTag = pillStep.ready
-                  ? pillConsumeCount > 0
-                    ? `(耗${pillConsumeCount}丹 · 余${totalExpPills})`
-                    : `(余${totalExpPills}丹)`
+                  ? `(耗${pillNeed}丹 · 余${totalExpPills})`
                   : totalExpPills > 0
-                    ? `(余${totalExpPills}丹 · 不足)`
-                    : '(缺培元丹)';
+                    ? `(需${pillNeed}丹 · 余${totalExpPills})`
+                    : `(需${pillNeed}丹 · 缺丹)`;
                 const renderPillControl = (isPrimary: boolean) =>
                   showBatchSelector ? (
                     <div className="inline-flex items-center overflow-hidden rounded-full border border-emerald-400/30 bg-white/[0.03]">
@@ -747,7 +741,7 @@ export function HomeSanctuaryScreen({
                             ? isPrimary
                               ? 'btn-gilt min-h-[38px] rounded-none border-0 px-4 py-1.5 text-xs font-semibold'
                               : 'btn-jade min-h-[38px] rounded-none border-0 px-3.5 py-1.5 text-xs font-medium'
-                            : 'min-h-[38px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-500'
+                            : 'min-h-[38px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-400'
                         }
                         title={pillStep.costLine}
                       >
@@ -781,7 +775,7 @@ export function HomeSanctuaryScreen({
                           ? isPrimary
                             ? 'btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold'
                             : 'btn-jade min-h-[38px] px-3.5 py-1.5 text-xs font-medium'
-                          : 'btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-400 opacity-80'
+                          : 'btn-subtle min-h-[38px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-300 opacity-80'
                       }
                       title={pillStep.costLine}
                     >
@@ -839,7 +833,7 @@ export function HomeSanctuaryScreen({
                       type="button"
                       data-guide-id="guide-char-grow"
                       disabled
-                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-400"
+                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-300 opacity-80"
                     >
                       {nodeLevelMet
                         ? `周天吐纳 · 差 ${Math.max(0, nextNodeCost - xiuwei)} 修为`
@@ -850,54 +844,69 @@ export function HomeSanctuaryScreen({
                       type="button"
                       data-guide-id="guide-char-grow"
                       disabled
-                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-400"
+                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-300 opacity-80"
                     >
-                      {meetsBreakLevel ? `破入${nextRealmName} · 差修为` : `破入${nextRealmName} · 待 Lv.${minLv}`}
+                      {meetsBreakLevel ? `破入${nextRealmName} · 差 ${Math.max(0, breakCost - xiuwei)} 修为` : `破入${nextRealmName} · 待 Lv.${minLv}`}
                     </button>
                   ) : null;
 
-                // 最多只配 1 个次级辅助按钮，且余丹不足时仍显灰置缺口（不再凭空蒸发！）
-                const secondaryBtn =
-                  autoEquipCount > 0 && autoEquipDelta > 0 ? (
-                    <button
-                      type="button"
-                      onClick={onQuickAutoEquip}
-                      className="btn-jade min-h-[38px] px-3.5 py-1.5 text-xs"
-                    >
-                      一键披挂 (+{formatPower(autoEquipDelta)})
-                    </button>
-                  ) : primaryKind !== 'pill' && (pillStep.ready || totalExpPills > 0) ? (
-                    renderPillControl(false)
-                  ) : primaryKind !== 'infuse' && canInfuseXiuwei ? (
-                    <button
-                      type="button"
-                      onClick={onInfuseXiuwei}
-                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-amber-200/90"
-                      title={`以盈余修为凝气淬体升 1 级（持有 ${xiuwei} 修为）`}
-                    >
-                      化修为 +1 级 (耗{infuseCost}修为)
-                    </button>
-                  ) : primaryKind !== 'tribulation' && readyForFirstTribulation ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playSfx('click');
-                        onNavigate('trials:ascension');
-                      }}
-                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-amber-200"
-                    >
-                      渡第一劫 · 问心 →
-                    </button>
-                  ) : null;
+                const showSecondaryPill = primaryKind !== 'pill' && (pillStep.ready || totalExpPills > 0);
+                // 化修为独立稳定展示：修为够可直接化修为，不足且未满重待升等级时亦标明差几修为，绝不凭空蒸发！
+                const infuseShort = Math.max(0, infuseCost - xiuwei);
+                const showSecondaryInfuse =
+                  primaryKind !== 'infuse' &&
+                  !canBreak &&
+                  !canCultivateNode &&
+                  (canInfuseXiuwei || (!nodeLevelMet && infuseShort > 0 && infuseShort <= infuseCost));
 
                 return (
                   <>
                     {primaryBtn}
-                    {secondaryBtn}
+                    {showSecondaryPill ? renderPillControl(false) : null}
+                    {showSecondaryInfuse ? (
+                      <button
+                        type="button"
+                        disabled={!canInfuseXiuwei}
+                        onClick={onInfuseXiuwei}
+                        className={
+                          canInfuseXiuwei
+                            ? 'btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-amber-200/95'
+                            : 'btn-subtle min-h-[38px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-400 opacity-80'
+                        }
+                        title={`以修为凝气淬体升 1 级（需 ${infuseCost} 修为，当前持有 ${xiuwei}）`}
+                      >
+                        {canInfuseXiuwei
+                          ? `化修为 +1 级 (耗${infuseCost}修为)`
+                          : `化修为 +1 级 (差${infuseShort}修为)`}
+                      </button>
+                    ) : null}
+                    {primaryKind !== 'tribulation' && readyForFirstTribulation ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          onNavigate('trials:ascension');
+                        }}
+                        className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-amber-200"
+                      >
+                        渡第一劫 · 问心 →
+                      </button>
+                    ) : null}
                   </>
                 );
               })()}
             </div>
+            {autoEquipCount > 0 && autoEquipDelta > 0 ? (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1 sm:justify-start">
+                <button
+                  type="button"
+                  onClick={onQuickAutoEquip}
+                  className="btn-jade btn-jade--gold min-h-[36px] px-3.5 py-1 text-xs"
+                >
+                  ✦ 一键全队披挂 {autoEquipCount} 件 (+{formatPower(autoEquipDelta)})
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
@@ -1106,7 +1115,7 @@ export function HomeSanctuaryScreen({
               onClick={() => onNavigate('gacha')}
               className="btn-jade btn-jade--gold min-h-[36px] px-3 py-1 text-[11px]"
             >
-              ✦ 寻访名宿 (可抽{availableGachaPulls}) ›
+              ✦ 寻访名宿 · 帖×{availableGachaPulls} ›
             </button>
           ) : null}
           <button
@@ -1276,7 +1285,7 @@ export function HomeSanctuaryScreen({
                       {m.label}境 · {m.unlockTitle}
                     </strong>
                     <span className="font-mono text-[10px] text-stone-400">
-                      {m.tier === 0 ? '起点境界 · Lv.100 可破筑基' : `入境门槛 Lv.${m.minLevel} · 压境不设上限`}
+                      {m.tier === 0 ? '起点境界 · Lv.40 可破筑基' : `入境门槛 Lv.${m.minLevel} · 压境不设上限`}
                     </span>
                   </div>
                   <p className="text-[11px] text-stone-300/90">{m.unlockDetail}</p>

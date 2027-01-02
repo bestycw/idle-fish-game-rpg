@@ -301,6 +301,7 @@ export function planPartyAutoEquip(
   let simState = state;
   let totalSafePowerDelta = 0;
 
+  // ── Pass 1：全队先跑安全直换（safeSwaps），保证被主角套装保护跳过的装备立即下传给穿白装/低阶装的队友！──
   for (const templateId of orderedIds) {
     const progress = getProgress(simState, templateId);
     const tpl = getTemplate(templateId);
@@ -346,7 +347,6 @@ export function planPartyAutoEquip(
         : undefined;
 
       let bestSafe: { item: Equipment; score: number; dispAfter: number } | null = null;
-      let bestChoice: { item: Equipment; score: number; dispAfter: number; reason: string } | null = null;
 
       for (const item of candidates) {
         const candCtx = previewLoadout(
@@ -357,16 +357,10 @@ export function planPartyAutoEquip(
         const candKeys = activeEquipmentBuildKeys(candCtx, templateId);
         const breaksProtected = [...protectedKeys].some((k) => !candKeys.has(k));
         const candPower = characterPower(candCtx, templateId);
-        const roleGain = roleWeightedItemBonus(item, tpl?.role) - wornRoleScore;
         const compositeScore = candPower + roleWeightedItemBonus(item, tpl?.role) * 0.25;
         const baseComposite = basePower + wornRoleScore * 0.25;
         const candFull = previewLoadout(simState, templateId, { [slot]: item.id });
         const dispAfter = displayCharacterPower(candFull, templateId);
-        const isNotableNew =
-          isNamedGear(item) ||
-          Boolean(item.effectAffixId) ||
-          Boolean(detectNewlyActivatedSet(simState, templateId, slot, item)) ||
-          (worn ? RARITY_MULTIPLIER[item.rarity] > RARITY_MULTIPLIER[worn.rarity] : true);
 
         const preservesWornEffect = Boolean(
           worn?.effectAffixId &&
@@ -384,25 +378,12 @@ export function planPartyAutoEquip(
         );
 
         if (!breaksProtected && !protectsEnhancedDowngrade && (!wornProtectedReason || preservesWornEffect)) {
-          // 严格偏序单调条件：仅当综合评分严格更高且面板战力不跌（或空槽首次穿戴）时才推荐，数学上彻底杜绝 A↔B 乒乓死循环！
           const strictlyBetter = !worn
             ? candPower >= basePower
             : compositeScore > baseComposite + 0.5 && candPower >= basePower && dispAfter >= dispBefore;
           if (strictlyBetter) {
             if (!bestSafe || compositeScore > bestSafe.score) {
               bestSafe = { item, score: compositeScore, dispAfter };
-            }
-          }
-        } else {
-          const reason =
-            wornProtectedReason ??
-            (worn?.setId ? `会拆开【${getSetDef(worn.setId)?.name ?? '套装'}】效果` : '会替换已生效构筑件');
-          if (
-            (compositeScore > baseComposite * 1.03 || isNotableNew) &&
-            dispAfter >= dispBefore * 0.94
-          ) {
-            if (!bestChoice || compositeScore > bestChoice.score) {
-              bestChoice = { item, score: compositeScore, dispAfter, reason };
             }
           }
         }
@@ -436,9 +417,92 @@ export function planPartyAutoEquip(
         });
         totalSafePowerDelta += delta;
         simState = equipItem(simState, chosen.id, templateId);
-      } else if (bestChoice) {
+      }
+    }
+  }
+
+  // ── Pass 2：对 Pass 1 后仍闲置的装备，才生成需手动拍板的构筑抉择（且严禁推荐净战力下跌的负收益降级装！）──
+  const choiceClaimed = new Set<string>(claimed);
+  for (const templateId of orderedIds) {
+    const progress = getProgress(simState, templateId);
+    const tpl = getTemplate(templateId);
+    const heroName =
+      templateId === 'hero'
+        ? (state.narrative?.heroName?.trim() || tpl?.name || '主角')
+        : (tpl?.name ?? templateId);
+    const taken = unavailableEquipment(simState, [templateId]);
+
+    for (const slot of EQUIP_SLOTS) {
+      const wornId = simState.characterEquip?.[templateId]?.[slot];
+      if (wornId && bound.has(wornId)) continue;
+      const worn = wornId ? simState.inventory.find((e) => e.id === wornId) : undefined;
+      if (!worn) continue;
+
+      const candidates = simState.inventory.filter(
+        (e) =>
+          e.slot === slot &&
+          e.id !== wornId &&
+          !bound.has(e.id) &&
+          !choiceClaimed.has(e.id) &&
+          !taken.has(e.id) &&
+          (!candidatesOnly || candidatesOnly.has(e.id)) &&
+          canWearEquipment(e, progress.breakthroughTier, progress.level),
+      );
+      if (!candidates.length) continue;
+
+      const currentCtx = equipmentContextState(simState, templateId);
+      const protectedKeys = activeEquipmentBuildKeys(currentCtx, templateId);
+      const basePower = characterPower(currentCtx, templateId);
+      const dispBefore = displayCharacterPower(simState, templateId);
+      const wornRoleScore = roleWeightedItemBonus(worn, tpl?.role);
+      const wornProtectedReason = worn.ruleId || worn.inheritance
+        ? '已穿规则/传承件'
+        : worn.effectAffixId
+          ? `已穿特技「${getT3Def(worn.effectAffixId)?.name ?? '器纹'}」`
+          : worn.favorite
+            ? '已收藏保护件'
+            : candidatesOnly && worn.enhanceLevel > 0
+              ? `已穿 +${worn.enhanceLevel} 强化件`
+              : undefined;
+
+      let bestChoice: { item: Equipment; score: number; dispAfter: number; reason: string } | null = null;
+      for (const item of candidates) {
+        const candCtx = previewLoadout(
+          { ...currentCtx, inventory: [...currentCtx.inventory.filter((x) => x.id !== item.id), item] },
+          templateId,
+          { [slot]: item.id },
+        );
+        const candKeys = activeEquipmentBuildKeys(candCtx, templateId);
+        const breaksProtected = [...protectedKeys].some((k) => !candKeys.has(k));
+        const protectsEnhancedDowngrade = Boolean(
+          worn.enhanceLevel >= 3 && RARITY_MULTIPLIER[item.rarity] < RARITY_MULTIPLIER[worn.rarity],
+        );
+        if (!breaksProtected && !protectsEnhancedDowngrade && !wornProtectedReason) continue;
+
+        const candPower = characterPower(candCtx, templateId);
+        const compositeScore = candPower + roleWeightedItemBonus(item, tpl?.role) * 0.25;
+        const baseComposite = basePower + wornRoleScore * 0.25;
+        const candFull = previewLoadout(simState, templateId, { [slot]: item.id });
+        const dispAfter = displayCharacterPower(candFull, templateId);
+        const isNotableNew =
+          isNamedGear(item) ||
+          Boolean(item.effectAffixId) ||
+          Boolean(detectNewlyActivatedSet(simState, templateId, slot, item)) ||
+          RARITY_MULTIPLIER[item.rarity] > RARITY_MULTIPLIER[worn.rarity];
+        const reason =
+          wornProtectedReason ??
+          (worn.setId ? `会拆开【${getSetDef(worn.setId)?.name ?? '套装'}】效果` : '会替换已生效构筑件');
+        // 严禁推荐纯负收益降级装：必须战力严格不跌且综合提升（或高品/命名且战力正增长）
+        if ((compositeScore > baseComposite * 1.03 || isNotableNew) && dispAfter > dispBefore) {
+          if (!bestChoice || compositeScore > bestChoice.score) {
+            bestChoice = { item, score: compositeScore, dispAfter, reason };
+          }
+        }
+      }
+
+      if (bestChoice) {
         const chosen = bestChoice.item;
-        claimed.add(chosen.id);
+        choiceClaimed.add(chosen.id);
         const sigName = isNamedGear(chosen)
           ? chosen.name
           : chosen.effectAffixId
@@ -452,7 +516,7 @@ export function planPartyAutoEquip(
           item: chosen,
           displayName: equipmentDisplayName(chosen),
           replacedItem: worn,
-          replacedDisplayName: worn ? equipmentDisplayName(worn) : undefined,
+          replacedDisplayName: equipmentDisplayName(worn),
           displayPowerBefore: dispBefore,
           displayPowerAfter: bestChoice.dispAfter,
           displayPowerDelta: bestChoice.dispAfter - dispBefore,

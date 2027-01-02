@@ -418,7 +418,7 @@ export function summarizeStarEffect(fx: StarNodeEffect, ctx?: StarEffectSpeakCtx
       fortuneRating: '气运',
     };
     const pct = Math.round(ratingToPct(fx.value, fx.stat) * 100);
-    return `${map[fx.stat]}约提高${pct}%`;
+    return `${map[fx.stat]}提高 ${pct}%`;
   }
   if (fx.kind === 'enable_follow_up') {
     return `有${Math.round(fx.chance * 100)}%几率追加一击（×${fx.multiplier ?? 1}）`;

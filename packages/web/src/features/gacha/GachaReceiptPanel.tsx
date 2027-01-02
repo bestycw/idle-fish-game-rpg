@@ -16,10 +16,19 @@ export function GachaReceiptPanel({ player, items, onOpen, onDeploy, onFormation
   const currentTools = new Set(partyToolCoverage(player).map(tool => tool.label));
   const newCount = items.filter(item => item.kind === 'new').length;
   const dust = receipts.reduce((sum, receipt) => sum + receipt.stardust, 0);
+  const goldReturned = receipts.reduce((sum, receipt) => sum + (receipt.gold ?? 0), 0);
+  const ticketsReturned = receipts.reduce((sum, receipt) => sum + (receipt.tickets ?? 0), 0);
   const shards = receipts.reduce((sum, receipt) => sum + receipt.shards, 0);
   return <section className="partner-receipt-panel" aria-label="寻访收获与用途">
     <header><div><span className="partner-eyebrow">寻访卷宗</span><h3>上次收获</h3></div><small>{items.length} 次寻访 · {receipts.length} 名道友</small></header>
-    <div className="partner-receipt-total"><span>新识 <b>{newCount}</b></span><span>重复 <b>{items.length - newCount}</b></span><span>碎片 <b>+{shards}</b></span>{dust > 0 ? <span>满星返礼 <b>已入账</b></span> : null}</div>
+    <div className="partner-receipt-total">
+      <span>新识 <b>{newCount}</b></span>
+      <span>重复 <b>{items.length - newCount}</b></span>
+      {shards > 0 ? <span>碎片 <b>+{shards}</b></span> : null}
+      {goldReturned > 0 ? <span>灵石返礼 <b>+{goldReturned}</b></span> : null}
+      {ticketsReturned > 0 ? <span>寻访帖返礼 <b>+{ticketsReturned}</b></span> : null}
+      {dust > 0 && goldReturned === 0 && ticketsReturned === 0 ? <span>满星返礼 <b>已入账</b></span> : null}
+    </div>
     <div className={receipts.length === 1 ? 'partner-receipt-list !grid-cols-1' : 'partner-receipt-list'}>
       {receipts.map(receipt => {
         const summary = partnerOverview(player, receipt.templateId);
@@ -78,7 +87,14 @@ export function GachaReceiptPanel({ player, items, onOpen, onDeploy, onFormation
             <small>{added.length ? `当前队伍未携带：${added.map(tool => tool.label).join('、')}` : summary.onField ? '已在阵中，可继续培养与调整打法' : '队伍已有同类手段，可比较技能与配装'}</small>
           </div>
           <PartnerBuildHint rows={builds} label="搭配线索" />
-          <footer><span>{receipt.shards > 0 ? `碎片 +${receipt.shards}` : ''}{receipt.shards > 0 && receipt.stardust > 0 ? ' · ' : ''}{receipt.stardust > 0 ? '满星返礼' : ''}{receipt.shards === 0 && receipt.stardust === 0 ? `装备 ${summary.gearCount}/6 · ${summary.training.ready ? '可追赶训练' : '自由培养'}` : ''}</span>
+          <footer><span>{(() => {
+            const bits: string[] = [];
+            if (receipt.shards > 0) bits.push(`碎片 +${receipt.shards}`);
+            if ((receipt.gold ?? 0) > 0) bits.push(`灵石 +${receipt.gold}`);
+            if ((receipt.tickets ?? 0) > 0) bits.push(`寻访帖 +${receipt.tickets}`);
+            if (bits.length === 0 && receipt.stardust > 0) bits.push('满星返礼');
+            return bits.length > 0 ? bits.join(' · ') : `装备 ${summary.gearCount}/6 · ${summary.training.ready ? '可追赶训练' : '自由培养'}`;
+          })()}</span>
             <button type="button" className="partner-link-button" onClick={() => onOpen(receipt.templateId)}>培养配装 →</button></footer>
         </article>;
       })}

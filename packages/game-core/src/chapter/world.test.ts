@@ -116,7 +116,8 @@ test('danger starts charge once and a reloaded win grants first dust and recruit
   assert.ok(result.applied);
   assert.equal(worldView(result.state).dangerClears[1], 1);
   assert.equal(result.state.currencies.stardust, player.currencies.stardust);
-  assert.equal(result.state.currencies.fateToken ?? 0, (player.currencies.fateToken ?? 0) + 30);
+  assert.equal(result.state.currencies.fateToken ?? 0, player.currencies.fateToken ?? 0);
+  assert.ok(result.state.gold > player.gold, 'danger first win pays gold instead of retired fateToken');
   assert.equal(result.state.currencies.xiuwei, player.currencies.xiuwei + 6);
   assert.equal(result.state.currencies.ticket, player.currencies.ticket + 1);
   assert.equal(result.state.recruitChallengeProgress, 7);
