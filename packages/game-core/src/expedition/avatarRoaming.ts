@@ -347,7 +347,7 @@ export function fightRogueAvatar(
   }
 
   const rng = createRng(seed ^ 0x517cc1b7);
-  const treasure = rollHeavenlyTreasure(rng, true);
+  const treasure = rollHeavenlyTreasure(rng, { minTier: 2, maxTier: 3, preferLegendary: true });
   let next: PlayerState = {
     ...player,
     seed: player.seed + 1,

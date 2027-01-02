@@ -84,8 +84,8 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     assert.equal(getGameProgression(p).tabs.codex, false);
     p = claimNoviceGuideStep(p, 'guide_1_dojo').state;
 
-    // 第4步：服丹升至 Lv.20 并吐纳冲破炼气 4 重，解封 Stage 2（本命法宝 + 坊市货栈 + 破劫飞升），再铸就本命法宝
-    assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_2_artifact');
+    // 第5步：服丹升至 Lv.20 并吐纳冲破炼气 4 重，解封 Band 2（初阶坊市货栈 + 破劫飞升），暂不提前堆砌本命法宝！
+    assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_7_ascension');
     p = {
       ...p,
       currencies: { ...p.currencies, xiuwei: (p.currencies.xiuwei ?? 0) + 500 },
@@ -102,27 +102,31 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
       if (n.ok) p = n.state;
     }
     assert.equal(getProgress(p, 'hero').cultivationNodes, 4);
-    const progStage2 = getGameProgression(p);
-    assert.equal(progStage2.features.natalArtifact, true);
-    assert.equal(progStage2.features.caveMarket, true);
-    assert.equal(progStage2.features.ascension, true);
-    assert.equal(progStage2.features.gearForge, false);
-    assert.equal(getNoviceGuideView(p).currentStep?.target, 'workshop:artifact');
+    const progBand2 = getGameProgression(p);
+    assert.equal(progBand2.features.caveMarket, true);
+    assert.equal(progBand2.features.ascension, true);
+    assert.equal(progBand2.features.natalArtifact, false, 'Band 2 暂不提前开本命法宝，留给渡第一劫');
+    assert.equal(progBand2.features.gearForge, false);
+    assert.equal(getNoviceGuideView(p).currentStep?.target, 'trials:ascension');
 
-    p = awakenNatalArtifact(p, 'hero', '青锋').state;
-    const c4 = claimNoviceGuideStep(p, 'guide_2_artifact');
-    assert.equal(c4.ok, true);
-    assert.ok(getItemCount(c4.state, 'ticket') * 100 + getItemCount(c4.state, 'fate_token') >= 120);
-    p = c4.state;
-
-    // 渡过第 1 重破劫 → 先领第 5 步【破劫飞升】拿血煞魔珠，再亲手拍板【破境择道】！
+    // 渡过第一劫 → 进入 Band 3，领第 5 步【破劫飞升】拿初阶地宝太乙青金，并解锁本命法宝（凡器）！
     p = { ...p, chapterCleared: 1 };
     assert.equal(getGameProgression(p).act, 3);
+    assert.equal(getGameProgression(p).features.natalArtifact, true);
     assert.equal(getGameProgression(p).availableBranchPoints, 1);
     const c5 = claimNoviceGuideStep(p, 'guide_7_ascension');
     assert.equal(c5.ok, true);
-    assert.equal(getTreasureCount(c5.state, 'treasure_blood_orb'), 1);
+    assert.equal(getTreasureCount(c5.state, 'treasure_taiyi_gold'), 1);
     p = c5.state;
+
+    // 第 6 步【铸就本命】：步入刚启封的洞府·本命法宝滴血认主
+    assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_2_artifact');
+    assert.equal(getNoviceGuideView(p).currentStep?.target, 'workshop:artifact');
+    p = awakenNatalArtifact(p, 'hero', '青锋').state;
+    const c6 = claimNoviceGuideStep(p, 'guide_2_artifact');
+    assert.equal(c6.ok, true);
+    assert.ok(getItemCount(c6.state, 'ticket') * 100 + getItemCount(c6.state, 'fate_token') >= 120);
+    p = c6.state;
 
     // 亲手拍板先开【因果阵道】→ 揭幕《道藏》并领第 6 步【破境择道】
     const pick1 = chooseDaoBranch(p, 'causal');
@@ -147,8 +151,8 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     p = unlockSoulAspect(p, 'aspect_libai').state;
     p = mountSoulAspect(p, 'hero', 'aspect_libai').state;
 
-    // 第 8 步【祭炼奇珍】：把血煞魔珠祭入本命法宝
-    p = useHeavenlyTreasure(p, 'treasure_blood_orb', 'infuse_artifact').state;
+    // 第 9 步【祭炼奇珍】：把太乙青金祭入本命法宝
+    p = useHeavenlyTreasure(p, 'treasure_taiyi_gold', 'infuse_artifact').state;
     p = claimNoviceGuideStep(p, 'guide_8_treasure').state;
 
     // 渡过第 3 重破劫 → 择【劫海魔修道】进入 Act 4

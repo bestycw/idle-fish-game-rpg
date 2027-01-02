@@ -348,7 +348,7 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     };
     assert.equal(getGameProgression(retreatedClearedRun).act, 2);
 
-    // 周天吐纳升至 Lv.20（炼气 2 重，重数严格绑定等级），顺势展开本命法宝/坊市/灵枢/破劫
+    // 升至 Lv.20 进入 Band 2：先展开初阶坊市与破劫飞升，本命法宝与秘境灵枢留待渡过第一劫（Band 3）解封
     const atLv20: PlayerState = {
       ...finished,
       roster: {
@@ -356,12 +356,16 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
         hero: { ...finished.roster.hero!, level: 20 },
       },
     };
-    assert.equal(getGameProgression(atLv20).features.natalArtifact, true);
     assert.equal(getGameProgression(atLv20).features.caveMarket, true);
-    assert.equal(getGameProgression(atLv20).features.expeditionTalents, true);
     assert.equal(getGameProgression(atLv20).features.ascension, true);
+    assert.equal(getGameProgression(atLv20).features.natalArtifact, false);
+    assert.equal(getGameProgression(atLv20).features.expeditionTalents, false);
 
-    const afterArtifact = awakenNatalArtifact(atLv20, 'hero', '青锋').state;
+    // 渡过第一劫进入 Band 3：解封本命法宝与秘境灵枢
+    const afterOrder1: PlayerState = { ...atLv20, chapterCleared: 1 };
+    assert.equal(getGameProgression(afterOrder1).features.natalArtifact, true);
+    assert.equal(getGameProgression(afterOrder1).features.expeditionTalents, true);
+    const afterArtifact = awakenNatalArtifact(afterOrder1, 'hero', '青锋').state;
     assert.equal(getGameProgression(afterArtifact).features.caveMarket, true);
     assert.equal(getGameProgression(afterArtifact).features.expeditionTalents, true);
   });

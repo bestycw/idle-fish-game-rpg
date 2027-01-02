@@ -7,7 +7,6 @@ import { ascensionTierCount, normalizeExpeditionMeta } from '../expedition/realm
 import { daoHeartDojoMultiplier, normalizeKarmaState } from '../expedition/karmaTribulation.js';
 import { checkOverLevelSecrets, grantSecretDiscovery, hasDaoBranch, isPrimaryDaoBranch, normalizeDaoOpen, preserveLegacyDaoOpen } from '../chapter/daoOpen.js';
 import { getCultivationMetrics, getGameProgression } from '../chapter/progressiveDisclosure.js';
-import { grantHeavenlyTreasure, rollHeavenlyTreasure } from '../equipment/natalArtifact.js';
 import { createRng } from '../shared/rng.js';
 import type { PlayerState } from '../shared/types.js';
 
@@ -704,37 +703,29 @@ export function pushMoyuGamble(
   }
 
   const grandYield = scaleDojoYield(view.quickYield, r3Mult);
-  const canWinTreasureToday = dojo.gambleTreasureDay !== day;
-  if (!canWinTreasureToday) {
-    grandYield.daoSeals += 4;
-  }
+  // V26 A2：带薪摸鱼三连大成不再抢占高难天材地宝，改为额外灵石 + 淬灵石 + 悟道印暴击赏（每日首成加码）
+  const firstGrandToday = dojo.gambleTreasureDay !== day;
+  grandYield.gold += firstGrandToday ? 140 : 80;
+  grandYield.enhanceStones += firstGrandToday ? 3 : 2;
+  grandYield.daoSeals += firstGrandToday ? 8 : 4;
   const res = applyDojoPayout(
     nudgeParallelAxes(player, { grit: 10 }),
     grandYield,
     player.seed + 777,
-    { gambleStreak: 0, ...(canWinTreasureToday ? { gambleTreasureDay: day } : {}) },
+    { gambleStreak: 0, ...(firstGrandToday ? { gambleTreasureDay: day } : {}) },
     undefined,
-    '在连轴会议间隙神游太虚三周天，竟无人察觉，反手牵回一道天材地宝！',
+    '在连轴会议间隙神游太虚三周天，竟无人察觉，反手攒下一笔双界暴击私房！',
     0,
     4,
   );
-  if (canWinTreasureToday) {
-    const treasure = rollHeavenlyTreasure(rng, (player.chapterCleared ?? 0) >= 2);
-    const withTreasure = grantHeavenlyTreasure(res.state, treasure.id, 1);
-    return {
-      ok: true,
-      climax: true,
-      streakAfter: 0,
-      state: withTreasure,
-      message: `✦ 【带薪渡劫大成 ×${r3Mult.toFixed(1)}！】神游天外顺手牵回天材地宝【${treasure.name}】！${res.message}`,
-    };
-  }
   return {
     ok: true,
     climax: true,
     streakAfter: 0,
     state: res.state,
-    message: `✦ 【带薪渡劫大成 ×${r3Mult.toFixed(1)}！】今日奇珍已入匣，转赠额外悟道印 +4！${res.message}`,
+    message: firstGrandToday
+      ? `✦ 【带薪渡劫大成 ×${r3Mult.toFixed(1)}！】神游三周天额外斩获 灵石+140 · 淬灵石+3 · 悟道印+8！${res.message}`
+      : `✦ 【带薪渡劫大成 ×${r3Mult.toFixed(1)}！】稳拿额外 灵石+80 · 淬灵石+2 · 悟道印+4！${res.message}`,
   };
 }
 

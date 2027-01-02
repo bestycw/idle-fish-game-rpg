@@ -18,6 +18,7 @@ export * from './equipment/index.js';
 export * from './economy/caveMarket.js';
 export * from './economy/resourceSpine.js';
 export * from './economy/idleDojo.js';
+export * from './chapter/progressionLadder.js';
 export * from './chapter/progressiveDisclosure.js';
 export * from './chapter/daoOpen.js';
 export * from './plugins/index.js';

@@ -63,9 +63,27 @@ describe('Phase 1d & Phase 2: 6 Core Slots, Cave Market, Progressive Disclosure,
   });
 
   it('runs Cave Market atomic purchases, daily refresh caps, and legacy noise salvage', () => {
-    let p = createInitialPlayer(202);
-    p = transactItems(p, { gain: [{ itemId: 'gold', count: 3000 }] }).state;
     const now = Date.UTC(2026, 6, 15, 10, 0, 0);
+    // Band 2 初开坊市仅售日常核心 5 样基座（含可选特惠插件丹匣时 ≤ 6 样；0 奇珍、0 调息/悟道茶、0 残魂、0 引魔香）
+    const pBand2 = { ...createInitialPlayer(202), wins: 3 };
+    const offersBand2 = getCaveMarketStock(pBand2, now).offers;
+    assert.equal(offersBand2.filter((o) => !o.id.startsWith('offer_plugin_')).length, 5);
+    assert.equal(
+      offersBand2.some(
+        (o) =>
+          o.id === 'offer_tea' ||
+          o.id === 'offer_rations' ||
+          o.id === 'offer_charm' ||
+          o.id === 'offer_fragments' ||
+          o.kind === 'treasure' ||
+          o.kind === 'aspect_shard',
+      ),
+      false,
+    );
+
+    // Band 3（渡第一劫）开放秘境补给、器胚与初阶地宝黑货
+    let p = { ...createInitialPlayer(202), wins: 3, chapterCleared: 1 };
+    p = transactItems(p, { gain: [{ itemId: 'gold', count: 3000 }] }).state;
     const { offers } = getCaveMarketStock(p, now);
     assert.ok(offers.length >= 9);
 

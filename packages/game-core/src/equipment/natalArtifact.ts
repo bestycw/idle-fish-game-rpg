@@ -3,6 +3,7 @@ import { registerBusRule, scaleChainValue, type RuleBusContext } from '../combat
 import { isAdjacent } from '../formation/grid.js';
 import { transactItems } from '../items/ledger.js';
 import { grantSecretDiscovery, isPrimaryDaoBranch } from '../chapter/daoOpen.js';
+import { getProgressionBand, resolveNatalArtifactStage } from '../chapter/progressionLadder.js';
 import type { BattleState, Equipment, EquipSlot, PlayerState, Rarity, Rng, UnitRuntime } from '../shared/types.js';
 
 function wornItemIds(player: PlayerState): Set<string> {
@@ -203,11 +204,23 @@ export const ARTIFACT_TEMPERAMENTS: Record<ArtifactTemperamentId, ArtifactTemper
   },
 };
 
+export type TreasureTier = 1 | 2 | 3;
+
+export const TREASURE_TIER_LABELS: Record<TreasureTier, string> = {
+  1: '初阶地宝',
+  2: '中阶灵宝',
+  3: '传说天宝',
+};
+
 export interface HeavenlyTreasureDef {
   id: TreasureId;
   name: string;
   schoolTag: '破盾' | '连携' | '续航' | '爆发' | '暗影' | '至宝';
   rarity: 'epic' | 'legendary';
+  /** 天材地宝三阶品秩：1=初阶地宝（渡一劫/卷二/一煞起）· 2=中阶灵宝（渡二劫/筑基/卷三+/二煞+）· 3=传说天宝（渡四劫/金丹/三煞+/归墟） */
+  tier: TreasureTier;
+  tierLabel: string;
+  unlockStageLabel: string;
   artifactExp: number;
   affinityBias: Partial<ArtifactAffinities>;
   powerName: string;
@@ -222,6 +235,9 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     name: '太乙青金',
     schoolTag: '破盾',
     rarity: 'epic',
+    tier: 1,
+    tierLabel: TREASURE_TIER_LABELS[1],
+    unlockStageLabel: '第一劫 / 卷二油火丹窟 / 一煞+',
     artifactExp: 180,
     affinityBias: { feng: 130, ling: 35 },
     powerName: '青金裂甲',
@@ -234,7 +250,10 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     name: '九霄雷劫液',
     schoolTag: '连携',
     rarity: 'epic',
-    artifactExp: 180,
+    tier: 2,
+    tierLabel: TREASURE_TIER_LABELS[2],
+    unlockStageLabel: '第二劫 / 筑基 / 卷三+ / 二煞+ / 心魔劫',
+    artifactExp: 195,
     affinityBias: { ling: 125, feng: 40 },
     powerName: '雷液九折',
     powerBlurb: '法宝追击时引动电弧向目标邻格跳跃 45% 攻雷伤，无缝接力雷链与【直击】因果！',
@@ -246,6 +265,9 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     name: '赤焰丹心',
     schoolTag: '续航',
     rarity: 'epic',
+    tier: 1,
+    tierLabel: TREASURE_TIER_LABELS[1],
+    unlockStageLabel: '第一劫 / 卷二油火丹窟 / 一煞+',
     artifactExp: 180,
     affinityBias: { gang: 115, ling: 50 },
     powerName: '丹心回春',
@@ -258,7 +280,10 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     name: '血煞魔珠',
     schoolTag: '爆发',
     rarity: 'epic',
-    artifactExp: 180,
+    tier: 2,
+    tierLabel: TREASURE_TIER_LABELS[2],
+    unlockStageLabel: '第二劫 / 筑基 / 卷三+ / 二煞+ / 心魔劫',
+    artifactExp: 195,
     affinityBias: { sha: 130, feng: 35 },
     powerName: '血珠蚀心',
     powerBlurb: '法宝追击必定暴击并附加 2 层流血，一口气引爆【暴击】与【施加流血】双因果！',
@@ -270,7 +295,10 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     name: '太阴玄镜片',
     schoolTag: '暗影',
     rarity: 'epic',
-    artifactExp: 180,
+    tier: 2,
+    tierLabel: TREASURE_TIER_LABELS[2],
+    unlockStageLabel: '第二劫 / 筑基 / 卷三+ / 二煞+ / 心魔劫',
+    artifactExp: 195,
     affinityBias: { sha: 115, ling: 50 },
     powerName: '玄镜追影',
     powerBlurb: '法宝出手为主人补 14 气；且每当己方分身消散，法宝立刻追斩最低血敌人 50% 攻！',
@@ -282,6 +310,9 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     name: '建木残枝',
     schoolTag: '续航',
     rarity: 'epic',
+    tier: 1,
+    tierLabel: TREASURE_TIER_LABELS[1],
+    unlockStageLabel: '第一劫 / 卷二油火丹窟 / 一煞+',
     artifactExp: 180,
     affinityBias: { gang: 135, ling: 30 },
     powerName: '建木护脉',
@@ -294,6 +325,9 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     name: '混沌剑胎',
     schoolTag: '爆发',
     rarity: 'legendary',
+    tier: 3,
+    tierLabel: TREASURE_TIER_LABELS[3],
+    unlockStageLabel: '第四劫 / 金丹 / 三煞+ / 万法归墟 / 元婴云游',
     artifactExp: 240,
     affinityBias: { feng: 145, sha: 85 },
     powerName: '混沌斩灭',
@@ -306,6 +340,9 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     name: '鸿蒙星髓',
     schoolTag: '至宝',
     rarity: 'legendary',
+    tier: 3,
+    tierLabel: TREASURE_TIER_LABELS[3],
+    unlockStageLabel: '第四劫 / 金丹 / 三煞+ / 万法归墟 / 元婴云游',
     artifactExp: 320,
     affinityBias: { ling: 140, feng: 60, gang: 60, sha: 60 },
     powerName: '鸿蒙共鸣',
@@ -330,8 +367,8 @@ export interface NatalArtifactTierDef {
 }
 
 export const NATAL_ARTIFACT_TIERS: readonly NatalArtifactTierDef[] = [
-  { id: 'mortal', label: '凡器', minLevel: 1, powerSlots: 1, blurb: '随绑定主力出战，立开第 1 道奇珍神通槽并可自由切换剑/鼎/镜/印四态' },
-  { id: 'spirit', label: '灵宝', minLevel: 10, powerSlots: 1, blurb: '器灵觉醒深化，法宝出手信号全面直连《道藏》法阵' },
+  { id: 'mortal', label: '凡器', minLevel: 1, powerSlots: 1, blurb: '随绑定主力出战，开放首道奇珍神通槽，喂装升级稳步养器' },
+  { id: 'spirit', label: '灵宝', minLevel: 10, powerSlots: 1, blurb: '解封一宝四态自由切换（剑/鼎/镜/印）与器灵四脉塑灵，直连《道藏》法阵' },
   { id: 'immortal', label: '仙器', minLevel: 20, powerSlots: 2, blurb: '解锁双神通槽混搭，每战首次替绑定主力挡致命伤' },
   { id: 'primordial', label: '鸿蒙至宝', minLevel: 30, powerSlots: 2, blurb: '开战展开鸿蒙灵域，全队终伤 +12% 且法宝器灵满额增幅' },
 ] as const;
@@ -534,10 +571,162 @@ export function grantHeavenlyTreasure(player: PlayerState, id: TreasureId, count
   };
 }
 
-export function rollHeavenlyTreasure(rng: Rng, preferLegendary = false): HeavenlyTreasureDef {
-  const weighted = HEAVENLY_TREASURES.map((t) => ({
+/**
+ * 天材地宝全游唯一进度梯队（0=凡尘未启 · 1=初阶地宝 · 2=中阶灵宝 · 3=传说天宝）：
+ * - Stage 0（炼气初期、未渡第一劫且未铸本命入卷二）：全游 0 掉落、0 上架，杜绝首趟秘境就掉看不懂的奇珍！
+ * - Stage 1（渡过第一劫，或铸本命且通卷二油火丹窟）：开放初阶地宝（太乙青金 / 赤焰丹心 / 建木残枝）
+ * - Stage 2（渡过第二劫 / 筑基境 / 通卷三+）：开放中阶灵宝（九霄雷劫液 / 血煞魔珠 / 太阴玄镜片）
+ * - Stage 3（渡过第四劫 / 金丹境 / 压境 Lv.460 / 通万法归墟）：解封传说天宝（混沌剑胎 / 鸿蒙星髓）
+ */
+export function getTreasureProgressionStage(player: PlayerState): 0 | 1 | 2 | 3 {
+  const band = getProgressionBand(player);
+  if (band >= 5) return 3;
+  if (band >= 4) return 2;
+  if (band >= 3) return 1;
+  return 0;
+}
+
+const REALM_TREASURE_RANK: Record<string, 0 | 1 | 2 | 3> = {
+  realm_shield_corridor: 0,
+  realm_oil_cavern: 1,
+  realm_raven_cliff: 2,
+  realm_blood_tomb: 2,
+  realm_mirror_realm: 2,
+  realm_void_abyss: 3,
+};
+
+export interface ExpeditionTreasureDropSpec {
+  eligible: boolean;
+  maxTier: 0 | TreasureTier;
+  baseChance: number;
+  chance: number;
+  preferLegendary: boolean;
+  label: string;
+  lockReason?: string;
+}
+
+/**
+ * 秘境行天材地宝掉落前后端唯一真源（同时驱动 Boss 掉落、暗线奇遇降档与大厅掉落预览）：
+ * - 炼气初阶（Stage 0）与首卷盾鸣古廊 0 煞永不产出奇珍
+ * - 卷一 一煞 / 卷二 0 煞：仅产初阶地宝（20%~22% 起步）
+ * - 卷二 一煞+ / 卷三~五 0~2 煞：解锁中阶灵宝（32%~56%）
+ * - 三煞+ / 万法归墟 / 卷三+二煞+炼魔：解封传说天宝（混沌剑胎 / 鸿蒙星髓）
+ */
+export function resolveExpeditionTreasureDropSpec(
+  player: PlayerState,
+  realmId: string,
+  shaTier: number,
+  opts: {
+    demonInfusions?: number;
+    charmActive?: boolean;
+    karmaBonus?: number;
+    karmaHigh?: boolean;
+  } = {},
+): ExpeditionTreasureDropSpec {
+  const stage = getTreasureProgressionStage(player);
+  const realmRank = REALM_TREASURE_RANK[realmId] ?? 1;
+  const sha = Math.max(0, Math.floor(shaTier));
+  const demonInfusions = Math.max(0, Math.floor(opts.demonInfusions ?? 0));
+  const charmActive = Boolean(opts.charmActive);
+  const karmaBonus = Math.max(0, opts.karmaBonus ?? 0);
+
+  if (stage === 0) {
+    return {
+      eligible: false,
+      maxTier: 0,
+      baseChance: 0,
+      chance: 0,
+      preferLegendary: false,
+      label: '渡第一劫后启封地宝',
+      lockReason: '渡过第一劫（或铸就本命入卷二）后开启天材地宝掉落',
+    };
+  }
+  if (realmRank === 0 && sha <= 0) {
+    return {
+      eligible: false,
+      maxTier: 0,
+      baseChance: 0,
+      chance: 0,
+      preferLegendary: false,
+      label: '一煞起产地宝',
+      lockReason: '首卷 0 煞不产天材地宝，升至【一煞】起产出初阶地宝',
+    };
+  }
+
+  const maxTier: TreasureTier =
+    sha >= 3 || realmRank >= 3 || (realmRank >= 2 && sha >= 2 && demonInfusions >= 1)
+      ? 3
+      : sha >= 2 || realmRank >= 2 || (realmRank >= 1 && sha >= 1)
+        ? 2
+        : 1;
+
+  const baseChance =
+    realmRank === 0
+      ? 0.2 + Math.max(0, sha - 1) * 0.12
+      : realmRank === 1
+        ? 0.22 + sha * 0.12
+        : realmRank === 2
+          ? 0.32 + sha * 0.12
+          : 0.55 + sha * 0.1;
+
+  const chance = Math.min(1, Math.round((baseChance + demonInfusions * 0.14 + (charmActive ? 0.22 : 0) + karmaBonus) * 100) / 100);
+  const preferLegendary =
+    maxTier >= 3 && (sha >= 4 || realmRank >= 3 || demonInfusions >= 2 || Boolean(opts.karmaHigh));
+
+  return {
+    eligible: true,
+    maxTier,
+    baseChance: Math.round(baseChance * 100) / 100,
+    chance,
+    preferLegendary,
+    label: maxTier === 3 ? '含传说天宝' : maxTier === 2 ? '中阶灵宝池' : '初阶地宝池',
+  };
+}
+
+/** 暗线事件奇珍按当前梯队上限平滑约束，杜绝低层秘境偷渡传说天宝 */
+export function clampTreasureToMaxTier(id: TreasureId, maxTier: TreasureTier): TreasureId {
+  const def = HEAVENLY_TREASURE_MAP.get(id);
+  if (!def || def.tier <= maxTier) return id;
+  if (id === 'treasure_chaos_embryo') return maxTier >= 2 ? 'treasure_blood_orb' : 'treasure_taiyi_gold';
+  if (id === 'treasure_primordial_marrow') return maxTier >= 2 ? 'treasure_thunder_dew' : 'treasure_jianmu_branch';
+  if (id === 'treasure_lunar_mirror') return 'treasure_jianmu_branch';
+  if (id === 'treasure_blood_orb' || id === 'treasure_thunder_dew') return 'treasure_taiyi_gold';
+  return 'treasure_taiyi_gold';
+}
+
+export interface RollHeavenlyTreasureOpts {
+  minTier?: TreasureTier;
+  maxTier?: TreasureTier;
+  preferLegendary?: boolean;
+}
+
+export function rollHeavenlyTreasure(
+  rng: Rng,
+  optsOrPreferLegendary: boolean | RollHeavenlyTreasureOpts = false,
+): HeavenlyTreasureDef {
+  const opts: RollHeavenlyTreasureOpts =
+    typeof optsOrPreferLegendary === 'boolean'
+      ? { preferLegendary: optsOrPreferLegendary, minTier: 1, maxTier: 3 }
+      : optsOrPreferLegendary;
+  const minTier = opts.minTier ?? 1;
+  const maxTier = opts.maxTier ?? 3;
+  const preferLegendary = Boolean(opts.preferLegendary);
+  const candidates = HEAVENLY_TREASURES.filter((t) => t.tier >= minTier && t.tier <= maxTier);
+  const pool = candidates.length > 0 ? candidates : HEAVENLY_TREASURES.filter((t) => t.tier <= maxTier);
+  const effectivePool = pool.length > 0 ? pool : HEAVENLY_TREASURES;
+
+  const weighted = effectivePool.map((t) => ({
     item: t,
-    w: t.rarity === 'legendary' ? (preferLegendary ? 1.5 : 0.55) : 1,
+    w:
+      t.tier === 3
+        ? preferLegendary
+          ? 1.35
+          : 0.45
+        : t.tier === 2
+          ? 1.05
+          : maxTier >= 2
+            ? 0.85
+            : 1,
   }));
   const sum = weighted.reduce((a, b) => a + b.w, 0);
   let r = rng.next() * sum;
@@ -545,7 +734,7 @@ export function rollHeavenlyTreasure(rng: Rng, preferLegendary = false): Heavenl
     r -= entry.w;
     if (r <= 0) return entry.item;
   }
-  return HEAVENLY_TREASURES[0]!;
+  return effectivePool[0]!;
 }
 
 function addArtifactExp(art: NatalArtifactState, gainExp: number): NatalArtifactState {
@@ -614,6 +803,13 @@ export function switchArtifactForm(
   const formDef = NATAL_ARTIFACT_FORM_MAP.get(form);
   if (!formDef) return { ok: false, state: player, message: '未知法宝器型。' };
   if (art.form === form) return { ok: true, state: player, message: `当前已为【${formDef.name}】形态。` };
+  if (!resolveNatalArtifactStage(art.level, player).canSwitchForms) {
+    return {
+      ok: false,
+      state: player,
+      message: '本命法宝升至 Lv.10 蜕变【灵宝】（或渡过第二劫）后，方可自由切换剑/鼎/镜/印四态！',
+    };
+  }
   return {
     ok: true,
     state: { ...player, natalArtifact: { ...art, form } },

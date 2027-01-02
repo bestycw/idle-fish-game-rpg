@@ -14,6 +14,7 @@ import {
   unlockSoulAspect,
 } from '../character/soulAspects.js';
 import {
+  getTreasureProgressionStage,
   grantHeavenlyTreasure,
   HEAVENLY_TREASURE_MAP,
   NATAL_ARTIFACT_FORM_MAP,
@@ -43,6 +44,7 @@ import { wearBandFromLevel, wearBandFromRealm } from '../equipment/wear.js';
 import { itemLevelRangeForEffectiveTier } from '../equipment/catalog/rarity.js';
 import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
 import { getCultivationMetrics, getGameProgression } from '../chapter/progressiveDisclosure.js';
+import { resolveCaveMarketShelfSpec } from '../chapter/progressionLadder.js';
 import { normalizeFormation } from '../formation/formation.js';
 import { realmExpPillFor } from '../reward/expPills.js';
 
@@ -135,40 +137,63 @@ export function getCaveMarketStock(
   const scaledXiuweiCount = Math.round(90 * xiuweiScale);
   const marketPill = realmExpPillFor(Math.max(cult.maxTier, chapter), cult.maxLevel);
 
-  // 轮换一件每日奇珍阁黑货（天材地宝，一物三用）
-  const pickedTreasure = rollHeavenlyTreasure(rng, chapter >= 3 || cult.maxTier >= 3);
+  // 统一全游 6 档梯度（progressionLadder）：
+  // - Band 2 初开坊市：仅售日常核心 5 样（培元丹/修为囊/淬灵石/寻访帖/过渡装），0 奇珍、0 残魂、0 引魔香
+  // - Band 3 渡第一劫：扩充秘境补给（调息丹/悟道茶）、器胚碎片与初阶地宝黑货
+  // - 解锁名宿法相后：才上架名宿残魂（杜绝未开系统提前卖残魂）
+  // - Band 4 渡第二劫：上架引魔香，奇珍黑货升至中阶灵宝
+  // - Band 5 金丹/四劫：开启金丹双珍与传说天宝
+  const shelf = resolveCaveMarketShelfSpec(state);
+  const prog = getGameProgression(state);
+  const treasureStage = shelf.treasureMaxTier;
+  const pickedTreasure =
+    treasureStage >= 1
+      ? rollHeavenlyTreasure(rng, {
+          minTier: 1,
+          maxTier: treasureStage as 1 | 2 | 3,
+          preferLegendary: treasureStage >= 3,
+        })
+      : null;
 
   const rawOffers: CaveMarketOffer[] = [
-    {
-      id: 'offer_rations',
-      kind: 'item',
-      title: '调息丹 ×2',
-      subtitle: '秘境战间全队（含候补）回复 35% 生命',
-      goldCost: 140,
-      maxStock: 2,
-      itemId: 'cons_battle_rations',
-      itemCount: 2,
-    },
-    {
-      id: 'offer_charm',
-      kind: 'item',
-      title: '引魔香 ×2',
-      subtitle: '秘境燃香引异象，奇物与法相残魂掉率 +25%',
-      goldCost: 70,
-      maxStock: 2,
-      itemId: 'cons_encounter_charm',
-      itemCount: 2,
-    },
-    {
-      id: 'offer_tea',
-      kind: 'item',
-      title: '悟道茶 ×1',
-      subtitle: '秘境中重窥本层迷雾岔路，并为全队下战赐福 +15 灵气',
-      goldCost: 75,
-      maxStock: 2,
-      itemId: 'cons_wudao_tea',
-      itemCount: 1,
-    },
+    ...(shelf.showExpeditionSupplies
+      ? [
+          {
+            id: 'offer_rations',
+            kind: 'item' as const,
+            title: '调息丹 ×2',
+            subtitle: '秘境战间全队（含候补）回复 35% 生命',
+            goldCost: 140,
+            maxStock: 2,
+            itemId: 'cons_battle_rations',
+            itemCount: 2,
+          },
+          {
+            id: 'offer_tea',
+            kind: 'item' as const,
+            title: '悟道茶 ×1',
+            subtitle: '秘境中重窥本层迷雾岔路，并为全队下战赐福 +15 灵气',
+            goldCost: 75,
+            maxStock: 2,
+            itemId: 'cons_wudao_tea',
+            itemCount: 1,
+          },
+        ]
+      : []),
+    ...(shelf.showCharm
+      ? [
+          {
+            id: 'offer_charm',
+            kind: 'item' as const,
+            title: '引魔香 ×2',
+            subtitle: '秘境燃香引异象，奇物与法相残魂掉率 +25%',
+            goldCost: 70,
+            maxStock: 2,
+            itemId: 'cons_encounter_charm',
+            itemCount: 2,
+          },
+        ]
+      : []),
     {
       id: 'offer_enhance',
       kind: 'item',
@@ -179,7 +204,7 @@ export function getCaveMarketStock(
       itemId: 'enhance_stone',
       itemCount: 6,
     },
-    ...(getGameProgression(state).features.gearForge
+    ...(shelf.showFragments || prog.features.gearForge
       ? [
           {
             id: 'offer_fragments',
@@ -232,15 +257,19 @@ export function getCaveMarketStock(
       itemId: 'ticket',
       itemCount: 1,
     },
-    {
-      id: `offer_aspect_${pickedAspect.id}`,
-      kind: 'aspect_shard',
-      title: `${pickedAspect.shortTitle}残魂 ×1`,
-      subtitle: `解锁或升阶【${pickedAspect.name}】（${pickedAspect.archetypeLabel}）`,
-      goldCost: pickedAspect.rarity === 'legendary' ? 480 : 320,
-      maxStock: 1,
-      aspectId: pickedAspect.id,
-    },
+    ...(prog.features.soulAspects
+      ? [
+          {
+            id: `offer_aspect_${pickedAspect.id}`,
+            kind: 'aspect_shard' as const,
+            title: `${pickedAspect.shortTitle}残魂 ×1`,
+            subtitle: `解锁或升阶【${pickedAspect.name}】（${pickedAspect.archetypeLabel}）`,
+            goldCost: pickedAspect.rarity === 'legendary' ? 480 : 320,
+            maxStock: 1,
+            aspectId: pickedAspect.id,
+          },
+        ]
+      : []),
     {
       id: `offer_gear_${pickedSlot}_${market.refreshCount}`,
       kind: 'equipment',
@@ -251,30 +280,34 @@ export function getCaveMarketStock(
       equipSlot: pickedSlot,
       equipLevel,
     },
-    {
-      id: `offer_treasure_${pickedTreasure.id}_${market.refreshCount}`,
-      kind: 'treasure',
-      title: `奇珍黑货 · ${pickedTreasure.name}`,
-      subtitle: `天材地宝（${pickedTreasure.schoolTag}系）· 可祭炼法宝解锁【${pickedTreasure.powerName}】，或吞服证道`,
-      goldCost: pickedTreasure.rarity === 'legendary' ? 620 : 480,
-      maxStock: 1,
-      treasureId: pickedTreasure.id,
-    },
+    ...(pickedTreasure
+      ? [
+          {
+            id: `offer_treasure_${pickedTreasure.id}_${market.refreshCount}`,
+            kind: 'treasure' as const,
+            title: `${pickedTreasure.tierLabel} · ${pickedTreasure.name}`,
+            subtitle: `天材地宝（${pickedTreasure.schoolTag}系）· 可祭炼法宝解锁【${pickedTreasure.powerName}】，或吞服证道`,
+            goldCost: pickedTreasure.tier === 3 ? 620 : pickedTreasure.tier === 2 ? 480 : 420,
+            maxStock: 1,
+            treasureId: pickedTreasure.id,
+          },
+        ]
+      : []),
   ];
 
   const extraBranchOffers: CaveMarketOffer[] = [];
-  // 金丹境（tier >= 4）、压境 Lv.460 或破劫四重起，坊市解锁【双奇珍黑货】席位
-  if (cult.maxTier >= 4 || cult.maxLevel >= 460 || chapter >= 4) {
-    let secondTreasure = rollHeavenlyTreasure(rng, true);
+  // Band 5（金丹境 / 压境 Lv.460 / 破劫四劫起），坊市解锁【双奇珍黑货】席位（可出中阶灵宝与传说天宝）
+  if (pickedTreasure && shelf.showDoubleTreasure) {
+    let secondTreasure = rollHeavenlyTreasure(rng, { minTier: 2, maxTier: 3, preferLegendary: true });
     if (secondTreasure.id === pickedTreasure.id) {
-      secondTreasure = rollHeavenlyTreasure(rng, true);
+      secondTreasure = rollHeavenlyTreasure(rng, { minTier: 2, maxTier: 3, preferLegendary: true });
     }
     extraBranchOffers.push({
       id: `offer_jindan_treasure_${secondTreasure.id}_${market.refreshCount}`,
       kind: 'treasure',
       title: `金丹秘藏 · ${secondTreasure.name}`,
-      subtitle: `金丹境坊市双珍席位 · 可祭炼法宝解锁【${secondTreasure.powerName}】，或吞服证道`,
-      goldCost: secondTreasure.rarity === 'legendary' ? 600 : 460,
+      subtitle: `${secondTreasure.tierLabel} · 金丹境双珍席位，可祭炼解锁【${secondTreasure.powerName}】`,
+      goldCost: secondTreasure.tier === 3 ? 600 : 460,
       maxStock: 1,
       treasureId: secondTreasure.id,
     });
@@ -292,14 +325,18 @@ export function getCaveMarketStock(
       aspectId: bonusAspect.id,
     });
   }
-  if (isPrimaryDaoBranch(state, 'artifact')) {
-    const bonusTreasure = rollHeavenlyTreasure(rng, true);
+  if (isPrimaryDaoBranch(state, 'artifact') && treasureStage >= 1) {
+    const bonusTreasure = rollHeavenlyTreasure(rng, {
+      minTier: 1,
+      maxTier: Math.max(2, treasureStage) as 1 | 2 | 3,
+      preferLegendary: treasureStage >= 3,
+    });
     extraBranchOffers.push({
       id: `offer_primary_treasure_${bonusTreasure.id}_${market.refreshCount}`,
       kind: 'treasure',
       title: `✦ 主修器灵特供 · ${bonusTreasure.name}`,
-      subtitle: `万物器灵道主修专属奇珍黑货：可祭炼解锁【${bonusTreasure.powerName}】`,
-      goldCost: 440,
+      subtitle: `${bonusTreasure.tierLabel} · 万物器灵道专属奇珍，可祭炼解锁【${bonusTreasure.powerName}】`,
+      goldCost: bonusTreasure.tier === 3 ? 520 : 440,
       maxStock: 1,
       treasureId: bonusTreasure.id,
     });

@@ -234,7 +234,7 @@ export function IdleDojoPanel({
                     </>
                   ) : (
                     <>
-                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">孤注 {r3MultLabel}+奇珍</span>
+                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">孤注 {r3MultLabel}+淬灵印</span>
                       <span className="whitespace-nowrap font-mono text-[10px] opacity-85">(爆×0.45)</span>
                     </>
                   )}

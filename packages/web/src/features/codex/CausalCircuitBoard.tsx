@@ -288,7 +288,7 @@ export function CausalCircuitBoard({
                   {locked ? (
                     <div className="flex items-center justify-between text-xs text-stone-400">
                       <span className="font-mono">回路 0{idx + 1} · 未解锁</span>
-                      <span>破劫 1 重或胜 3 场开放</span>
+                      <span>渡第二劫 / 开光境（或主修因果阵道）开放</span>
                     </div>
                   ) : !law ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -428,96 +428,86 @@ export function CausalCircuitBoard({
                           收起 ×
                         </button>
                       </div>
-                      <div className="grid gap-1.5 sm:grid-cols-3">
-                        {picker.part === 'cause'
-                          ? [...CAUSAL_CAUSES, ...unlockedCorruptedCauses].map((c) => {
-                              const unlocked = c.isUnlocked(player);
-                              const active = law?.cause === c.id;
-                              const isCorrupted = c.id === 'on_enemy_surge';
-                              return (
-                                <button
-                                  key={c.id}
-                                  type="button"
-                                  disabled={!unlocked}
-                                  onClick={() => applyPart(idx, { cause: c.id })}
-                                  className={`rounded-lg px-2.5 py-2 text-left text-xs transition ${
-                                    active
-                                      ? 'border border-amber-300/80 bg-amber-500/15 text-amber-100'
-                                      : unlocked
-                                        ? 'clickable-card text-stone-200'
-                                        : 'border border-white/5 bg-black/20 text-stone-500 opacity-45'
-                                  }`}
-                                >
-                                  <div className="font-semibold">
-                                    {isCorrupted ? `${c.name} · 魔化` : c.name}
-                                  </div>
-                                  <div className="mt-0.5 text-[10px] text-stone-400">
-                                    {unlocked ? c.blurb : c.unlockHint}
-                                  </div>
-                                </button>
-                              );
-                            })
-                          : picker.part === 'effect'
-                            ? CAUSAL_EFFECTS.map((e) => {
-                                const unlocked = e.isUnlocked(player);
-                                const active = law?.effect === e.id;
-                                const emitText = e.emits[0] ? CAUSAL_CAUSE_MAP.get(e.emits[0])?.eventLabel : null;
+                      {(() => {
+                        const allItems =
+                          picker.part === 'cause'
+                            ? [...CAUSAL_CAUSES, ...unlockedCorruptedCauses]
+                            : picker.part === 'effect'
+                              ? [...CAUSAL_EFFECTS]
+                              : [...CAUSAL_MODIFIERS, ...unlockedCorruptedMods];
+                        const unlockedItems = allItems.filter((it) => it.isUnlocked(player));
+                        const lockedItems = allItems.filter((it) => !it.isUnlocked(player));
+                        return (
+                          <div className="space-y-2">
+                            <div className="grid gap-1.5 sm:grid-cols-3">
+                              {unlockedItems.map((it) => {
+                                const isCause = picker.part === 'cause';
+                                const isEffect = picker.part === 'effect';
+                                const active = isCause
+                                  ? law?.cause === it.id
+                                  : isEffect
+                                    ? law?.effect === it.id
+                                    : law?.modifier === it.id;
+                                const isCorrupted =
+                                  it.id === 'on_enemy_surge' ||
+                                  it.id === 'corrupted_shatter' ||
+                                  it.id === 'reverse_cause';
+                                const emitText =
+                                  isEffect && 'emits' in it && it.emits[0]
+                                    ? CAUSAL_CAUSE_MAP.get(it.emits[0])?.eventLabel
+                                    : null;
                                 return (
                                   <button
-                                    key={e.id}
+                                    key={it.id}
                                     type="button"
-                                    disabled={!unlocked}
-                                    onClick={() => applyPart(idx, { effect: e.id })}
+                                    onClick={() =>
+                                      applyPart(
+                                        idx,
+                                        isCause
+                                          ? { cause: it.id as CausalCauseId }
+                                          : isEffect
+                                            ? { effect: it.id as CausalEffectId }
+                                            : { modifier: it.id as CausalModifierId },
+                                      )
+                                    }
                                     className={`rounded-lg px-2.5 py-2 text-left text-xs transition ${
                                       active
                                         ? 'border border-amber-300/80 bg-amber-500/15 text-amber-100'
-                                        : unlocked
-                                          ? 'clickable-card text-stone-200'
-                                          : 'border border-white/5 bg-black/20 text-stone-500 opacity-45'
+                                        : 'clickable-card text-stone-200'
                                     }`}
                                   >
                                     <div className="flex items-center justify-between gap-1 font-semibold">
-                                      <span>{e.name}</span>
-                                      {unlocked && emitText ? (
-                                        <span className="meta-pill meta-pill--gold text-[9px]">
-                                          产→{emitText}
-                                        </span>
+                                      <span>{isCorrupted ? `${it.name} · 魔化` : it.name}</span>
+                                      {emitText ? (
+                                        <span className="meta-pill meta-pill--gold text-[9px]">产→{emitText}</span>
                                       ) : null}
                                     </div>
-                                    <div className="mt-0.5 text-[10px] text-stone-400">
-                                      {unlocked ? e.blurb : e.unlockHint}
-                                    </div>
-                                  </button>
-                                );
-                              })
-                            : [...CAUSAL_MODIFIERS, ...unlockedCorruptedMods].map((m) => {
-                                const unlocked = m.isUnlocked(player);
-                                const active = law?.modifier === m.id;
-                                const isCorrupted = m.id === 'corrupted_shatter' || m.id === 'reverse_cause';
-                                return (
-                                  <button
-                                    key={m.id}
-                                    type="button"
-                                    disabled={!unlocked}
-                                    onClick={() => applyPart(idx, { modifier: m.id })}
-                                    className={`rounded-lg px-2.5 py-2 text-left text-xs transition ${
-                                      active
-                                        ? 'border border-amber-300/80 bg-amber-500/15 text-amber-100'
-                                        : unlocked
-                                          ? 'clickable-card text-stone-200'
-                                          : 'border border-white/5 bg-black/20 text-stone-500 opacity-45'
-                                    }`}
-                                  >
-                                    <div className="font-semibold">
-                                      {isCorrupted ? `${m.name} · 魔化` : m.name}
-                                    </div>
-                                    <div className="mt-0.5 text-[10px] text-stone-400">
-                                      {unlocked ? m.blurb : m.unlockHint}
-                                    </div>
+                                    <div className="mt-0.5 text-[10px] text-stone-400">{it.blurb}</div>
                                   </button>
                                 );
                               })}
-                      </div>
+                            </div>
+                            {lockedItems.length > 0 ? (
+                              <details className="rounded-lg border border-white/[0.06] bg-black/20 px-2.5 py-1.5 text-[11px] text-stone-400">
+                                <summary className="cursor-pointer select-none hover:text-amber-200">
+                                  高阶待解封积木（{lockedItems.length} 项 · 随破劫 / 斩心魔逐步展开）▾
+                                </summary>
+                                <div className="mt-2 grid gap-1.5 sm:grid-cols-3">
+                                  {lockedItems.map((it) => (
+                                    <div
+                                      key={it.id}
+                                      className="rounded-lg border border-white/5 bg-black/25 px-2.5 py-1.5 text-stone-500"
+                                    >
+                                      <div className="font-semibold text-stone-400">{it.name}</div>
+                                      <div className="mt-0.5 text-[10px]">{it.unlockHint ?? '后续境界解封'}</div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </details>
+                            ) : null}
+                          </div>
+                        );
+                      })()}
                     </div>
                   ) : null}
                 </div>

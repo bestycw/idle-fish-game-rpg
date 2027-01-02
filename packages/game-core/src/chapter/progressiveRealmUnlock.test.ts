@@ -89,12 +89,12 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(prog1.features.gearEnhance, true);
     assert.equal(prog1.features.natalArtifact, false);
 
-    // 仅将道友喂到 Lv.20（炼气 2 重）→ 开启 Stage 2（本命法宝 + 坊市 + 秘境灵枢 + 破劫飞升）
+    // 仅将道友喂到 Lv.20 → 开启 Band 2（初阶坊市 + 破劫飞升；本命法宝/修炼塔留待 Band 3）
     const pStage2 = withCompanionGrowth(base, { level: 20 });
     const prog2 = getGameProgression(pStage2);
-    assert.equal(prog2.features.natalArtifact, true);
     assert.equal(prog2.features.caveMarket, true);
     assert.equal(prog2.features.ascension, true);
+    assert.equal(prog2.features.natalArtifact, false);
     assert.equal(prog2.features.tower, false);
 
     // 仅将道友突破至元婴（tier 5）→ 开放元婴云游
@@ -108,10 +108,11 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
   it('纵向境界阶梯全链验证（炼气→筑基→开光→辟谷→金丹→元婴→化神），且纯修炼不误跳 Act 3', () => {
     const base = createInitialPlayer(1002);
 
-    // 筑基境（tier 1，chapterCleared 仍为 0）→ 开启定向锻造、修炼塔、摸鱼赌局、丹窟与落鸦，但 act 严守 2！
+    // 筑基境（tier 1，Band 3，chapterCleared 仍为 0）→ 开启本命法宝、定向锻造、修炼塔、摸鱼赌局与卷二油火丹窟，但 act 严守 2！
     const zhuji = withCompanionGrowth(base, { breakthroughTier: 1 });
     const pZhuji = getGameProgression(zhuji);
     assert.equal(pZhuji.act, 2, '未渡首重天劫或未择枝时绝不可误跳 Act 3');
+    assert.equal(pZhuji.features.natalArtifact, true);
     assert.equal(pZhuji.features.gearForge, true);
     assert.equal(pZhuji.features.tower, true);
     assert.equal(pZhuji.features.dungeonsTower, false);
@@ -121,7 +122,6 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.deepEqual(pZhuji.unlockedRealmIds, [
       'realm_shield_corridor',
       'realm_oil_cavern',
-      'realm_raven_cliff',
     ]);
 
     // 开光境（tier 2）→ 开启词缀洗练、祈愿、雷纹渡劫、古陵与幻界
@@ -215,13 +215,14 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
       {
         ...withCompanionGrowth(createInitialPlayer(1005), { level: 20 }),
         wins: 2,
-        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_gacha_recruit', 'guide_1_dojo', 'guide_2_artifact'],
+        chapterCleared: 1,
+        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_gacha_recruit', 'guide_1_dojo', 'guide_7_ascension'],
       },
       {
         ...createInitialPlayer(1005),
         wins: 2,
         chapterCleared: 1,
-        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_gacha_recruit', 'guide_1_dojo', 'guide_2_artifact', 'guide_7_ascension'],
+        onboardingClaims: ['guide_4_expedition', 'guide_3_grow', 'guide_gacha_recruit', 'guide_1_dojo', 'guide_7_ascension', 'guide_2_artifact'],
       },
     ];
     for (const snap of snapshots) {
@@ -351,9 +352,10 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     const prog = getGameProgression(qiMaster);
     assert.equal(prog.features.tower, true);
     assert.equal(prog.features.gearForge, true);
+    assert.equal(prog.features.natalArtifact, true);
     assert.equal(prog.features.moyuGamble, true);
     assert.ok(prog.unlockedRealmIds.includes('realm_oil_cavern'));
-    assert.ok(prog.unlockedRealmIds.includes('realm_raven_cliff'));
+    assert.equal(prog.unlockedRealmIds.includes('realm_raven_cliff'), false, '落鸦断崖归属 Band 4（Lv.200/第二劫）');
 
     const tier1Gear: Equipment = {
       id: 'test-zhuji-sword',

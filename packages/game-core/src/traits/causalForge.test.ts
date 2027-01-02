@@ -72,7 +72,7 @@ describe('traits/causalForge zero-enumeration Cause×Effect×Modifier engine', (
 
   it('persists customLaws across save reload and supports slot removal', () => {
     const adapter = createMemoryAdapter();
-    let p = { ...createInitialPlayer(55), wins: 3 };
+    let p = { ...createInitialPlayer(55), wins: 3, chapterCleared: 2 };
     p = setCustomLawAtSlot(p, 0, { cause: 'on_crit', effect: 'apply_bleed', modifier: 'cross' }).state;
     p = setCustomLawAtSlot(p, 1, { cause: 'on_dot_apply', effect: 'grant_qi', modifier: 'none' }).state;
     persistPlayer(adapter, p);

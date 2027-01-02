@@ -6,6 +6,7 @@ import { isLiving } from '../combat/lifecycle.js';
 import { isAdjacent } from '../formation/grid.js';
 import { addBattleCreateHook } from '../plugins/lifecycleHooks.js';
 import { isPrimaryDaoBranch } from '../chapter/daoOpen.js';
+import { getProgressionBand } from '../chapter/progressionLadder.js';
 import { normalizeAffinities, resolveArtifactTemperament } from '../equipment/natalArtifact.js';
 
 // ─── 1. 零枚举原子积木：【因（触发器）】×【果（执行块）】×【律（形态改写）】 ─────────────
@@ -136,25 +137,25 @@ export const MAX_CUSTOM_LAWS = 3;
 
 export function unlockedLawSlotCount(player: PlayerState): number {
   if (isPrimaryDaoBranch(player, 'causal')) return 3;
-  return (player.wins ?? 0) >= 3 || (player.chapterCleared ?? 0) >= 1 ? 3 : 2;
+  // 初启道藏（Band 3）开放 2 条回路专注搭首条接力；渡第二劫 / 开光境（Band 4）解封第 3 条回路！
+  return getProgressionBand(player) >= 4 ? 3 : 2;
 }
 
 const hasAnyTrait = (p: PlayerState) =>
   Boolean(p.twin?.hasTwin || (p.twin?.learned?.length ?? 0) > 0 || (p.twin?.arts?.length ?? 0) > 0);
 
+/**
+ * 《道藏》因果积木三阶渐进梯度（挂靠 progressionLadder Band 3 → 4 → 5）：
+ * - 初启（Band 3）：4 核心因 × 5 核心果 × 2 核心律，30 秒搭通首条直观连携
+ * - 进阶（Band 4 · 渡第二劫 / 开光）：解封异常/盾碎/分身/追击/引爆/穿盾/全体/血契
+ * - 终局（Band 5 · 渡第四劫 / 金丹）：解封回合末/万蚀同爆/盾爆天劫/双生回响 + 心魔剥离魔化件
+ */
 export const CAUSAL_CAUSES: readonly CausalCauseDef[] = [
   {
     id: 'on_crit',
     name: '暴击时',
     eventLabel: '暴击',
     blurb: '任意己方打出暴击命中时',
-    isUnlocked: () => true,
-  },
-  {
-    id: 'on_dot_apply',
-    name: '挂异常时',
-    eventLabel: '施加流血/毒/火',
-    blurb: '成功对敌方施加流血、剧毒或灼烧时',
     isUnlocked: () => true,
   },
   {
@@ -172,43 +173,51 @@ export const CAUSAL_CAUSES: readonly CausalCauseDef[] = [
     isUnlocked: () => true,
   },
   {
-    id: 'on_ally_shield_break',
-    name: '己盾碎时',
-    eventLabel: '己方盾碎',
-    blurb: '任意己方护盾归零碎裂时',
-    isUnlocked: () => true,
-  },
-  {
     id: 'on_unit_kill',
     name: '击杀时',
     eventLabel: '击杀敌人',
     blurb: '任意己方击杀敌方单位时',
-    unlockHint: '累计获胜 1 场解锁',
-    isUnlocked: (p) => (p.wins ?? 0) >= 1 || (p.chapterCleared ?? 0) >= 1,
+    isUnlocked: () => true,
+  },
+  {
+    id: 'on_dot_apply',
+    name: '挂异常时',
+    eventLabel: '施加流血/毒/火',
+    blurb: '成功对敌方施加流血、剧毒或灼烧时',
+    unlockHint: '渡过第二劫或开光境解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4,
+  },
+  {
+    id: 'on_ally_shield_break',
+    name: '己盾碎时',
+    eventLabel: '己方盾碎',
+    blurb: '任意己方护盾归零碎裂时',
+    unlockHint: '渡过第二劫或开光境解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4,
   },
   {
     id: 'on_shadow_vanish',
     name: '分身散时',
     eventLabel: '分身消散',
     blurb: '己方分身消散或被击杀时',
-    unlockHint: '领悟万物赋予或获胜 2 场解锁',
-    isUnlocked: (p) => hasAnyTrait(p) || (p.wins ?? 0) >= 2,
+    unlockHint: '渡过第二劫或领悟万物赋予解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4 || hasAnyTrait(p),
   },
   {
     id: 'on_pursuit',
     name: '追击合击时',
     eventLabel: '追击合击',
     blurb: '触发邻格/同列追击或合击时',
-    unlockHint: '领悟万物赋予或获胜 2 场解锁',
-    isUnlocked: (p) => hasAnyTrait(p) || (p.wins ?? 0) >= 2,
+    unlockHint: '渡过第二劫或领悟万物赋予解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4 || hasAnyTrait(p),
   },
   {
     id: 'on_turn_end',
     name: '回合末时',
     eventLabel: '回合结算',
-    blurb: '禁忌零件：每回合结束时必然触发一次终结结算',
-    unlockHint: '破劫 2 重或获胜 5 场解锁',
-    isUnlocked: (p) => (p.chapterCleared ?? 0) >= 2 || (p.wins ?? 0) >= 5,
+    blurb: '终局零件：每回合结束时必然触发一次终结结算',
+    unlockHint: '渡过第四劫或金丹境解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 5,
   },
 ];
 
@@ -230,36 +239,6 @@ export const CAUSAL_EFFECTS: readonly CausalEffectDef[] = [
     isUnlocked: () => true,
   },
   {
-    id: 'apply_poison',
-    name: '叠剧毒',
-    blurb: '对最高血敌挂 1 层剧毒（2回合）并造成 20% 攻伤害',
-    emits: ['on_dot_apply'],
-    offensive: true,
-    isUnlocked: () => true,
-  },
-  {
-    id: 'detonate_dot',
-    name: '引爆异常',
-    blurb: '若敌方 ≥2 层流血/毒/灼烧，耗 2 层造成 78% 攻爆发伤',
-    emits: ['on_shield_break', 'on_unit_kill'],
-    offensive: true,
-    isUnlocked: () => true,
-  },
-  {
-    id: 'detonate_all_dots',
-    name: '万蚀同爆',
-    blurb: '禁忌零件：引爆敌全体全部异常层数，每层轰出 32% 攻穿盾真伤',
-    emits: ['on_shield_break', 'on_unit_kill'],
-    offensive: true,
-    unlockHint: '破劫 2 重或获胜 6 场解锁（另有秘缘可提前破限）',
-    isUnlocked: (p) =>
-      (p.chapterCleared ?? 0) >= 2 ||
-      (p.wins ?? 0) >= 6 ||
-      Boolean(p.daoOpen?.earlyUnlocks?.includes('detonate_all_dots')) ||
-      (Boolean(p.natalArtifact) &&
-        resolveArtifactTemperament(normalizeAffinities(p.natalArtifact?.affinities)).id === 'soul_reaver'),
-  },
-  {
     id: 'heal_party',
     name: '全队回血',
     blurb: '为全队回复 10% 生命（满血部分自动产生溢疗！）',
@@ -276,15 +255,6 @@ export const CAUSAL_EFFECTS: readonly CausalEffectDef[] = [
     isUnlocked: () => true,
   },
   {
-    id: 'shield_to_blast',
-    name: '盾爆天劫',
-    blurb: '禁忌零件：消耗自身 22% 护盾化作穿盾真伤（按己盾与全队盾池结算，无盾仅斩少量真伤）',
-    emits: ['on_shield_break', 'on_unit_kill'],
-    offensive: true,
-    unlockHint: '破劫 1 重或获胜 5 场解锁',
-    isUnlocked: (p) => (p.chapterCleared ?? 0) >= 1 || (p.wins ?? 0) >= 5,
-  },
-  {
     id: 'grant_qi',
     name: '全队充能',
     blurb: '为气力最低的 2 名队友各回 10 气',
@@ -293,13 +263,31 @@ export const CAUSAL_EFFECTS: readonly CausalEffectDef[] = [
     isUnlocked: () => true,
   },
   {
+    id: 'apply_poison',
+    name: '叠剧毒',
+    blurb: '对最高血敌挂 1 层剧毒（2回合）并造成 20% 攻伤害',
+    emits: ['on_dot_apply'],
+    offensive: true,
+    unlockHint: '渡过第二劫或开光境解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4,
+  },
+  {
+    id: 'detonate_dot',
+    name: '引爆异常',
+    blurb: '若敌方 ≥2 层流血/毒/灼烧，耗 2 层造成 78% 攻爆发伤',
+    emits: ['on_shield_break', 'on_unit_kill'],
+    offensive: true,
+    unlockHint: '渡过第二劫或开光境解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4,
+  },
+  {
     id: 'trigger_break',
     name: '伪破壁',
     blurb: '造成 28% 攻伤害并强制触发全队「破敌盾」连锁事件',
     emits: ['on_shield_break'],
     offensive: true,
-    unlockHint: '获胜 1 场或通关首区解锁',
-    isUnlocked: (p) => (p.wins ?? 0) >= 1 || (p.chapterCleared ?? 0) >= 1,
+    unlockHint: '渡过第二劫或开光境解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4,
   },
   {
     id: 'summon_shade',
@@ -307,8 +295,30 @@ export const CAUSAL_EFFECTS: readonly CausalEffectDef[] = [
     blurb: '若己方有空位，当场召 1 道分身入阵（散时可再触分身散）',
     emits: ['on_shadow_vanish'],
     offensive: false,
-    unlockHint: '领悟万物赋予或获胜 2 场解锁',
-    isUnlocked: (p) => hasAnyTrait(p) || (p.wins ?? 0) >= 2,
+    unlockHint: '渡过第二劫或领悟万物赋予解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4 || hasAnyTrait(p),
+  },
+  {
+    id: 'shield_to_blast',
+    name: '盾爆天劫',
+    blurb: '终局零件：消耗自身 22% 护盾化作穿盾真伤（按己盾与全队盾池结算）',
+    emits: ['on_shield_break', 'on_unit_kill'],
+    offensive: true,
+    unlockHint: '渡过第四劫或金丹境解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 5,
+  },
+  {
+    id: 'detonate_all_dots',
+    name: '万蚀同爆',
+    blurb: '终局零件：引爆敌全体全部异常层数，每层轰出 32% 攻穿盾真伤',
+    emits: ['on_shield_break', 'on_unit_kill'],
+    offensive: true,
+    unlockHint: '渡过第四劫或金丹境解锁（噬魂器灵可提前参透）',
+    isUnlocked: (p) =>
+      getProgressionBand(p) >= 5 ||
+      Boolean(p.daoOpen?.earlyUnlocks?.includes('detonate_all_dots')) ||
+      (Boolean(p.natalArtifact) &&
+        resolveArtifactTemperament(normalizeAffinities(p.natalArtifact?.affinities)).id === 'soul_reaver'),
   },
 ];
 
@@ -322,15 +332,6 @@ export const CAUSAL_MODIFIERS: readonly CausalModifierDef[] = [
     isUnlocked: () => true,
   },
   {
-    id: 'pierce',
-    name: '穿盾破壁',
-    blurb: '无视护盾直接扣血（倍率 ×85%）',
-    scale: 0.85,
-    pierce: true,
-    scope: 'single',
-    isUnlocked: () => true,
-  },
-  {
     id: 'cross',
     name: '十字溅射',
     blurb: '波及目标与上下左右相邻格（倍率 ×65%）',
@@ -339,13 +340,23 @@ export const CAUSAL_MODIFIERS: readonly CausalModifierDef[] = [
     isUnlocked: () => true,
   },
   {
+    id: 'pierce',
+    name: '穿盾破壁',
+    blurb: '无视护盾直接扣血（倍率 ×85%）',
+    scale: 0.85,
+    pierce: true,
+    scope: 'single',
+    unlockHint: '渡过第二劫或开光境解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4,
+  },
+  {
     id: 'aoe',
     name: '全体扩散',
     blurb: '波及敌方全体目标（倍率 ×48%）',
     scale: 0.48,
     scope: 'aoe',
-    unlockHint: '获胜 2 场解锁',
-    isUnlocked: (p) => (p.wins ?? 0) >= 2 || (p.chapterCleared ?? 0) >= 1,
+    unlockHint: '渡过第二劫或开光境解锁',
+    isUnlocked: (p) => getProgressionBand(p) >= 4,
   },
   {
     id: 'blood_pact',
@@ -354,23 +365,19 @@ export const CAUSAL_MODIFIERS: readonly CausalModifierDef[] = [
     scale: 1.45,
     selfHpCostPct: 0.05,
     scope: 'single',
-    unlockHint: '获胜 3 场解锁（另有秘缘可提前破限）',
+    unlockHint: '渡过第二劫或开光境解锁',
     isUnlocked: (p) =>
-      (p.wins ?? 0) >= 3 ||
-      (p.chapterCleared ?? 0) >= 2 ||
-      Boolean(p.daoOpen?.earlyUnlocks?.includes('blood_pact')),
+      getProgressionBand(p) >= 4 || Boolean(p.daoOpen?.earlyUnlocks?.includes('blood_pact')),
   },
   {
     id: 'echo_twice',
     name: '双生回响',
-    blurb: '禁忌律：倍率缩至 ×62%，但连续释放 2 次（双倍叠层与接力！）',
+    blurb: '终局禁忌律：倍率缩至 ×62%，但连续释放 2 次（双倍叠层与接力！）',
     scale: 0.62,
     scope: 'single',
-    unlockHint: '破劫 3 重或获胜 8 场解锁',
+    unlockHint: '渡过第四劫或金丹境解锁',
     isUnlocked: (p) =>
-      (p.chapterCleared ?? 0) >= 3 ||
-      (p.wins ?? 0) >= 8 ||
-      Boolean(p.daoOpen?.earlyUnlocks?.includes('echo_twice')),
+      getProgressionBand(p) >= 5 || Boolean(p.daoOpen?.earlyUnlocks?.includes('echo_twice')),
   },
 ];
 

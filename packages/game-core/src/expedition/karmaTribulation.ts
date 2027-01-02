@@ -6,7 +6,7 @@ import { prepareShadows } from '../traits/shadows.js';
 import { prepareTwin } from '../traits/twin.js';
 import { extractBattleTelemetry } from '../traits/combatDummy.js';
 import { getItemCount, transactItems } from '../items/ledger.js';
-import { grantHeavenlyTreasure, rollHeavenlyTreasure, type TreasureId } from '../equipment/natalArtifact.js';
+import { getTreasureProgressionStage, grantHeavenlyTreasure, rollHeavenlyTreasure, type TreasureId } from '../equipment/natalArtifact.js';
 import { equippedItems } from '../equipment/bonuses.js';
 import { normalizeExpeditionMeta } from './realms.js';
 import {
@@ -655,7 +655,14 @@ export function challengeHeartDemon(
   const fullPayout = clearsToday < HEART_DEMON_DAILY_LIMIT;
 
   const rng = createRng(battleSeed ^ 0x9e3779b9);
-  const treasure = fullPayout ? rollHeavenlyTreasure(rng, true) : undefined;
+  const stage = getTreasureProgressionStage(player);
+  const treasure = fullPayout
+    ? rollHeavenlyTreasure(rng, {
+        minTier: 2,
+        maxTier: Math.max(2, stage) as 1 | 2 | 3,
+        preferLegendary: stage >= 3 || prev.demonClears >= 2,
+      })
+    : undefined;
   let next: PlayerState = player;
   if (fullPayout) {
     const tx = transactItems(next, {

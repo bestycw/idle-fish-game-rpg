@@ -34,8 +34,14 @@ import { settleDaoProgress, normalizeDaoCodex } from '../traits/enlightenment.js
 import { extractBattleTelemetry } from '../traits/combatDummy.js';
 import { EMPTY_SETTLEMENT } from '../reward/battleSettlement.js';
 import {
+  resolveExpeditionGearLootSpec,
+  resolveMaxBlessingTier,
+} from '../chapter/progressionLadder.js';
+import {
+  clampTreasureToMaxTier,
   grantHeavenlyTreasure,
   HEAVENLY_TREASURE_MAP,
+  resolveExpeditionTreasureDropSpec,
   rollHeavenlyTreasure,
   type TreasureId,
 } from '../equipment/natalArtifact.js';
@@ -373,6 +379,13 @@ function computeRunOdds(
     return { mortal: 44, spirit: 34, mystic: 22, earth: 0, immortal: 0, primordial: 0 };
   }
   const karmaTier = getKarmaTier(run.karmaHeatSnapshot ?? normalizeKarmaState(player.karma).heat);
+  const maxTier = resolveMaxBlessingTier({
+    realmId: run.realmId,
+    shaTier: run.shaTier ?? 0,
+    isMaiden: run.maidenFree,
+    isAnomaly,
+    infusionCount: run.demonInfusions.length,
+  });
   const raw = computeBlessingPoolOdds({
     depth: run.depth,
     maxDepth: run.maxDepth,
@@ -381,6 +394,7 @@ function computeRunOdds(
     luckTalentLv: getExpeditionTalentLevel(player, 'talent_luck') + karmaTier.luckBonus,
     isVoidAbyss: run.realmId === 'realm_void_abyss',
     isAnomaly,
+    maxTier,
   });
   const cap = resolveRunBlessingMaxTier(run, isAnomaly);
   if (cap === 'earth') {
@@ -2631,26 +2645,22 @@ function executeExpeditionBattle(
       ? 0.62 + (run.charmActive ? 0.25 : 0)
       : 0.28 + (run.charmActive ? 0.15 : 0);
 
-  const tierLootCfg = isBoss
-    ? shaTier >= 5
-      ? { rarityWeights: { epic: 42, legendary: 58 }, setIdChance: 0.85, sigChance: sigPityNow >= 2 ? 1 : 0.5 }
-      : shaTier >= 3
-        ? { rarityWeights: { epic: 68, legendary: 32 }, setIdChance: 0.8, sigChance: sigPityNow >= 2 ? 1 : 0.42 }
-        : shaTier >= 1
-          ? { rarityWeights: { rare: 15, epic: 75, legendary: 10 }, setIdChance: 0.76, sigChance: sigPityNow >= 2 ? 1 : 0.34 }
-          : { rarityWeights: { rare: 55, epic: 45 }, setIdChance: 0.72, sigChance: sigPityNow >= 2 ? 1 : 0.28 }
-    : isElite
-      ? shaTier >= 3
-        ? { rarityWeights: { epic: 72, legendary: 28 }, setIdChance: 0.62, sigChance: 0.2 }
-        : shaTier >= 1
-          ? { rarityWeights: { rare: 50, epic: 44, legendary: 6 }, setIdChance: 0.55, sigChance: 0.16 }
-          : { rarityWeights: { uncommon: 25, rare: 62, epic: 13 }, setIdChance: 0.48, sigChance: 0.12 }
-      : { rarityWeights: { common: 45, uncommon: 48, rare: 7 }, setIdChance: 0.15, sigChance: 0 };
+  const tierLootCfg = resolveExpeditionGearLootSpec({
+    realmId: run.realmId,
+    shaTier,
+    isBoss: Boolean(isBoss),
+    isElite: Boolean(isElite),
+    isMaiden: Boolean(run.maidenFree),
+    sigPity: sigPityNow,
+  });
 
   const freeExploreCanDropOneMore =
     !isEmpoweredBattle && freeExploreHasRewardNow && !nextBag.equipment.some((e) => !isNamedGear(e));
   if ((isEmpoweredBattle || freeExploreCanDropOneMore) && rng.next() < dropChance) {
-    const advPool = isEmpoweredBattle && (isBoss || isElite) ? EXPEDITION_ADVANCED_GEAR_POOLS[run.realmId] : undefined;
+    const advPool =
+      isEmpoweredBattle && tierLootCfg.allowAdvancedPool && (isBoss || isElite)
+        ? EXPEDITION_ADVANCED_GEAR_POOLS[run.realmId]
+        : undefined;
     const advChance = advPool
       ? Math.min(0.45, advPool.chance + (isBoss ? 0.06 : 0) + shaTier * 0.02 + run.demonInfusions.length * 0.03)
       : 0;
@@ -2714,21 +2724,20 @@ function executeExpeditionBattle(
     droppedEquipThisBattle.push(bonusEq);
   }
 
-  // 终层魔主掉落「天材地宝」（仅满额出征产出，杜绝0体力自由演武无限刷奇珍）
+  // 终层魔主掉落「天材地宝」（接入统一三阶奇珍梯度：前期/首卷0煞永不产奇珍，随卷次/煞级解锁初阶地宝→中阶灵宝→传说天宝）
   if (isBoss && isEmpoweredBattle) {
-    const treasureChance = Math.min(
-      1,
-      0.45 +
-        shaTier * 0.08 +
-        run.demonInfusions.length * 0.15 +
-        (run.charmActive ? 0.2 : 0) +
-        karmaTier.treasureChanceBonus,
-    );
-    if (rng.next() < treasureChance) {
-      const rolled = rollHeavenlyTreasure(
-        rng,
-        shaTier >= 4 || run.demonInfusions.length >= 2 || karmaTier.id === 'tribulation',
-      );
+    const dropSpec = resolveExpeditionTreasureDropSpec(player, run.realmId, shaTier, {
+      demonInfusions: run.demonInfusions.length,
+      charmActive: Boolean(run.charmActive),
+      karmaBonus: karmaTier.treasureChanceBonus,
+      karmaHigh: karmaTier.id === 'tribulation',
+    });
+    if (dropSpec.eligible && dropSpec.maxTier >= 1 && rng.next() < dropSpec.chance) {
+      const rolled = rollHeavenlyTreasure(rng, {
+        minTier: 1,
+        maxTier: dropSpec.maxTier as 1 | 2 | 3,
+        preferLegendary: dropSpec.preferLegendary,
+      });
       nextBag.treasures = [...(nextBag.treasures ?? []), rolled.id];
       droppedTreasureNamesThisBattle.push(rolled.name);
     }
@@ -3178,22 +3187,34 @@ export function resolveExpeditionEvent(player: PlayerState, optionId: string): E
       chain_seal: 'treasure_taiyi_gold',
       chain_altar: 'treasure_primordial_marrow',
     };
-    const bonusTreasureId = chainTreasureMap[chainKey];
-    const bonusTreasureName = HEAVENLY_TREASURE_MAP.get(bonusTreasureId)?.name ?? '奇珍';
     const chainEmpowered = run.mode === 'empowered' || EXPEDITION_ECONOMY_CONFIG.freeStaminaMode;
-    if (chainEmpowered) {
+    const chainDropSpec = resolveExpeditionTreasureDropSpec(player, run.realmId, run.shaTier ?? 0, {
+      demonInfusions: run.demonInfusions.length,
+      charmActive: Boolean(run.charmActive),
+    });
+    const grantsChainTreasure = chainEmpowered && chainDropSpec.eligible && chainDropSpec.maxTier >= 1;
+    const bonusTreasureId = grantsChainTreasure
+      ? clampTreasureToMaxTier(chainTreasureMap[chainKey], chainDropSpec.maxTier as 1 | 2 | 3)
+      : undefined;
+    const bonusTreasureName = bonusTreasureId ? (HEAVENLY_TREASURE_MAP.get(bonusTreasureId)?.name ?? '奇珍') : '';
+    if (grantsChainTreasure && bonusTreasureId) {
       bag = { ...bag, treasures: [...(bag.treasures ?? []), bonusTreasureId] };
+    } else if (chainEmpowered && !isOverCapFree) {
+      // 未到奇珍产区（炼气初期 / 首卷 0 煞）：暗线收束改为前期实用硬通货（灵石 + 淬灵石）
+      bag = { ...bag, gold: bag.gold + 45, enhanceStones: bag.enhanceStones + 2 };
     }
     const completedChains = run.completedChains?.includes(chainKey)
       ? [...(run.completedChains ?? [])]
       : [...(run.completedChains ?? []), chainKey];
     const chainFlags = (run.chainFlags ?? []).filter((k) => k !== chainKey);
     const tierLabel = def ? BLESSING_TIER_META[def.poolTier].label : '高阶';
-    const treasureSuffix = chainEmpowered
+    const treasureSuffix = grantsChainTreasure
       ? `＋天材地宝【${bonusTreasureName}】`
-      : chainKey === 'chain_pill'
-        ? '＋炉火回春 45%'
-        : '（自由演武验阵回馈）';
+      : chainEmpowered && !isOverCapFree
+        ? '＋灵石 45 · 淬灵石 ×2'
+        : chainKey === 'chain_pill'
+          ? '＋炉火回春 45%'
+          : '（自由演武验阵回馈）';
     const advanced = advanceLayer(
       nextState,
       {

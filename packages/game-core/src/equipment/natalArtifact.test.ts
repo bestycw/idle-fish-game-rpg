@@ -189,8 +189,11 @@ describe('天材地宝（一物三用）× 本命法宝 2.0（一宝四态 × �
     assert.equal(morphed.state.natalArtifact?.form, 'cauldron');
   });
 
-  it('洞府坊市每日轮换 1 件奇珍黑货并可正常购入奇珍匣', () => {
-    const player = { ...createInitialPlayer(404), gold: 2000 };
+  it('洞府坊市按奇珍梯度上架：前期 0 奇珍，渡第一劫后每日轮换初阶地宝并可正常购入奇珍匣', () => {
+    const fresh = { ...createInitialPlayer(404), gold: 2000 };
+    assert.equal(getCaveMarketStock(fresh, Date.UTC(2026, 4, 10)).offers.some((o) => o.kind === 'treasure'), false);
+
+    const player = { ...fresh, chapterCleared: 1 };
     const { offers } = getCaveMarketStock(player, Date.UTC(2026, 4, 10));
     const treasureOffer = offers.find((o) => o.kind === 'treasure');
     assert.ok(treasureOffer);

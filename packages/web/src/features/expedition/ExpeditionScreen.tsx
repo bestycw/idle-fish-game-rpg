@@ -61,6 +61,7 @@ import {
   RATIONS_ITEM_ID,
   rerollExpeditionBlessings,
   resolveExpeditionEvent,
+  resolveExpeditionTreasureDropSpec,
   resolveWorldPreset,
   setActiveSmuggledBlessing,
   SOUL_ASPECT_REGISTRY,
@@ -477,11 +478,13 @@ export function ExpeditionScreen({
               .slice(0, 2)
               .map((lockedR) => {
                 const unlockHint =
-                  lockedR.id === 'realm_oil_cavern' || lockedR.id === 'realm_raven_cliff'
-                    ? '破劫一重 / Lv.35 启封'
-                    : lockedR.id === 'realm_blood_tomb' || lockedR.id === 'realm_mirror_realm'
-                      ? '破劫二重 / 开光境 Lv.200 启封'
-                      : '元婴境 / Lv.640 启封';
+                  lockedR.id === 'realm_oil_cavern'
+                    ? '渡过第一劫 / 筑基境 Lv.100 启封'
+                    : lockedR.id === 'realm_raven_cliff' ||
+                        lockedR.id === 'realm_blood_tomb' ||
+                        lockedR.id === 'realm_mirror_realm'
+                      ? '渡过第二劫 / 开光境 Lv.200 启封'
+                      : '元婴境 Lv.640 / 第七劫 启封';
                 return (
                   <button
                     key={lockedR.id}
@@ -544,11 +547,13 @@ export function ExpeditionScreen({
                 .slice(0, 2)
                 .map((lockedR) => {
                   const unlockHint =
-                    lockedR.id === 'realm_oil_cavern' || lockedR.id === 'realm_raven_cliff'
-                      ? '破劫一重 / Lv.35 启封'
-                      : lockedR.id === 'realm_blood_tomb' || lockedR.id === 'realm_mirror_realm'
-                        ? '破劫二重 / 开光境 Lv.200 启封'
-                        : '元婴境 / Lv.640 启封';
+                    lockedR.id === 'realm_oil_cavern'
+                      ? '渡过第一劫 / 筑基境 Lv.100 启封'
+                      : lockedR.id === 'realm_raven_cliff' ||
+                          lockedR.id === 'realm_blood_tomb' ||
+                          lockedR.id === 'realm_mirror_realm'
+                        ? '渡过第二劫 / 开光境 Lv.200 启封'
+                        : '元婴境 Lv.640 / 第七劫 启封';
                   return (
                     <div
                       key={lockedR.id}
@@ -840,6 +845,12 @@ export function ExpeditionScreen({
                   const shaLootMult = 1 + shaSpec.lootMultiplierBonus;
                   const estGold = Math.round(activeRealm.baseGoldPerDepth * shaLootMult);
                   const estFrags = Math.max(activeRealm.baseFragmentsPerDepth, Math.round(activeRealm.baseFragmentsPerDepth * shaLootMult));
+                  const treasureSpec = resolveExpeditionTreasureDropSpec(player, activeRealm.id, selectedSha, {
+                    demonInfusions: infusions.length,
+                    charmActive: useCharm,
+                    karmaBonus: karma.tier.treasureChanceBonus,
+                    karmaHigh: karma.tier.id === 'tribulation',
+                  });
                   return (
                   <span>
                     每层 灵石 <b className="font-mono text-stone-100">{estGold}+</b>
@@ -848,6 +859,17 @@ export function ExpeditionScreen({
                     ) : (
                       <> · 培元丹 / 装备直掉</>
                     )}
+                    {progression.features.natalArtifact ? (
+                      treasureSpec.eligible ? (
+                        <span className="font-mono text-amber-200/95">
+                          {' '}· 奇珍：{treasureSpec.label} {Math.round(treasureSpec.chance * 100)}%
+                        </span>
+                      ) : (
+                        <span className="text-stone-400" title={treasureSpec.lockReason}>
+                          {' '}· 奇珍：{treasureSpec.label}
+                        </span>
+                      )
+                    ) : null}
                     {selectedSha > 0 ? (
                       <span className="font-mono text-amber-300/90">
                         {' '}· {shaSpec.label} ×{shaLootMult.toFixed(2)}

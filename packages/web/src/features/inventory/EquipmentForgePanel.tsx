@@ -196,7 +196,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
           <span className="font-mono text-[11px] text-stone-300">
             {masterRealmMet
               ? `消耗：器胚碎片 ${masterCfg.fragments} · 灵石 ${masterCfg.gold}`
-              : `境界门禁：需达【${masterTier === 'legendary' ? '破劫二重（Lv.30）或 开光境（Lv.200）' : '炼气境'}】方可启炉`}
+              : `境界门禁：需达【${masterTier === 'legendary' ? '第二劫 或 开光境（Lv.200）' : '第一劫 或 筑基境（Lv.100）'}】方可启炉`}
           </span>
           <button
             type="button"
@@ -222,7 +222,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
             }
           >
             {!masterRealmMet
-              ? `待${masterTier === 'legendary' ? '破劫二重 / 开光境' : '炼气境'}启炉`
+              ? `待${masterTier === 'legendary' ? '第二劫 / 开光境' : '第一劫 / 筑基境'}启炉`
               : fragments < masterCfg.fragments || player.gold < masterCfg.gold
                 ? `差 ${[
                     fragments < masterCfg.fragments ? `${masterCfg.fragments - fragments} 器胚碎片` : '',

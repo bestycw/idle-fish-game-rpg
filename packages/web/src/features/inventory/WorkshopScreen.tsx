@@ -192,10 +192,10 @@ export function WorkshopScreen({
                 ))}
                 {!progression.features.gearForge ? (
                   <span className="ml-1 text-[11px] text-stone-400">
-                    ◦ 定向锻造（耗器胚碎片）：破劫一重 / 筑基境解锁
+                    ◦ 定向锻造（耗器胚碎片）：第一劫 / 筑基境解锁
                   </span>
                 ) : !progression.features.gearWash ? (
-                  <span className="ml-1 text-[11px] text-stone-400">◦ 词缀洗炼：破劫二重 / 开光境解锁</span>
+                  <span className="ml-1 text-[11px] text-stone-400">◦ 词缀洗炼：第二劫 / 开光境解锁</span>
                 ) : null}
               </div>
             );

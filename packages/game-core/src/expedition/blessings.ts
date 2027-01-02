@@ -562,32 +562,45 @@ export function computeBlessingPoolOdds(params: {
   luckTalentLv?: number;
   isVoidAbyss?: boolean;
   isAnomaly?: boolean;
+  /** 统一梯度最高品阶上限（mystic=凡灵玄 · earth=+地品 · immortal=+仙品 · primordial=+鸿蒙禁忌） */
+  maxTier?: 'mystic' | 'earth' | 'immortal' | 'primordial';
 }): BlessingPoolOdds {
   const progress = Math.max(0, Math.min(1, (params.depth - 1) / Math.max(1, params.maxDepth - 1)));
   const sha = Math.max(0, Math.min(10, params.shaTier ?? 0));
   const inf = Math.max(0, Math.min(4, params.infusionCount ?? 0));
   const luck = Math.max(0, Math.min(3, params.luckTalentLv ?? 0));
+  const maxOrder = params.maxTier ? BLESSING_TIER_META[params.maxTier].order : 5;
 
-  // 六阶修仙金字塔：0 煞常规局（无异象/无养魔/无气运天赋/非归墟）鸿蒙彻底归零（绝不早产）；踏入异象、养魔、1 煞+ 或万法归墟才逐步解锁鸿蒙！
-  const earlyZeroPrimordial =
-    sha === 0 && !params.isVoidAbyss && !params.isAnomaly && inf === 0 && luck === 0;
-  let primordial = earlyZeroPrimordial
+  // 六阶修仙金字塔：严格受 maxTier 阶梯上限约束，绝不在前期/低煞越界早产高阶秘宝！
+  const allowPrimordial =
+    maxOrder >= BLESSING_TIER_META.primordial.order &&
+    !(sha === 0 && !params.isVoidAbyss && !params.isAnomaly && inf === 0 && luck === 0);
+  let primordial = !allowPrimordial
     ? 0
     : Math.round(
         (0.8 + progress * 3.5 + sha * 0.8 + inf * 1.4 + luck * 1.5 + (params.isAnomaly ? 3 : 0)) *
           (params.isVoidAbyss ? 1.6 : 1),
       );
-  primordial = earlyZeroPrimordial ? 0 : Math.max(1, Math.min(20, primordial));
+  primordial = !allowPrimordial ? 0 : Math.max(1, Math.min(20, primordial));
 
-  let immortal = Math.round(
-    (earlyZeroPrimordial ? 2 : 3) + progress * 9 + sha * 1.3 + inf * 2.4 + luck * 2.5 + (params.isAnomaly ? 5 : 0),
-  );
-  immortal = Math.max(earlyZeroPrimordial ? 2 : 3, Math.min(30, immortal));
+  const allowImmortal = maxOrder >= BLESSING_TIER_META.immortal.order;
+  let immortal = !allowImmortal
+    ? 0
+    : Math.round(
+        (!allowPrimordial ? 2 : 3) +
+          progress * 9 +
+          sha * 1.3 +
+          inf * 2.4 +
+          luck * 2.5 +
+          (params.isAnomaly ? 5 : 0),
+      );
+  immortal = !allowImmortal ? 0 : Math.max(!allowPrimordial ? 2 : 3, Math.min(30, immortal));
 
-  let earth = Math.round(
-    8 + progress * 9 + sha * 1.1 + inf * 1.8 + luck * 1.5 + (params.isAnomaly ? 3 : 0),
-  );
-  earth = Math.max(8, Math.min(28, earth));
+  const allowEarth = maxOrder >= BLESSING_TIER_META.earth.order;
+  let earth = !allowEarth
+    ? 0
+    : Math.round(8 + progress * 9 + sha * 1.1 + inf * 1.8 + luck * 1.5 + (params.isAnomaly ? 3 : 0));
+  earth = !allowEarth ? 0 : Math.max(8, Math.min(28, earth));
 
   let mystic = Math.round(16 + progress * 5 + sha * 0.5 - (params.isVoidAbyss ? 4 : 0));
   mystic = Math.max(10, Math.min(26, mystic));

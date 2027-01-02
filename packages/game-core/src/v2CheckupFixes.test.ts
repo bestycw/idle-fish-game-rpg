@@ -133,6 +133,11 @@ import {
   previewBreakthroughStep,
   resolveFormationResonances,
   useExpeditionConsumable,
+  getTreasureProgressionStage,
+  resolveExpeditionTreasureDropSpec,
+  rollHeavenlyTreasure,
+  clampTreasureToMaxTier,
+  HEAVENLY_TREASURE_MAP,
 } from './index.js';
 
 describe('V2 checkup P0 & P1 regression suite', () => {
@@ -1372,7 +1377,10 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       'ISS-103: forgeMasterEquipment with advanced T3 must record discoveredNamedGearIds',
     );
 
-    const mOffers = getCaveMarketStock(createInitialPlayer(2036), Date.UTC(2026, 8, 3, 12, 0, 0)).offers;
+    // 引魔香于 Band 4（第二劫）上架坊市，且单价 ≤ 40 灵石（不超游商 3.6 倍）
+    const mOffersBand2 = getCaveMarketStock({ ...createInitialPlayer(2036), wins: 3 }, Date.UTC(2026, 8, 3, 12, 0, 0)).offers;
+    assert.equal(mOffersBand2.some((o) => o.id === 'offer_charm'), false, 'Band 2 不得提前上架引魔香');
+    const mOffers = getCaveMarketStock({ ...createInitialPlayer(2036), chapterCleared: 2 }, Date.UTC(2026, 8, 3, 12, 0, 0)).offers;
     const charmOffer = mOffers.find((o) => o.id === 'offer_charm')!;
     assert.ok(charmOffer.goldCost / (charmOffer.itemCount ?? 1) <= 40, 'ISS-081: Cave Market charm per-unit cost must not be 3.6x peddler');
 
@@ -1703,6 +1711,59 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     // 10. ISS-034 / A4: Breakthrough preview into 筑基 shows +32%
     const btPrev = previewBreakthroughStep('hero', 0);
     assert.ok(btPrev?.mainLine.includes('+32%'), `ISS-034/A4: 筑基 preview should show +32%, got "${btPrev?.mainLine}"`);
+
+    // 11. Unified 4-Stage x 3-Tier Heavenly Treasure Progression Ladder (zero early leaks, zero moyu treasure drop)
+    const pStage0 = createInitialPlayer(6010);
+    assert.equal(getTreasureProgressionStage(pStage0), 0, 'Fresh Act 1 player must be Stage 0');
+    assert.equal(resolveExpeditionTreasureDropSpec(pStage0, 'realm_shield_corridor', 0).eligible, false);
+    assert.equal(
+      getCaveMarketStock(pStage0).offers.some((o) => o.kind === 'treasure'),
+      false,
+      'Stage 0 Cave Market must never sell Heavenly Treasures',
+    );
+
+    const pStage1 = { ...pStage0, chapterCleared: 1 };
+    assert.equal(getTreasureProgressionStage(pStage1), 1, 'Post-Order-1 must be Stage 1');
+    assert.equal(
+      resolveExpeditionTreasureDropSpec(pStage1, 'realm_shield_corridor', 0).eligible,
+      false,
+      'Realm 1 0-sha must never drop treasures even at Stage 1',
+    );
+    const oil0Spec = resolveExpeditionTreasureDropSpec(pStage1, 'realm_oil_cavern', 0);
+    assert.equal(oil0Spec.eligible, true);
+    assert.equal(oil0Spec.maxTier, 1);
+    const rngLadder = createRng(6011);
+    for (let i = 0; i < 120; i += 1) {
+      const t1 = rollHeavenlyTreasure(rngLadder, { minTier: 1, maxTier: 1 });
+      assert.equal(t1.tier, 1, `Tier 1 pool leaked ${t1.id} (tier ${t1.tier})`);
+      const t2 = rollHeavenlyTreasure(rngLadder, { minTier: 1, maxTier: 2 });
+      assert.ok(t2.tier <= 2, `Tier 2 pool leaked legendary ${t2.id}`);
+    }
+    assert.equal(clampTreasureToMaxTier('treasure_chaos_embryo', 1), 'treasure_taiyi_gold');
+    assert.equal(clampTreasureToMaxTier('treasure_primordial_marrow', 2), 'treasure_thunder_dew');
+    assert.equal(HEAVENLY_TREASURE_MAP.get('treasure_chaos_embryo')?.tier, 3);
+    assert.equal(HEAVENLY_TREASURE_MAP.get('treasure_primordial_marrow')?.tier, 3);
+    const abyssSpec = resolveExpeditionTreasureDropSpec({ ...pStage0, chapterCleared: 4 }, 'realm_void_abyss', 3);
+    assert.equal(abyssSpec.eligible, true);
+    assert.equal(abyssSpec.maxTier, 3);
+
+    // Moyu Gamble Round 3 climax never grants Heavenly Treasures
+    let pGamble = {
+      ...createInitialPlayer(6012),
+      wins: 3,
+      chapterCleared: 1,
+      idleDojo: { gambleStreak: 2 as const, quickCount: 1 },
+    };
+    const r3BeforeTreasures = Object.values(pGamble.treasures ?? {}).reduce((a, b) => a + b, 0);
+    for (let seedOffset = 0; seedOffset < 15; seedOffset += 1) {
+      const attempt = pushMoyuGamble({ ...pGamble, seed: 6012 + seedOffset * 17 }, 1_700_000_000_000);
+      if (attempt.ok && attempt.climax) {
+        const afterTreasures = Object.values(attempt.state.treasures ?? {}).reduce((a, b) => a + b, 0);
+        assert.equal(afterTreasures, r3BeforeTreasures, 'Moyu Gamble R3 climax must never grant Heavenly Treasures');
+        assert.ok((attempt.state.enhanceStones ?? 0) > (pGamble.enhanceStones ?? 0), 'Moyu Gamble R3 climax must grant extra enhanceStones');
+        break;
+      }
+    }
   });
 });
 
