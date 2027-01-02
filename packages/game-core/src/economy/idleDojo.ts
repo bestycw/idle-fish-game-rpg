@@ -6,7 +6,7 @@ import { GATHER_CAP, GATHER_HOUR, HERB_ID, normalizeGathering } from '../reward/
 import { ascensionTierCount, normalizeExpeditionMeta } from '../expedition/realms.js';
 import { daoHeartDojoMultiplier, normalizeKarmaState } from '../expedition/karmaTribulation.js';
 import { checkOverLevelSecrets, grantSecretDiscovery, hasDaoBranch, isPrimaryDaoBranch, normalizeDaoOpen, preserveLegacyDaoOpen } from '../chapter/daoOpen.js';
-import { getCultivationMetrics } from '../chapter/progressiveDisclosure.js';
+import { getCultivationMetrics, getGameProgression } from '../chapter/progressiveDisclosure.js';
 import { grantHeavenlyTreasure, rollHeavenlyTreasure } from '../equipment/natalArtifact.js';
 import { createRng } from '../shared/rng.js';
 import type { PlayerState } from '../shared/types.js';
@@ -42,6 +42,8 @@ export interface IdleDojoState {
   carrySealUnits?: number;
   carryBonusExpFrac?: number;
   carryGatherMinutes?: number;
+  /** 魔修道主修挂机劫气小数累积器（确保 1m/10m/60m/720m 严格守恒） */
+  carryDemonHeat?: number;
   /** 玩家主动触发过开启吐纳（用于精确响应新手第 4 步「双界吐纳」而不被首战自动开启误跳过） */
   manualStarted?: boolean;
 }
@@ -93,7 +95,7 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
   const quickDay = typeof raw.quickDay === 'string' ? raw.quickDay : undefined;
   const quickCount =
     typeof raw.quickCount === 'number' && Number.isInteger(raw.quickCount) && raw.quickCount >= 0
-      ? Math.min(IDLE_DOJO_QUICK_LIMIT, raw.quickCount)
+      ? Math.min(IDLE_DOJO_QUICK_LIMIT + 1, raw.quickCount)
       : 0;
   const recentAnecdotes = Array.isArray(raw.recentAnecdotes)
     ? raw.recentAnecdotes.filter((s): s is string => typeof s === 'string').slice(-6)
@@ -115,6 +117,7 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
   const carryPillHours = cleanCarry(raw.carryPillHours, 8);
   const carrySealUnits = cleanCarry(raw.carrySealUnits, 4);
   const carryBonusExpFrac = cleanCarry(raw.carryBonusExpFrac, 1);
+  const carryDemonHeat = cleanCarry(raw.carryDemonHeat, 20);
   const carryGatherMinutes =
     typeof raw.carryGatherMinutes === 'number' && Number.isInteger(raw.carryGatherMinutes) && raw.carryGatherMinutes >= 0
       ? raw.carryGatherMinutes % 60
@@ -134,6 +137,7 @@ export function normalizeIdleDojo(raw?: IdleDojoState): IdleDojoState {
     ...(carryPillHours > 0 ? { carryPillHours } : {}),
     ...(carrySealUnits > 0 ? { carrySealUnits } : {}),
     ...(carryBonusExpFrac > 0 ? { carryBonusExpFrac } : {}),
+    ...(carryDemonHeat > 0 ? { carryDemonHeat } : {}),
     ...(carryGatherMinutes > 0 ? { carryGatherMinutes } : {}),
     ...(raw.manualStarted ? { manualStarted: true } : {}),
   };
@@ -145,10 +149,19 @@ export function effectiveDojoCapHours(player: PlayerState): number {
   return cult.maxTier >= 3 || cult.maxLevel >= 320 || ascensionTierCount(player) >= 3 ? 24 : GATHER_CAP;
 }
 
-/** 筑基境（tier >= 1）、压境 Lv.100、破劫一重或已择魔修道后，解锁带薪摸鱼连押加码赌局 */
+/** 洞府初开（Act 2+）立刻开放带薪摸鱼连押加码，与前端 progressiveDisclosure.features.moyuGamble 100% 同源 */
 export function canUseMoyuGamble(player: PlayerState): boolean {
+  return getGameProgression(player).features.moyuGamble;
+}
+
+/** 渡过第一劫（或筑基境）后解锁高阶摸鱼加码（每日次数 3→4，2/3 轮倍率跃升 ×2.0 / ×3.5） */
+export function hasUpgradedMoyuGamble(player: PlayerState): boolean {
   const cult = getCultivationMetrics(player);
   return cult.maxTier >= 1 || cult.maxLevel >= 100 || ascensionTierCount(player) >= 1 || hasDaoBranch(player, 'demon');
+}
+
+export function effectiveQuickLimit(player: PlayerState): number {
+  return hasUpgradedMoyuGamble(player) ? IDLE_DOJO_QUICK_LIMIT + 1 : IDLE_DOJO_QUICK_LIMIT;
 }
 
 /** V22.1 G4：摸鱼台倍率与大境界/压境等级双轨取高，避免纯修/压境玩家产率卡死 ×1.0 */
@@ -302,6 +315,7 @@ export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojo
   const day = todayKey(now);
   const usedToday = dojo.quickDay === day ? (dojo.quickCount ?? 0) : 0;
 
+  const quickLimit = effectiveQuickLimit(player);
   return {
     tier,
     nextTier,
@@ -326,8 +340,8 @@ export function getIdleDojoView(player: PlayerState, now = Date.now()): IdleDojo
       carryPillHours: dojo.carryPillHours ?? 0,
       carrySealUnits: dojo.carrySealUnits ?? 0,
     }),
-    quickLeft: Math.max(0, IDLE_DOJO_QUICK_LIMIT - usedToday),
-    quickLimit: IDLE_DOJO_QUICK_LIMIT,
+    quickLeft: Math.max(0, quickLimit - usedToday),
+    quickLimit,
     quickYield: {
       ...computeIdleDojoYield(IDLE_DOJO_QUICK_HOURS, effectiveMultiplier, { causalPrimary }),
       expPills: 1,
@@ -388,11 +402,21 @@ function applyDojoPayout(
     const meta = normalizeExpeditionMeta(next.expeditionMeta);
     next = { ...next, expeditionMeta: { ...meta, seals: meta.seals + totalSeals } };
   }
-  // 主修劫海魔修道：仅在带薪摸鱼或收取 ≥2 时辰时暗聚天机劫气（避免每小时连点刷劫）
-  if (isPrimaryDaoBranch(player, 'demon') && (settledHours === 0 || settledHours >= 2)) {
+  // 主修劫海魔修道：按连续小数累积器严格守恒聚劫（1m/10m/60m/720m 合计 12h 恒定 +12 劫气，告别粒度偏差）
+  let nextCarryDemonHeat = prevDojoRaw.carryDemonHeat ?? 0;
+  if (isPrimaryDaoBranch(player, 'demon')) {
     const prevK = normalizeKarmaState(next.karma);
-    const heatGain = settledHours > 0 ? Math.min(12, Math.round(settledHours * 1.5)) : 8;
-    next = { ...next, karma: { ...prevK, heat: Math.min(100, prevK.heat + heatGain) } };
+    let heatGain = 0;
+    if (settledHours > 0) {
+      const heatTotal = nextCarryDemonHeat + settledHours * 1.0;
+      heatGain = Math.floor(heatTotal + 1e-6);
+      nextCarryDemonHeat = Number(Math.max(0, heatTotal - heatGain).toFixed(8));
+    } else {
+      heatGain = 8;
+    }
+    if (heatGain > 0) {
+      next = { ...next, karma: { ...prevK, heat: Math.min(100, prevK.heat + heatGain) } };
+    }
   }
 
   const isQiMonster = (player.roster?.hero?.breakthroughTier ?? 0) === 0 && (player.roster?.hero?.level ?? 1) >= 200;
@@ -416,6 +440,7 @@ function applyDojoPayout(
   const nextDojo: IdleDojoState = {
     ...prevDojo,
     carryBonusExpFrac: nextCarryExpFrac,
+    carryDemonHeat: nextCarryDemonHeat,
     ...extraMeta,
     recentAnecdotes: [...(prevDojo.recentAnecdotes ?? []), anecdote].slice(-6),
   };
@@ -517,9 +542,10 @@ export function quickIdleDojo(
   }
   const day = todayKey(now);
   const dojo = normalizeIdleDojo(player.idleDojo);
+  const quickLimit = effectiveQuickLimit(player);
   const used = dojo.quickDay === day ? (dojo.quickCount ?? 0) : 0;
-  if (used >= IDLE_DOJO_QUICK_LIMIT) {
-    return { ok: false, state: player, message: '今日 3 次「带薪摸鱼」已用完，明日零点刷新。' };
+  if (used >= quickLimit) {
+    return { ok: false, state: player, message: `今日 ${quickLimit} 次「带薪摸鱼」已用完，明日零点刷新。` };
   }
   const ensured = player.gathering ? player : startIdleDojo(player, now);
   const view = getIdleDojoView(ensured, now);
@@ -588,10 +614,15 @@ export function pushMoyuGamble(
   const dojo = normalizeIdleDojo(player.idleDojo);
   const streak = dojo.gambleStreak ?? 0;
 
+  const upgraded = hasUpgradedMoyuGamble(player);
+  const r2Mult = upgraded ? 2.0 : 1.8;
+  const r3Mult = upgraded ? 3.5 : 3.0;
+  const quickLimit = effectiveQuickLimit(player);
+
   if (streak === 0) {
     const used = dojo.quickDay === day ? (dojo.quickCount ?? 0) : 0;
-    if (used >= IDLE_DOJO_QUICK_LIMIT) {
-      return { ok: false, state: player, message: '今日 3 次「带薪摸鱼」已用完，明日零点刷新。' };
+    if (used >= quickLimit) {
+      return { ok: false, state: player, message: `今日 ${quickLimit} 次「带薪摸鱼」已用完，明日零点刷新。` };
     }
     const ensured = player.gathering ? player : startIdleDojo(player, now);
     const nextDojo: IdleDojoState = { ...dojo, quickDay: day, quickCount: used + 1, gambleStreak: 1 };
@@ -599,7 +630,7 @@ export function pushMoyuGamble(
       ok: true,
       streakAfter: 1,
       state: { ...ensured, idleDojo: nextDojo },
-      message: '✦ 第 1 轮【稳健摸鱼】已蓄势（×1.0）！可直接收手降压，或加码「再摸一轮」搏 ×1.8（15% 临时加会风险）！',
+      message: `✦ 第 1 轮【稳健摸鱼】已蓄势（×1.0）！可直接收手降压，或加码「再摸一轮」搏 ×${r2Mult.toFixed(1)}（15% 临时加会风险）！`,
     };
   }
 
@@ -639,7 +670,7 @@ export function pushMoyuGamble(
       ok: true,
       streakAfter: 2,
       state: nudged,
-      message: '✦ 第 2 轮【开会神游】加码成功（×1.8 · 劫气 +20）！可立刻见好就收，或孤注一掷搏终局大奖 + 奇珍！',
+      message: `✦ 第 2 轮【开会神游】加码成功（×${r2Mult.toFixed(1)} · 劫气 +20）！可立刻见好就收，或孤注一掷搏 ×${r3Mult.toFixed(1)} 终局大奖 + 奇珍！`,
     };
   }
 
@@ -672,7 +703,7 @@ export function pushMoyuGamble(
     };
   }
 
-  const grandYield = scaleDojoYield(view.quickYield, 3);
+  const grandYield = scaleDojoYield(view.quickYield, r3Mult);
   const canWinTreasureToday = dojo.gambleTreasureDay !== day;
   if (!canWinTreasureToday) {
     grandYield.daoSeals += 4;
@@ -695,7 +726,7 @@ export function pushMoyuGamble(
       climax: true,
       streakAfter: 0,
       state: withTreasure,
-      message: `✦ 【带薪渡劫大成 ×3.0！】神游天外顺手牵回天材地宝【${treasure.name}】！${res.message}`,
+      message: `✦ 【带薪渡劫大成 ×${r3Mult.toFixed(1)}！】神游天外顺手牵回天材地宝【${treasure.name}】！${res.message}`,
     };
   }
   return {
@@ -703,7 +734,7 @@ export function pushMoyuGamble(
     climax: true,
     streakAfter: 0,
     state: res.state,
-    message: `✦ 【带薪渡劫大成 ×3.0！】今日奇珍已入匣，转赠额外悟道印 +4！${res.message}`,
+    message: `✦ 【带薪渡劫大成 ×${r3Mult.toFixed(1)}！】今日奇珍已入匣，转赠额外悟道印 +4！${res.message}`,
   };
 }
 
@@ -718,7 +749,7 @@ export function cashOutMoyuGamble(
   const streak = dojo.gambleStreak ?? 0;
   if (streak === 0) return { ok: false, state: player, message: '当前未在摸鱼连押中。' };
   const view = getIdleDojoView(player, now);
-  const mult = streak === 2 ? 1.8 : 1.0;
+  const mult = streak === 2 ? (hasUpgradedMoyuGamble(player) ? 2.0 : 1.8) : 1.0;
   let basePlayer = nudgeParallelAxes(player, { grit: streak === 1 ? 6 : 4, officeGrind: streak === 1 ? -6 : 0 });
   if (streak === 1) {
     const prevK = normalizeKarmaState(basePlayer.karma);

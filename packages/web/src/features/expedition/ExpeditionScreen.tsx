@@ -795,7 +795,7 @@ export function ExpeditionScreen({
                         ✦ 本卷秘藏 · {lootPreview.setName}
                       </span>
                       <span className="font-mono text-[10px] text-stone-400">
-                        专属神装保底 {sigPity}/3（满3必出）
+                        三探必现本卷秘藏神装 ({sigPity}/3)
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -923,7 +923,7 @@ export function ExpeditionScreen({
             </section>
 
             {/* 卷尾：统一材质次级功能钮 + 全屏唯一朱砂启程主印 */}
-            <footer className="flex flex-col gap-2.5 border-t border-white/[0.08] pt-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-4">
+            <footer className="flex flex-col gap-2.5 border-t border-white/[0.08] pb-24 pt-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pb-0 sm:pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:justify-start">
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <button
@@ -1157,10 +1157,20 @@ export function ExpeditionScreen({
     };
 
     const handleSingleSwap = (templateId: string, itemId: string, heroName: string, itemName: string) => {
-      const next = equipItem(player, itemId, templateId);
+      const targetItem = player.inventory.find((e) => e.id === itemId);
+      const displacedId = targetItem ? player.characterEquip?.[templateId]?.[targetItem.slot] : undefined;
+      let next = equipItem(player, itemId, templateId);
+      let handDownNote = '';
+      if (displacedId && displacedId !== itemId) {
+        const handed = applySafePartyAutoEquip(next, new Set([displacedId]));
+        if (handed.changed > 0) {
+          next = handed.state;
+          handDownNote = '，换下旧装已自动顺延披挂给空槽队友';
+        }
+      }
       setPlayer(next);
       playSfx('coin');
-      pushNotice(`✦ 已为 ${heroName} 换上【${itemName}】！`);
+      pushNotice(`✦ 已为 ${heroName} 换上【${itemName}】${handDownNote}！`);
     };
 
     const handleFeedFodder = () => {
@@ -1330,16 +1340,27 @@ export function ExpeditionScreen({
                           </span>
                           <span className="min-w-0 flex-1">{firstClearText}</span>
                         </div>
-                        {onNavigate && /寻访/.test(firstClearText) ? (
+                        {onNavigate && /寻访|法相/.test(firstClearText) ? (
                           <button
                             type="button"
                             onClick={() => {
                               setPlayer(clearFinishedExpedition(player));
                               onNavigate('gacha');
                             }}
-                            className="btn-jade btn-jade--gold shrink-0 px-2.5 py-1 text-[11px]"
+                            className="btn-jade btn-jade--gold shrink-0 whitespace-nowrap px-2.5 py-1 text-[11px]"
                           >
                             前往寻访 →
+                          </button>
+                        ) : onNavigate && /奇珍|法宝/.test(firstClearText) && prog.features.natalArtifact ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPlayer(clearFinishedExpedition(player));
+                              onNavigate('workshop:artifact');
+                            }}
+                            className="btn-jade btn-jade--gold shrink-0 whitespace-nowrap px-2.5 py-1 text-[11px]"
+                          >
+                            处置奇珍 →
                           </button>
                         ) : null}
                       </div>
@@ -1508,14 +1529,20 @@ export function ExpeditionScreen({
               </div>
             ) : null}
 
-            {/* 秘境折戟：内嵌「3 秒破局罗盘」Top-3 高性价比提战动作 */}
-            {isDefeated && compass && compass.actions.length > 0 ? (
+            {/* 秘境折戟：内嵌「3 秒破局罗盘」Top-3 高性价比提战动作（上方已有「一键全队披挂」时自动去重） */}
+            {isDefeated && compass ? (() => {
+              const topHasAutoEquip = (keptEquip.length > 0 || highlightCards.length > 0) && safeCount > 0 && equipPowerDelta > 0;
+              const visibleCompassActions = topHasAutoEquip
+                ? compass.actions.filter((a) => a.kind !== 'auto_equip' && a.inlineAction !== 'auto_equip_safe')
+                : compass.actions;
+              if (!visibleCompassActions.length) return null;
+              return (
               <div className="space-y-2 rounded-xl border border-amber-400/35 bg-amber-500/[0.06] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <strong className="font-display text-xs text-amber-200">✦ 破局罗盘 · {compass.headline}</strong>
                 </div>
                 <div className="space-y-1.5">
-                  {compass.actions.map((act, i) => (
+                  {visibleCompassActions.map((act, i) => (
                     <div
                       key={`${act.kind}-${i}`}
                       className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-2"
@@ -1527,7 +1554,7 @@ export function ExpeditionScreen({
                       <button
                         type="button"
                         onClick={() => handleCompassAction(act)}
-                        className="btn-jade btn-jade--gold min-h-[34px] shrink-0 px-2.5 py-1 text-[11px]"
+                        className="btn-jade btn-jade--gold min-h-[34px] shrink-0 whitespace-nowrap px-2.5 py-1 text-[11px]"
                       >
                         {act.button}
                       </button>
@@ -1535,7 +1562,8 @@ export function ExpeditionScreen({
                   ))}
                 </div>
               </div>
-            ) : null}
+              );
+            })() : null}
 
             {(() => {
               const bothLockedEarly =
@@ -1553,21 +1581,42 @@ export function ExpeditionScreen({
               return (
                 <>
                   {keptTreasures.length > 0 ? (
-                    <p className="border-l-2 border-amber-400 pl-2.5 text-xs font-semibold text-amber-200">
-                      ✦ 喜获奇珍：{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}
-                      {prog.features.natalArtifact
-                        ? '（前往「洞府 · 本命法宝」三选一处置）'
-                        : '（已妥善存封，静候境界精进启封）'}
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-amber-400 pl-2.5 text-xs font-semibold text-amber-200">
+                      <span className="min-w-0 flex-1">
+                        ✦ 喜获奇珍：{keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}
+                        {!prog.features.natalArtifact ? '（已妥善存封，静候破境启封）' : ''}
+                      </span>
+                      {prog.features.natalArtifact && onNavigate ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPlayer(clearFinishedExpedition(player));
+                            onNavigate('workshop:artifact');
+                          }}
+                          className="btn-jade btn-jade--gold shrink-0 whitespace-nowrap px-2.5 py-1 text-[11px]"
+                        >
+                          赴洞府三选一处置 →
+                        </button>
+                      ) : null}
+                    </div>
                   ) : null}
 
                   {run.earnedSeals ? (
-                    <p className="border-l-2 border-amber-400/80 pl-2.5 text-xs font-medium text-amber-200">
-                      ✦ 永久获得：悟道印 +{run.earnedSeals}
-                      {prog.features.expeditionTalents
-                        ? '（可用于「秘境灵枢 / 悟道宝库」永久强化）'
-                        : '（已妥善存封，后续悟道可用）'}
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-amber-400/80 pl-2.5 text-xs font-medium text-amber-200">
+                      <span className="min-w-0 flex-1">
+                        ✦ 永久获得：悟道印 +{run.earnedSeals}
+                        {!prog.features.expeditionTalents ? '（已妥善存封，后续悟道可用）' : ''}
+                      </span>
+                      {prog.features.expeditionTalents ? (
+                        <button
+                          type="button"
+                          onClick={() => setTalentOpen(true)}
+                          className="btn-subtle shrink-0 whitespace-nowrap px-2.5 py-1 text-[11px] text-amber-200"
+                        >
+                          秘境灵枢永久强化 →
+                        </button>
+                      ) : null}
+                    </div>
                   ) : null}
                 </>
               );
@@ -2023,19 +2072,27 @@ export function ExpeditionScreen({
                   : bDef && ownedRank > 0
                     ? formatBlessingBlurb(bDef, nextRank)
                     : offer.blurb;
+              const cantAfford = !offer.sold && availableGold < offer.costGold;
+              const deficitGold = Math.max(0, offer.costGold - availableGold);
               return (
               <button
                 key={offer.id}
                 type="button"
-                disabled={offer.sold || availableGold < offer.costGold}
+                disabled={offer.sold || cantAfford}
                 onClick={() => applyResult(buyExpeditionMerchantOffer(player, offer.id))}
-                className={`omen-card rounded-lg border bg-black/30 p-3.5 text-left disabled:opacity-45 hover:border-amber-400/65 ${
-                  completesSyn ? 'border-amber-300/70 ring-1 ring-amber-400/45' : 'border-border'
+                className={`omen-card rounded-lg border p-3.5 text-left transition ${
+                  offer.sold
+                    ? 'border-white/10 bg-black/20 opacity-50 cursor-default'
+                    : cantAfford
+                      ? 'border-white/10 bg-black/20 opacity-65 cursor-not-allowed'
+                      : completesSyn
+                        ? 'border-amber-300/70 bg-black/30 ring-1 ring-amber-400/45 hover:border-amber-300'
+                        : 'border-border bg-black/30 hover:border-amber-400/65'
                 }`}
               >
                 <div className="flex justify-between gap-2 text-xs font-semibold text-foreground">
                   <span className="flex flex-wrap items-center gap-1">
-                    <span>{offer.label}</span>
+                    <span className={cantAfford ? 'text-stone-400' : ''}>{offer.label}</span>
                     {bDef ? <span className="meta-pill text-[9px]">{bDef.tag}</span> : null}
                     {!offer.sold && ownedRank > 0 ? (
                       <span className="rounded bg-emerald-500/20 px-1.5 py-px font-mono text-[10px] font-semibold text-emerald-300">
@@ -2043,9 +2100,11 @@ export function ExpeditionScreen({
                       </span>
                     ) : null}
                   </span>
-                  <span className="shrink-0 font-mono text-amber-300">{offer.sold ? '✓ 已购' : `${offer.costGold} 灵石`}</span>
+                  <span className={`shrink-0 whitespace-nowrap font-mono ${offer.sold ? 'text-emerald-300/80' : cantAfford ? 'text-rose-300' : 'text-amber-300'}`}>
+                    {offer.sold ? '✓ 已购' : cantAfford ? `缺 ${deficitGold} 灵石` : `${offer.costGold} 灵石`}
+                  </span>
                 </div>
-                {completesSyn ? (
+                {completesSyn && !cantAfford ? (
                   <p className="mt-1 rounded border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
                     ✦ 羁绊成型：【{completesSyn.name}】
                   </p>

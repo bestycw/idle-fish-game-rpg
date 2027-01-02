@@ -30,9 +30,9 @@ export function BattleLinkHighlight({ summary, batch, trialOnly }: SummaryProps 
       'fx_shield_qi', 'fx_start_shield'].includes(p.effectId)));
   const flow = !trialOnly && summary.overhealFlows[0];
   return flow ? <p className="gear-link-line" aria-label="实战联动">
-    <b>{batch ? '末战' : '本场'} · 逆流</b>{flow.actor} · 溢疗 {statValue(flow.overflow)} 转灵伤 {statValue(flow.amount)} → {flow.target}
+    <b>{batch ? '末战' : '本场'} · 逆流</b> · {flow.actor} · 溢疗 {statValue(flow.overflow)} 转灵伤 {statValue(flow.amount)} → {flow.target}
   </p> : highlight ? <p className="gear-link-line" aria-label="实战联动">
-    <b>{batch ? '末战' : '本场'} · {highlight.name}</b>{highlight.actor} · {payoff(highlight)}
+    <b>{batch ? '末战' : '本场'} · {highlight.name}</b> · {highlight.actor} · {payoff(highlight)}
   </p> : null;
 }
 

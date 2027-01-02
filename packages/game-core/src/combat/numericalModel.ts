@@ -53,12 +53,12 @@ export function addShieldCapped(
 
 export function turnEscalationDamageMult(turn: number): number {
   if (turn < ESCALATION_START_TURN) return 1;
-  return Math.min(2.6, 1 + (turn - (ESCALATION_START_TURN - 1)) * 0.08);
+  return Math.min(3.4, 1 + (turn - (ESCALATION_START_TURN - 1)) * 0.14);
 }
 
 export function turnEscalationSustainMult(turn: number): number {
   if (turn < ESCALATION_START_TURN) return 1;
-  return Math.max(0.45, 1 - (turn - (ESCALATION_START_TURN - 1)) * 0.04);
+  return Math.max(0.3, 1 - (turn - (ESCALATION_START_TURN - 1)) * 0.06);
 }
 
 // ─── 2. 人物技能实战效能评估（主动倍率 × 目标覆盖 × 耗气循环 × 追击 × 机制词） ─────────
@@ -222,16 +222,16 @@ export interface AscensionOrderSpec {
  * - 彻底消灭旧版四重（3800）倒挂低于三重（6400）及六/七重被白板 6 回合平推的断层。
  */
 export const ASCENSION_ORDER_BENCHMARKS: readonly AscensionOrderSpec[] = [
-  { order: 1, bossHp: 1100, bossAtk: 78, bossDef: 36, mobHp: 420, mobAtk: 54, shieldPct: 0.14 },
-  { order: 2, bossHp: 2800, bossAtk: 175, bossDef: 82, mobHp: 980, mobAtk: 118, shieldPct: 0.15 },
-  { order: 3, bossHp: 6400, bossAtk: 340, bossDef: 155, mobHp: 2250, mobAtk: 225, shieldPct: 0.16 },
+  { order: 1, bossHp: 680, bossAtk: 52, bossDef: 26, mobHp: 240, mobAtk: 36, shieldPct: 0.14 },
+  { order: 2, bossHp: 2200, bossAtk: 145, bossDef: 68, mobHp: 780, mobAtk: 95, shieldPct: 0.15 },
+  { order: 3, bossHp: 5800, bossAtk: 310, bossDef: 145, mobHp: 2050, mobAtk: 210, shieldPct: 0.16 },
   { order: 4, bossHp: 11800, bossAtk: 510, bossDef: 220, mobHp: 4100, mobAtk: 340, shieldPct: 0.16 },
   { order: 5, bossHp: 24000, bossAtk: 820, bossDef: 350, mobHp: 8200, mobAtk: 530, shieldPct: 0.16 },
   { order: 6, bossHp: 64000, bossAtk: 1580, bossDef: 620, mobHp: 22000, mobAtk: 1020, shieldPct: 0.17 },
   { order: 7, bossHp: 105000, bossAtk: 2150, bossDef: 860, mobHp: 36000, mobAtk: 1360, shieldPct: 0.17 },
   { order: 8, bossHp: 145000, bossAtk: 2620, bossDef: 1060, mobHp: 49000, mobAtk: 1650, shieldPct: 0.17 },
-  { order: 9, bossHp: 188000, bossAtk: 3080, bossDef: 1240, mobHp: 64000, mobAtk: 1920, shieldPct: 0.17 },
-  { order: 10, bossHp: 235000, bossAtk: 3500, bossDef: 1420, mobHp: 80000, mobAtk: 2180, shieldPct: 0.16 },
+  { order: 9, bossHp: 195000, bossAtk: 3250, bossDef: 1300, mobHp: 66000, mobAtk: 2020, shieldPct: 0.17 },
+  { order: 10, bossHp: 245000, bossAtk: 3750, bossDef: 1480, mobHp: 84000, mobAtk: 2300, shieldPct: 0.17 },
 ] as const;
 
 export function ascensionOrderBenchmark(order: number): AscensionOrderSpec {

@@ -9,6 +9,7 @@ import {
   getGameProgression,
   getIdleDojoView,
   getStaminaView,
+  hasUpgradedMoyuGamble,
   pushMoyuGamble,
   quickIdleDojo,
   tryClaimDaily,
@@ -56,7 +57,7 @@ export function IdleDojoPanel({
   const [now, setNow] = useState(() => Date.now());
   const [alchemyOpen, setAlchemyOpen] = useState(initialAlchemyOpen);
   const [confirmFullDaily, setConfirmFullDaily] = useState(false);
-  const [gambleBanner, setGambleBanner] = useState<{ kind: 'bust' | 'jackpot' | 'cashout' | 'started'; text: string } | null>(null);
+  const [gambleBanner, setGambleBanner] = useState<{ kind: 'bust' | 'jackpot' | 'push' | 'cashout' | 'collect' | 'started'; text: string } | null>(null);
 
   const progression = getGameProgression(player);
   const view = getIdleDojoView(player, now);
@@ -101,7 +102,7 @@ export function IdleDojoPanel({
       playSfx('coin');
       onClearNotice?.();
       setGambleBanner({
-        kind: wasActive ? 'cashout' : 'started',
+        kind: wasActive ? 'collect' : 'started',
         text: res.message.replace(/^[✦✓\s]*/, ''),
       });
       return;
@@ -111,6 +112,9 @@ export function IdleDojoPanel({
   };
 
   const canGamble = progression.features.moyuGamble;
+  const upgradedGamble = hasUpgradedMoyuGamble(player);
+  const r2MultLabel = upgradedGamble ? '×2.0' : '×1.8';
+  const r3MultLabel = upgradedGamble ? '×3.5' : '×3.0';
   const showKarmaHints = progression.features.karmaTribulation;
   const gambleStreak = canGamble ? (player.idleDojo?.gambleStreak ?? 0) : 0;
 
@@ -130,7 +134,7 @@ export function IdleDojoPanel({
         setGambleBanner({ kind: 'jackpot', text: res.message.replace(/^[^】]*】\s*/, '') });
         return;
       }
-      setGambleBanner({ kind: 'cashout', text: res.message.replace(/^[✦✓\s]*/, '') });
+      setGambleBanner({ kind: canGamble ? 'push' : 'cashout', text: res.message.replace(/^[✦✓\s]*/, '') });
       return;
     }
     playSfx('click');
@@ -150,9 +154,12 @@ export function IdleDojoPanel({
     pushNotice(res.message);
   };
 
+  const { herbs: legacyHerbs, stock: pillStock, unitCost: herbUnitCost } = brewPreview(player, BREW_PILL_ID);
+  const hasLegacyHerbs = legacyHerbs >= herbUnitCost;
+
   return (
-    <div className="grid grid-cols-1 items-start gap-4 pb-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] lg:pb-4">
-      {/* 1. 双界摸鱼台主卷宗（桌面端左主栏 + 右侧直显丹炉炼制快捷卡，彻底填满宽屏零空洞） */}
+    <div className={hasLegacyHerbs ? 'grid grid-cols-1 items-start gap-4 pb-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] lg:pb-4' : 'mx-auto max-w-4xl space-y-4 pb-20 lg:pb-4'}>
+      {/* 1. 双界摸鱼台主卷宗（V26 拆除旧版35%宽“告别灵草中转”公告墓碑；仅当老档存留旧灵草时才显一键清仓炼丹卡） */}
       <article className="folio-frame reveal-up space-y-4 px-4 py-4 sm:px-6 sm:py-5">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
@@ -175,7 +182,7 @@ export function IdleDojoPanel({
                 }
                 meta={
                   view.nextTier
-                    ? `再渡 1 重破劫升至【${view.nextTier.title} ×${view.nextTier.multiplier.toFixed(2)}】`
+                    ? `再渡 1 劫破劫升至【${view.nextTier.title} ×${view.nextTier.multiplier.toFixed(2)}】`
                     : '已登双界极境'
                 }
               />
@@ -208,7 +215,7 @@ export function IdleDojoPanel({
                   className="btn-jade btn-jade--gold px-3 py-2 text-center text-xs leading-tight"
                 >
                   {gambleStreak === 2
-                    ? '稳收 ×1.8 (+2印)'
+                    ? `稳收 ${r2MultLabel} (+2印)`
                     : showKarmaHints
                       ? '稳收 ×1.0 (-10劫)'
                       : '稳收 ×1.0'}
@@ -220,14 +227,14 @@ export function IdleDojoPanel({
                 >
                   {gambleStreak === 1 ? (
                     <>
-                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">再摸一轮 ×1.8</span>
+                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">再摸一轮 {r2MultLabel}</span>
                       <span className="whitespace-nowrap font-mono text-[10px] opacity-85">
                         {showKarmaHints ? '(+20劫)' : '(翻倍加码)'}
                       </span>
                     </>
                   ) : (
                     <>
-                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">孤注 ×3.0+奇珍</span>
+                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">孤注 {r3MultLabel}+奇珍</span>
                       <span className="whitespace-nowrap font-mono text-[10px] opacity-85">(爆×0.45)</span>
                     </>
                   )}
@@ -281,11 +288,15 @@ export function IdleDojoPanel({
                   ? '🚨 突发需求评审会！'
                   : gambleBanner.kind === 'jackpot'
                     ? '✦ 带薪渡劫大成！'
-                    : gambleBanner.kind === 'started'
-                      ? '✦ 灵脉已启'
-                      : canGamble
-                        ? '✓ 见好就收'
-                        : '✓ 带薪摸鱼'}
+                    : gambleBanner.kind === 'push'
+                      ? '✦ 蓄势中'
+                      : gambleBanner.kind === 'started'
+                        ? '✦ 灵脉已启'
+                        : gambleBanner.kind === 'collect'
+                          ? '✓ 吐纳收取'
+                          : canGamble
+                            ? '✓ 见好就收'
+                            : '✓ 带薪摸鱼'}
               </strong>
               <span>{gambleBanner.text.replace(/^(?:✦\s*)?摸鱼收获[：:]?\s*/, '')}</span>
             </div>
@@ -367,31 +378,36 @@ export function IdleDojoPanel({
             </div>
           );
         })()}
-      </article>
-
-      {/* 2. 丹炉炼制快捷卡（桌面端常驻右侧零留白，手机端折叠省高度） */}
-      <section className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setAlchemyOpen((v) => !v)}
-            className={`px-3 py-1.5 text-xs ${brewablePills > 0 && !alchemyOpen ? 'btn-jade btn-jade--gold' : 'btn-subtle'}`}
-          >
-            <span>
-              {alchemyOpen
-                ? '收起丹炉 ▲'
-                : brewablePills > 0
-                  ? `✦ 丹炉炼制（培元丹 · 可炼 ${brewablePills} 份）▼`
-                  : '丹炉炼制（培元丹）▼'}
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-xs text-stone-300">
+          <span>
+            当境培元丹库存 <b className="font-mono text-amber-200">{pillStock}</b> 颗
+            <span className="ml-1.5 text-[11px] text-stone-400">（吐纳每 3 小时直产 1 颗 · 秘境同步掉落）</span>
+          </span>
+          <button type="button" onClick={onGear} className="text-[11px] text-amber-200/90 hover:text-amber-100">
+            前往山海秘境获取更多 ›
           </button>
         </div>
-        <div className={alchemyOpen ? 'mt-3 lg:mt-0' : 'hidden lg:block'}>
-          <section className="stage-surface stage-workbench">
-            <AlchemyPanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} onGear={onGear} />
-          </section>
-        </div>
-      </section>
+      </article>
+
+      {/* 2. 仅当历史存档留存旧版雾露灵草时才展示一键清仓炼丹卡，新玩家零拆迁公告噪音！ */}
+      {hasLegacyHerbs ? (
+        <section className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setAlchemyOpen((v) => !v)}
+              className={`px-3 py-1.5 text-xs ${brewablePills > 0 && !alchemyOpen ? 'btn-jade btn-jade--gold' : 'btn-subtle'}`}
+            >
+              <span>{alchemyOpen ? '收起旧草清仓 ▲' : `✦ 旧灵草一键炼丹（可炼 ${brewablePills} 份）▼`}</span>
+            </button>
+          </div>
+          <div className={alchemyOpen ? 'mt-3 lg:mt-0' : 'hidden lg:block'}>
+            <section className="stage-surface stage-workbench">
+              <AlchemyPanel player={player} setPlayer={setPlayer} pushNotice={pushNotice} onGear={onGear} />
+            </section>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

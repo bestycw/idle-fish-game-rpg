@@ -157,7 +157,7 @@ export const LORE_DEFS: Record<string, LoreDef> = {
   caiwenji: { titles: ['胡笳', '文姬', '归汉'] },
   xiaoqiao: { titles: ['二乔', '铜雀', '江东'] },
   ganning: { titles: ['锦帆', '百骑', '西陵'] },
-  honghaier: { titles: ['圣婴', '火尖', '红孩', '车迟', '莲台'], paths: ['三昧', '圣婴'] },
+  honghaier: { titles: ['圣婴', '火尖', '红孩', '火云', '莲台'], paths: ['三昧', '圣婴'] },
   zhenyuanzi: { titles: ['人参果', '五庄', '镇元', '袖里', '地仙'], paths: ['果园', '袖里'] },
   bajie: { titles: ['九齿钉耙', '天蓬威名', '倒打一耙', '福陵伏妖', '净坛威仪'], paths: ['九齿', '天蓬'] },
   bailongma: { titles: ['鹰愁涧', '白马', '西海'] },

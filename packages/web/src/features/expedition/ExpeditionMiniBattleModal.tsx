@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { InkPortrait } from '@/components/game/InkArt';
 import { BattleGrid } from '@/features/battle/BattleGrid';
 import { useBattleGridFx } from '@/features/battle/useBattleGridFx';
-import { formatEventLine } from '@/features/shared/battleLog';
+import { BattleLog, formatEventLine } from '@/features/shared/battleLog';
 import { useDialogKeyboard } from '@/lib/useDialogKeyboard';
 import { playSfx } from '@/lib/sfx';
 
@@ -219,6 +219,7 @@ export function ExpeditionMiniBattleModal({
   const telemetry = useMemo(() => extractBattleTelemetry(battle), [battle]);
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(true);
+  const [logOpen, setLogOpen] = useState(false);
   const [speedMult, setSpeedMult] = useState<1 | 2 | 3>(() => {
     try {
       const saved = window.localStorage.getItem('moyu_battle_speed_v1');
@@ -226,14 +227,11 @@ export function ExpeditionMiniBattleModal({
     } catch { /* ignore */ }
     return defaultSpeed ?? 2;
   });
-  const cycleSpeed = () => {
-    setSpeedMult((s) => {
-      const next: 1 | 2 | 3 = s === 2 ? 3 : s === 3 ? 1 : 2;
-      try {
-        window.localStorage.setItem('moyu_battle_speed_v1', String(next));
-      } catch { /* ignore */ }
-      return next;
-    });
+  const pickSpeed = (next: 1 | 2 | 3) => {
+    setSpeedMult(next);
+    try {
+      window.localStorage.setItem('moyu_battle_speed_v1', String(next));
+    } catch { /* ignore */ }
   };
   const shakeRef = useRef<HTMLDivElement | null>(null);
   const triggerArenaShake = () => {
@@ -348,6 +346,9 @@ export function ExpeditionMiniBattleModal({
   const currentAllyUnit = currentEv?.payload.actorUid
     ? battle.player.units.find((u) => u.uid === currentEv.payload.actorUid)
     : undefined;
+  const currentEnemyUnit = currentEv?.payload.actorUid
+    ? battle.enemy.units.find((u) => u.uid === currentEv.payload.actorUid)
+    : undefined;
   const allySkillBanner = useMemo(() => {
     if (!currentEv || currentEv.code !== 'action' || !currentAllyUnit) return null;
     const rawAction = String(currentEv.payload.action ?? '');
@@ -360,12 +361,26 @@ export function ExpeditionMiniBattleModal({
     const cleanActor = currentAllyUnit.name === '主角' ? resolvedHeroName : currentAllyUnit.name.replace(/^主角·/, '');
     return `✦ 绝技 · ${cleanActor}「${cleanSkill}」`;
   }, [currentEv, currentAllyUnit, resolvedHeroName]);
+  const enemySkillBanner = useMemo(() => {
+    if (!currentEv || currentEv.code !== 'action' || !currentEnemyUnit) return null;
+    const rawAction = String(currentEv.payload.action ?? '');
+    const isSkill =
+      currentEv.payload.kind === 'skill' ||
+      rawAction.includes('技能') ||
+      Boolean(currentEnemyUnit.skill?.name && rawAction.includes(currentEnemyUnit.skill.name));
+    if (!isSkill) return null;
+    const cleanSkill = rawAction.replace(/^技能[·:：\s]*/, '') || currentEnemyUnit.skill?.name || '妖术';
+    return `⚔ 敌方绝技 · ${currentEnemyUnit.name}「${cleanSkill}」`;
+  }, [currentEv, currentEnemyUnit]);
   const won = battle.status === 'won';
   const bossUnit = useMemo(
     () => snapshot.enemy.units.find((u) => u.rank === 'boss'),
     [snapshot.enemy.units],
   );
-  const bossHpPct = bossUnit && bossUnit.maxHp > 0 ? Math.max(0, Math.min(100, (bossUnit.hp / bossUnit.maxHp) * 100)) : 0;
+  const bossHpPct =
+    bossUnit && !bossUnit.dead && bossUnit.hp > 0 && bossUnit.maxHp > 0
+      ? Math.max(0, Math.min(100, (bossUnit.hp / bossUnit.maxHp) * 100))
+      : 0;
 
   const isHeartDemon = title.includes('心魔');
   const content = (
@@ -395,16 +410,42 @@ export function ExpeditionMiniBattleModal({
               onClick={() => window.dispatchEvent(new CustomEvent('moyu:boss-key'))}
               aria-label="摸鱼老板键伪装"
               title="老板键一键伪装（Alt+B / Option+B）"
-              className="btn-subtle min-h-[34px] px-2 py-1 text-[11px] text-stone-200 sm:min-h-[32px] sm:px-2.5"
+              className="btn-subtle min-h-[32px] px-2 py-1 text-[11px] text-stone-200 sm:px-2.5"
             >
               伪装
             </button>
+            {!done ? (
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                className="btn-subtle min-h-[32px] px-2 py-1 text-[11px] text-amber-100 sm:px-2.5"
+              >
+                {playing ? '暂停' : '继续'}
+              </button>
+            ) : null}
+            <div className="inline-flex items-center overflow-hidden rounded-lg border border-white/15 bg-black/30" role="group" aria-label="战斗倍速">
+              {([1, 2, 3] as const).map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  aria-pressed={speedMult === spd}
+                  onClick={() => pickSpeed(spd)}
+                  className={`min-h-[30px] px-1.5 font-mono text-[10px] transition sm:px-2 sm:text-[11px] ${
+                    speedMult === spd
+                      ? 'bg-amber-400/25 font-bold text-amber-100'
+                      : 'text-stone-400 hover:text-stone-200'
+                  }`}
+                >
+                  {spd}×
+                </button>
+              ))}
+            </div>
             <button
               type="button"
-              onClick={cycleSpeed}
-              className="btn-subtle min-h-[34px] px-2 py-1 font-mono text-[11px] sm:min-h-[32px] sm:px-2.5"
+              onClick={() => setLogOpen(true)}
+              className="btn-subtle min-h-[32px] px-2 py-1 text-[11px] text-stone-200 sm:px-2.5"
             >
-              {speedMult === 3 ? '3× 极速' : speedMult === 2 ? '2× 疾战' : '1× 细看'}
+              战报
             </button>
             {!done ? (
               <span className="hidden sm:inline-flex">
@@ -426,7 +467,7 @@ export function ExpeditionMiniBattleModal({
                   setCursor(0);
                   setPlaying(true);
                 }}
-                className="btn-subtle min-h-[34px] px-2 py-1 text-[11px] sm:min-h-[32px] sm:px-2.5"
+                className="btn-subtle min-h-[32px] px-2 py-1 text-[11px] sm:px-2.5"
               >
                 重播
               </button>
@@ -450,37 +491,42 @@ export function ExpeditionMiniBattleModal({
               </span>
             </div>
             <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-black/50 ring-1 ring-rose-400/30">
-              <div
-                className="h-full bg-gradient-to-r from-rose-700 via-rose-500 to-amber-400 transition-[width] duration-200"
-                style={{ width: `${bossHpPct}%` }}
-              />
+              {bossHpPct > 0 ? (
+                <div
+                  className="h-full bg-gradient-to-r from-rose-700 via-rose-500 to-amber-400 transition-[width] duration-200"
+                  style={{ width: `${bossHpPct}%` }}
+                />
+              ) : null}
             </div>
           </div>
         ) : null}
 
-        {/* 二、中央玄墨九宫对峙舞台（移动端顶齐收紧消灭顶部黑洞 + 绝技立绘横幅 + 边界安全微震） */}
+        {/* 二、中央玄墨九宫对峙舞台（移动端顶齐收紧消灭顶部黑洞 + 敌我双侧绝技横幅 + 边界安全微震） */}
         <div
-          className="relative flex min-h-0 w-full min-w-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto pt-2 pb-1 sm:justify-center sm:py-3"
+          className="relative flex min-h-0 w-full min-w-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto pt-2.5 pb-1 sm:justify-center sm:py-3"
           style={{
             backgroundImage:
               'radial-gradient(ellipse 68% 54% at 50% 42%, rgba(212,163,89,0.12) 0%, rgba(24,52,64,0.24) 48%, transparent 80%), linear-gradient(180deg, rgba(16,32,40,0.42) 0%, transparent 22%, transparent 78%, rgba(12,24,30,0.45) 100%)',
           }}
         >
-          <div className="mb-2 flex min-h-[36px] shrink-0 w-full items-center justify-center px-1 py-0.5">
+          <div className="mb-2 mt-1 flex min-h-[36px] shrink-0 w-full items-center justify-center px-1 py-0.5">
             {!done &&
             (chainName ||
               allySkillBanner ||
+              enemySkillBanner ||
               (currentEv?.code === 'crit' &&
                 Number(currentEv?.payload.amount ?? 0) >= 15 &&
                 Boolean(currentAllyUnit))) ? (
               <div
                 className={
-                  allySkillBanner && !chainName
-                    ? 'pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border-2 border-rose-400/85 bg-gradient-to-r from-[#2c0d14]/96 via-[#44151c]/96 to-[#2c0d14]/96 px-3.5 py-1 text-center shadow-[0_0_28px_rgba(244,63,94,0.52)]'
-                    : 'pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border border-amber-400/75 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3 py-1 text-center shadow-[0_0_24px_rgba(245,158,11,0.45)]'
+                  enemySkillBanner && !chainName && !allySkillBanner
+                    ? 'pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border-2 border-rose-500/85 bg-gradient-to-r from-[#2c0910]/96 via-[#4c101b]/96 to-[#2c0910]/96 px-3.5 py-1 text-center shadow-[0_0_24px_rgba(225,29,72,0.5)]'
+                    : allySkillBanner && !chainName
+                      ? 'pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border-2 border-amber-400/85 bg-gradient-to-r from-[#2a1907]/96 via-[#40260b]/96 to-[#2a1907]/96 px-3.5 py-1 text-center shadow-[0_0_28px_rgba(245,158,11,0.52)]'
+                      : 'pointer-events-none inline-flex max-w-full items-center gap-2 rounded-full border border-amber-400/75 bg-gradient-to-r from-[#1a1207]/95 via-[#2a1d0b]/95 to-[#1a1207]/95 px-3 py-1 text-center shadow-[0_0_24px_rgba(245,158,11,0.45)]'
                 }
               >
-                {currentAllyUnit ? (
+                {currentAllyUnit && !enemySkillBanner ? (
                   <InkPortrait
                     id={currentAllyUnit.isHero ? 'hero' : currentAllyUnit.templateId}
                     fallbackGlyph={currentAllyUnit.name.slice(0, 1)}
@@ -489,19 +535,21 @@ export function ExpeditionMiniBattleModal({
                     glyphClassName="text-[10px]"
                   />
                 ) : null}
-                <span className="truncate font-display text-xs font-bold tracking-wider text-amber-200 sm:text-sm">
+                <span className={`truncate font-display text-xs font-bold tracking-wider sm:text-sm ${enemySkillBanner && !chainName && !allySkillBanner ? 'text-rose-100' : 'text-amber-200'}`}>
                   {chainName
                     ? `✦ ${chainDepth >= 2 ? `${chainDepth}段连锁 · ` : ''}${chainName}`
                     : allySkillBanner
                       ? allySkillBanner
-                      : `✦ 会心暴击 · ${String(currentEv?.payload.actor ?? '').replace(/^主角$/, resolvedHeroName)} 轰出 ${formatStat(Number(currentEv?.payload.amount ?? 0))}`}
+                      : enemySkillBanner
+                        ? enemySkillBanner
+                        : `✦ 会心暴击 · ${String(currentEv?.payload.actor ?? '').replace(/^主角$/, resolvedHeroName)} 轰出 ${formatStat(Number(currentEv?.payload.amount ?? 0))}`}
                 </span>
               </div>
             ) : (
-              <div className="flex items-center gap-2 text-[11px] text-amber-200/65">
+              <div className="flex items-center gap-2 text-[11px] text-amber-200/70">
                 <span className="h-px w-6 bg-amber-400/25" aria-hidden="true" />
                 <span className="font-display tracking-[0.18em]">
-                  {done ? (won ? '✦ 战局已定 · 胜券在握 ✦' : '战局已定') : '九宫交锋 · 实况演算中'}
+                  {done ? (won ? '✦ 战局已定 · 胜券在握 ✦' : '战局已定') : !playing ? '已暂停 · 点击上方「继续」恢复' : '九宫交锋 · 实况演算中'}
                 </span>
                 <span className="h-px w-6 bg-amber-400/25" aria-hidden="true" />
               </div>
@@ -533,7 +581,7 @@ export function ExpeditionMiniBattleModal({
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <span className="hidden font-mono text-[10px] text-stone-500 sm:inline">
+              <span className="font-mono text-[10px] text-stone-400 tabular-nums">
                 {cursor}/{replayEvents.length}
               </span>
               <span className="inline-flex sm:hidden">
@@ -610,6 +658,35 @@ export function ExpeditionMiniBattleModal({
           </footer>
         )}
       </section>
+      {logOpen ? (
+        <div
+          className="fixed inset-0 z-[135] flex items-end justify-center bg-black/70 p-2 backdrop-blur-sm sm:items-center sm:p-4"
+          role="presentation"
+          onClick={() => setLogOpen(false)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="完整战报"
+            className="flex max-h-[82dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-[#0b161d] shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
+              <strong className="font-display text-sm text-amber-100">完整战报 · {title}</strong>
+              <button
+                type="button"
+                onClick={() => setLogOpen(false)}
+                className="btn-subtle px-3 py-1 text-xs"
+              >
+                关闭
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+              <BattleLog battle={battle} tall />
+            </div>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 

@@ -61,8 +61,8 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
     skirmishEncounterIds: ['oil_cask', 'boss_oil'],
     eliteEncounterIds: ['boss_oil_furnace', 'boss_chaos_rite'],
     anomalyField: 'regen',
-    basePressure: 0.86,
-    pressureStep: 0.14,
+    basePressure: 1.06,
+    pressureStep: 0.16,
     baseGoldPerDepth: 18,
     baseFragmentsPerDepth: 3,
     themeBlurb: '丹炉赤焰每回合灼烧双方；我方溢疗转化与溢疗因果法阵威力 +50%，医士续命与溢疗爆发在此如鱼得水。',
@@ -77,8 +77,8 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
     skirmishEncounterIds: ['archers', 'raiders'],
     eliteEncounterIds: ['boss_archers', 'boss_raiders'],
     anomalyField: 'chain',
-    basePressure: 1.0,
-    pressureStep: 0.17,
+    basePressure: 1.22,
+    pressureStep: 0.18,
     baseGoldPerDepth: 22,
     baseFragmentsPerDepth: 3,
     themeBlurb: '绝壁暗箭与雷兽蜂巢潜伏。善用九宫错列、雷脉传导与候补轮换方能登顶。',
@@ -368,11 +368,12 @@ registerBusRule({
     if (ctx.state.expeditionRealmLawId !== 'realm_shield_corridor' || !isPlayerUnit(owner, ctx) || ctx.actor !== owner) {
       return false;
     }
-    const foes = ctx.foes.filter((u) => isLiving(u));
+    const foes = ctx.foes.filter((u) => isLiving(u) && u.hp > 0);
     if (!foes.length) return false;
     const dmg = scaleChainValue(Math.floor(owner.atk * 0.45), ctx.chainDepth);
     let any = false;
     for (const foe of foes) {
+      if (!isLiving(foe) || foe.hp <= 0) continue;
       const res = ctx.actions.dealRuleDamage(owner, foe, dmg, {
         source: 'expedition_blessing',
         bypassShield: true,
@@ -496,9 +497,9 @@ const SHA_CN = ['凡尘', '一煞', '二煞', '三煞', '四煞', '五煞', '六
 
 export function getShaTierSpec(tier: number): ShaTierSpec {
   const t = Math.max(0, Math.min(MAX_SHA_TIER, Math.floor(tier)));
-  // 0~10 煞平滑递进（配合秘境战场连续煞阶倍率，彻底消除断崖跃升）
-  const highShaBoost = t >= 4 ? Math.pow(t - 3, 1.3) * 0.12 : 0;
-  const pressureBonus = Number((t * 0.12 + highShaBoost).toFixed(2));
+  // 0~10 煞平滑递进（每煞 +22% 起，匹配前中段装备与强化增速，杜绝 2~3 煞全员满血碾压）
+  const highShaBoost = t >= 4 ? Math.pow(t - 3, 1.3) * 0.14 : 0;
+  const pressureBonus = Number((t * 0.22 + highShaBoost).toFixed(2));
   const lootMultiplierBonus = Number((t * 0.14).toFixed(2));
   const pct = Math.round(pressureBonus * 100);
   const lootPct = Math.round(lootMultiplierBonus * 100);
@@ -560,7 +561,7 @@ export const EXPEDITION_TALENTS: readonly ExpeditionTalentDef[] = [
     maxLevel: 1,
     baseCost: 24,
     costStep: 0,
-    blurb: (lv) => (lv > 0 ? '已生效：踏入任意秘境开局立享 1 次天道秘宝三选一！' : '踏入任意秘境开局直接白嫖 1 次天道秘宝三选一！'),
+    blurb: (lv) => (lv > 0 ? '已生效：入卷初始额外赐福 1 次天道秘宝择选！' : '入卷初始额外赐福 1 次天道秘宝择选。'),
   },
   {
     id: 'talent_third_reserve',

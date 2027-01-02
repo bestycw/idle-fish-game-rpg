@@ -82,15 +82,15 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     label: '炼气',
     minLevel: 1,
     unlockTitle: '洞府初开 · 千级起步',
-    unlockDetail: 'Lv.1/3/6/10/19/33/49/65/82/95 逐重启脉炼气十重。首探启洞府与寻访；炼气 4 重启本命法宝、坊市与破劫飞升；破劫一重或 Lv.35 启「油火丹窟」「落鸦绝壁」；十重圆满且满 Lv.100 破入筑基。',
+    unlockDetail: 'Lv.1/3/6/10/19/33/49/65/82/95 逐重启脉炼气十重。首探启洞府与寻访；炼气 4 重启本命法宝、坊市与破劫飞升；第一劫或 Lv.35 启「油火丹窟」「落鸦绝壁」；十重圆满且满 Lv.100 破入筑基。',
     echo: '初引灵气入体，工位方寸之间已悄然生变。',
   },
   {
     tier: 1,
     label: '筑基',
     minLevel: 100,
-    unlockTitle: '定向神锻 · 修炼塔 · 摸鱼加码',
-    unlockDetail: 'Lv.100 破入筑基（或破劫一重起）解锁高阶神锻、修炼塔、带薪摸鱼连押加码与中段山海秘境。',
+    unlockTitle: '定向神锻 · 修炼塔 · 摸鱼进阶',
+    unlockDetail: 'Lv.100 破入筑基（或渡过第一劫）解锁高阶神锻、修炼塔、带薪摸鱼高倍加码与中段山海秘境。',
     echo: '筑就道基，杂务纷扰已难乱你分毫心神。',
   },
   {
@@ -98,7 +98,7 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     label: '开光',
     minLevel: 200,
     unlockTitle: '词缀洗炼 · 雷纹渡劫 · 古陵幻界',
-    unlockDetail: 'Lv.200 破入开光（或破劫二重）解锁词缀洗炼、流派祈愿、天劫 1~3 纹雷劫补证，以及「血煞古陵」「镜花幻界」。',
+    unlockDetail: 'Lv.200 破入开光（或渡过第二劫）解锁词缀洗炼、流派祈愿、天劫 1~3 纹雷劫补证，以及「血煞古陵」「镜花幻界」。',
     echo: '灵目初开，利害局势一眼洞穿。',
   },
   {
@@ -369,9 +369,10 @@ export function HomeSanctuaryScreen({
   const nodePowerDelta = nodeLevelMet || meetsBreakLevel ? cultivatePowerDelta : nextLvPowerDelta;
   const nodePctHint = !nodesFull ? formatMainPct(cultivationNodeMainPct(heroProg.breakthroughTier)) : null;
   const showDaoScroll =
-    progression.act >= 3 ||
-    progression.chosenBranches.length > 0 ||
-    (player.chapterCleared ?? 0) >= 1;
+    progression.availableBranchPoints <= 0 &&
+    (progression.act >= 3 ||
+      progression.chosenBranches.length > 0 ||
+      (player.chapterCleared ?? 0) >= 1);
 
   useEffect(() => {
     if (prevPowerRef.current != null && power > prevPowerRef.current) {
@@ -563,14 +564,14 @@ export function HomeSanctuaryScreen({
       return {
         eyebrow: '灵气充沛 · 宜入秘境',
         title: '踏入山海秘境行，博取高阶装备与奇珍',
-        sub: `当前体力 ${player.stamina}/100 · 可随时挑战第 ${frontier} 重破劫飞升`,
+        sub: `当前体力 ${player.stamina}/100 · 可随时挑战第 ${frontier} 劫破劫飞升`,
         cta: '踏入秘境行 →',
         target: 'trials:expedition' as NoviceGuideTarget,
       };
     }
     return {
       eyebrow: '0 体力验构筑',
-      title: `破劫飞升 · 第 ${frontier} 重天劫待破`,
+      title: `破劫飞升 · 第 ${frontier} 劫待渡`,
       sub: '不耗体力随时迎战，破劫永久抬升摸鱼道场与秘境产出倍率',
       cta: '前往破劫飞升 →',
       target: 'trials:ascension' as NoviceGuideTarget,
@@ -607,11 +608,11 @@ export function HomeSanctuaryScreen({
       {/* ═══════════════════════════════════════════════════════════════════════
        * 一、周天修炼台（极简三行：经脉圆盘 + 核心状态 + 双节拍操作；四维明细点圆盘入道友页查）
        * ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="folio-frame reveal-up relative px-4 pb-4 pt-6 sm:px-6 sm:pb-5 sm:pt-7">
+      <section className={`folio-frame reveal-up relative px-4 pb-4 sm:px-6 sm:pb-5 ${ceremonyBanner ? 'mt-3 pt-8 sm:mt-1 sm:pt-8' : 'pt-6 sm:pt-7'}`}>
         {ceremonyBanner ? (
           <div
             role="status"
-            className="pointer-events-none absolute -top-3.5 left-1/2 z-20 flex max-w-[94%] -translate-x-1/2 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-amber-300/75 bg-gradient-to-r from-[#1f1608]/96 via-[#2a1d0b]/98 to-[#1f1608]/96 px-3.5 py-1 text-center text-[11px] leading-tight shadow-[0_6px_24px_rgba(245,158,11,0.42)] sm:max-w-[34rem] sm:text-xs"
+            className="pointer-events-none absolute -top-3 left-1/2 z-20 flex max-w-[94%] -translate-x-1/2 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-amber-300/75 bg-gradient-to-r from-[#1f1608]/96 via-[#2a1d0b]/98 to-[#1f1608]/96 px-3.5 py-1 text-center text-[11px] leading-tight shadow-[0_6px_24px_rgba(245,158,11,0.42)] sm:max-w-[34rem] sm:text-xs"
           >
             <strong className="shrink-0 font-display text-amber-200">{ceremonyBanner.title}</strong>
             <span className="min-w-0 truncate text-stone-200">{ceremonyBanner.detail}</span>
@@ -653,7 +654,7 @@ export function HomeSanctuaryScreen({
                     底蕴 +{savedFoundationPct}%
                   </span>
                 ) : null}
-                {powerGainFlash ? (
+                {powerGainFlash && !ceremonyBanner ? (
                   <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
                     战力 +{formatPower(powerGainFlash)}
                   </span>
@@ -722,6 +723,17 @@ export function HomeSanctuaryScreen({
                           ? 'infuse'
                           : 'wait_cultivate';
 
+                const pillConsumeCount = (pillStep.costLine.match(/×\s*(\d+)/g) ?? []).reduce(
+                  (sum, tok) => sum + Number(tok.replace(/[^\d]/g, '')),
+                  0,
+                );
+                const pillCostTag = pillStep.ready
+                  ? pillConsumeCount > 0
+                    ? `(耗${pillConsumeCount}丹 · 余${totalExpPills})`
+                    : `(余${totalExpPills}丹)`
+                  : totalExpPills > 0
+                    ? `(余${totalExpPills}丹 · 不足)`
+                    : '(缺培元丹)';
                 const renderPillControl = (isPrimary: boolean) =>
                   showBatchSelector ? (
                     <div className="inline-flex items-center overflow-hidden rounded-full border border-emerald-400/30 bg-white/[0.03]">
@@ -739,8 +751,7 @@ export function HomeSanctuaryScreen({
                         }
                         title={pillStep.costLine}
                       >
-                        服丹升 {pillStep.actualLevels} 级
-                        {totalExpPills > 0 ? ` (${totalExpPills}丹)` : ''}
+                        服丹 +{pillStep.actualLevels} 级 {pillCostTag}
                       </button>
                       <div className="flex items-center border-l border-white/[0.1] px-1 text-[11px] font-mono">
                         {([1, 10, 'max'] as const).map((mode) => (
@@ -770,13 +781,13 @@ export function HomeSanctuaryScreen({
                           ? isPrimary
                             ? 'btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold'
                             : 'btn-jade min-h-[38px] px-3.5 py-1.5 text-xs font-medium'
-                          : 'btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-500 opacity-75'
+                          : 'btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-400 opacity-80'
                       }
                       title={pillStep.costLine}
                     >
                       {pillStep.ready
-                        ? `服丹升 ${pillStep.actualLevels} 级${totalExpPills > 0 ? ` (${totalExpPills}丹)` : ''}`
-                        : `服丹升级${totalExpPills > 0 ? ` (${totalExpPills}丹·不足)` : ' (缺丹)'}`}
+                        ? `服丹 +${pillStep.actualLevels} 级 ${pillCostTag}`
+                        : `服丹 +1 级 ${pillCostTag}`}
                     </button>
                   );
 
@@ -789,7 +800,7 @@ export function HomeSanctuaryScreen({
                       className="btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold"
                       title={`破入${nextRealmName}需 ${breakCost} 修为（持有 ${xiuwei}）`}
                     >
-                      ✦ 破入{nextRealmName} ({breakCost}修为)
+                      ✦ 破入{nextRealmName} (耗{breakCost}修为)
                     </button>
                   ) : primaryKind === 'cultivate' ? (
                     <button
@@ -799,7 +810,7 @@ export function HomeSanctuaryScreen({
                       className="btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold"
                       title={`消耗 ${nextNodeCost} 修为点亮 ${realmName} ${nextLayerLabel}（${nodePctHint} · 持有 ${xiuwei}）`}
                     >
-                      ✦ 周天吐纳 · 冲 {realmName} {nextLayerLabel} ({nextNodeCost}修为)
+                      ✦ 周天吐纳 · 冲 {realmName} {nextLayerLabel} (耗{nextNodeCost}修为)
                     </button>
                   ) : primaryKind === 'tribulation' ? (
                     <button
@@ -810,7 +821,7 @@ export function HomeSanctuaryScreen({
                       }}
                       className="btn-seal min-h-[38px] px-4 py-1.5 text-xs font-semibold"
                     >
-                      ✦ 渡一重 · 问心劫 →
+                      ✦ 渡第一劫 · 问心 →
                     </button>
                   ) : primaryKind === 'pill' ? (
                     renderPillControl(true)
@@ -821,7 +832,7 @@ export function HomeSanctuaryScreen({
                       className="btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold"
                       title={`以盈余修为凝气淬体升 1 级（持有 ${xiuwei} 修为）`}
                     >
-                      ✦ 化修为淬体 +1 级 ({infuseCost}修为)
+                      ✦ 化修为淬体 +1 级 (耗{infuseCost}修为)
                     </button>
                   ) : !nodesFull ? (
                     <button
@@ -845,7 +856,7 @@ export function HomeSanctuaryScreen({
                     </button>
                   ) : null;
 
-                // 最多只配 1 个次级辅助按钮，绝不再堆叠 3~4 个同义按钮！
+                // 最多只配 1 个次级辅助按钮，且余丹不足时仍显灰置缺口（不再凭空蒸发！）
                 const secondaryBtn =
                   autoEquipCount > 0 && autoEquipDelta > 0 ? (
                     <button
@@ -855,7 +866,7 @@ export function HomeSanctuaryScreen({
                     >
                       一键披挂 (+{formatPower(autoEquipDelta)})
                     </button>
-                  ) : primaryKind !== 'pill' && pillStep.ready ? (
+                  ) : primaryKind !== 'pill' && (pillStep.ready || totalExpPills > 0) ? (
                     renderPillControl(false)
                   ) : primaryKind !== 'infuse' && canInfuseXiuwei ? (
                     <button
@@ -864,7 +875,7 @@ export function HomeSanctuaryScreen({
                       className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-amber-200/90"
                       title={`以盈余修为凝气淬体升 1 级（持有 ${xiuwei} 修为）`}
                     >
-                      化修为 +1 级 ({infuseCost}修为)
+                      化修为 +1 级 (耗{infuseCost}修为)
                     </button>
                   ) : primaryKind !== 'tribulation' && readyForFirstTribulation ? (
                     <button
@@ -875,7 +886,7 @@ export function HomeSanctuaryScreen({
                       }}
                       className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-amber-200"
                     >
-                      渡一重 · 问心劫 →
+                      渡第一劫 · 问心 →
                     </button>
                   ) : null;
 

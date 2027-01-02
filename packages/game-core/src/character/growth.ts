@@ -679,15 +679,15 @@ export function deriveGrowthStats(
         ? (lv - 1) * resSlopeEarly
         : 0;
   const atkEarlyAt100 = template.baseAtk <= 15 ? (100 - 16) * 0.14 : 0;
-  // 炼气压境（Lv.101+）全角色统一连续防死水底坡（彻底消灭吕布/赵云/关羽等 9 名高底攻角色在 Lv.444..1120 出现 ΔATK=+1 死水）
+  // 压境与跨境统一单调防死水底坡（全阶恒定 0.24 / 0.55，彻底消灭 T0→T1 压境破境 ATK 反跌及 Lv.444..1120 死水）
   const atkOverFloor =
     lv > 100
-      ? atkEarlyAt100 + (lv - 100) * (tier === 0 ? 0.24 : 0.16) + (template.baseAtk <= 15 ? (lv - 100) * 0.06 : 0)
+      ? atkEarlyAt100 + (lv - 100) * 0.24 + (template.baseAtk <= 15 ? (lv - 100) * 0.06 : 0)
       : lv > 16 && template.baseAtk <= 15
         ? (lv - 16) * 0.14
         : 0;
-  // 炼气压境（Lv.444+）生命同步连续防死水兜底（杜绝 linearTail 封顶后 80% 断崖与 +0/+1 死水，且不扰动 Lv.1..100 标定）
-  const hpOverFloor = lv > 100 ? (lv - 100) * (tier === 0 ? 0.55 : 0.35) : 0;
+  // 压境与跨境生命同步连续防死水兜底（全阶恒定 0.55，杜绝破境反跌与 linearTail 封顶后断崖，且不扰动 Lv.1..100 标定）
+  const hpOverFloor = lv > 100 ? (lv - 100) * 0.55 : 0;
 
   return {
     atk: roundTenth(template.baseAtk * scale * (1 + acc.atkPct) + atkOverFloor),

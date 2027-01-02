@@ -66,7 +66,10 @@ export function BattleScreen({
   };
   useDialogKeyboard(logOpen, () => setLogOpen(false));
   const bossUnit = battle.enemy.units.find((u) => u.rank === 'boss');
-  const bossHpPct = bossUnit && bossUnit.maxHp > 0 ? Math.max(0, Math.min(100, (bossUnit.hp / bossUnit.maxHp) * 100)) : 0;
+  const bossHpPct =
+    bossUnit && !bossUnit.dead && bossUnit.hp > 0 && bossUnit.maxHp > 0
+      ? Math.max(0, Math.min(100, (bossUnit.hp / bossUnit.maxHp) * 100))
+      : 0;
   const latestChain = extractLatestChainCard(battle);
   const lastEventCountRef = useRef(battle.events.length);
   useEffect(() => {
@@ -112,6 +115,16 @@ export function BattleScreen({
         return `✦ 绝技 · ${ally.name}「${clean}」`;
       }
     }
+    const enemy = latest.payload.actorUid
+      ? battle.enemy.units.find((u) => u.uid === latest.payload.actorUid)
+      : undefined;
+    if (enemy && latest.code === 'action') {
+      const rawAct = String(latest.payload.action ?? '');
+      if (latest.payload.kind === 'skill' || rawAct.includes('技能')) {
+        const clean = rawAct.replace(/^技能[·:：\s]*/, '') || enemy.skill?.name || '妖术';
+        return `⚔ 敌方绝技 · ${enemy.name}「${clean}」`;
+      }
+    }
     if (ally && latest.code === 'crit' && Number(latest.payload.amount ?? 0) >= 15) {
       return `✦ 会心暴击 · ${ally.name} 轰出 ${formatStat(Number(latest.payload.amount ?? 0))}`;
     }
@@ -153,10 +166,12 @@ export function BattleScreen({
               </span>
             </div>
             <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-black/50 ring-1 ring-rose-400/30">
-              <div
-                className="h-full bg-gradient-to-r from-rose-700 via-rose-500 to-amber-400 transition-[width] duration-200"
-                style={{ width: `${bossHpPct}%` }}
-              />
+              {bossHpPct > 0 ? (
+                <div
+                  className="h-full bg-gradient-to-r from-rose-700 via-rose-500 to-amber-400 transition-[width] duration-200"
+                  style={{ width: `${bossHpPct}%` }}
+                />
+              ) : null}
             </div>
           </div>
         ) : null}

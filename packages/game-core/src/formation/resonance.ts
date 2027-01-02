@@ -37,8 +37,14 @@ const ROW_SLOTS: Record<Row, GridSlot[]> = {
 function matchesCondition(units: UnitRuntime[], cond: ResonanceCondition): boolean {
   if (cond.kind === 'row_full') {
     const need = ROW_SLOTS[cond.row];
-    const occupied = new Set(units.map((u) => u.slot));
-    return need.every((s) => occupied.has(s));
+    const rowUnits = units.filter((u) => need.includes(u.slot));
+    const occupied = new Set(rowUnits.map((u) => u.slot));
+    if (!need.every((s) => occupied.has(s))) return false;
+    // 前排「铁壁共鸣」必须至少有 1 名护卫/全能坐镇前排，杜绝 3 名纯脆皮站前排白亮铁壁共鸣的悖论！
+    if (cond.row === 'front') {
+      return rowUnits.some((u) => u.role === 'tank' || u.role === 'flex');
+    }
+    return true;
   }
   const n = units.filter((u) => rowOf(u.slot) === cond.row).length;
   return n >= cond.min;

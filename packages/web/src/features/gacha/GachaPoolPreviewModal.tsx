@@ -81,7 +81,7 @@ export function GachaPoolPreviewModal({ player, banner = 'core', open, onClose }
           </p>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-6 pt-3">
           {banner === 'aspect' ? (
             <>
               <div className="flex flex-wrap gap-1.5">

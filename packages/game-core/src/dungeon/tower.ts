@@ -9,11 +9,11 @@ export function getTowerFloor(state: PlayerState): number {
   return Number.isSafeInteger(floor) && floor > 0 && floor < Number.MAX_SAFE_INTEGER ? floor : 1;
 }
 
-/** 打通第 floor 层的修为产出（1~30 层保底曲线，30 层之上无尽天劫域平滑平方根递进，防修为通胀核爆） */
+/** 打通第 floor 层的修为产出（1~30 层厚实收益防 5 体力只得 13 修为挫败，30 层之上平滑平方根递进） */
 export function xiuweiForFloor(floor: number): number {
   const f = Math.max(1, floor);
-  const base = 10 + f * 3;
-  const endlessBonus = f > 30 ? Math.round(Math.sqrt(f - 30) * 16) : 0;
+  const base = 24 + f * 6;
+  const endlessBonus = f > 30 ? Math.round(Math.sqrt(f - 30) * 18) : 0;
   return base + endlessBonus;
 }
 

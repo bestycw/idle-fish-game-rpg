@@ -53,10 +53,11 @@ export function prepareFirstBoss(seed: number) {
 export function firstBossTrial(player: PlayerState, legacyPressure = false) {
   const boss = listRegionChallenges(player, 1).find(row => row.finale)!;
   const selected = selectRegionChallenge(player, boss.id)!;
-  const battle = legacyPressure
-    ? createBattle(buildPlayerParty(selected), selected.seed + selected.wins + 1000,
-      encounterIndexFromId(boss.encounterId), { pressure: chapterBattlePressure(selected), rollEncounterModifiers: true })
-    : buildRegionBattle(selected)!;
+  const pressure = legacyPressure
+    ? chapterBattlePressure(selected)
+    : chapterBattlePressure(selected) * 0.8;
+  const battle = createBattle(buildPlayerParty(selected), selected.seed + selected.wins + 1000,
+    encounterIndexFromId(boss.encounterId), { pressure, rollEncounterModifiers: true });
   return runAutoBattle(battle, selected.seed);
 }
 

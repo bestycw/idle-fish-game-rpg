@@ -163,7 +163,7 @@ export function getCaveMarketStock(
       id: 'offer_tea',
       kind: 'item',
       title: '悟道茶 ×1',
-      subtitle: '秘境中重窥本层岔路并获得 2 点悟道印',
+      subtitle: '秘境中重窥本层迷雾岔路，并为全队下战赐福 +15 灵气',
       goldCost: 75,
       maxStock: 2,
       itemId: 'cons_wudao_tea',
@@ -226,7 +226,7 @@ export function getCaveMarketStock(
       id: 'offer_fate',
       kind: 'item',
       title: '寻访帖 ×1',
-      subtitle: '唯一抽卡凭证 · 寻访名宿道友或唤醒古圣法相（每日限购 1 张）',
+      subtitle: '邀访名宿道友与唤醒古圣法相之凭信（每日限购 1 张）',
       goldCost: 540,
       maxStock: 1,
       itemId: 'ticket',
@@ -411,10 +411,11 @@ export function refreshCaveMarket(
   if (!paid.ok) {
     return { ok: false, state, message: `灵石不足（本次刷新坊市需 ${cost} 灵石）。` };
   }
-  // 保留每日限购（id 以 _daily 结尾）已购记录，防止刷新坊市重置每日特惠灵草秘匣形成套利漏洞
+  // 保留全部每日限购项（含寻访帖、培元丹匣、凝神修为囊及 _daily 插件特惠），刷新仅轮换黑货奇珍/装备/残魂与秘境三宝，彻底堵死刷新连购 4 张寻访帖漏洞！
+  const DAILY_LOCKED_OFFER_IDS = new Set(['offer_fate', 'offer_exp_pills', 'offer_xiuwei']);
   const preservedDaily: Record<string, number> = {};
   for (const [offerId, count] of Object.entries(market.purchased ?? {})) {
-    if (offerId.endsWith('_daily') && count > 0) {
+    if ((offerId.endsWith('_daily') || DAILY_LOCKED_OFFER_IDS.has(offerId)) && count > 0) {
       preservedDaily[offerId] = count;
     }
   }

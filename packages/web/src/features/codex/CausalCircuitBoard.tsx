@@ -26,7 +26,7 @@ import {
   type DummyTargetId,
   type PlayerState,
 } from '@moyu/game-core';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { playSfx } from '@/lib/sfx';
 import { InfoTip } from '@/components/game/InfoTip';
 
@@ -52,6 +52,7 @@ export function CausalCircuitBoard({
   const [dummyId, setDummyId] = useState<DummyTargetId>('shield_wall');
   const [sparResult, setSparResult] = useState<DummySparringResult | null>(null);
   const [prevSparDmg, setPrevSparDmg] = useState<number | null>(null);
+  const sparResultRef = useRef<HTMLDivElement | null>(null);
 
   const customLaws = useMemo(() => normalizeCustomLaws(player.customLaws), [player.customLaws]);
   const slotCap = useMemo(() => unlockedLawSlotCount(player), [player]);
@@ -116,6 +117,9 @@ export function CausalCircuitBoard({
     }
     const res = runDummySparring(targetPlayer, targetId);
     setSparResult(res);
+    requestAnimationFrame(() => {
+      sparResultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
     const witnessed = recordWitnessedResonances(targetPlayer, res.battle);
     if (witnessed.newlyDiscovered.length > 0) {
       setPlayer(witnessed.state);
@@ -551,7 +555,7 @@ export function CausalCircuitBoard({
       {/* ═══════════════════════════════════════════════════════════════════════════
        * 下半：带真实血条/护盾条的可视化试剑木桩 + 一键实况战盘回放
        * ═══════════════════════════════════════════════════════════════════════════ */}
-      <section id="codex-sparring-bench" className="xuan-scroll-panel scroll-mt-3 rounded-xl p-4 space-y-3">
+      <section id="codex-sparring-bench" className="xuan-scroll-panel scroll-mt-3 rounded-xl p-4 pb-24 space-y-3 sm:pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <strong className="font-display text-base text-amber-100">✦ 演武试剑木桩</strong>
@@ -584,7 +588,7 @@ export function CausalCircuitBoard({
         </div>
 
         {sparResult ? (
-          <div className="space-y-3 border-t border-white/10 pt-3 text-xs">
+          <div ref={sparResultRef} className="space-y-3 border-t border-white/10 pt-3 text-xs">
             {/* 木桩靶位真实血条/护盾残余可视化 */}
             <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {sparResult.battle.enemy.units.map((foe) => {

@@ -886,19 +886,27 @@ export function reclaimExpandBodiesToAspects(state: PlayerState): {
 
   const gains: { itemId: string; count: number }[] = [];
   if (refundedXiuwei > 0) gains.push({ itemId: 'xiuwei', count: refundedXiuwei });
-  if (refundedFateToken > 0) gains.push({ itemId: 'fate_token', count: refundedFateToken });
+  const ticketsRefunded = Math.floor(refundedFateToken / 100);
+  const goldRefunded = (refundedFateToken % 100) * 3;
+  if (ticketsRefunded > 0) gains.push({ itemId: 'ticket', count: ticketsRefunded });
+  if (goldRefunded > 0) gains.push({ itemId: 'gold', count: goldRefunded });
   const tx = transactItems(
     { ...state, roster, formation, soulAspects: { ...cur, owned } },
     { gain: gains },
   );
   const nextState = tx.ok ? tx.state : { ...state, roster, formation, soulAspects: { ...cur, owned } };
+  const refundParts = [
+    ...(refundedXiuwei > 0 ? [`${refundedXiuwei} 修为`] : []),
+    ...(ticketsRefunded > 0 ? [`寻访帖 +${ticketsRefunded}`] : []),
+    ...(goldRefunded > 0 ? [`灵石 +${goldRefunded}`] : []),
+  ];
   return {
     ok: true,
     state: nextState,
     convertedCount,
     refundedXiuwei,
-    refundedFateToken,
-    message: `已归元 ${convertedCount} 位名宿残魂，返还 ${refundedXiuwei} 修为与 ${refundedFateToken} 寻访缘分（每满100自动凝帖），残魂已入法相库。`,
+    refundedFateToken: 0,
+    message: `已归元 ${convertedCount} 位名宿残魂，返还 ${refundParts.join('、')}，残魂已入法相库。`,
   };
 }
 

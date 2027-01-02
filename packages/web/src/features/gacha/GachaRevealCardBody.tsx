@@ -24,7 +24,13 @@ export function GachaRevealCardBody({ item, size, onNameClick }: GachaRevealCard
     item.kind === 'new' ? (
       <span className="gacha-reveal-tag gacha-reveal-tag-new">初识</span>
     ) : (
-      <span className="gacha-reveal-tag">{item.stardustGained ? `缘分+${item.stardustGained}` : `命魂+${item.shardsGained}`}</span>
+      <span className="gacha-reveal-tag">
+        {item.ticketGained
+          ? `寻访帖+${item.ticketGained}`
+          : item.goldGained
+            ? `灵石+${item.goldGained}`
+            : `命魂+${item.shardsGained}`}
+      </span>
     );
 
   const auraBg =

@@ -337,12 +337,12 @@ export function ResultScreen({
                     ? '地品 · 真元道基证成！'
                     : marks === 1
                       ? '地品 · 紫雷道基证成！'
-                      : `破劫大捷 · 第 ${order} 重功成`;
+                      : `破劫大捷 · 第 ${order} 劫功成`;
               const echoText = MORTAL_ECHO_BY_ORDER[Math.min(MORTAL_ECHO_BY_ORDER.length - 1, Math.max(0, order))];
               const edictTotalDamage = formatStat(summary.totalDamage);
               const copyShare = async () => {
                 const code = encodeBuildShareCode(player);
-                const text = `【摸鱼修仙 · 破劫喜报】${heroName}渡过第 ${order} 重天劫（${marks}纹雷劫），${gradeTitle} ${telemetry.turns}回合总伤 ${edictTotalDamage}（因果 ${telemetry.ruleDamageSharePct}%）。「${echoText}」构筑码：${code}`;
+                const text = `【摸鱼修仙 · 破劫喜报】${heroName}渡过第 ${order} 劫天劫（${marks}纹雷劫），${gradeTitle} ${telemetry.turns}回合总伤 ${edictTotalDamage}（因果 ${telemetry.ruleDamageSharePct}%）。「${echoText}」构筑码：${code}`;
                 try {
                   await navigator.clipboard.writeText(text);
                   setEdictCopied(true);
@@ -360,11 +360,11 @@ export function ResultScreen({
                     {hideAscensionRepeatNoise ? '✦ 0 体力验阵 · 演武复盘 ✦' : '✦ 破劫证道 · 颁旨 ✦'}
                   </p>
                   <h2 className="mt-1.5 font-display text-2xl font-bold tracking-[0.14em] text-amber-100 sm:text-3xl">
-                    {hideAscensionRepeatNoise ? `重验第 ${order} 重 · 圆满功成` : gradeTitle}
+                    {hideAscensionRepeatNoise ? `重验第 ${order} 劫 · 圆满功成` : gradeTitle}
                   </h2>
                   <p className="mt-2 text-xs leading-relaxed text-stone-300">
                     {hideAscensionRepeatNoise
-                      ? '本重天劫此前已证道，本次 0 体力重战不重复发放灵石与修为，可对照下方战损与因果占比调优法阵。'
+                      ? '本劫此前已证道，本次 0 体力重战不重复发放灵石与修为，可对照下方战损与因果占比调优法阵。'
                       : marks === 3
                         ? '三纹九霄天雷渡尽，永久加持《道藏》四段因果暴走与双界道场收益！'
                         : '天劫已破，洞府摸鱼道场倍率与秘境收益同步攀升！'}
@@ -376,7 +376,7 @@ export function ResultScreen({
                   ) : null}
                   <blockquote className="mx-auto mt-4 max-w-lg rounded-xl border border-amber-400/25 bg-black/30 px-4 py-3 text-left">
                     <span className="block font-mono text-[10px] tracking-[0.18em] text-amber-300/80">
-                      人间回响 · 第 {order} 重
+                      人间回响 · 第 {order} 劫
                     </span>
                     <p className="mt-1 font-display text-sm italic leading-relaxed text-amber-50/95">
                       「{echoText}」
@@ -480,7 +480,7 @@ export function ResultScreen({
               <strong>第 {player.battleSession?.towerFloor} 层 · {won ? '已突破' : '未突破'}</strong>
               <p>
                 {won ? '下一层开放；已通层可以复修补给。' : '层数保留。可调整布阵，或复修已通层取得修为。'}
-                <span className="ml-2 font-mono text-[11px] text-amber-200/90">
+                <span className="ml-2 inline-block whitespace-nowrap font-mono text-[11px] text-amber-200/90">
                   当前体力 {staminaHaveNow}/100{price > 0 ? `（每层 ${price} 体）` : ''}
                 </span>
               </p>
@@ -563,7 +563,13 @@ export function ResultScreen({
                 onClick={dungeonCleared && onRepeatBattle ? () => onRepeatBattle(scavenge) : onRestartBattle}
                 disabled={((huntClear && !scavenge) || towerLowStamina) && affordable < 1}
                 className={cn(
-                  retryHint ? 'gold' : huntClear ? 'stage-primary' : 'rounded-2xl border border-border/60 bg-card/30 py-4 text-sm font-medium text-foreground/85 backdrop-blur-sm transition hover:bg-card/50',
+                  towerRun && won && !towerLowStamina
+                    ? 'rounded-2xl bg-primary py-4 text-sm font-semibold text-primary-foreground shadow-[0_8px_28px_rgba(226,160,74,0.28)] transition hover:brightness-110'
+                    : retryHint
+                      ? 'gold'
+                      : huntClear
+                        ? 'stage-primary'
+                        : 'rounded-2xl border border-border/60 bg-card/30 py-4 text-sm font-medium text-foreground/85 backdrop-blur-sm transition hover:bg-card/50',
                   (((huntClear && !scavenge) || towerLowStamina) && affordable < 1) && 'cursor-not-allowed opacity-45',
                 )}
               >
@@ -583,9 +589,11 @@ export function ResultScreen({
                 'rounded-2xl py-4 text-sm font-medium transition',
                 isAscensionFinale && won
                   ? 'gold w-full max-w-md py-3.5 text-base font-bold tracking-wider shadow-[0_8px_32px_rgba(226,160,74,0.34)]'
-                  : showSecondaryRestart
-                    ? 'bg-primary text-primary-foreground hover:brightness-110'
-                    : 'bg-primary py-[1.125rem] text-base text-primary-foreground shadow-[0_8px_32px_rgba(226,160,74,0.22)] hover:brightness-110',
+                  : towerRun && won && !towerLowStamina
+                    ? 'border border-border/65 bg-card/35 text-foreground/90 hover:bg-card/55'
+                    : showSecondaryRestart
+                      ? 'bg-primary text-primary-foreground hover:brightness-110'
+                      : 'bg-primary py-[1.125rem] text-base text-primary-foreground shadow-[0_8px_32px_rgba(226,160,74,0.22)] hover:brightness-110',
               )}
             >
               {towerRun
@@ -605,22 +613,35 @@ export function ResultScreen({
                       : '返回仙途'}
             </button>
           </div>
-          {!compact && <div className={night ? 'result-tools' : 'contents'}>
-          {dungeonCleared ? <button type="button" className="stage-text-link block w-full py-1" onClick={onRestartBattle}>
-            调整队伍再战 ›
-          </button> : null}
-
-          <button
-            type="button"
-            onClick={() => setLogOpen(true)}
-            className="mx-auto inline-flex min-h-[34px] items-center justify-center rounded-lg px-4 py-1.5 text-center text-xs tracking-[0.2em] text-muted-foreground/80 transition hover:bg-white/[0.04] hover:text-foreground/80"
-          >
-            本场战报
-          </button>
-          </div>}
-          {!compact && canViewRealityFeedback ? <button type="button" className="stage-text-link" onClick={() => setComparisonOpen(true)}>
-            查看主角现实反馈 ›
-          </button> : null}
+          {!compact && (
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+              {dungeonCleared ? (
+                <button
+                  type="button"
+                  className="stage-text-link inline-flex min-h-[34px] items-center justify-center px-3 py-1 text-xs"
+                  onClick={onRestartBattle}
+                >
+                  调整阵容再战 ›
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setLogOpen(true)}
+                className="inline-flex min-h-[34px] items-center justify-center rounded-lg px-4 py-1.5 text-center text-xs tracking-[0.2em] text-muted-foreground/80 transition hover:bg-white/[0.04] hover:text-foreground/80"
+              >
+                本场战报
+              </button>
+              {canViewRealityFeedback ? (
+                <button
+                  type="button"
+                  className="stage-text-link inline-flex min-h-[34px] items-center justify-center px-3 py-1 text-xs"
+                  onClick={() => setComparisonOpen(true)}
+                >
+                  查看主角现实反馈 ›
+                </button>
+              ) : null}
+            </div>
+          )}
           </div>
         </footer>
       </div>

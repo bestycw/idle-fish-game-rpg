@@ -222,6 +222,12 @@ function growthPct(value: number, max: number) {
   return max <= 0 ? 0 : Math.min(100, Math.round((value / max) * 100));
 }
 
+export type DesktopInspectTarget = {
+  slot: EquipSlot;
+  itemId: string;
+  mode: 'worn' | 'candidate';
+} | null;
+
 type CharacterSheetProps = {
   onFormation?: () => void;
   player: PlayerState;
@@ -231,6 +237,7 @@ type CharacterSheetProps = {
   onBack: () => void;
   onNotice?: (msg: string) => void;
   onGoGacha?: () => void;
+  onDesktopInspect?: (target: DesktopInspectTarget) => void;
 };
 
 /* ─── Morph Stone Section ─────────────────────────────────────── */
@@ -323,6 +330,7 @@ export function CharacterSheet({
   onNotice,
   onGoGacha,
   onFormation,
+  onDesktopInspect,
 }: CharacterSheetProps) {
   const preset = resolveWorldPreset(player);
   const notice = onNotice ?? (() => undefined);
@@ -622,7 +630,11 @@ export function CharacterSheet({
     setShowMorphPicker(false);
     if (pickingSlot === slot && map[slot]) {
       setPreviewItemId(null);
-      setSlotPopup((v) => !v);
+      setSlotPopup((v) => {
+        const next = !v;
+        onDesktopInspect?.(next ? { slot, itemId: map[slot]!, mode: 'worn' } : null);
+        return next;
+      });
       return;
     }
     if (!map[slot] && list.length === 0) {
@@ -630,12 +642,14 @@ export function CharacterSheet({
       setPickingSlot(null);
       setSlotPopup(false);
       setPreviewItemId(null);
+      onDesktopInspect?.(null);
       return;
     }
     if (map[slot]) setPlayer((p) => markItemSeen(p, map[slot]!));
     setPickingSlot(slot);
     setPreviewItemId(null);
     setSlotPopup(Boolean(map[slot]));
+    onDesktopInspect?.(map[slot] ? { slot, itemId: map[slot]!, mode: 'worn' } : null);
   };
 
   const runAutoEquip = () => {
@@ -651,12 +665,13 @@ export function CharacterSheet({
     setPickingSlot(null);
     setPreviewItemId(null);
     setSlotPopup(false);
+    onDesktopInspect?.(null);
   };
 
   const charEquipMap = player.characterEquip?.[templateId] ?? {};
   const unitPowerScale =
     displayCharacterPower(player, templateId) / Math.max(1, characterPower(player, templateId));
-  const isCompactMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+  const isCompactMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
   const takenByOthers = new Set(Object.entries(player.characterEquip ?? {}).filter(([id]) => id !== templateId)
     .flatMap(([, slots]) => Object.values(slots ?? {})));
   const spareItems = player.inventory.filter(item => !Object.values(charEquipMap).includes(item.id) && !takenByOthers.has(item.id));
@@ -719,7 +734,7 @@ export function CharacterSheet({
       <div key={slot} className="min-w-0 w-full">
       <Popover.Root
         modal={false}
-        open={!isCompactMobile && active && slotPopup}
+        open={!isCompactMobile && !onDesktopInspect && active && slotPopup}
         onOpenChange={(next) => {
           if (!next) setSlotPopup(false);
         }}
@@ -761,7 +776,7 @@ export function CharacterSheet({
               role="dialog"
               aria-modal="true"
               aria-label="已穿戴装备检视"
-              className="fixed inset-0 z-[95] flex items-end justify-center bg-black/75 p-2.5 backdrop-blur-sm sm:hidden"
+              className="fixed inset-0 z-[95] flex items-end justify-center bg-black/75 p-2.5 backdrop-blur-sm lg:hidden"
               onClick={() => setSlotPopup(false)}
             >
               <div
@@ -1015,6 +1030,7 @@ export function CharacterSheet({
                 setPickingSlot(null);
                 setPreviewItemId(null);
                 setSlotPopup(false);
+                onDesktopInspect?.(null);
               }
             }}
             className={cn(
@@ -1078,9 +1094,11 @@ export function CharacterSheet({
                   </div>
                 ))}
               </div>
-              <div>
-                <p className="mb-1 text-[10px] tracking-wide text-muted-foreground">稀有</p>
-                <div className="flex flex-wrap gap-1">
+              <details className="rounded-xl border border-border/50 bg-card/30 px-2.5 py-1.5">
+                <summary className="cursor-pointer select-none text-[11px] text-muted-foreground hover:text-amber-200">
+                  展开稀有战斗属性（{rareRows.length} 项）▾
+                </summary>
+                <div className="mt-1.5 flex flex-wrap gap-1">
                   {rareRows.map((row) => (
                     <div
                       key={row.label}
@@ -1096,7 +1114,7 @@ export function CharacterSheet({
                     </div>
                   ))}
                 </div>
-              </div>
+              </details>
             </div>
 
             <div className="shrink-0 space-y-1.5 border-t border-border/50 pt-2">
@@ -1146,7 +1164,7 @@ export function CharacterSheet({
                                 <span className="font-mono text-[11px] text-muted-foreground">
                                   {overLv > 0
                                     ? `压境 +${overLv}（破境凝底蕴 +${foundationPending}%）`
-                                    : `破境门槛 Lv.${minBreakLv} · 余量 ${progress.exp}/${nextExp}`}
+                                    : `破境门槛 Lv.${minBreakLv} · 道脉经验 ${progress.exp}/${nextExp}`}
                                 </span>
                               </div>
                               <p className="resource-with-label mt-0.5 text-[11px] text-muted-foreground">
@@ -1284,10 +1302,10 @@ export function CharacterSheet({
               />
             </div>
 
-            {/* 六核玄器盘：舒展 2×3 槽位矩阵 */}
+            {/* 六脉佩装盘：舒展 2×3 槽位矩阵 */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-amber-200/85">六核玄器位</span>
+                <span className="font-medium text-amber-200/85">六脉佩装</span>
                 {(() => {
                   const morphId = player.characterMorphs?.[templateId];
                   const morphDef = morphId ? MORPH_DEFS[morphId] : undefined;
@@ -1300,6 +1318,7 @@ export function CharacterSheet({
                         setPickingSlot(null);
                         setPreviewItemId(null);
                         setSlotPopup(false);
+                        onDesktopInspect?.(null);
                       }}
                       className="text-[11px] text-emerald-300 hover:underline"
                     >
@@ -1357,6 +1376,7 @@ export function CharacterSheet({
                           setPickingSlot(null);
                           setPreviewItemId(null);
                           setSlotPopup(false);
+                          onDesktopInspect?.(null);
                         }}
                       >
                         收起 ✕
@@ -1388,7 +1408,7 @@ export function CharacterSheet({
                               <Popover.Root
                                 key={item.id}
                                 modal={false}
-                                open={!isCompactMobile && previewing}
+                                open={!isCompactMobile && !onDesktopInspect && previewing}
                                 onOpenChange={(next) => {
                                   if (!next) {
                                     setPreviewItemId((cur) => (cur === item.id ? null : cur));
@@ -1414,7 +1434,11 @@ export function CharacterSheet({
                                         }
                                         setPlayer((p) => markItemSeen(p, item.id));
                                         setSlotPopup(false);
-                                        setPreviewItemId((cur) => (cur === item.id ? null : item.id));
+                                        const nextPreview = previewing ? null : item.id;
+                                        setPreviewItemId(nextPreview);
+                                        onDesktopInspect?.(
+                                          nextPreview ? { slot: pickingSlot, itemId: item.id, mode: 'candidate' } : null,
+                                        );
                                       }}
                                     />
                                   </div>
@@ -1473,7 +1497,7 @@ export function CharacterSheet({
                                         role="dialog"
                                         aria-modal="true"
                                         aria-label="装备检视"
-                                        className="fixed inset-0 z-[95] flex items-end justify-center bg-black/75 p-2.5 backdrop-blur-sm sm:hidden"
+                                        className="fixed inset-0 z-[95] flex items-end justify-center bg-black/75 p-2.5 backdrop-blur-sm lg:hidden"
                                         onClick={() => setPreviewItemId(null)}
                                       >
                                         <div
@@ -1598,6 +1622,7 @@ export function CharacterSheet({
                               openSlot(item.slot);
                               setPreviewItemId(item.id);
                               setSlotPopup(false);
+                              onDesktopInspect?.({ slot: item.slot, itemId: item.id, mode: 'candidate' });
                             }}
                           />
                         </div>

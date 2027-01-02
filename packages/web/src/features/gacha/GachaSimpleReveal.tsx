@@ -55,12 +55,12 @@ function pickSpotlightItem(items: GachaPullItem[]): GachaPullItem | undefined {
 
 function flipDelayMs(item: GachaPullItem, index: number, total: number): number {
   if (total === 1) {
-    // V25 单抽蓄力悬念拍：出紫/出金前留足 0.45s~0.75s 色光聚气心跳拍（点击空白仍可一键跳过）
-    if (item.rarity === 'legendary') return 1050;
-    if (item.rarity === 'epic') return 780;
-    return 480;
+    // V26 单抽蓄力悬念拍：保留神秘聚气心跳（紫卡 0.72s 紫光聚气 / 金卡 1.05s 金芒蓄势），点击空白可一键跳过
+    if (item.rarity === 'legendary') return 1080;
+    if (item.rarity === 'epic') return 820;
+    return 520;
   }
-  const base = item.rarity === 'legendary' ? 440 : item.rarity === 'epic' ? 280 : 180;
+  const base = item.rarity === 'legendary' ? 460 : item.rarity === 'epic' ? 300 : 180;
   return base + index * 95;
 }
 
@@ -95,7 +95,7 @@ function TenPullCards({
             flipped={i < flippedCount}
             size="sm"
             awaitGlow={i === 0 && flippedCount === 0}
-            legendaryCharge={chargingIndex === i}
+            legendaryCharge={chargingIndex === i && item.rarity === 'legendary'}
           />
         </div>
       ))}
@@ -183,11 +183,7 @@ export function GachaSimpleReveal({
         ? '◈ 紫气东来 · 史诗道友现身 ◈'
         : revealReady
           ? '寻访揭晓'
-          : chargingRarity === 'legendary'
-            ? '✦ 金芒蓄势 · 传说名宿将至 ✦'
-            : chargingRarity === 'epic'
-              ? '◈ 紫气汇聚 · 史诗名宿将临 ◈'
-              : '灵卷启封中…';
+          : '✦ 长河涌动 · 气机牵引…';
   const subHint = !revealReady ? '开卷中… 点击空白可立即揭晓' : `共寻得 ${items.length} 位道友`;
 
   return createPortal(
@@ -234,10 +230,10 @@ export function GachaSimpleReveal({
         <h2
           className={cn(
             'font-display text-lg tracking-wider transition-all duration-300',
-            (revealReady && peak === 'legendary') || chargingIndex != null
+            (revealReady && peak === 'legendary') || chargingRarity === 'legendary'
               ? 'text-amber-200 drop-shadow-[0_0_20px_rgba(245,158,11,0.85)]'
-              : revealReady && peak === 'epic'
-                ? 'text-fuchsia-200 drop-shadow-[0_0_12px_rgba(217,70,239,0.55)]'
+              : (revealReady && peak === 'epic') || chargingRarity === 'epic'
+                ? 'text-fuchsia-200 drop-shadow-[0_0_14px_rgba(217,70,239,0.65)]'
                 : 'text-foreground',
           )}
         >
@@ -268,15 +264,15 @@ export function GachaSimpleReveal({
         }
         onClick={(e) => e.stopPropagation()}
       >
-        {(revealReady && (peak === 'legendary' || peak === 'epic')) || chargingIndex != null ? (
+        {(revealReady && (peak === 'legendary' || peak === 'epic')) || chargingRarity != null ? (
           <>
             <div
               aria-hidden="true"
               className={cn(
                 'pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-all duration-500',
-                peak === 'legendary' || chargingIndex != null
+                (revealReady ? peak === 'legendary' : chargingRarity === 'legendary')
                   ? 'h-[34rem] w-[34rem] bg-amber-400/28 shadow-[0_0_180px_rgba(245,158,11,0.55)]'
-                  : 'h-[28rem] w-[28rem] bg-fuchsia-500/24 shadow-[0_0_140px_rgba(192,132,252,0.45)]',
+                  : 'h-[28rem] w-[28rem] bg-fuchsia-500/28 shadow-[0_0_140px_rgba(192,132,252,0.52)]',
               )}
             />
             <div
@@ -284,9 +280,9 @@ export function GachaSimpleReveal({
               className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[38rem] w-[38rem] -translate-x-1/2 -translate-y-1/2 animate-[spin_20s_linear_infinite] rounded-full opacity-55"
               style={{
                 background:
-                  peak === 'legendary' || chargingIndex != null
+                  (revealReady ? peak === 'legendary' : chargingRarity === 'legendary')
                     ? 'repeating-conic-gradient(from 0deg, rgba(251,191,36,0.34) 0deg 10deg, transparent 10deg 30deg)'
-                    : 'repeating-conic-gradient(from 0deg, rgba(216,180,254,0.26) 0deg 8deg, transparent 8deg 28deg)',
+                    : 'repeating-conic-gradient(from 0deg, rgba(192,132,252,0.32) 0deg 8deg, transparent 8deg 28deg)',
                 maskImage: 'radial-gradient(circle, black 10%, transparent 66%)',
                 WebkitMaskImage: 'radial-gradient(circle, black 10%, transparent 66%)',
               }}
@@ -301,7 +297,7 @@ export function GachaSimpleReveal({
               flipped={flippedCount >= 1}
               size="lg"
               awaitGlow={flippedCount < 1}
-              legendaryCharge={chargingIndex === 0}
+              legendaryCharge={chargingIndex === 0 && items[0]?.rarity === 'legendary'}
             />
           </div>
         ) : (

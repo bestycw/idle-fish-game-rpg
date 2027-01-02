@@ -39,8 +39,8 @@ export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
     id: 'ticket',
     name: '寻访帖',
     shortName: '帖',
-    role: '名宿与法相唯一抽卡通货',
-    sources: '秘境历练攒帖、每日补给、破劫首通、悟道宝库兑换、坊市',
+    role: '名宿与法相抽卡通货',
+    sources: '秘境历练攒帖、每日补给、破劫首通、坊市',
     sinks: '寻访核心道友、唤醒名宿法相（均 1 帖/抽）',
   },
   {
@@ -144,44 +144,8 @@ export interface DaoSealExchangeOffer {
   gains: readonly ItemStack[];
 }
 
-/** 悟道印永久宝库（防满级溢出，随时可换寻访帖 / 器魂材 / 修为 / 秘境三宝） */
-export const DAO_SEAL_EXCHANGE_OFFERS: readonly DaoSealExchangeOffer[] = [
-  {
-    id: 'dao_ex_fate',
-    name: '寻访帖 ×1',
-    blurb: '以悟道印凝炼 1 张寻访帖，直通核心名宿寻访与法相唤醒。',
-    costSeals: 25,
-    gains: [{ itemId: 'ticket', count: 1 }],
-  },
-  {
-    id: 'dao_ex_gear',
-    name: '器魂锻材 · 碎片×6 + 淬灵石×6',
-    blurb: '换取 6 槽装备定向锻造与强化的核心器魂材料。',
-    costSeals: 15,
-    gains: [
-      { itemId: 'equipment_fragments', count: 6 },
-      { itemId: 'enhance_stone', count: 6 },
-    ],
-  },
-  {
-    id: 'dao_ex_xiuwei',
-    name: '凝神灌顶 · 修为 +120',
-    blurb: '化悟道印为精纯修为，快速推进周天吐纳冲重与境界突破。',
-    costSeals: 12,
-    gains: [{ itemId: 'xiuwei', count: 120 }],
-  },
-  {
-    id: 'dao_ex_supplies',
-    name: '行囊补给 · 调息丹×2 + 引魔香×1 + 悟道茶×1',
-    blurb: '备齐冲刺高煞阶秘境所需的全部策略丹香。',
-    costSeals: 10,
-    gains: [
-      { itemId: 'cons_battle_rations', count: 2 },
-      { itemId: 'cons_encounter_charm', count: 1 },
-      { itemId: 'cons_wudao_tea', count: 1 },
-    ],
-  },
-] as const;
+/** V26 减法收敛（A1）：砍掉与灵石坊市完全重合的 4 类消耗品双轨商店及悟道茶循环，让「悟道印」纯粹点亮 6 项永久灵枢天赋与《道藏》揭秘！ */
+export const DAO_SEAL_EXCHANGE_OFFERS: readonly DaoSealExchangeOffer[] = [] as const;
 
 function treasuryScaleTier(player: PlayerState): number {
   let maxTier = 0;

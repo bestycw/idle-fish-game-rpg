@@ -467,9 +467,9 @@ function buildBusActions(state: BattleState, rng?: Rng): RuleBusActions {
       const wasAlive = isLiving(victim);
       const escDmg = isEscalationBattle(state) ? turnEscalationDamageMult(state.turn) : 1;
       let effectiveRaw = Math.max(1, Math.round(rawAmount * escDmg));
-      // 三纹九霄雷劫（破劫 4 重起）鼓励法则/法相/本命连携破阵：规则伤害获得 +75% 破劫增幅！
+      // 三纹九霄雷劫（第四劫起）鼓励法则/法相/本命连携破阵：规则伤害获得 +75%（第八劫起 +200%）破劫增幅！
       if ((state.tribulationThunderMarks ?? 0) >= 3 && (state.tribulationOrder ?? 0) >= 4 && state.enemy.units.includes(victim)) {
-        effectiveRaw = Math.round(effectiveRaw * 1.75);
+        effectiveRaw = Math.round(effectiveRaw * ((state.tribulationOrder ?? 0) >= 8 ? 3.0 : 1.75));
       }
       // 每日天劫 / 活体心魔劫第 1 回合防 1T FTK：限制单次规则直伤上限并保留敌方 22% 气血下限，第 2 回合起全额解禁
       if (state.antiFtkTurn1 && state.turn <= 1 && state.enemy.units.includes(victim)) {
@@ -835,8 +835,8 @@ function computeDamage(
     }
   }
 
-  // 三纹九霄雷劫（4 重起）拥有「雷劫金身」：常规纯白板直伤减免 58% 且不享受第 10 回合战意白送升温，
-  // 彻底杜绝满级无构筑纯白板拖回合硬磨十重三纹，迫使玩家以自编因果法阵/法相/本命法宝连携破劫！
+  // 三纹九霄雷劫（第四劫起）拥有「雷劫金身」：常规纯白板直伤减免 58%（第八劫起 78%）且不享受第 10 回合战意白送升温，
+  // 彻底杜绝满级无构筑纯白板拖回合硬磨十劫三纹，迫使玩家以自编因果法阵/法相/本命法宝连携破劫！
   const isThreeMarkHighTrib =
     (state.tribulationThunderMarks ?? 0) >= 3 &&
     (state.tribulationOrder ?? 0) >= 4 &&
@@ -855,7 +855,8 @@ function computeDamage(
     ),
   );
   if (isThreeMarkHighTrib) {
-    final = Math.max(1, Math.floor(final * 0.42));
+    const directKeep = (state.tribulationOrder ?? 0) >= 8 ? 0.2 : 0.42;
+    final = Math.max(1, Math.floor(final * directKeep));
   }
 
   let blocked = false;
@@ -894,6 +895,13 @@ function applyDamageToTarget(
   let incoming = tryFrontGuard(state, target, amount);
   incoming = coverFrontIncoming(state, target, incoming);
   incoming = capIncomingHit(target, incoming);
+  // 首回合防秒线（每日天劫 / 心魔劫 / 第四劫起破劫飞升）：直伤/技能与规则伤同步守住敌方 22% 血线，杜绝 1T FTK！
+  if (state.antiFtkTurn1 && state.turn <= 1 && state.enemy.units.includes(target)) {
+    const floorHp = Math.max(1, Math.floor(target.maxHp * 0.22));
+    const maxHpLoss = Math.max(0, target.hp - floorHp);
+    const maxAllowed = target.shield + maxHpLoss;
+    incoming = Math.max(0, Math.min(incoming, maxAllowed));
+  }
   const shieldBefore = target.shield;
   let shieldAbsorb = Math.min(target.shield, incoming);
   let hpLoss = Math.max(0, incoming - shieldAbsorb);

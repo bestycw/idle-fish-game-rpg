@@ -198,11 +198,11 @@ export function InventoryPanel({
         </div>
         <div className="flex items-center gap-2">
           <BagCleanup player={player} setPlayer={setPlayer} pushNotice={pushNotice} />
-          {onOpenGear ? (
+          {onOpenGear && unequipped.length > 0 ? (
             <button
               type="button"
               onClick={onOpenGear}
-              className="btn-subtle min-h-[34px] px-2.5 py-1 text-xs text-amber-200/90"
+              className="btn-subtle min-h-[36px] px-2.5 py-1 text-xs text-amber-200/90"
             >
               去秘境寻宝 ›
             </button>

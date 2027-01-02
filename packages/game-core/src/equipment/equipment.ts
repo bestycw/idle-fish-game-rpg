@@ -377,7 +377,13 @@ export function planPartyAutoEquip(
             (!candidatesOnly || worn.enhanceLevel === 0),
         );
 
-        if (!breaksProtected && (!wornProtectedReason || preservesWornEffect)) {
+        const protectsEnhancedDowngrade = Boolean(
+          worn &&
+            worn.enhanceLevel >= 3 &&
+            RARITY_MULTIPLIER[item.rarity] < RARITY_MULTIPLIER[worn.rarity],
+        );
+
+        if (!breaksProtected && !protectsEnhancedDowngrade && (!wornProtectedReason || preservesWornEffect)) {
           // 严格偏序单调条件：仅当综合评分严格更高且面板战力不跌（或空槽首次穿戴）时才推荐，数学上彻底杜绝 A↔B 乒乓死循环！
           const strictlyBetter = !worn
             ? candPower >= basePower
@@ -495,9 +501,15 @@ export function applySafePartyAutoEquip(
   let next = state;
   let totalChanged = 0;
   const seenLoadouts = new Set<string>([JSON.stringify(next.characterEquip ?? {})]);
+  // 追踪本轮从主力身上退下的旧装，立即纳入下一轮候选集，确保主角换下的 +5 史诗装同一次点击就顺延披挂给空槽队友！
+  const displacedIds = new Set<string>();
 
   for (let pass = 0; pass < 6; pass += 1) {
-    const plan = pass === 0 ? firstPlan : planPartyAutoEquip(next, candidatesOnly);
+    const passCandidates =
+      candidatesOnly && displacedIds.size > 0
+        ? new Set<string>([...candidatesOnly, ...displacedIds])
+        : candidatesOnly;
+    const plan = pass === 0 ? firstPlan : planPartyAutoEquip(next, passCandidates);
     if (!plan.safeSwaps.length) break;
     // 严格恢复规划时的角色→槽位执行拓扑，保证主力先换下旧装归还行囊、队友再顺延穿戴！
     const orderedSwaps = [...plan.safeSwaps].sort(
@@ -508,11 +520,13 @@ export function applySafePartyAutoEquip(
     const powerBeforePass = displayPartyPower(next);
     let candidateNext = next;
     let passChanged = 0;
+    const passDisplaced: string[] = [];
     for (const swap of orderedSwaps) {
       const before = candidateNext.characterEquip?.[swap.templateId]?.[swap.slot];
       candidateNext = equipItem(candidateNext, swap.item.id, swap.templateId);
       if (candidateNext.characterEquip?.[swap.templateId]?.[swap.slot] === swap.item.id && before !== swap.item.id) {
         passChanged += 1;
+        if (before) passDisplaced.push(before);
       }
     }
     if (passChanged === 0) break;
@@ -520,6 +534,7 @@ export function applySafePartyAutoEquip(
     const powerAfterPass = displayPartyPower(candidateNext);
     // 防循环熔断：若出现已访问配装态或整轮无战力正向收益（且非填补空槽），立即止步不回滚已成局
     if (seenLoadouts.has(sig) || (pass > 0 && powerAfterPass < powerBeforePass)) break;
+    for (const id of passDisplaced) displacedIds.add(id);
     seenLoadouts.add(sig);
     next = candidateNext;
     totalChanged += passChanged;

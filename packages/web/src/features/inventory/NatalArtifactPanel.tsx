@@ -7,8 +7,6 @@ import {
   NATAL_ARTIFACT_MAX_LEVEL,
   NATAL_ARTIFACT_TIERS,
   SPIRIT_ORE_ID,
-  TREASURE_AUCTION_FATE,
-  TREASURE_AUCTION_GOLD,
   TREASURE_CONSUME_SEALS,
   TREASURE_CONSUME_XIUWEI,
   absorbLegacySpiritOre,
@@ -23,6 +21,7 @@ import {
   feedEquipmentToArtifact,
   feedGearMatsToArtifact,
   getNatalArtifactTier,
+  getTreasureAuctionReward,
   listOwnedTreasures,
   normalizeNatalArtifact,
   rebindNatalArtifact,
@@ -69,11 +68,7 @@ function treasureConsumeReward(def: HeavenlyTreasureDef) {
 }
 
 function treasureAuctionReward(def: HeavenlyTreasureDef) {
-  const mult = def.rarity === 'legendary' ? 1.4 : 1;
-  return {
-    gold: Math.round(TREASURE_AUCTION_GOLD * mult),
-    fate: Math.round(TREASURE_AUCTION_FATE * mult),
-  };
+  return getTreasureAuctionReward(def);
 }
 
 export function NatalArtifactPanel({
@@ -445,7 +440,7 @@ export function NatalArtifactPanel({
                   {temperament.name}
                 </span>
               </div>
-              <span className="text-[10px] text-stone-400">吞噬不同部位滋养四脉 · 主脉暖金高亮</span>
+              <span className="text-[10px] text-stone-400">吞噬不同部位装备可滋养对应器灵脉络</span>
             </div>
 
             <div className="grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-4">
@@ -668,7 +663,7 @@ export function NatalArtifactPanel({
                       onClick={() => handleUseTreasure(def.id, 'auction_market')}
                       className="btn-jade px-2.5 py-1.5 text-[11px]"
                     >
-                      寄拍 (石+{marketReward.gold}·缘+{marketReward.fate})
+                      寄拍 (石+{marketReward.gold}·印+{marketReward.daoSeals})
                     </button>
                   </div>
                 </div>

@@ -171,27 +171,27 @@ export function GameShell({
               role="status"
               aria-live="polite"
               className={cn(
-                'pointer-events-none fixed left-3 right-3 z-[65] flex flex-col gap-1.5 bottom-[4.65rem] sm:bottom-4 sm:left-auto sm:right-3 sm:w-[min(90vw,24rem)]',
-                toastLiftMobile ? 'bottom-[4.9rem]' : '',
+                'pointer-events-none fixed left-2 right-2 top-1.5 z-[75] flex flex-col items-center gap-1 sm:bottom-3 sm:left-1/2 sm:right-auto sm:top-auto sm:w-[min(44vw,26rem)] sm:-translate-x-1/2',
+                toastLiftMobile ? 'top-1.5' : '',
               )}
             >
               {list.map((item, idx) => (
                 <div
                   key={item.id}
                   className={cn(
-                    'pointer-events-none w-full items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-[#0c1d24]/96 px-2.5 py-1.5 text-left shadow-[0_12px_32px_rgba(0,0,0,0.72)] backdrop-blur-md sm:px-3 sm:py-2',
+                    'pointer-events-none w-full items-center justify-between gap-2 rounded-full border border-amber-400/50 bg-[#0b1b22]/96 px-3 py-1 text-left shadow-[0_8px_24px_rgba(0,0,0,0.72)] backdrop-blur-md sm:rounded-xl sm:px-3 sm:py-1.5',
                     idx < list.length - 1 ? 'hidden sm:flex' : 'flex',
                   )}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]" aria-hidden="true" />
-                    <p className="line-clamp-2 min-w-0 flex-1 text-[11px] leading-snug text-amber-50/95 sm:line-clamp-3 sm:text-xs">{item.text}</p>
+                    <p className="line-clamp-1 min-w-0 flex-1 text-[11px] leading-snug text-amber-50/95 sm:line-clamp-2 sm:text-xs">{item.text}</p>
                   </div>
                   <button
                     type="button"
                     aria-label="关闭提示"
                     onClick={() => onDismissNotice?.(item.id || undefined)}
-                    className="pointer-events-auto flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-stone-300 transition hover:bg-white/10 hover:text-white"
+                    className="pointer-events-auto flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-stone-300 transition hover:bg-white/10 hover:text-white"
                   >
                     ×
                   </button>

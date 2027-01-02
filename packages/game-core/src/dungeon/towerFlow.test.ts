@@ -28,7 +28,7 @@ it('tower real win restores from disk and settles one floor and reward exactly o
   assert.equal(final.status, 'won');
   const result = settleBattleSession(restored, final, 'tower-roundtrip');
   assert.equal(result.state.towerFloor, 2);
-  assert.equal(result.state.currencies.xiuwei, initial.currencies.xiuwei + 13);
+  assert.equal(result.state.currencies.xiuwei, initial.currencies.xiuwei + 30);
   assert.deepEqual(result.state.inventory, restored.inventory);
   assert.equal(settleBattleSession(result.state, final, 'tower-roundtrip').state, result.state);
   assert.equal(result.state.battleSession?.settlement?.equipment, null);

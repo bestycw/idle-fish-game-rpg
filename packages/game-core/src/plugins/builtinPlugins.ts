@@ -42,7 +42,7 @@ export const DESTINY_DUOS_PLUGIN: GamePlugin = {
   id: 'plugin_destiny_duos',
   name: '宿命奇遇书卷',
   version: '1.0.0',
-  description: '激活特定名宿间的宿命合击彩蛋，并在洞府坊市每日加供平价炼丹灵草匣。',
+  description: '激活特定名宿间的宿命合击彩蛋，并在洞府坊市每日加供特惠当境培元丹匣。',
   builtin: true,
   setup(ctx) {
     // 1. 开战生命周期钩子：检测宿命配对并播报/赋能
@@ -166,7 +166,7 @@ export const DESTINY_DUOS_PLUGIN: GamePlugin = {
           id: 'offer_plugin_destiny_pack_daily',
           kind: 'item',
           title: `特惠${pill.label}匣 ×2`,
-          subtitle: '洞府每日 82 折直供培元丹（省去灵草中转 · 每日限购 1 份）',
+          subtitle: '洞府每日 82 折直供当境培元丹 · 限购 1 份',
           goldCost: pill.cost,
           maxStock: 1,
           itemId: pill.id,

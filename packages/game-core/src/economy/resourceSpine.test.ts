@@ -59,17 +59,15 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     assert.equal(getDaoSealBalance(rev.state), 2);
     assert.ok(rev.state.daoCodex?.revealedClues.includes('enlighten_twin'));
 
-    // 3. 悟道印永久宝库兑换（永不溢出，直换寻访帖）
-    let p3 = grantDaoSeals(createInitialPlayer(103), 30);
-    const ex = exchangeDaoSeals(p3, DAO_SEAL_EXCHANGE_OFFERS[0]!.id);
-    assert.equal(ex.ok, true);
-    assert.equal(getDaoSealBalance(ex.state), 5);
-    assert.equal(getItemCount(ex.state, 'ticket'), 1);
+    // 3. V26 A1 单轨收敛：悟道宝库清空与坊市重合的 4 项消耗品，悟道印纯粹点亮永久灵枢天赋与《道藏》线索
+    assert.equal(DAO_SEAL_EXCHANGE_OFFERS.length, 0);
+    const ex = exchangeDaoSeals(p2, 'dao_ex_fate');
+    assert.equal(ex.ok, false);
 
     // 4. spendDaoSeals 原子校验
-    const failSpend = spendDaoSeals(ex.state, 99);
+    const failSpend = spendDaoSeals(p2, 99);
     assert.equal(failSpend.ok, false);
-    assert.equal(failSpend.state, ex.state);
+    assert.equal(failSpend.state, p2);
   });
 
   it('losslessly consolidates legacy clutter (stardust, rerollDust, gems) while preserving exp pills', () => {
@@ -128,16 +126,18 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     assert.ok(v5.hourlyYield.xiuwei > v0.hourlyYield.xiuwei * 1.8);
     assert.ok(v5.hourlyYield.gold > v0.hourlyYield.gold * 1.8);
 
-    // 每日 3 次 0 体力「带薪小憩」+ 摸鱼奇闻 + 悟道印产出
+    // V26 A2：渡过第一劫（chapterCleared >= 1）后每日带薪摸鱼次数升至 4 次
+    const limit5 = getIdleDojoView(p5, now).quickLimit;
+    assert.equal(limit5, IDLE_DOJO_QUICK_LIMIT + 1);
     let cur = p5;
-    for (let i = 0; i < IDLE_DOJO_QUICK_LIMIT; i += 1) {
+    for (let i = 0; i < limit5; i += 1) {
       const q = quickIdleDojo(cur, now);
       assert.equal(q.ok, true);
       cur = q.state;
     }
     assert.equal(quickIdleDojo(cur, now).ok, false);
-    assert.ok((cur.idleDojo?.recentAnecdotes?.length ?? 0) >= 3);
-    assert.ok(getDaoSealBalance(cur) >= 3);
+    assert.ok((cur.idleDojo?.recentAnecdotes?.length ?? 0) >= 4);
+    assert.ok(getDaoSealBalance(cur) >= 4);
 
     // 离线 4 小时一键收取
     const later = now + 4 * GATHER_HOUR;
@@ -227,8 +227,8 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     const boughtPills = buyCaveMarketOffer(richHigh, 'offer_exp_pills', Date.UTC(2026, 6, 20));
     assert.equal(boughtPills.ok, true);
 
-    const scaledTreasury = getDaoSealExchangeOffers(high).find((o) => o.id === 'dao_ex_xiuwei')!;
-    assert.ok((scaledTreasury.gains[0]?.count ?? 0) >= 450, '高境悟道宝库修为应同步扩容');
+    // V26 A1：悟道印不再保留与坊市重复的消耗品宝库
+    assert.equal(getDaoSealExchangeOffers(high).length, 0);
 
     // G5: 首破大境 & 整百级里程碑（自动发放 + 老档一键补领 + 严格防重领）
     let msP = grantCurrency(createInitialPlayer(9005), 'xiuwei', 2000);

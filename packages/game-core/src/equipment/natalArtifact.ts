@@ -340,8 +340,21 @@ export const NATAL_ARTIFACT_MAX_LEVEL = 30;
 export const TREASURE_CONSUME_XIUWEI = 160;
 export const TREASURE_CONSUME_SEALS = 12;
 export const TREASURE_AUCTION_GOLD = 160;
-export const TREASURE_AUCTION_FATE = 22;
+/** @deprecated V26 单通货收敛：寄拍不再产出寻访缘分，改为灵石 + 悟道印，请使用 getTreasureAuctionReward */
+export const TREASURE_AUCTION_FATE = 0;
 export const SPIRIT_ORE_TO_ARTIFACT_EXP = 180;
+
+/** 奇珍寄拍前后端唯一真源（杜绝按钮文案与实际入账脱节） */
+export function getTreasureAuctionReward(
+  rarity: 'epic' | 'legendary' | Pick<HeavenlyTreasureDef, 'rarity'>,
+): { gold: number; daoSeals: number } {
+  const r = typeof rarity === 'string' ? rarity : rarity.rarity;
+  const bonusMult = r === 'legendary' ? 1.45 : 1;
+  return {
+    gold: Math.round((TREASURE_AUCTION_GOLD + 60) * bonusMult),
+    daoSeals: r === 'legendary' ? 12 : 8,
+  };
+}
 
 export interface NatalArtifactState {
   name: string;
@@ -876,11 +889,11 @@ export function feedGearMatsToArtifact(
 export function absorbLegacySpiritOre(player: PlayerState): { ok: boolean; state: PlayerState; message: string } {
   const ore = player.materials?.mat_ore_spirit ?? 0;
   if (ore <= 0) return { ok: false, state: player, message: '当前无留影矿可折算。' };
-  const ensured = normalizeNatalArtifact(player.natalArtifact)
-    ? player
-    : awakenNatalArtifact(player).state;
-  const art = normalizeNatalArtifact(ensured.natalArtifact)!;
-  const tx = transactItems(ensured, { cost: [{ itemId: 'mat_ore_spirit', count: ore }] });
+  const art = normalizeNatalArtifact(player.natalArtifact);
+  if (!art) {
+    return { ok: false, state: player, message: '请先在上方铸就本命法宝，再化入留影矿。' };
+  }
+  const tx = transactItems(player, { cost: [{ itemId: 'mat_ore_spirit', count: ore }] });
   if (!tx.ok) return { ok: false, state: player, message: tx.message };
   const expGain = ore * SPIRIT_ORE_TO_ARTIFACT_EXP;
   const leveled = addArtifactExp(art, expGain);
@@ -982,10 +995,8 @@ export function useHeavenlyTreasure(
     };
   }
 
-  // auction_market（V25 单通货收敛：寄拍产灵石 + 悟道印，彻底移除寻访缘分碎片）
-  const bonusMult = def.rarity === 'legendary' ? 1.45 : 1;
-  const goldGain = Math.round((TREASURE_AUCTION_GOLD + 60) * bonusMult);
-  const sealGain = def.rarity === 'legendary' ? 12 : 8;
+  // auction_market（V26 单通货收敛：寄拍产灵石 + 悟道印，前后端共用 getTreasureAuctionReward 唯一真源）
+  const { gold: goldGain, daoSeals: sealGain } = getTreasureAuctionReward(def);
   const tx = transactItems(
     { ...player, treasures: nextBag },
     {

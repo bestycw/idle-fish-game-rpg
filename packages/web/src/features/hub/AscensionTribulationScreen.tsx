@@ -17,7 +17,9 @@ import {
   hasClaimedChapterFirstClear,
   listRegionChallenges,
   normalizeDaoOpen,
+  overLevelThunderRelief,
   regionChallengeDetails,
+  resolveThunderMarkMultipliers,
   runDailyTrial,
   selectWorldRegion,
   setActiveSmuggledBlessing,
@@ -43,62 +45,62 @@ interface TribulationMeta {
 const TRIBULATION_LADDER: readonly TribulationMeta[] = [
   {
     order: 1,
-    realmTitle: '一重 · 问心劫（炼气初境）',
-    tierLabel: '一重',
+    realmTitle: '第一劫 · 问心',
+    tierLabel: '第一劫',
     mortalEcho: '不再被无效会议牵着鼻子走，下班前第一次准点合上电脑。',
   },
   {
     order: 2,
-    realmTitle: '二重 · 破障劫（Lv.30）',
-    tierLabel: '二重',
+    realmTitle: '第二劫 · 破障 (Lv.30)',
+    tierLabel: '第二劫',
     mortalEcho: '面对甩锅需求一眼看穿症结，三句话定住全场节奏。',
   },
   {
     order: 3,
-    realmTitle: '三重 · 试锋劫（筑基境）',
-    tierLabel: '三重',
+    realmTitle: '第三劫 · 试锋 (筑基)',
+    tierLabel: '第三劫',
     mortalEcho: '核心方案一次过审，开始真正掌握自己的时间主权。',
   },
   {
     order: 4,
-    realmTitle: '四重 · 凝魂劫（开光境）',
-    tierLabel: '四重',
+    realmTitle: '第四劫 · 凝魂 (开光)',
+    tierLabel: '第四劫',
     mortalEcho: '副业与灵石双丰收，账户数字第一次带来踏实松弛感。',
   },
   {
     order: 5,
-    realmTitle: '五重 · 渡尘劫（辟谷境）',
-    tierLabel: '五重',
+    realmTitle: '第五劫 · 渡尘 (辟谷)',
+    tierLabel: '第五劫',
     mortalEcho: '告别精神内耗，面对不合理加班拥有随时说“不”的底气。',
   },
   {
     order: 6,
-    realmTitle: '六重 · 明镜劫（金丹境）',
-    tierLabel: '六重',
+    realmTitle: '第六劫 · 明镜 (金丹)',
+    tierLabel: '第六劫',
     mortalEcho: '看透职场博弈表象，把精力只留给真正值得的人与事。',
   },
   {
     order: 7,
-    realmTitle: '七重 · 踏罡劫（元婴初境）',
-    tierLabel: '七重',
+    realmTitle: '第七劫 · 踏罡 (元婴)',
+    tierLabel: '第七劫',
     mortalEcho: '工位不再是谋生牢笼，而是随手调度的日常试炼场。',
   },
   {
     order: 8,
-    realmTitle: '八重 · 归元劫（元婴后期）',
-    tierLabel: '八重',
+    realmTitle: '第八劫 · 归元 (元婴)',
+    tierLabel: '第八劫',
     mortalEcho: '作息与心境高度自洽，精力充沛到同事怀疑你偷偷换了人生。',
   },
   {
     order: 9,
-    realmTitle: '九重 · 问道劫（元婴圆满）',
-    tierLabel: '九重',
+    realmTitle: '第九劫 · 问道 (元婴)',
+    tierLabel: '第九劫',
     mortalEcho: '彻底掌控生活节奏，在喧嚣城市里辟出一方安静道场。',
   },
   {
     order: 10,
-    realmTitle: '十重 · 劫域门（化神境）',
-    tierLabel: '十重',
+    realmTitle: '第十劫 · 劫域门 (化神)',
+    tierLabel: '第十劫',
     mortalEcho: '工位没变，你已彻底活在另一层维度。',
   },
 ];
@@ -139,6 +141,10 @@ export function AscensionTribulationScreen({
   const daoOpen = useMemo(() => normalizeDaoOpen(player.daoOpen), [player.daoOpen]);
   const earnedGrade = getRealmGrade(player, selectedOrder);
   const selectedThunder = thunderSpecForMarks(activeMarks);
+  const effectiveThunderMult = useMemo(
+    () => resolveThunderMarkMultipliers(activeMarks, overLevelThunderRelief(player)),
+    [activeMarks, player],
+  );
   const activeLaws = player.activeLaws ?? [];
 
   const clearedSet = useMemo(() => new Set(view.clearedRegions), [view.clearedRegions]);
@@ -211,9 +217,9 @@ export function AscensionTribulationScreen({
       {/* 移动端：顶部横滑十重天阶玉简书签（一排收拢，绝不把渡劫按钮挤到屏底！） */}
       <div className="min-w-0 space-y-1 lg:hidden">
         <div className="flex items-baseline justify-between px-0.5 text-xs">
-          <span className="font-display font-bold text-amber-200/90">十重破劫天阶</span>
+          <span className="font-display font-bold text-amber-200/90">十劫飞升天阶</span>
           <span className="font-mono text-[11px] text-muted-foreground">
-            已破 {view.clearedRegions.length}/10 重
+            已渡 {view.clearedRegions.length}/10 劫
           </span>
         </div>
         <nav className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5" aria-label="十重破劫天阶书签">
@@ -247,9 +253,9 @@ export function AscensionTribulationScreen({
       {/* 桌面端：左侧线装十重天阶目录 */}
       <aside className="hidden lg:block lg:border-r lg:border-white/[0.07] lg:pr-4">
         <div className="mb-2 flex items-baseline justify-between px-1">
-          <h2 className="font-display text-sm font-bold tracking-wider text-amber-200/90">十重破劫天阶</h2>
+          <h2 className="font-display text-sm font-bold tracking-wider text-amber-200/90">十劫飞升天阶</h2>
           <span className="font-mono text-[11px] text-muted-foreground">
-            已破 {view.clearedRegions.length}/10
+            已渡 {view.clearedRegions.length}/10 劫
           </span>
         </div>
 
@@ -319,7 +325,7 @@ export function AscensionTribulationScreen({
                 {futureTiers.length > 0 ? (
                   <details className="pt-1.5">
                     <summary className="cursor-pointer px-2.5 py-2 text-[11px] text-stone-400 hover:text-amber-200">
-                      展开后续天劫（第 {futureTiers[0]!.order}~10 重）
+                      展开后续天劫（第 {futureTiers[0]!.order}~10 劫）
                     </summary>
                     <div className="divide-y divide-white/[0.06]">
                       {futureTiers.map(renderTierBtn)}
@@ -345,7 +351,7 @@ export function AscensionTribulationScreen({
               </span>
               <div>
                 <div className="text-[10px] font-mono text-stone-400 sm:text-[11px]">
-                  第{currentMeta.tierLabel}境界 · {currentRegion.name} · 0 体力验构筑
+                  {currentMeta.tierLabel} · {currentRegion.name} · 0 体力验构筑
                 </div>
                 <h3 className="font-display text-lg font-bold tracking-wide text-stone-100 sm:text-2xl">
                   {currentMeta.realmTitle}
@@ -389,8 +395,8 @@ export function AscensionTribulationScreen({
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-stone-400">
               <InfoTip
-                label={firstClearPack ? '首通大包' : isCleared ? '✓ 已领首通' : '境界收益'}
-                title="首通与境界收益"
+                label={firstClearPack ? '首渡证道礼' : isCleared ? '✓ 已领证道礼' : '境界收益'}
+                title="首渡证道礼与境界收益"
                 tone="stone"
                 body={
                   <div className="space-y-1">
@@ -398,8 +404,8 @@ export function AscensionTribulationScreen({
                       {firstClearPack
                         ? formatFirstClearRewardLine(firstClearPack)
                         : isCleared
-                          ? '已领首通大包，可随时 0 体力重战验招。'
-                          : '通关后永久抬升装备品阶、摸鱼道场产率与秘境深度。'}
+                          ? '已领首渡证道礼，可随时 0 体力重战验招。'
+                          : '破劫后永久抬升装备品阶、摸鱼道场产率与秘境深度。'}
                     </p>
                   </div>
                 }
@@ -440,7 +446,8 @@ export function AscensionTribulationScreen({
                       />
                     </div>
                     <span className="font-mono text-[11px] text-stone-300">
-                      {selectedThunder.gradeTitle} · 敌压 ×{selectedThunder.pressureMult.toFixed(2)}
+                      {selectedThunder.gradeTitle} · 敌压 ×{effectiveThunderMult.pressureMult.toFixed(2)}
+                      {activeMarks > 0 ? `（血×${effectiveThunderMult.hpMult.toFixed(2)}·攻×${effectiveThunderMult.atkMult.toFixed(2)}）` : ''}
                     </span>
                   </div>
                   <div className="jade-segment flex-wrap text-[11px]" role="group" aria-label="天劫雷纹档位">
@@ -610,9 +617,9 @@ export function AscensionTribulationScreen({
             dailyReplay.battle.status !== 'won'
               ? [
                   `今日词条【${dailySpec.affixName}】：${dailySpec.affixBlurb}`,
-                  dailyLast && dailyLast.ruleDamageSharePct < 20
+                  progression.tabs.codex && dailyLast && dailyLast.ruleDamageSharePct < 20
                     ? '本场因果规则伤占比偏低，建议在《道藏》装载破盾/溢疗/异常引爆回路。'
-                    : '可调整九宫前排护卫分摊伤害、升级本命法宝或换用克制名宿法相后再试。',
+                    : '可调整九宫前排护卫替后排分摊伤害、强化主力灵器或升级本命法宝后再试。',
                 ]
               : undefined
           }

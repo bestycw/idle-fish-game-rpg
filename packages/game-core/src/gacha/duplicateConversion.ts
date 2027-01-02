@@ -22,12 +22,25 @@ export function convertMaxStarShards(state: PlayerState, templateId: string): Gr
     ...s,
     roster: { ...s.roster, [templateId]: { ...getProgress(s, templateId), cardShards: 0 } },
   };
-  const next = grantCurrency(updated, 'fateToken', preview.amount);
-  const ticketsGained = (next.currencies.ticket ?? 0) - (updated.currencies.ticket ?? 0);
-  const ticketBit = ticketsGained > 0 ? `（满100凝成 寻访帖 +${ticketsGained}！）` : '';
+  // V26 单通货收敛：每满 100 折算为 1 张寻访帖，余量按 1:3 折算为灵石，彻底禁止写入已退役 fateToken（堵死读档进位刷帖！）
+  const ticketsGained = Math.floor(preview.amount / 100);
+  const rem = preview.amount % 100;
+  const goldGained = rem * 3;
+  const next: PlayerState = {
+    ...updated,
+    gold: (updated.gold ?? 0) + goldGained,
+    currencies: {
+      ...updated.currencies,
+      ticket: (updated.currencies.ticket ?? 0) + ticketsGained,
+    },
+  };
+  const rewardParts = [
+    ...(ticketsGained > 0 ? [`寻访帖 +${ticketsGained}`] : []),
+    ...(goldGained > 0 ? [`灵石 +${goldGained}`] : []),
+  ];
   return {
     ok: true,
     state: next,
-    message: `${preview.shards} 缕剩余命魂化为寻访缘分 +${preview.amount}${ticketBit}。`,
+    message: `${preview.shards} 缕剩余命魂已化为 ${rewardParts.join(' · ')}。`,
   };
 }

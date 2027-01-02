@@ -98,13 +98,13 @@ const LIVE_MORPH: ItemDef[] = MORPH_STONE_DEFS.map((m) =>
 const LIVE_OTHER: ItemDef[] = [
   def('character_exp', 'material', ['character_growth'], { type: 'character_exp' }, true),
   def('exp_pill_1', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['炼丹'], uses: ['道友培养'] }),
+    { sources: ['洞府吐纳', '秘境行', '坊市货栈'], uses: ['仙途服丹升级'] }),
   def('exp_pill_2', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['炼丹熟练度解锁'], uses: ['道友培养'] }),
+    { sources: ['洞府吐纳', '秘境行', '坊市货栈'], uses: ['仙途服丹升级'] }),
   def('exp_pill_3', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['成长奖励'], uses: ['道友培养'] }),
+    { sources: ['高境洞府', '秘境行', '成长里程碑'], uses: ['仙途服丹升级'] }),
   def('exp_pill_4', 'consumable', ['character_growth', 'consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['成长奖励'], uses: ['道友培养'] }),
+    { sources: ['高境洞府', '坊市货栈', '成长里程碑'], uses: ['仙途服丹升级'] }),
 ];
 
 /** 秘境策略消耗品（已开放：作为经济软泄洪口，直接转化灵石与灵草为秘境续航/奇遇筹码） */
@@ -114,7 +114,7 @@ const LIVE_EXPEDITION_CONSUMABLES: ItemDef[] = [
   def('cons_encounter_charm', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
     { sources: ['秘境行脚商', '坊市货栈'], uses: ['秘境奇物掉率+25%'] }),
   def('cons_wudao_tea', 'consumable', ['consumable'], { type: 'materials' }, true, undefined,
-    { sources: ['秘境奇遇', '坊市货栈'], uses: ['重置秘境岔路与+2悟道印'] }),
+    { sources: ['秘境奇遇', '坊市货栈'], uses: ['重窥秘境岔路并下战+15气'] }),
 ];
 
 /** 未开放玩法：id 占位，enabled false */

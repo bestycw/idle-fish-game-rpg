@@ -104,7 +104,7 @@ export function TrialsScreen({
                 <span>破劫飞升</span>
                 {frontierUnlocked ? (
                   <span className="font-mono text-[10px] font-semibold text-amber-300/90">
-                    ·{frontier}重
+                    ·{frontier}劫
                   </span>
                 ) : null}
               </button>

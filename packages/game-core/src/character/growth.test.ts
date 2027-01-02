@@ -387,7 +387,7 @@ describe('character growth', () => {
     const burst = previewBreakthroughStep('zhaoyun', 0);
     assert.ok(burst);
     assert.equal(burst.toLabel, '筑基');
-    assert.match(burst.mainLine, /主属性\+4%/);
+    assert.match(burst.mainLine, /主属性\+32%/);
     assert.match(burst.perkLine, /暴击约/);
     const tank = previewBreakthroughStep('menghuo', 0);
     assert.ok(tank);

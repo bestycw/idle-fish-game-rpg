@@ -135,18 +135,20 @@ export function WorkshopScreen({
           </nav>
         </div>
 
-        <div className={`${tab === 'gear' ? 'flex' : 'hidden sm:flex'} flex-wrap items-center gap-3 pb-1.5 text-xs`}>
-          {progression.features.gearForge ? (
+        {tab === 'gear' ? (
+          <div className="flex flex-wrap items-center gap-3 pb-1.5 text-xs">
+            {progression.features.gearForge ? (
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                <ResourceArt itemId="equipment_fragments" preset={preset} />
+                器胚碎片 <b className="font-mono text-amber-200">{player.equipmentFragments ?? 0}</b>
+              </span>
+            ) : null}
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-              <ResourceArt itemId="equipment_fragments" preset={preset} />
-              器胚碎片 <b className="font-mono text-amber-200">{player.equipmentFragments ?? 0}</b>
+              <ResourceArt itemId="enhance_stone" preset={preset} />
+              {tItem('enhance_stone', preset)} <b className="font-mono text-amber-200">{player.enhanceStones ?? 0}</b>
             </span>
-          ) : null}
-          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-            <ResourceArt itemId="enhance_stone" preset={preset} />
-            {tItem('enhance_stone', preset)} <b className="font-mono text-amber-200">{player.enhanceStones ?? 0}</b>
-          </span>
-        </div>
+          </div>
+        ) : null}
       </div>
 
       {/* 内容区直接铺开，去除外层多余套娃边框 */}

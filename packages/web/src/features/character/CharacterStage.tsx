@@ -1,9 +1,32 @@
-import { characterLoadout, countEquippedSets, getGameProgression, getProgress, getT3Def, getTemplate, isCoreBodyId, SET_DEFS, type PlayerState } from '@moyu/game-core';
-import { CharacterSheet } from './CharacterScreens';
+import {
+  EQUIP_SLOTS,
+  characterLoadout,
+  characterPower,
+  countEquippedSets,
+  displayCharacterPower,
+  equipItem,
+  getGameProgression,
+  getProgress,
+  getT3Def,
+  getTemplate,
+  isCoreBodyId,
+  markItemSeen,
+  resolveSetId,
+  resolveWorldPreset,
+  SET_DEFS,
+  unequipSlot,
+  wearBlockedReason,
+  type Equipment,
+  type PlayerState,
+} from '@moyu/game-core';
+import { useEffect, useState } from 'react';
+import { CharacterSheet, type DesktopInspectTarget } from './CharacterScreens';
 import { SoulAspectPanel } from '@/components/game/SoulAspectPanel';
+import { EquipmentFitPanel } from '@/components/game/EquipmentFitPanel';
+import { EquipTooltip } from '@/features/inventory/EquipTooltip';
 import { InfoTip } from '@/components/game/InfoTip';
 import { rarityNameTone } from '@/lib/tones';
-import { equipmentDisplayName } from '@/lib/equipmentRarity';
+import { equipmentDisplayName, equipmentRarityStyle } from '@/lib/equipmentRarity';
 import { unitDisplayName } from '@/lib/unitName';
 
 export function CharacterStage({ player, templateId, initialTab, setPlayer, onBack, onNotice, onGoGacha, onSelect, onFormation }: {
@@ -13,11 +36,24 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
   onBack: () => void; onNotice: (message: string) => void; onGoGacha?: () => void; onSelect: (id: string) => void;
   onFormation?: () => void;
 }) {
+  const [desktopInspect, setDesktopInspect] = useState<DesktopInspectTarget>(null);
+  useEffect(() => {
+    setDesktopInspect(null);
+  }, [templateId]);
+
   const progression = getGameProgression(player);
+  const preset = resolveWorldPreset(player);
+  const progress = getProgress(player, templateId);
   const equipped = characterLoadout(player, templateId);
   const sets = countEquippedSets(equipped.map(item => item.setId));
   const effects = equipped.filter(item => item.effectAffixId);
-  const showRightSidebar = progression.features.soulAspects || effects.length > 0 || sets.size > 0;
+  const showMobileSidebar = progression.features.soulAspects || effects.length > 0 || sets.size > 0;
+  const charEquipMap = player.characterEquip?.[templateId] ?? {};
+  const unitPowerScale =
+    displayCharacterPower(player, templateId) / Math.max(1, characterPower(player, templateId));
+  const inspectItem: Equipment | undefined = desktopInspect
+    ? player.inventory.find((it) => it.id === desktopInspect.itemId)
+    : undefined;
   const ownedEntries = Object.entries(player.roster)
     .filter(([, progress]) => progress.owned)
     .sort(([a], [b]) => {
@@ -27,7 +63,7 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
     });
 
   return (
-    <div className={`mx-auto space-y-4 ${showRightSidebar ? 'max-w-[1160px]' : 'max-w-3xl'}`}>
+    <div className="mx-auto max-w-[1160px] space-y-4">
       {/* 顶部单行道友切换玉签条（与下方主体卡片严格同宽对齐，消除 196px 错位） */}
       <nav
         className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.08] pb-2.5"
@@ -68,14 +104,8 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
         })}
       </nav>
 
-      {/* 黄金双栏：左主卷（舒展 6 核槽 + 精炼属性/境界/技能） + 右神龛构筑栏（按幕次纯净揭幕） */}
-      <div
-        className={
-          showRightSidebar
-            ? 'grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]'
-            : 'mx-auto max-w-3xl'
-        }
-      >
+      {/* 黄金双栏：左主卷（舒展 6 脉佩装 + 精炼属性/境界/技能） + 右侧固定 320px 零遮挡灵器检视与神龛栏 */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <CharacterSheet
           key={`${templateId}-${initialTab ?? 'gear'}`}
           player={player}
@@ -86,19 +116,106 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
           onNotice={onNotice}
           onGoGacha={onGoGacha}
           onFormation={onFormation}
+          onDesktopInspect={setDesktopInspect}
         />
 
-        {showRightSidebar ? (
-          <aside className="space-y-5 lg:border-l lg:border-white/[0.08] lg:pl-6">
-            {progression.features.soulAspects ? (
-              <SoulAspectPanel
-                player={player}
-                templateId={templateId}
-                setPlayer={setPlayer}
-                onNotice={onNotice}
-                onGoGacha={onGoGacha}
-              />
-            ) : null}
+        <aside
+          className={
+            showMobileSidebar
+              ? 'space-y-5 lg:border-l lg:border-white/[0.08] lg:pl-6'
+              : 'hidden lg:block lg:space-y-5 lg:border-l lg:border-white/[0.08] lg:pl-6'
+          }
+        >
+          {/* 桌面端专属内嵌零遮挡装备检视面板（绝不悬浮覆盖六脉佩装槽） */}
+          <section className="hidden lg:block" aria-label="桌面端装备检视">
+            {desktopInspect && inspectItem ? (() => {
+              const worn = charEquipMap[desktopInspect.slot] === inspectItem.id;
+              const blocked = wearBlockedReason(inspectItem, progress.breakthroughTier, progress.level);
+              const setKey = inspectItem.setId
+                ? (resolveSetId(inspectItem.setId) ?? inspectItem.setId)
+                : undefined;
+              const previewItems = EQUIP_SLOTS.map((s) => {
+                const id = s === desktopInspect.slot ? inspectItem.id : charEquipMap[s];
+                return id ? player.inventory.find((e) => e.id === id) : undefined;
+              }).filter(Boolean) as Equipment[];
+              const setCounts = countEquippedSets(previewItems.map((it) => it.setId));
+              return (
+                <div
+                  className="rounded-xl border border-amber-400/35 bg-[#0c1820]/95 p-3 shadow-[0_8px_28px_rgba(0,0,0,0.45)] space-y-2.5"
+                  style={equipmentRarityStyle(inspectItem.rarity)}
+                >
+                  <header className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <strong className="font-display text-xs text-amber-100">
+                      {worn ? '已穿戴灵器检视' : '候补灵器检视'}
+                    </strong>
+                    <button
+                      type="button"
+                      onClick={() => setDesktopInspect(null)}
+                      className="btn-subtle px-2 py-0.5 text-[11px]"
+                    >
+                      收起 ✕
+                    </button>
+                  </header>
+                  <div className="max-h-[56vh] overflow-y-auto pr-0.5 space-y-2">
+                    {!worn ? (
+                      <EquipmentFitPanel player={player} item={inspectItem} target={templateId} />
+                    ) : null}
+                    <EquipTooltip
+                      compact
+                      item={inspectItem}
+                      preset={preset}
+                      powerScale={unitPowerScale}
+                      setPieceCount={setKey ? (setCounts.get(setKey) ?? 0) : undefined}
+                    />
+                  </div>
+                  <footer className="flex items-center gap-2 border-t border-white/10 pt-2">
+                    {worn ? (
+                      <button
+                        type="button"
+                        className="w-full rounded-lg border border-rose-400/40 bg-rose-950/40 py-1.5 text-xs font-medium text-rose-100 transition hover:bg-rose-950/65"
+                        onClick={() => {
+                          setPlayer((p) => unequipSlot(p, inspectItem.slot, templateId));
+                          setDesktopInspect(null);
+                        }}
+                      >
+                        卸下此灵器
+                      </button>
+                    ) : blocked ? (
+                      <p className="w-full text-center font-mono text-[11px] text-rose-300">{blocked}</p>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-gilt w-full py-1.5 text-xs font-semibold"
+                        onClick={() => {
+                          setPlayer((p) => equipItem(markItemSeen(p, inspectItem.id), inspectItem.id, templateId));
+                          setDesktopInspect(null);
+                        }}
+                      >
+                        ✦ 穿上此灵器
+                      </button>
+                    )}
+                  </footer>
+                </div>
+              );
+            })() : (
+              <div className="rounded-xl border border-dashed border-white/12 bg-white/[0.02] px-3 py-2.5 text-[11px] leading-relaxed text-stone-400">
+                <strong className="block font-display text-xs text-amber-200/90">✦ 灵器检视台</strong>
+                <p className="mt-1">
+                  点选左侧任一佩装或候补灵器，即可在此细察词缀、套装与属性增减，绝不遮挡六脉佩装盘。
+                </p>
+              </div>
+            )}
+          </section>
+
+          {progression.features.soulAspects ? (
+            <SoulAspectPanel
+              player={player}
+              templateId={templateId}
+              setPlayer={setPlayer}
+              onNotice={onNotice}
+              onGoGacha={onGoGacha}
+            />
+          ) : null}
 
           {effects.length > 0 ? (
             <section className="space-y-2 border-t border-white/[0.08] pt-4">
@@ -170,8 +287,7 @@ export function CharacterStage({ player, templateId, initialTab, setPlayer, onBa
               </div>
             </section>
           ) : null}
-          </aside>
-        ) : null}
+        </aside>
       </div>
     </div>
   );

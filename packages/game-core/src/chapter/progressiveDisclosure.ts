@@ -194,8 +194,8 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
     title: '洞府初开',
     poeticLine: '首探归来灵气初聚，你的随身洞府已为你敞开摸鱼灵脉与淬灵强化台。',
     unlocks: [
-      { name: '道友 · 名宿寻访', tag: '扩充五人九宫阵 · 前几抽必出新名宿' },
-      { name: '洞府 · 摸鱼道场', tag: '分钟级离线灵脉 · 带薪摸鱼' },
+      { name: '道友 · 名宿寻访', tag: '扩充五人九宫阵 · 初入长河良缘相迎' },
+      { name: '洞府 · 摸鱼道场', tag: '分钟级离线灵脉 · 带薪摸鱼可连押加码' },
       { name: '洞府 · 装备强化', tag: '淬炼首批灵器 · 战力立升' },
     ],
     ctaLabel: '步入洞府 · 开启灵脉 →',
@@ -208,8 +208,8 @@ export const ACT_CEREMONY_SPECS: Record<GameAct, ActCeremonySpec> = {
     poeticLine: '天劫既渡，大道道果凝成——阵道、法相、魔修、器灵四枝任你亲手拍板先后！',
     unlocks: [
       { name: '天道四枝星盘', tag: '自由择道 · 绝不排队' },
-      { name: '定向锻造 & 修炼塔', tag: '破劫纵深 · 装备锻造与爬塔启封' },
-      { name: '摸鱼连押加码', tag: '见好就收 · 高倍摸鱼奇遇' },
+      { name: '定向锻造 & 修炼塔', tag: '破劫纵深 · 装备锻造与试炼塔启封' },
+      { name: '高阶摸鱼加码', tag: '每日 4 次 · 连押倍率跃升至 ×2.0 / ×3.5' },
     ],
     ctaLabel: '前往仙途 · 拍板择道 →',
     ctaTarget: 'home',
@@ -321,7 +321,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
 
   const idleDojoCap24h = stage4Open && (cult.maxTier >= 3 || cult.maxLevel >= 320 || cleared >= 4);
   const marketDoubleTreasure = stage4Open && (cult.maxTier >= 4 || cult.maxLevel >= 460 || cleared >= 5);
-  const avatarRoam = stage4Open && (cult.maxTier >= 5 || cult.maxLevel >= 640 || cleared >= 5);
+  const avatarRoam = stage4Open && (cult.maxTier >= 5 || cult.maxLevel >= 640 || cleared >= 7);
 
   // 秘境星图严格与「境界脉络」承诺一致：破劫一重（或 Lv.35/筑基）立刻启卷 2~3（彻底消除 Lv.10→100 的 90 级真空！）
   // 破劫二重（或筑基 Lv.100）启卷 4~5；元婴境 Lv.640（或破劫七重）统一启终局卷 6 万法归墟！
@@ -381,39 +381,39 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   } else if (!stage3Open) {
     nextRealmUnlock = {
       stage: 3,
-      requirementLabel: '筑基境（Lv.100）或 破劫一重',
-      unlockSummary: '定向锻造 · 修炼塔 · 摸鱼连押 · 丹窟与落鸦',
-      shortTag: '筑基 / Lv.100 · 定向锻造与修炼塔',
+      requirementLabel: '筑基境（Lv.100）或 第一劫 · 问心',
+      unlockSummary: '定向锻造 · 修炼塔 · 高阶摸鱼加码 · 丹窟与落鸦',
+      shortTag: '第一劫 / 筑基 Lv.100 · 定向锻造与修炼塔',
       readyToBreak: readyToBreakNow,
     };
   } else if (!stage4Open) {
     nextRealmUnlock = {
       stage: 4,
-      requirementLabel: '破劫二重（Lv.30）或 开光境（Lv.200）',
+      requirementLabel: '第二劫（Lv.30）或 开光境（Lv.200）',
       unlockSummary: '词缀洗炼 · 流派祈愿 · 雷纹渡劫 · 古陵与幻界',
-      shortTag: '破劫二重 / 开光 Lv.200 · 洗炼祈愿与古陵幻界',
+      shortTag: '第二劫 / 开光 Lv.200 · 洗炼祈愿与古陵幻界',
       readyToBreak: readyToBreakNow,
     };
   } else if (cult.maxTier < 1) {
     nextRealmUnlock = {
       stage: 5,
       requirementLabel: '筑基境（Lv.100）',
-      unlockSummary: '破劫三重（筑基）· 筑基灵器装等跃升 · 大道底蕴',
-      shortTag: '筑基 / Lv.100 · 破劫三重与大境跃升',
+      unlockSummary: '第三劫（筑基）· 筑基灵器装等跃升 · 大道底蕴',
+      shortTag: '筑基 / Lv.100 · 第三劫与大境跃升',
       readyToBreak: readyToBreakNow,
     };
   } else if (cult.maxTier < 2) {
     nextRealmUnlock = {
       stage: 6,
       requirementLabel: '开光境（Lv.200）',
-      unlockSummary: '破劫四重（开光）· 开光高阶器纹 · 灵脉进阶',
-      shortTag: '开光 / Lv.200 · 破劫四重与高阶器纹',
+      unlockSummary: '第四劫（开光）· 开光高阶器纹 · 灵脉进阶',
+      shortTag: '开光 / Lv.200 · 第四劫与高阶器纹',
       readyToBreak: readyToBreakNow,
     };
   } else if (!idleDojoCap24h) {
     nextRealmUnlock = {
       stage: 7,
-      requirementLabel: '辟谷境（Lv.320）或 破劫五重',
+      requirementLabel: '辟谷境（Lv.320）或 第五劫',
       unlockSummary: '摸鱼道场 24h 灵脉离线蓄满上限',
       shortTag: '辟谷 / Lv.320 · 24h 灵脉上限',
       readyToBreak: readyToBreakNow,
@@ -421,7 +421,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   } else if (!marketDoubleTreasure) {
     nextRealmUnlock = {
       stage: 8,
-      requirementLabel: '金丹境（Lv.460）或 破劫六重',
+      requirementLabel: '金丹境（Lv.460）或 第六劫',
       unlockSummary: '坊市双奇珍黑货 · 高阶培元丹产线',
       shortTag: '金丹 / Lv.460 · 坊市双奇珍',
       readyToBreak: readyToBreakNow,
@@ -429,7 +429,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   } else if (!avatarRoam) {
     nextRealmUnlock = {
       stage: 9,
-      requirementLabel: '元婴境（Lv.640）或 破劫七重',
+      requirementLabel: '元婴境（Lv.640）或 第七劫',
       unlockSummary: '元婴出窍 · 身外化身云游走私秘宝',
       shortTag: '元婴 / Lv.640 · 化身云游',
       readyToBreak: readyToBreakNow,
@@ -437,7 +437,7 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
   } else if (!abyssOpen) {
     nextRealmUnlock = {
       stage: 10,
-      requirementLabel: '元婴境（Lv.640）或 破劫七重',
+      requirementLabel: '元婴境（Lv.640）或 第七劫',
       unlockSummary: '万法归墟 · 八层深渊',
       shortTag: '元婴 / Lv.640 · 万法归墟',
       readyToBreak: readyToBreakNow,

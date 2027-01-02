@@ -99,7 +99,7 @@ export function MobileResourceStrip({ player }: { player: PlayerState }) {
           <span className="h-2.5 w-px shrink-0 bg-white/10" aria-hidden="true" />
           <div
             className="flex shrink-0 items-center gap-0.5"
-            title={`悟道印 ${daoSeals}（灵枢天赋 · 祈愿 · 道藏揭秘 · 宝库兑换）`}
+            title={`悟道印 ${daoSeals}（秘境灵枢永久天赋 · 开局祈愿 · 道藏揭秘）`}
           >
             <ResourceSymbol kind="daoSeal" size={11} className="text-stone-400" />
             <span className="text-stone-400">悟道印</span>
@@ -252,7 +252,7 @@ export function StatusBar({
         {showSeals ? (
           <div
             className="hidden shrink-0 items-center gap-1 md:flex"
-            title={`悟道印 ${daoSeals}（秘境灵枢 · 开局祈愿 · 道藏揭秘 · 宝库兑换通用）`}
+            title={`悟道印 ${daoSeals}（秘境灵枢永久天赋 · 开局祈愿 · 道藏揭秘）`}
           >
             <span className="mr-1 h-3 w-px shrink-0 bg-white/10" aria-hidden="true" />
             <ResourceSymbol kind="daoSeal" size={13} className="text-stone-400" />
@@ -274,14 +274,14 @@ export function StatusBar({
               className="hidden cursor-pointer rounded-md px-2 py-1 text-muted-foreground/85 transition hover:bg-white/6 hover:text-amber-200 xl:inline-flex"
               title="点击前往「秘境 · 破劫飞升」"
             >
-              破劫 · 已渡 {clearedRegions}/10 重
+              破劫 · 已渡 {clearedRegions}/10 劫
             </button>
           ) : (
             <span
               className="hidden pr-1 text-muted-foreground/80 xl:inline"
-              title="破劫飞升十重进度（通关秘境·破劫飞升推进）"
+              title="破劫飞升十劫进度（通关秘境·破劫飞升推进）"
             >
-              破劫 · 已渡 {clearedRegions}/10 重
+              破劫 · 已渡 {clearedRegions}/10 劫
             </span>
           )
         ) : null}

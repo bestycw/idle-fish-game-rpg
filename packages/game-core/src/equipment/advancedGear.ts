@@ -13,7 +13,7 @@ export interface AdvancedGearDef {
 export const ADVANCED_SIGNATURE_GEAR: readonly AdvancedGearDef[] = [
   { id:'shield_intercept', name:'叠盾·截盾甲', slot:'chest', effectId:'fx_shield_intercept', trial:true,
     hint:'同列敌人给自己主动补盾时，将这次新盾转给穿戴者，每场两次。只挡新盾；没有主动自补盾的敌人就不用换。' },
-  { id: 'blood_tide', name: '镜渊·血潮刃', slot: 'weapon', effectId: 'fx_bleed_burst',
+  { id: 'blood_tide', name: '古陵·血潮刃', slot: 'weapon', effectId: 'fx_bleed_burst',
     hint: '伤害技能命中后消耗目标两层流血，爆向目标和上下左右敌人；每回合一次。需要其他流血来源，孤立敌人可能不如保留持续伤害。' },
   { id: 'shield_link', name: '盾鸣·转护甲', slot: 'chest', effectId: 'fx_shield_link',
     hint: '自身护盾真正归零且存活后，保护上下左右队友；每回合一次。本身不生盾，不含斜角，无盾或无邻位时无收益。' },

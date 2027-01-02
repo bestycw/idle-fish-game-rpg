@@ -145,8 +145,8 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               title="寻访卡池说明"
               body={
                 canAspectBanner
-                  ? '「名宿寻访」35 位各具独门机制的历代名宿道友；「名宿法相」72 尊古圣英灵零养成随时附体并激活传说羁绊；全游统一消耗 1 张寻访帖，满星传说自动返帖、珍/良品返灵石。'
-                  : '「名宿寻访」35 位各具独门机制的历代名宿道友，重复自动升星，满星绝品直接返帖。破境择选【诸圣法相道】后将再启名宿法相池。'
+                  ? '「名宿寻访」35 位各具独门机制的历代名宿道友；「名宿法相」72 尊古圣英灵零养成随时附体并激活传说羁绊；全游统一消耗 1 张寻访帖，满星传说自动返帖、史诗/稀有返灵石。'
+                  : '「名宿寻访」35 位各具独门机制的历代名宿道友，重复自动升星，满星传说直接返帖。破境择选【诸圣法相道】后将再启名宿法相池。'
               }
             />
           </div>
@@ -184,6 +184,9 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
               )}
             >
               {label}
+              {key === 'aspect' && ownedAspectCount > 0 && Object.keys(normalizeSoulAspects(player).mounted).length === 0 ? (
+                <span className="ml-1 text-[10px] text-amber-300">●</span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -200,7 +203,9 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
             </header>
             <div role="progressbar" aria-label="历练赠帖进度" aria-valuemin={0} aria-valuemax={progressTarget} aria-valuenow={progressCur} className="recruit-challenge-bar"><span style={{ width: `${Math.min(100, (progressCur / Math.max(1, progressTarget)) * 100)}%` }} /></div>
             <div className="recruit-growth-row flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <small className="text-stone-400">探秘境与爬塔自动累积 · 满 {progressTarget} 赠寻访帖 ×1</small>
+              <small className="text-stone-400">
+                {progression.features.tower ? '探历秘境与修炼塔自动累积' : '探历山海秘境自动累积'} · 满 {progressTarget} 赠寻访帖 ×1
+              </small>
               <button type="button" onClick={onTrials} className="btn-subtle min-h-[32px] shrink-0 px-2.5 py-1 text-[11px] !text-amber-200">
                 去秘境 →
               </button>
@@ -357,7 +362,7 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                         {riverEraForTemplate(activeCoreShowcase.id)}
                       </span>
                       <span className="font-mono text-stone-400">
-                        35 位历代名宿 · 前几抽必出新道友
+                        35 位历代名宿 · 良缘相迎
                       </span>
                       {alreadyOwned ? (
                         <button

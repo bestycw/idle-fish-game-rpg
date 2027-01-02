@@ -180,7 +180,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
     maxTurns: 20,
     enemies: [
       {
-        name: '挡箭杂兵',
+        name: '玄盾暗卫',
         role: 'tank',
         job: 'vanguard',
         slot: 2,
@@ -520,7 +520,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
     prepHint: '反复叠盾：上对盾增伤或破盾器纹速破',
     enemies: [
       {
-        name: '叠盾甲',
+        name: '玄甲卫士',
         role: 'tank',
         job: 'vanguard',
         slot: 2,
@@ -535,7 +535,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
         shieldPurgeFactor: 0.22,
       },
       {
-        name: '叠盾乙',
+        name: '磐石盾卒',
         role: 'tank',
         job: 'vanguard',
         slot: 6,
@@ -550,7 +550,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
         shieldPurgeFactor: 0.22,
       },
       {
-        name: '叠盾丙',
+        name: '铁壁守卫',
         role: 'group_amp',
         job: 'support',
         slot: 8,
@@ -625,7 +625,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
     maxTurns: 22,
     enemies: [
       {
-        name: '挡箭杂兵',
+        name: '玄盾暗卫',
         role: 'tank',
         job: 'vanguard',
         slot: 1,
@@ -638,7 +638,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
         skillId: 'mob_smash',
       },
       {
-        name: '挡箭统领',
+        name: '伏矢校尉',
         role: 'tank',
         job: 'vanguard',
         slot: 2,
@@ -881,10 +881,10 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
   {
     id: 'boss_shield_stack',
     name: '叠盾首领',
-    prepHint: '前排双盾、中排叠盾魁首：对盾增伤/破盾',
+    prepHint: '前排双盾、中排玄壁统领：对盾增伤/破盾',
     enemies: [
       {
-        name: '叠盾甲',
+        name: '玄甲卫士',
         role: 'tank',
         job: 'vanguard',
         slot: 1,
@@ -900,7 +900,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
         rank: 'elite',
       },
       {
-        name: '叠盾乙',
+        name: '磐石盾卒',
         role: 'tank',
         job: 'vanguard',
         slot: 3,
@@ -916,7 +916,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
         rank: 'elite',
       },
       {
-        name: '叠盾魁首',
+        name: '玄壁统领',
         role: 'tank',
         job: 'vanguard',
         slot: 5,
@@ -1122,7 +1122,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
   {
     id: 'skirmish_archers_watch',
     name: '箭楼瞭望',
-    prepHint: '挡箭杂兵护弓：先破前排再斩弓',
+    prepHint: '玄盾暗卫护弓：先破前排再斩弓',
     maxTurns: 16,
     enemies: [
       {

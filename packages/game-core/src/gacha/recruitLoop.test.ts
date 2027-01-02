@@ -84,7 +84,7 @@ test('surplus exp survives when training realm catch-up', () => {
   assert.equal(result.state.roster.zhangfei!.exp, 999);
 });
 
-test('legacy max-star shards convert once, nonmax shards remain protected', () => {
+test('legacy max-star shards convert once into tickets/gold (zero fateToken), nonmax shards remain protected', () => {
   const player: PlayerState = fixture();
   assert.equal(convertMaxStarShards(player, 'zhangfei').ok, false);
   player.roster.zhangfei = { ...player.roster.zhangfei!, star: maxStarForTemplate('zhangfei') };
@@ -92,16 +92,14 @@ test('legacy max-star shards convert once, nonmax shards remain protected', () =
   assert.ok(result.ok);
   assert.equal(result.state.roster.zhangfei!.cardShards, 0);
   assert.equal(result.state.currencies.stardust, player.currencies.stardust);
-  assert.equal(
-    (result.state.currencies.ticket ?? 0) * 100 + (result.state.currencies.fateToken ?? 0),
-    (player.currencies.ticket ?? 0) * 100 +
-      (player.currencies.fateToken ?? 0) +
-      2 * MAX_STAR_DUPLICATE_DUST[getTemplate('zhangfei')!.rarity],
-  );
+  assert.equal(result.state.currencies.fateToken ?? 0, player.currencies.fateToken ?? 0);
+  const rawAmt = 2 * MAX_STAR_DUPLICATE_DUST[getTemplate('zhangfei')!.rarity];
+  assert.equal(result.state.currencies.ticket, (player.currencies.ticket ?? 0) + Math.floor(rawAmt / 100));
+  assert.equal(result.state.gold, player.gold + (rawAmt % 100) * 3);
   assert.equal(convertMaxStarShards(result.state, 'zhangfei').ok, false);
 });
 
-test('max-star pulls automatically grant dust rather than useless shards', () => {
+test('max-star pulls directly refund whole tickets or gold with zero fateToken leak', () => {
   let player: PlayerState = fixture();
   for (const id of gachaPoolIds()) player.roster[id] = { ...getProgress(player, id), owned: true, star: maxStarForTemplate(id), cardShards: 0 };
   player = { ...player, currencies: { ...player.currencies, ticket: 10 } };
@@ -109,13 +107,16 @@ test('max-star pulls automatically grant dust rather than useless shards', () =>
   const result = pullGacha(player, 10);
   assert.ok(result.ok);
   assert.equal(result.items.length, 10);
-  assert.ok(result.items.every(item => item.shardsGained === 0 && (item.stardustGained ?? 0) > 0));
+  assert.ok(result.items.every(item => item.shardsGained === 0 && ((item.ticketGained ?? 0) > 0 || (item.goldGained ?? 0) > 0)));
   assert.equal(result.state.currencies.stardust, player.currencies.stardust);
+  assert.equal(result.state.currencies.fateToken ?? 0, player.currencies.fateToken ?? 0);
   assert.equal(
-    (result.state.currencies.ticket ?? 0) * 100 + (result.state.currencies.fateToken ?? 0),
-    ((player.currencies.ticket ?? 0) - 10) * 100 +
-      (player.currencies.fateToken ?? 0) +
-      result.items.reduce((sum, item) => sum + item.stardustGained!, 0),
+    result.state.currencies.ticket,
+    (player.currencies.ticket ?? 0) - 10 + result.items.reduce((sum, item) => sum + (item.ticketGained ?? 0), 0),
+  );
+  assert.equal(
+    result.state.gold,
+    player.gold + result.items.reduce((sum, item) => sum + (item.goldGained ?? 0), 0),
   );
   assert.deepEqual(player, before);
 });

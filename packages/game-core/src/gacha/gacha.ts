@@ -39,8 +39,12 @@ export interface GachaPullItem {
   kind: GachaPullKind;
   /** 重复时增加的碎片数 */
   shardsGained: number;
-  /** 满星重复直接转为星尘；旧揭晓记录缺此字段按0显示。 */
+  /** @deprecated V26 单通货收敛：满星重复改为直接返还寻访帖或灵石，不再产出寻访缘分 */
   stardustGained?: number;
+  /** V26 单通货收敛：满星史诗/稀有重复直接返还的灵石 */
+  goldGained?: number;
+  /** V26 单通货收敛：满星传说重复直接返还的寻访帖 */
+  ticketGained?: number;
 }
 
 export type GachaPullResult =
@@ -141,18 +145,32 @@ function applyOnePull(state: PlayerState, templateId: string): { state: PlayerSt
       item: { templateId, name: t.name, rarity: t.rarity, kind: 'new', shardsGained: 0 },
     };
   }
-  const stardustGained = progress.star >= maxStarForTemplate(templateId) ? MAX_STAR_DUPLICATE_DUST[t.rarity] : 0;
-  progress.cardShards = (progress.cardShards ?? 0) + (stardustGained ? 0 : 1);
+  const atMax = progress.star >= maxStarForTemplate(templateId);
+  const ticketGained = atMax && t.rarity === 'legendary' ? 1 : 0;
+  const goldGained = atMax && t.rarity !== 'legendary' ? (t.rarity === 'epic' ? 180 : 100) : 0;
+  progress.cardShards = (progress.cardShards ?? 0) + (atMax ? 0 : 1);
   let next: PlayerState = {
     ...state,
     roster: { ...state.roster, [templateId]: progress },
   };
-  if (stardustGained > 0) {
-    next = grantCurrency(next, 'fateToken', stardustGained);
+  if (ticketGained > 0) {
+    next = { ...next, currencies: { ...next.currencies, ticket: (next.currencies.ticket ?? 0) + ticketGained } };
+  }
+  if (goldGained > 0) {
+    next = { ...next, gold: (next.gold ?? 0) + goldGained };
   }
   return {
     state: next,
-    item: { templateId, name: t.name, rarity: t.rarity, kind: 'duplicate', shardsGained: stardustGained ? 0 : 1, stardustGained },
+    item: {
+      templateId,
+      name: t.name,
+      rarity: t.rarity,
+      kind: 'duplicate',
+      shardsGained: atMax ? 0 : 1,
+      stardustGained: 0,
+      ...(goldGained > 0 ? { goldGained } : {}),
+      ...(ticketGained > 0 ? { ticketGained } : {}),
+    },
   };
 }
 
@@ -218,7 +236,9 @@ export function pullGacha(state: PlayerState, times = 1): GachaPullResult {
   const summary = items
     .map((it) => {
       const tag = RARITY_LABELS[it.rarity];
-      return it.kind === 'new' ? `新·${tag}${it.name}` : `重复·${tag}${it.name}+${it.stardustGained ? `${it.stardustGained}寻访缘分` : '碎片'}`;
+      return it.kind === 'new'
+        ? `新·${tag}${it.name}`
+        : `重复·${tag}${it.name}${it.ticketGained ? `+${it.ticketGained}寻访帖` : it.goldGained ? `+${it.goldGained}灵石` : '+碎片'}`;
     })
     .join('、');
   const deployHint = teachAutoDeployed

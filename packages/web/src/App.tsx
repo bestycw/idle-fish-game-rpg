@@ -288,17 +288,29 @@ export default function App() {
   const dojoNavBadge = useMemo(() => {
     if (!progression.tabs.workshop) return false;
     const view = getIdleDojoView(player);
-    // 严格收敛黄点疲劳：仅在灵脉蓄满 ≥4 小时、尚未铸本命或行囊有新奇珍时亮标
-    const dojoSub = progression.features.idleDojo && view.active && view.readyHours >= 4;
+    // 新开洞府未启灵脉、灵脉蓄满 ≥4 小时、尚未铸本命或行囊有新奇珍时亮标
+    const dojoSub = progression.features.idleDojo && (!view.active || view.readyHours >= 4);
     const artifactSub =
       progression.features.natalArtifact &&
       (!player.natalArtifact || totalTreasureCount(player) > 0);
     return dojoSub || artifactSub;
   }, [player, progression.tabs.workshop, progression.features.idleDojo, progression.features.natalArtifact]);
+  const codexNavBadge = useMemo(() => {
+    if (!progression.tabs.codex) return false;
+    const activeCircuits = (player.customLaws ?? []).filter((l) => l && l.enabled !== false).length;
+    return activeCircuits === 0;
+  }, [player.customLaws, progression.tabs.codex]);
   const gachaNavBadge = useMemo(() => {
     if (!progression.features.gacha) return false;
-    return (player.currencies?.ticket ?? 0) >= 1;
-  }, [player.currencies?.ticket, progression.features.gacha]);
+    const hasTickets = (player.currencies?.ticket ?? 0) >= 1;
+    const aspects = player.soulAspects;
+    const hasUnmountedAspect =
+      progression.features.soulAspects &&
+      Boolean(aspects) &&
+      Object.keys(aspects?.owned ?? {}).length > 0 &&
+      Object.keys(aspects?.mounted ?? {}).length === 0;
+    return hasTickets || hasUnmountedAspect;
+  }, [player.currencies?.ticket, player.soulAspects, progression.features.gacha, progression.features.soulAspects]);
   const visiblePrimaryTabs = useMemo<PrimaryNavTab[]>(() => {
     const order: PrimaryNavTab[] = ['home', 'trials', 'characters', 'workshop', 'codex'];
     return order.filter((t) => progression.tabs[t]);
@@ -687,7 +699,7 @@ export default function App() {
       ? chapterPendingWaves
         ? `主线 · ${formatChapterBattleWaveProgress(chapterPendingWaves)}`
         : player.battleSession?.regionChallenge?.finale
-          ? `破劫飞升 · 第 ${player.battleSession.regionChallenge.regionOrder} 重天劫`
+          ? `破劫飞升 · 第 ${player.battleSession.regionChallenge.regionOrder} 劫`
           : '山海试炼'
       : isGearDungeonId(battleCtrl.activeDungeonId)
         ? tGearDungeonName(battleCtrl.activeDungeonId, resolveWorldPreset(player))
@@ -801,6 +813,7 @@ export default function App() {
               trials: trialsNavBadge,
               workshop: dojoNavBadge,
               characters: gachaNavBadge,
+              codex: codexNavBadge,
             }}
           />
         ) : undefined
@@ -1021,7 +1034,7 @@ export default function App() {
               pushNotice={pushNotice}
               onOpenCharacter={(id) => openCharacter(id, 'gacha')}
               onTrials={() => {
-                setTrialsCategory(progression.features.dungeonsTower ? 'dungeons' : 'expedition');
+                setTrialsCategory('expedition');
                 setScreen('trials');
               }}
               lastItems={lastGachaItems}

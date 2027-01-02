@@ -157,7 +157,7 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
           title: '工位没变，你踏入了山海劫域',
           lines: [
             '现实里一小时，异界已是一场周天吐纳。',
-            '抬头望去，一座玄铁古廊已在写字楼窗外铺开——古今名宿【' + companionName + '】正负剑相候。',
+            '抬头望去，一座玄铁古廊已在写字楼窗外铺开——古今名宿【' + companionName + '】正仗兵相候。',
           ],
           cta: '迎上前去 →',
         },
@@ -266,27 +266,20 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
             >
               提剑入界 · 开启首战 →
             </button>
-            <button
-              type="button"
-              className="btn-jade w-full py-2.5 text-xs"
-              onClick={() => setReadFullPrologue(true)}
-            >
-              细读完整双界序章（9 幕职场修仙剧情）
-            </button>
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-0.5 text-xs">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-0.5 text-xs">
               <button
                 type="button"
-                className="min-h-[34px] rounded-lg px-3 py-1.5 text-stone-400 transition hover:bg-white/[0.04] hover:text-stone-200"
-                onClick={() => onStartFirstExpedition(finalizeQuickStart())}
+                className="min-h-[36px] rounded-lg px-3 py-1.5 text-stone-300 transition hover:bg-white/[0.05] hover:text-amber-100"
+                onClick={() => setReadFullPrologue(true)}
               >
-                跳过开场 · 直入首战
+                细读完整双界序章
               </button>
               <button
                 type="button"
-                className="min-h-[34px] rounded-lg px-3 py-1.5 text-stone-400 transition hover:bg-white/[0.04] hover:text-stone-200"
+                className="min-h-[36px] rounded-lg px-3 py-1.5 text-stone-400 transition hover:bg-white/[0.04] hover:text-stone-200"
                 onClick={skipAll}
               >
-                直入仙途主庭
+                老修士直入仙途
               </button>
             </div>
           </div>

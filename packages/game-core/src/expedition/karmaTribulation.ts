@@ -689,7 +689,7 @@ export function challengeHeartDemon(
     next = grantSecretDiscovery(next, 'secret_aspect_destiny').state;
   }
 
-  next = { ...next, seed: next.seed + 1, wins: next.wins + 1 };
+  next = { ...next, seed: next.seed + 1, wins: fullPayout ? next.wins + 1 : next.wins };
   const nextClears = fullPayout ? prev.demonClears + 1 : prev.demonClears;
   // 每日超限后仅清劫气与重选剥离件，不再白嫖刷新 3 趟「道心通明」
   const nextLucid = fullPayout ? Math.min(3, prev.lucidRunsLeft + 1) : prev.lucidRunsLeft;

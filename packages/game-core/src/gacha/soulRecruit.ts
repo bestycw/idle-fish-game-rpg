@@ -146,15 +146,16 @@ function applyCoreOnePull(
     };
   }
   const atMax = progress.star >= maxStarForTemplate(templateId);
-  const dust = atMax ? MAX_STAR_DUPLICATE_DUST[t.rarity] : 0;
+  const ticketGained = atMax && t.rarity === 'legendary' ? 1 : 0;
+  const goldGained = atMax && t.rarity !== 'legendary' ? (t.rarity === 'epic' ? 180 : 100) : 0;
   progress.cardShards = (progress.cardShards ?? 0) + (atMax ? 0 : 1);
   let next: PlayerState = { ...state, roster: { ...state.roster, [templateId]: progress } };
-  if (dust > 0) {
-    // V25 单通货收敛：满星绝品直接返还寻访帖 ×1，珍/良品返灵石与悟道印
+  if (atMax) {
+    // V26 单通货彻底收敛：满星传说直接返还寻访帖 ×1，史诗/稀有返还灵石，绝不再泄漏已退役「寻访缘分」字段
     const gains =
-      t.rarity === 'legendary'
-        ? [{ itemId: 'ticket', count: 1 }]
-        : [{ itemId: 'gold', count: t.rarity === 'epic' ? 180 : 100 }];
+      ticketGained > 0
+        ? [{ itemId: 'ticket', count: ticketGained }]
+        : [{ itemId: 'gold', count: goldGained }];
     const tx = transactItems(next, { gain: gains });
     if (tx.ok) next = tx.state;
   }
@@ -166,7 +167,9 @@ function applyCoreOnePull(
       rarity: t.rarity,
       kind: 'duplicate',
       shardsGained: atMax ? 0 : 1,
-      stardustGained: dust,
+      stardustGained: 0,
+      ...(goldGained > 0 ? { goldGained } : {}),
+      ...(ticketGained > 0 ? { ticketGained } : {}),
     },
   };
 }
@@ -252,7 +255,7 @@ export function pullCoreBodies(
       const tag = RARITY_LABELS[it.rarity];
       return it.kind === 'new'
         ? `新·${tag}${it.name}`
-        : `重复·${tag}${it.name}${it.stardustGained ? `+${it.stardustGained}寻访缘分` : '+碎片'}`;
+        : `重复·${tag}${it.name}${it.ticketGained ? `+${it.ticketGained}寻访帖` : it.goldGained ? `+${it.goldGained}灵石` : '+碎片'}`;
     })
     .join('、');
 

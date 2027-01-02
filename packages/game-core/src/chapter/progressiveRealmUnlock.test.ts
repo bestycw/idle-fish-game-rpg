@@ -237,13 +237,18 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     }
   });
 
-  it('防白嫖回归：炼气期 pushMoyuGamble 自动回落安全摸鱼（零劫气零连押）', () => {
-    const p = createInitialPlayer(1006);
-    assert.equal(canUseMoyuGamble(p), false);
-    const res = pushMoyuGamble(p, Date.UTC(2026, 6, 2, 10, 0, 0));
-    assert.equal(res.ok, true);
-    assert.equal(res.state.idleDojo?.gambleStreak ?? 0, 0);
-    assert.equal(res.state.karma?.heat ?? 0, 0);
+  it('V26 A2 回归：Act 1 洞府未启前 pushMoyuGamble 安全回落，Act 2 洞府初开立即可连押加码', () => {
+    const act1 = createInitialPlayer(1006);
+    assert.equal(canUseMoyuGamble(act1), false);
+    const res1 = pushMoyuGamble(act1, Date.UTC(2026, 6, 2, 10, 0, 0));
+    assert.equal(res1.ok, true);
+    assert.equal(res1.state.idleDojo?.gambleStreak ?? 0, 0);
+    // Act 2（首探结束洞府初开）立即可连押加码，与按钮文案 100% 一致
+    const act2 = { ...act1, wins: 1 };
+    assert.equal(canUseMoyuGamble(act2), true);
+    const res2 = pushMoyuGamble(act2, Date.UTC(2026, 6, 2, 10, 0, 0));
+    assert.equal(res2.ok, true);
+    assert.equal(res2.state.idleDojo?.gambleStreak, 1);
   });
 
   it('千级破境门槛 + 压境夯基单调更强不变量（Lv.99 拦截、Lv.100 可破、Lv.250 破境保等级且凝底蕴不倒退）', () => {

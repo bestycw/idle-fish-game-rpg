@@ -233,11 +233,13 @@ describe('Phase 1c: 36 Core Bodies + 72 Soul Aspects + Bidirectional Bonds', () 
     assert.equal(norm.mounted.hero, 'aspect_morph_chain', 'legacy characterMorph should auto-mount');
     assert.equal(norm.owned.aspect_caocao?.rank, 2, 'legacy 2-star caocao should auto-unlock Rank 2 aspect');
 
-    // Voluntary reclaim refunds xiuwei + fate_token + shards without deleting core bodies
+    // Voluntary reclaim refunds xiuwei + gold/tickets (zero fateToken) without deleting core bodies
     const reclaimed = reclaimExpandBodiesToAspects(loaded);
     assert.equal(reclaimed.ok, true);
     assert.equal(reclaimed.convertedCount, 1);
     assert.ok(reclaimed.refundedXiuwei > 0);
-    assert.ok(reclaimed.refundedFateToken > 0);
+    assert.equal(reclaimed.refundedFateToken, 0);
+    assert.equal(reclaimed.state.currencies.fateToken ?? 0, 0);
+    assert.ok(reclaimed.state.gold > loaded.gold || getItemCount(reclaimed.state, 'ticket') > getItemCount(loaded, 'ticket'));
   });
 });

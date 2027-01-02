@@ -72,6 +72,12 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
     }
     return result.state;
   });
+  const isMaxed = selected.enhanceLevel >= ENHANCE_MAX;
+  const stonesOwned = player.enhanceStones ?? 0;
+  const goldShortOnce = !once.ready ? Math.max(0, once.gold - player.gold) : 0;
+  const stoneShortOnce = !once.ready ? Math.max(0, once.stones - stonesOwned) : 0;
+  const goldShortBatch = !batch.ready ? Math.max(0, batch.gold - player.gold) : 0;
+  const stoneShortBatch = !batch.ready ? Math.max(0, batch.stones - stonesOwned) : 0;
   const inheritReason = selected.enhanceLevel <= 0 ? '来源尚未强化。' : !target ? '没有强化更低的同槽位目标。' : player.gold < ENHANCE_INHERIT_GOLD ? `还缺继承费用：${goldName}${ENHANCE_INHERIT_GOLD}。` : '';
   return <section className="enhance-workbench" aria-label="装备强化工作台">
     <aside className="enhance-directory">
@@ -104,7 +110,26 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
           data-equip-id={item.id}
           onClick={() => setTargetId(item.id)}>{equipmentDisplayName(item)} <small className="text-stone-400">({wearerNameForItem(player, item.id) ?? '行囊'})</small> <b>+{item.enhanceLevel}</b></button>)}</div>
           : <p className="stage-help">请先选择已强化（≥+1）的同槽位源装备。</p>}</div> : null}
-      {before && after ? <section className="enhance-preview" aria-label="加工属性预览">
+      {mode === 'enhance' && isMaxed ? (
+        <section
+          aria-label="强化满级印章"
+          className="rounded-xl border border-amber-400/55 bg-gradient-to-br from-amber-500/18 via-[#192329]/95 to-[#0f191f]/98 px-4 py-4 text-center space-y-2.5 shadow-[0_0_24px_rgba(245,158,11,0.16)]"
+        >
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-500/20 px-3 py-0.5 font-mono text-[11px] font-bold text-amber-200">
+            ✦ 已臻化境 · 满级 +{ENHANCE_MAX}
+          </div>
+          <p className="text-xs text-stone-200">
+            此灵器基础属性已淬炼至极境。后续获得更高品阶同槽位灵器时，可无损转移全部强化等级。
+          </p>
+          <button
+            type="button"
+            onClick={() => setMode('inherit')}
+            className="btn-jade btn-jade--gold px-4 py-1.5 text-xs font-semibold"
+          >
+            前往强化继承 →
+          </button>
+        </section>
+      ) : before && after ? <section className="enhance-preview" aria-label="加工属性预览">
         <header><strong>{mode === 'inherit' ? '目标继承后' : `强化至 +${milestone} 后`}</strong><span>阶段目标 · 保留原有词缀</span></header>
         <div>{rows.map(key => {
           const bVal = isScaledStatKey(key) ? displayStat(before[key]) : before[key];
@@ -135,13 +160,45 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
           </div>
         ) : null}
       </section> : null}
-      {mode === 'enhance' ? <div className="enhance-actions">
-        <button type="button" className={batch.ready ? 'stage-primary' : 'stage-ghost opacity-55 cursor-not-allowed'} disabled={!batch.ready} onClick={() => upgrade(milestone)}>
-          强化至 +{milestone} <small className="resource-with-label">{batch.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{batch.stones}{stoneName}</small></button>
-        <button type="button" className={once.ready ? (batch.ready ? 'stage-ghost' : 'stage-primary') : 'stage-ghost opacity-55 cursor-not-allowed'} disabled={!once.ready} onClick={() => upgrade(selected.enhanceLevel + 1)}>
-          强化一次 <small className="resource-with-label">{once.gold}{goldName} · <ResourceArt itemId="enhance_stone" preset={preset} />{once.stones}{stoneName}</small></button>
+      {mode === 'enhance' && !isMaxed ? <div className="enhance-actions">
+        <button
+          type="button"
+          className={batch.ready ? 'stage-primary' : 'stage-ghost !border-rose-400/35 !bg-white/[0.04] !text-stone-200/90 cursor-not-allowed'}
+          disabled={!batch.ready}
+          onClick={() => upgrade(milestone)}
+        >
+          强化至 +{milestone}{' '}
+          <small className="resource-with-label">
+            <span className={goldShortBatch > 0 ? 'font-semibold text-rose-300' : ''}>
+              {batch.gold}{goldName}{goldShortBatch > 0 ? `(缺${goldShortBatch})` : ''}
+            </span>
+            {' · '}
+            <ResourceArt itemId="enhance_stone" preset={preset} />
+            <span className={stoneShortBatch > 0 ? 'font-semibold text-rose-300' : ''}>
+              {batch.stones}{stoneName}{stoneShortBatch > 0 ? `(缺${stoneShortBatch})` : ''}
+            </span>
+          </small>
+        </button>
+        <button
+          type="button"
+          className={once.ready ? (batch.ready ? 'stage-ghost' : 'stage-primary') : 'stage-ghost !border-rose-400/35 !bg-white/[0.04] !text-stone-200/90 cursor-not-allowed'}
+          disabled={!once.ready}
+          onClick={() => upgrade(selected.enhanceLevel + 1)}
+        >
+          强化一次{' '}
+          <small className="resource-with-label">
+            <span className={goldShortOnce > 0 ? 'font-semibold text-rose-300' : ''}>
+              {once.gold}{goldName}{goldShortOnce > 0 ? `(缺${goldShortOnce})` : ''}
+            </span>
+            {' · '}
+            <ResourceArt itemId="enhance_stone" preset={preset} />
+            <span className={stoneShortOnce > 0 ? 'font-semibold text-rose-300' : ''}>
+              {once.stones}{stoneName}{stoneShortOnce > 0 ? `(缺${stoneShortOnce})` : ''}
+            </span>
+          </small>
+        </button>
         {!once.ready ? (
-          <p role="status">
+          <p role="status" className="text-rose-200/90">
             {batch.ready || once.reason === batch.reason
               ? once.reason
               : `单次：${once.reason} · 阶段 +${milestone}：${batch.reason}`}
@@ -151,15 +208,15 @@ export function EnhanceWorkbench({ player, setPlayer, pushNotice }: {
         ) : (
           <p>100%成功 · 每级基础属性 +12%（+5 达 +60%）· 词缀保持不变</p>
         )}
-      </div> : <div className="enhance-actions">
-        <button type="button" className={inheritReason ? 'stage-ghost opacity-55 cursor-not-allowed' : 'stage-primary'} disabled={Boolean(inheritReason)} onClick={() => target && setPlayer(state => {
+      </div> : mode === 'inherit' ? <div className="enhance-actions">
+        <button type="button" className={inheritReason ? 'stage-ghost !border-white/15 !text-stone-300/80 cursor-not-allowed' : 'stage-primary'} disabled={Boolean(inheritReason)} onClick={() => target && setPlayer(state => {
           const result = inheritEnhance(state, selected.id, target.id);
           pushNotice(result.message); return result.state;
         })}>继承强化 <small>{goldName}{ENHANCE_INHERIT_GOLD} · 不销毁装备</small></button>
         {targets.length > 0 || !inheritReason ? (
           <p role="status">{inheritReason || `来源回到+0，目标变为+${selected.enhanceLevel}。不覆盖更高强化，仅转移强化等级，保留原有词缀。`}</p>
         ) : null}
-      </div>}
+      </div> : null}
     </div>
   </section>;
 }

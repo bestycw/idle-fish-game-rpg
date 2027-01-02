@@ -1658,8 +1658,7 @@ export function useExpeditionConsumable(
     return { ok: true, state: { ...spent.state, expeditionRun: nextRun }, message: '全队已服调息丹，生命回复 35%。' };
   }
 
-  // 悟道茶：重置当前层岔路并 +2 心境
-  const codex = normalizeDaoCodex(spent.state.daoCodex);
+  // 悟道茶（V26 A1 消除灵石买茶换悟道印循环套娃）：重窥本层迷雾岔路，并为全队下战赐福 +15 灵气
   const newSeed = (run.seed + run.depth * 97 + 13) >>> 0;
   const deployed = Object.keys(run.formation);
   const avgHp = deployed.reduce((sum, id) => sum + (run.hpRatios[id] ?? 1), 0) / Math.max(1, deployed.length);
@@ -1678,17 +1677,17 @@ export function useExpeditionConsumable(
   const nextRun: ExpeditionRun = {
     ...run,
     seed: newSeed,
+    nextBattleBonusQi: Math.min(60, (run.nextBattleBonusQi ?? 0) + 15),
     currentChoices: refreshedChoices,
-    history: [...run.history, '饮悟道茶：悟道印 +2，重窥本层迷雾岔路。'].slice(-16),
+    history: [...run.history, '饮悟道茶：下战全队灵气 +15，重窥本层迷雾岔路。'].slice(-16),
   };
   return {
     ok: true,
     state: {
       ...spent.state,
-      daoCodex: { ...codex, mindset: codex.mindset + 2 },
       expeditionRun: nextRun,
     },
-    message: '悟道印 +2，本层岔路已重新推演。',
+    message: '下战全队灵气 +15，本层岔路已重新推演。',
   };
 }
 
@@ -1737,11 +1736,12 @@ function finalizeExpeditionPayout(
   const realm = getExpeditionRealm(run.realmId)!;
   const greedBonus = run.blessings.includes('blessing_greed_banner') ? 1.45 : 1;
   const isEmpowered = run.mode === 'empowered' || EXPEDITION_ECONOMY_CONFIG.freeStaminaMode;
+  const zeroBattleFreeRetreat = !isEmpowered && outcome === 'retreated' && (run.battlesWon ?? 0) === 0;
   const today = expeditionDayKey();
   const curMetaForCap = normalizeExpeditionMeta(player.expeditionMeta);
   const usedFreeToday =
     curMetaForCap.freeExploreRewardDay === today ? (curMetaForCap.freeExploreRewardCount ?? 0) : 0;
-  const freeExploreHasReward = !isEmpowered && usedFreeToday < FREE_EXPLORE_DAILY_REWARD_LIMIT;
+  const freeExploreHasReward = !isEmpowered && !zeroBattleFreeRetreat && usedFreeToday < FREE_EXPLORE_DAILY_REWARD_LIMIT;
   const freeExploreCapped = !isEmpowered && !freeExploreHasReward;
 
   const modeMult = isEmpowered
@@ -1753,9 +1753,9 @@ function finalizeExpeditionPayout(
   const ascMult = ascensionLootMultiplier(player);
   const totalMult = run.riskMultiplier * greedBonus * modeMult * outcomeRatio * ascMult;
 
-  const gold = freeExploreCapped ? 0 : Math.max(0, Math.round(run.bag.gold * totalMult));
-  const fragments = freeExploreCapped ? 0 : Math.max(0, Math.round(run.bag.fragments * totalMult));
-  const enhanceStones = freeExploreCapped ? 0 : Math.max(0, Math.round(run.bag.enhanceStones * totalMult));
+  const gold = freeExploreCapped || zeroBattleFreeRetreat ? 0 : Math.max(0, Math.round(run.bag.gold * totalMult));
+  const fragments = freeExploreCapped || zeroBattleFreeRetreat ? 0 : Math.max(0, Math.round(run.bag.fragments * totalMult));
+  const enhanceStones = freeExploreCapped || zeroBattleFreeRetreat ? 0 : Math.max(0, Math.round(run.bag.enhanceStones * totalMult));
   const herbs = 0;
   const spiritOre = !isEmpowered || outcome === 'defeated' ? 0 : run.bag.spiritOre;
   // V25 单通货收敛：秘境常态通过「历练赠帖 0/60」攒整张寻访帖；深渊/三煞及以上通关额外直赠寻访帖 ×1，彻底移除寻访缘分碎片
@@ -1847,7 +1847,7 @@ function finalizeExpeditionPayout(
   }
   const growthNote =
     isEmpowered && (xiuweiGain > 0 || partyExpPerMember > 0)
-      ? `，修为 +${xiuweiGain}，出战经验 +${partyExpPerMember}${expPillCount > 0 ? `，${expPillLabel} ×${expPillCount}` : ''}${milestoneNote}`
+      ? `，修为 +${xiuweiGain}，道脉经验 +${partyExpPerMember}${expPillCount > 0 ? `，${expPillLabel} ×${expPillCount}` : ''}${milestoneNote}`
       : milestoneNote;
 
   // 通关或燃引魔香深入 4 层以上：额外掉落 1 枚随机历史名宿残魂（仅满额出征、法相已启封且非首探时掉落，堵死 0 体力刷残魂）
@@ -1902,10 +1902,9 @@ function finalizeExpeditionPayout(
     ? `，天材地宝：${keptTreasures.map((id) => HEAVENLY_TREASURE_MAP.get(id)?.name ?? id).join('、')}`
     : '';
 
-  // 秘境行 2.0 + 破劫跨系统咬合：发放统一「悟道印」（0 体力每日限 2 趟且封顶 ≤3 印；0 战非战斗路径瞬撤严格 0 印 0 劫气堵死白嫖！）
+  // 秘境行 2.0 + 破劫跨系统咬合：发放统一「悟道印」（0 体力每日限 2 趟且封顶 ≤3 印；0 战非战斗路径瞬撤严格 0 印 0 灵石 0 劫气堵死白嫖！）
   const shaTier = run.shaTier ?? 0;
   const shaSpec = getShaTierSpec(shaTier);
-  const zeroBattleFreeRetreat = !isEmpowered && outcome === 'retreated' && (run.battlesWon ?? 0) === 0;
   const earnedSeals =
     freeExploreCapped || zeroBattleFreeRetreat
       ? 0
@@ -2351,13 +2350,14 @@ function executeExpeditionBattle(
   if (isNoviceCorridor) {
     battle.maxTurns = Math.max(battle.maxTurns, run.maidenFree ? 42 : 36);
   }
-  if (run.maidenFree || (isNoviceCorridor && winsNow <= 4)) {
-    const shieldCapPct = run.maidenFree ? 0.08 : winsNow <= 1 ? 0.13 : winsNow === 2 ? 0.16 : winsNow === 3 ? 0.19 : 0.21;
-    const minionHpMult = run.maidenFree ? 0.65 : winsNow <= 1 ? 0.8 : winsNow === 2 ? 0.86 : winsNow === 3 ? 0.9 : 0.94;
-    const minionDefMult = run.maidenFree ? 0.54 : winsNow <= 1 ? 0.76 : winsNow === 2 ? 0.84 : winsNow === 3 ? 0.9 : 0.94;
-    const bossHpMult = run.maidenFree ? 0.58 : winsNow <= 1 ? 0.65 : winsNow === 2 ? 0.74 : winsNow === 3 ? 0.82 : 0.9;
-    const bossDefMult = run.maidenFree ? 0.45 : winsNow <= 1 ? 0.7 : winsNow === 2 ? 0.8 : winsNow === 3 ? 0.88 : 0.92;
-    const noviceAtkBoost = run.maidenFree ? (isBoss ? 0.95 : 1.03) : winsNow <= 1 ? 1.46 : winsNow === 2 ? 1.34 : 1.22;
+  if (run.maidenFree || (isNoviceCorridor && winsNow <= 4) || (run.realmId === 'realm_shield_corridor' && shaTier === 1 && winsNow <= 2)) {
+    const isEarlySha1 = !run.maidenFree && !isNoviceCorridor && shaTier === 1;
+    const shieldCapPct = run.maidenFree ? 0.08 : isEarlySha1 ? 0.16 : winsNow <= 1 ? 0.13 : winsNow === 2 ? 0.16 : winsNow === 3 ? 0.19 : 0.21;
+    const minionHpMult = run.maidenFree ? 0.65 : isEarlySha1 ? 0.82 : winsNow <= 1 ? 0.8 : winsNow === 2 ? 0.86 : winsNow === 3 ? 0.9 : 0.94;
+    const minionDefMult = run.maidenFree ? 0.54 : isEarlySha1 ? 0.82 : winsNow <= 1 ? 0.76 : winsNow === 2 ? 0.84 : winsNow === 3 ? 0.9 : 0.94;
+    const bossHpMult = run.maidenFree ? 0.58 : isEarlySha1 ? 0.72 : winsNow <= 1 ? 0.65 : winsNow === 2 ? 0.74 : winsNow === 3 ? 0.82 : 0.9;
+    const bossDefMult = run.maidenFree ? 0.45 : isEarlySha1 ? 0.78 : winsNow <= 1 ? 0.7 : winsNow === 2 ? 0.8 : winsNow === 3 ? 0.88 : 0.92;
+    const noviceAtkBoost = run.maidenFree ? (isBoss ? 0.95 : 1.03) : isEarlySha1 ? 1.05 : winsNow <= 1 ? 1.46 : winsNow === 2 ? 1.34 : 1.22;
     // 静态最低攻击底线（绝不读玩家属性）：前两层跨过低防阈值（告别开场固定 -10 木桩），同时保持首探 ≥96% 稳胜！
     const staticAtkFloor = run.maidenFree
       ? run.depth <= 2

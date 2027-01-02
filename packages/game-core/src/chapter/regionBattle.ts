@@ -57,24 +57,22 @@ export function buildRegionBattle(state: PlayerState) {
   const marks = choice.finale && choice.dangerLevel === 0 ? (choice.thunderMarks ?? 0) : 0;
   const relief = marks > 0 ? overLevelThunderRelief(state) : 0;
   const mult = resolveThunderMarkMultipliers(marks, relief);
-  // 1~3 重引雷纹时基于该关自身 0 纹底板按雷纹精确倍率（hpMult/atkMult/defMult）同源放大，
-  // 彻底杜绝旧版切到高重基准导致 1~3 重 1 纹暴涨 9.7x~24.2x 悬崖的问题！
-  const lowOrderThunder = choice.finale && choice.dangerLevel === 0 && choice.regionOrder <= 3 && marks > 0;
-  const battlePressure = lowOrderThunder ? details.pressure / Math.max(0.01, mult.pressureMult) : details.pressure;
   const battle = createBattle(buildPlayerParty(state), state.seed + state.wins + 1000, index, {
-    ...createBattleDisplayOpts(state, index), pressure: battlePressure,
+    ...createBattleDisplayOpts(state, index), pressure: details.pressure,
     encounterDisplayName: details.title, encounterModifierIds: details.modifierIds,
     rollEncounterModifiers: details.modifierIds === undefined,
   });
   prepareTwin(state, battle);
   prepareShadows(state, battle);
   applyOuterDaoHooksOnBattle(state, battle);
-  // 4~10 重关底采用统一单调基准表（ASCENSION_ORDER_BENCHMARKS × mult）；1~3 重引雷纹严格按自身 0 纹底板 × mult，
-  // 确保全 1~10 重前后端倍率 100% 同源一致且严格单调！
-  const useHighOrderBenchmark = choice.finale && choice.dangerLevel === 0 && choice.regionOrder >= 4;
-  if (useHighOrderBenchmark) {
+  // 全 1~10 劫关底统一接入严格单调基准表（ASCENSION_ORDER_BENCHMARKS × mult），彻底消灭 3→4 劫 17× 断崖与裸队平推 1~3 劫！
+  const useAscensionBenchmark = choice.finale && choice.dangerLevel === 0;
+  if (useAscensionBenchmark) {
     const staticSpec = ascensionOrderBenchmark(choice.regionOrder);
     battle.tribulationThunderMarks = marks;
+    if (choice.regionOrder >= 4) {
+      battle.antiFtkTurn1 = true;
+    }
     for (const foe of battle.enemy.units) {
       if (foe.rank === 'boss') {
         foe.maxHp = Math.max(foe.maxHp, Math.round(staticSpec.bossHp * mult.hpMult));
@@ -95,23 +93,8 @@ export function buildRegionBattle(state: PlayerState) {
         foe.critRating = (foe.critRating ?? 0) + (choice.regionOrder >= 8 ? 14 : 0) + mult.critBonus;
       }
     }
-  } else if (lowOrderThunder) {
-    battle.tribulationThunderMarks = marks;
-    for (const foe of battle.enemy.units) {
-      foe.maxHp = Math.max(1, Math.round(foe.maxHp * mult.hpMult));
-      foe.hp = foe.maxHp;
-      foe.atk = Math.max(1, Math.round(foe.atk * mult.atkMult));
-      foe.def = Math.max(1, Math.round(foe.def * mult.defMult));
-      foe.res = Math.max(1, Math.round(foe.res * mult.defMult));
-      if (foe.rank === 'boss') {
-        foe.shield += Math.round(foe.maxHp * mult.extraShieldPct);
-      } else if (marks >= 2) {
-        foe.shield += Math.round(foe.maxHp * 0.08 * marks);
-      }
-      foe.critRating = (foe.critRating ?? 0) + mult.critBonus;
-    }
   }
-  // 真实挂载十重破劫劫主反制机制（铁壁/荆棘毒壳/生泉自愈/蜂巢影潮/裂魂抽气/玄盾叠浪/残血狂暴/万毒侵脉/绝域反噬/万法终劫）
+  // 真实挂载十劫劫主反制机制（铁壁/荆棘毒壳/生泉自愈/蜂巢影潮/裂魂抽气/玄盾叠浪/残血狂暴/万毒侵脉/绝域反噬/万法终劫）
   if (choice.finale && choice.dangerLevel === 0) {
     applyTribulationMechanicOnBattle(battle, choice.regionOrder);
   }

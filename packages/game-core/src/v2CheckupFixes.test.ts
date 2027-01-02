@@ -123,6 +123,16 @@ import {
   chooseDaoBranch,
   applyBuildShareCode,
   syncExpeditionRunFormation,
+  canUseMoyuGamble,
+  hasUpgradedMoyuGamble,
+  pushMoyuGamble,
+  cashOutMoyuGamble,
+  DAO_SEAL_EXCHANGE_OFFERS,
+  absorbLegacySpiritOre,
+  getTreasureAuctionReward,
+  previewBreakthroughStep,
+  resolveFormationResonances,
+  useExpeditionConsumable,
 } from './index.js';
 
 describe('V2 checkup P0 & P1 regression suite', () => {
@@ -847,6 +857,7 @@ describe('V2 checkup P0 & P1 regression suite', () => {
         expeditionRun: {
           ...s.expeditionRun!,
           depth: 3,
+          battlesWon: 2,
           phase: 'retreat_choice' as const,
           bag: {
             ...s.expeditionRun!.bag,
@@ -1539,6 +1550,159 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     assert.equal(prog2.features.idleDojo, true);
     assert.equal(prog2.features.moyuGamble, true, 'V25: moyuGamble must unlock immediately with Cave Dojo in Act 2');
     assert.equal(getSkill('skill_bajie').name, '九齿镇岳');
+  });
+
+  it('Wave 6 V26 regressions: single-ticket convergence, Cave Market daily lock, ATK monotonic overlevel, O3->O4 smooth, Moyu Gamble Act 2 & karma conservation, tea no-seal, hand-down auto-equip, iron_wall tank check', () => {
+    // 1. ISS-038: refreshCaveMarket preserves daily-locked offers (offer_fate / offer_exp_pills / offer_xiuwei)
+    let pMkt = { ...createInitialPlayer(6001), wins: 2, gold: 5000 };
+    const buyFate = buyCaveMarketOffer(pMkt, 'offer_fate');
+    assert.equal(buyFate.ok, true);
+    const refreshed = refreshCaveMarket(buyFate.state);
+    assert.equal(refreshed.ok, true);
+    const buyFateAgain = buyCaveMarketOffer(refreshed.state, 'offer_fate');
+    assert.equal(buyFateAgain.ok, false, 'ISS-038: refreshCaveMarket must not reset daily-locked offer_fate');
+
+    // 2. ISS-039: 0 ATK regressions across all 36 core heroes when breaking T0 -> T1 at Lv.100..1600
+    for (const id of CORE_BODY_IDS) {
+      const tpl = getTemplate(id)!;
+      for (const lv of [100, 300, 600, 1000, 1600]) {
+        const before = deriveGrowthStats(tpl, { templateId: id, level: lv, exp: 0, breakthroughTier: 0, cultivationNodes: 10, star: 0, owned: true, cardShards: 0 });
+        const after = deriveGrowthStats(tpl, { templateId: id, level: lv, exp: 0, breakthroughTier: 1, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 });
+        assert.ok(after.atk >= before.atk, `ISS-039: ${id} Lv.${lv} T0->T1 ATK regressed ${before.atk} -> ${after.atk}`);
+      }
+    }
+
+    // 3. ISS-040: O1..O10 benchmarks smooth (O3 -> O4 <= 2.5x)
+    const b3 = ascensionOrderBenchmark(3);
+    const b4 = ascensionOrderBenchmark(4);
+    assert.ok(b4.bossHp / b3.bossHp <= 2.5, `ISS-040: O3->O4 HP jump too steep: ${(b4.bossHp / b3.bossHp).toFixed(2)}x`);
+    assert.ok(b4.bossAtk / b3.bossAtk <= 2.2, `ISS-040: O3->O4 ATK jump too steep: ${(b4.bossAtk / b3.bossAtk).toFixed(2)}x`);
+
+    // 4. ISS-041 / 046 / 049 / 050: Single ticket economy (0 fateToken from auction/dupes) & unforged ore guard
+    let pAuc = grantHeavenlyTreasure(createInitialPlayer(6002), 'treasure_blood_orb', 1);
+    const expectedAuc = getTreasureAuctionReward('epic');
+    const aucRes = useHeavenlyTreasure(pAuc, 'treasure_blood_orb', 'auction_market');
+    assert.equal(aucRes.ok, true);
+    assert.equal(aucRes.state.currencies.fateToken ?? 0, 0, 'ISS-041: auction must yield 0 fateToken');
+    assert.equal(aucRes.state.gold - pAuc.gold, expectedAuc.gold);
+    assert.equal((aucRes.state.expeditionMeta?.seals ?? 0) - (pAuc.expeditionMeta?.seals ?? 0), expectedAuc.daoSeals);
+    const oreBlocked = absorbLegacySpiritOre(transactItems(createInitialPlayer(6002), { gain: [{ itemId: 'spirit_ore', count: 5 }] }).state);
+    assert.equal(oreBlocked.ok, false, 'ISS-046: absorbLegacySpiritOre must refuse when natalArtifact not forged');
+
+    // 5. ISS-001 / 022 / 043: Act 2 Day-1 Moyu Gamble works end-to-end & demonPrimary karma conserved 1m..720m
+    const pAct2 = { ...createInitialPlayer(6003), wins: 1 };
+    assert.equal(canUseMoyuGamble(pAct2), true, 'ISS-001/A2: canUseMoyuGamble must be true in Act 2');
+    assert.equal(hasUpgradedMoyuGamble(pAct2), false);
+    assert.equal(hasUpgradedMoyuGamble({ ...pAct2, chapterCleared: 1 }), true);
+    const gStart = pushMoyuGamble(pAct2);
+    assert.equal(gStart.ok, true);
+    const gSettle = cashOutMoyuGamble(gStart.state);
+    assert.equal(gSettle.ok, true);
+    const pDemonBranch = chooseDaoBranch({ ...createInitialPlayer(6004), chapterCleared: 1, wins: 4 }, 'demon').state;
+    const baseDemon = startIdleDojo(pDemonBranch, 2_000_000);
+    const simHeat = (stepMin: number) => {
+      let s = structuredClone(baseDemon);
+      const startHeat = s.karma?.heat ?? 0;
+      let now = 2_000_000;
+      const steps = Math.round((12 * 60) / stepMin);
+      for (let i = 0; i < steps; i += 1) {
+        now += stepMin * 60_000;
+        const c = collectIdleDojo(s, now);
+        if (c.ok) s = c.state;
+      }
+      return (s.karma?.heat ?? 0) - startHeat;
+    };
+    const heat720 = simHeat(720);
+    assert.ok(heat720 > 0);
+    for (const step of [1, 15, 60]) {
+      assert.equal(simHeat(step), heat720, `ISS-043: demonPrimary heat step=${step}m diverged from 720m`);
+    }
+
+    // 6. ISS-002 / A1: Wudao Vault emptied & Wudao Tea grants +15 Qi (0 Dao Seals)
+    assert.equal(DAO_SEAL_EXCHANGE_OFFERS.length, 0, 'A1: Wudao Vault must have 0 duplicate offers');
+    let pTea = transactItems({ ...createInitialPlayer(6005), wins: 3, stamina: 100 }, { gain: [{ itemId: TEA_ITEM_ID, count: 1 }] }).state;
+    const sealsBeforeTea = pTea.expeditionMeta?.seals ?? 0;
+    pTea = startExpedition(pTea, 'realm_shield_corridor', { mode: 'empowered', seed: 6005 }).state;
+    const teaUsed = useExpeditionConsumable(pTea, 'cons_wudao_tea');
+    assert.equal(teaUsed.ok, true);
+    assert.equal(teaUsed.state.expeditionMeta?.seals ?? 0, sealsBeforeTea, 'A1: Wudao Tea must grant 0 Dao Seals');
+    assert.equal(teaUsed.state.expeditionRun?.nextBattleBonusQi ?? 0, 15, 'A1: Wudao Tea must grant +15 nextBattleBonusQi');
+
+    // 7. ISS-044: 0-battle free_explore retreat grants 0 gold, 0 seals, 0 karma
+    let pZero = { ...createInitialPlayer(6006), wins: 3, stamina: 0, gold: 100 };
+    const heatBeforeZero = pZero.karma?.heat ?? 0;
+    pZero = startExpedition(pZero, 'realm_shield_corridor', { mode: 'free_explore', seed: 6006 }).state;
+    if (pZero.expeditionRun?.phase === 'blessing_pick' && pZero.expeditionRun.pendingBlessingChoices?.length) {
+      pZero = pickExpeditionBlessing(pZero, pZero.expeditionRun.pendingBlessingChoices[0]!).state;
+    }
+    pZero = {
+      ...pZero,
+      expeditionRun: {
+        ...pZero.expeditionRun!,
+        battlesWon: 0,
+        phase: 'retreat_choice' as const,
+        bag: { ...pZero.expeditionRun!.bag, gold: 500, fragments: 10, enhanceStones: 5 },
+      },
+    };
+    const zeroRetreat = decideExpeditionRetreat(pZero, 'retreat');
+    assert.equal(zeroRetreat.ok, true);
+    assert.equal(zeroRetreat.state.gold, 100, 'ISS-044: 0-battle free retreat must yield 0 gold');
+    assert.equal(zeroRetreat.state.karma?.heat ?? 0, heatBeforeZero, 'ISS-044: 0-battle free retreat must yield 0 karma');
+
+    // 8. ISS-023: applySafePartyAutoEquip hands down MC's displaced +5 epic weapon to empty-slot teammate in 1 click
+    let pHand = createInitialPlayer(6007);
+    const rngHand = createRng(6007);
+    const mateId = Object.keys(pHand.formation).find((id) => id !== 'hero')!;
+    pHand = {
+      ...pHand,
+      roster: {
+        ...pHand.roster,
+        hero: { ...pHand.roster.hero!, level: 30, breakthroughTier: 2 },
+        [mateId]: { ...pHand.roster[mateId]!, level: 30, breakthroughTier: 2 },
+      },
+    };
+    const epicWpn = {
+      ...generateEquipment(rngHand, 'weapon', { rarity: 'epic', itemLevel: 10 }),
+      id: 'eq_epic_plus5',
+      enhanceLevel: 5,
+      effectAffixId: undefined,
+      setId: undefined,
+      requiredLevel: 1,
+    };
+    const legWpn = {
+      ...generateEquipment(rngHand, 'weapon', { rarity: 'legendary', itemLevel: 30 }),
+      id: 'eq_leg_new',
+      enhanceLevel: 0,
+      effectAffixId: undefined,
+      setId: undefined,
+      requiredLevel: 1,
+    };
+    pHand = {
+      ...pHand,
+      inventory: [...pHand.inventory, epicWpn, legWpn],
+      characterEquip: {
+        ...pHand.characterEquip,
+        hero: { ...(pHand.characterEquip?.hero ?? {}), weapon: epicWpn.id },
+        [mateId]: { ...(pHand.characterEquip?.[mateId] ?? {}), weapon: undefined },
+      },
+    };
+    const handed = applySafePartyAutoEquip(pHand);
+    assert.equal(handed.state.characterEquip?.hero?.weapon, legWpn.id, 'MC should equip new legendary');
+    assert.equal(handed.state.characterEquip?.[mateId]?.weapon, epicWpn.id, 'ISS-023: displaced +5 epic weapon must hand down to empty-slot teammate');
+
+    // 9. ISS-028: iron_wall requires at least 1 front-row tank or flex unit
+    const pGlass = createInitialPlayer(6008);
+    // 3 DPS units (houyi, libai, zhaoyun) in front row 1,2,3 with hero in back row 7 -> must NOT activate iron_wall
+    for (const id of ['houyi', 'libai', 'zhaoyun']) {
+      pGlass.roster[id] = { templateId: id, level: 20, exp: 0, breakthroughTier: 0, cultivationNodes: 0, star: 0, owned: true, cardShards: 0 };
+    }
+    pGlass.formation = { houyi: 1, libai: 2, zhaoyun: 3, hero: 7 };
+    const resGlass = resolveFormationResonances(buildPlayerParty(pGlass));
+    assert.ok(!resGlass.some((r) => r.id === 'iron_wall'), 'ISS-028: 3 glass-cannon DPS in front row must not activate iron_wall');
+
+    // 10. ISS-034 / A4: Breakthrough preview into 筑基 shows +32%
+    const btPrev = previewBreakthroughStep('hero', 0);
+    assert.ok(btPrev?.mainLine.includes('+32%'), `ISS-034/A4: 筑基 preview should show +32%, got "${btPrev?.mainLine}"`);
   });
 });
 

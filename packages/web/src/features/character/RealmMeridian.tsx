@@ -278,7 +278,7 @@ export function RealmMeridian({
             </p>
           ) : currentTier === 0 ? (
             <p className="mb-1.5 text-center font-mono text-[10px] text-muted-foreground/70">
-              炼气无破境神通 · 入筑基按职能开肉身
+              炼气夯基阶段 · 破入筑基大境启本命神通，主属性大幅跃升
             </p>
           ) : null}
           {!owned ? (

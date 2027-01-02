@@ -30,17 +30,26 @@ export function regionalGrowthJourney(seed: number, legacyThirdPressure = false)
     const choice = order == null ? null : challengeId ?? listRegionChallenges(player, order).find(row => row.finale)?.id;
     const selected = order == null ? player : choice ? selectRegionChallenge(player, choice, 0, { bypassRealmGate: true }) : null;
     if (!selected) { record('选择地区', '未开放'); return false; }
-    let battle = order != null ? buildRegionBattle(selected)! : dungeonId === 'tower' ? buildTowerBattle(selected)
+    let battle = order != null
+      ? (() => {
+          const b = buildRegionBattle(selected)!;
+          // 历史 V1 三区低压成长轨迹夹具：按原地区压力构建首领以复现经典猎装与双生试阵样本
+          if (!challengeId && order <= 3) {
+            const boss = listRegionChallenges(selected, order).find(row => row.finale)!;
+            const rawPressure = legacyThirdPressure && order === 3
+              ? regionChallengeDetails(selected, boss).pressure / THIRD_REGION_BOSS_PRESSURE_MULT
+              : regionChallengeDetails(selected, boss).pressure;
+            const legacy = createBattle(buildPlayerParty(selected), selected.seed + selected.wins + 1000, encounterIndexFromId(boss.encounterId),
+              { pressure: rawPressure, encounterModifierIds: b.encounterModifierIds, enemyDisplayNames: b.enemy.units.map(unit => unit.name) });
+            applyTribulationMechanicOnBattle(legacy, order);
+            return legacy;
+          }
+          return b;
+        })()
+      : dungeonId === 'tower' ? buildTowerBattle(selected)
       : buildBagTrialOpening(selected, dungeonId,
         pickUnlockedEncounterIndex(selected, dungeonId, selected.encounterIndex));
     if (!battle) { record(dungeonId, '未开放'); return false; }
-    if (legacyThirdPressure && order === 3 && !challengeId) {
-      const boss = listRegionChallenges(selected, 3).find(row => row.finale)!;
-      battle = createBattle(buildPlayerParty(selected), selected.seed + selected.wins + 1000, encounterIndexFromId(boss.encounterId),
-        { pressure: regionChallengeDetails(selected, boss).pressure / THIRD_REGION_BOSS_PRESSURE_MULT,
-          encounterModifierIds: battle.encounterModifierIds, enemyDisplayNames: battle.enemy.units.map(unit => unit.name) });
-      applyTribulationMechanicOnBattle(battle, 3);
-    }
     const id = `growth-${seed}-${serial++}`;
     const opened = startBattleSession(selected, battle, { id, source: order == null ? 'dungeon' : 'chapter', dungeonId, returnTo: 'hub' });
     if (!opened.ok) { record(dungeonId, opened.message); return false; }

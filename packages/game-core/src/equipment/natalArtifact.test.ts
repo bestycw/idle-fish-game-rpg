@@ -107,7 +107,7 @@ describe('天材地宝（一物三用）× 本命法宝 2.0（一宝四态 × �
     );
   });
 
-  it('无损收编旧版留影矿，并可用淬灵石直接温养至灵宝/仙器进阶', () => {
+  it('无损收编旧版留影矿（未铸宝拦截、铸宝后可化入），并可用淬灵石直接温养至灵宝/仙器进阶', () => {
     let player = createInitialPlayer(202);
     player = {
       ...player,
@@ -115,6 +115,9 @@ describe('天材地宝（一物三用）× 本命法宝 2.0（一宝四态 × �
       materials: { ...(player.materials ?? {}), mat_ore_spirit: 10 },
     };
 
+    // 未铸就本命法宝前拦截留影矿化入，避免跳过认主选型仪式
+    assert.equal(absorbLegacySpiritOre(player).ok, false);
+    player = awakenNatalArtifact(player, 'hero', '青竹本命剑').state;
     const absorbed = absorbLegacySpiritOre(player);
     assert.equal(absorbed.ok, true);
     assert.equal(absorbed.state.materials?.mat_ore_spirit ?? 0, 0);

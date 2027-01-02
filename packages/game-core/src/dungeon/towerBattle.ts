@@ -21,6 +21,11 @@ const PATTERNS = [
   { encounterId: 'archers', title: '落矢关', hint: '箭手威胁脆弱成员，检查同列与站位。' },
   { encounterId: 'raiders', title: '疾袭关', hint: '速攻与控场；不要让脆弱成员集中吃同一形状攻击。' },
   { encounterId: 'boss_wall', title: '守关试炼', hint: '五层守关：护盾与厚甲，需要持续输出或破盾解法。' },
+  { encounterId: 'gate_skirmish', title: '破阵试锋', hint: '敌阵压迫加重，善用前排护卫替后排分摊伤害。' },
+  { encounterId: 'wall', title: '镇岳重壁', hint: '厚甲成阵，破盾与持续异常可撕开缺口。' },
+  { encounterId: 'archers', title: '惊鸿箭雨', hint: '后排暗箭频发，切后或叠盾方能稳住血线。' },
+  { encounterId: 'raiders', title: '暗影奇袭', hint: '敌军提速突进，留好控场与护盾反打。' },
+  { encounterId: 'boss_wall', title: '登阶镇守', hint: '十层登阶守关：综合检验九宫阵型与灵器强度。' },
 ] as const;
 
 export function towerStage(floor: number) {
@@ -29,7 +34,7 @@ export function towerStage(floor: number) {
   }
   const pattern = PATTERNS[(floor - 1) % PATTERNS.length]!;
   const encounterIndex = ENCOUNTERS.findIndex(e => e.id === pattern.encounterId);
-  const basePressure = 0.62 + floor * 0.085;
+  const basePressure = 0.82 + floor * 0.11;
   // 30 层之上无尽天劫域敌压陡峭攀升，确保筑基/金丹/元婴各有真实攻坚梯度而非无脑直通 68+ 层
   const endlessBoost = floor > 30 ? 0.18 * Math.pow(floor - 30, 1.45) : 0;
   const highModifiers =

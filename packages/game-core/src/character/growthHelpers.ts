@@ -370,6 +370,14 @@ export interface BreakthroughStepPreview {
   perkLine: string;
 }
 
+/** 与 growth.ts 实际跨境跃迁倍率（筑基 +32%、开光~化神 +28%、炼虚+ +14%）同源对齐的预览增幅 */
+export function breakthroughMainPctPreview(currentTier: number): number {
+  const nextTier = Math.max(1, Math.floor(currentTier) + 1);
+  if (nextTier === 1) return 0.32;
+  if (nextTier <= 6) return 0.28;
+  return 0.14;
+}
+
 export function previewBreakthroughStep(
   templateId: string,
   currentTier: number,
@@ -380,7 +388,7 @@ export function previewBreakthroughStep(
   return {
     toLabel,
     levelCap: levelCapForTier(currentTier + 1),
-    mainLine: formatMainPct(REALM_TIER_MAIN_PCT),
+    mainLine: formatMainPct(breakthroughMainPctPreview(currentTier)),
     perkLabel: perks.map((p) => p.label).join(' · '),
     perkLine: perks
       .flatMap((p) => p.effects.map((fx) => summarizeStarEffect(fx)))
