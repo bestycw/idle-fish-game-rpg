@@ -1014,7 +1014,7 @@ export function CharacterSheet({
       })() : owned ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.08] bg-white/[0.02] px-3 py-2 text-[11px] text-stone-300">
           <span>
-            ✦ 道脉共鸣 · 与主角同步 <b className="font-mono text-amber-200">{realm} {nodes}/{CULTIVATION_NODES_PER_TIER} 重 · Lv.{progress.level}</b>（免重复耗修为）
+            ✦ 全队同享 · 与主角同步 <b className="font-mono text-amber-200">{realm} {nodes}/{CULTIVATION_NODES_PER_TIER} 重 · Lv.{progress.level}</b>（免重复耗修为）
           </span>
           <span className="font-mono text-[10px] text-stone-400">主角在「仙途」冲重/破境即全队同享</span>
         </div>
@@ -1162,12 +1162,12 @@ export function CharacterSheet({
                             >
                               <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <strong className="font-display text-[15px]">
-                                  道脉共鸣 · Lv.{progress.level}
+                                  全队同享等级 · Lv.{progress.level}
                                 </strong>
                                 <span className="font-mono text-[11px] text-muted-foreground">
                                   {overLv > 0
                                     ? `压境 +${overLv}（破境凝底蕴 +${foundationPending}%）`
-                                    : `破境门槛 Lv.${minBreakLv} · 道脉经验 ${progress.exp}/${nextExp}`}
+                                    : `破境门槛 Lv.${minBreakLv} · 升级经验 ${progress.exp}/${nextExp}`}
                                 </span>
                               </div>
                               <p className="resource-with-label mt-0.5 text-[11px] text-muted-foreground">

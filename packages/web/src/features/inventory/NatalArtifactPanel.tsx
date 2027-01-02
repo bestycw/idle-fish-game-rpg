@@ -223,7 +223,7 @@ export function NatalArtifactPanel({
                 <h3 className="font-display text-xl font-bold tracking-[0.08em] text-amber-100">
                   铸就本命法宝
                 </h3>
-                <p className="mt-0.5 text-xs text-stone-400">全队唯一 · 四态随心化形 · 吞噬装备成长</p>
+                <p className="mt-0.5 text-xs text-stone-300">全队唯一 · 择一初铸器型 · 升至灵宝（Lv.10）后四态随心化形</p>
               </div>
             </div>
             <InfoTip
@@ -403,8 +403,8 @@ export function NatalArtifactPanel({
                         })}
                       </div>
                     ) : (
-                      <span className="col-span-4 text-[11px] text-stone-400 sm:col-auto">
-                        ✦ 凡器初成 · 升至 <b className="font-mono text-amber-200">Lv.10 灵宝</b>（或渡第二劫）解封「一宝四态切换」与「器灵四脉」
+                      <span className="col-span-4 text-[11px] text-stone-300 sm:col-auto">
+                        ✦ 凡器初成 · 升至 <b className="font-mono text-amber-200">Lv.10 灵宝</b>（或破入开光境）解封「一宝四态切换」与「器灵四脉」
                       </span>
                     )}
                     <span className="col-span-4 font-mono text-[11px] text-amber-200/85 sm:col-auto">

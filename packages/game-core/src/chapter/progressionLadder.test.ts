@@ -53,8 +53,21 @@ describe('全游统一 6-Band 渐进梯度规范验证（progressionLadder）', 
     assert.equal(p2.features.natalArtifact, false, 'Band 2 暂不开本命法宝，留给渡第一劫');
     assert.equal(p2.features.expeditionTalents, false, 'Band 2 暂不开秘境灵枢');
 
-    // Band 3: 渡过第一劫（铸本命凡器 + 秘境灵枢 + 定向锻造 + 修炼塔 + 卷二油火丹窟）
-    const b3 = { ...b2, chapterCleared: 1 };
+    // 炼气期仅渡第一劫（Lv.13）严守 Band 2：启封卷二油火丹窟，但本命法宝/灵枢/锻造/修炼塔留待 Lv.40 筑基！
+    const b2Order1 = { ...b2, chapterCleared: 1 };
+    assert.equal(getProgressionBand(b2Order1), 2);
+    const p2o1 = getGameProgression(b2Order1);
+    assert.equal(p2o1.features.natalArtifact, false);
+    assert.equal(p2o1.features.expeditionTalents, false);
+    assert.equal(p2o1.features.gearForge, false);
+    assert.equal(p2o1.features.tower, false);
+    assert.deepEqual(p2o1.unlockedRealmIds, ['realm_shield_corridor', 'realm_oil_cavern']);
+
+    // Band 3: 破入筑基境（Lv.40 · breakthroughTier=1）（铸本命凡器 + 秘境灵枢 + 定向锻造 + 修炼塔 + 卷二油火丹窟）
+    const b3 = {
+      ...b2Order1,
+      roster: { ...b2Order1.roster, hero: { ...b2Order1.roster.hero!, level: 40, breakthroughTier: 1 } },
+    };
     assert.equal(getProgressionBand(b3), 3);
     const p3 = getGameProgression(b3);
     assert.equal(p3.features.natalArtifact, true);
@@ -63,8 +76,12 @@ describe('全游统一 6-Band 渐进梯度规范验证（progressionLadder）', 
     assert.equal(p3.features.tower, true);
     assert.deepEqual(p3.unlockedRealmIds, ['realm_shield_corridor', 'realm_oil_cavern']);
 
-    // Band 4: 渡过第二劫（开光/中段三卷 + 洗炼/祈愿/雷纹）
-    const b4 = { ...b3, chapterCleared: 2 };
+    // Band 4: 破入开光境（Lv.120 · breakthroughTier=2）（中段三卷 + 洗炼/祈愿/雷纹）
+    const b4 = {
+      ...b3,
+      chapterCleared: 4,
+      roster: { ...b3.roster, hero: { ...b3.roster.hero!, level: 120, breakthroughTier: 2 } },
+    };
     assert.equal(getProgressionBand(b4), 4);
     const p4 = getGameProgression(b4);
     assert.equal(p4.features.gearWash, true);
@@ -78,8 +95,12 @@ describe('全游统一 6-Band 渐进梯度规范验证（progressionLadder）', 
       'realm_mirror_realm',
     ]);
 
-    // Band 5: 渡过第四劫 / 金丹（双珍坊市 + 传说天宝）
-    const b5 = { ...b4, chapterCleared: 4 };
+    // Band 5: 破入金丹境（Lv.400 · breakthroughTier=4）（双珍坊市 + 传说天宝）
+    const b5 = {
+      ...b4,
+      chapterCleared: 6,
+      roster: { ...b4.roster, hero: { ...b4.roster.hero!, level: 400, breakthroughTier: 4 } },
+    };
     assert.equal(getProgressionBand(b5), 5);
     assert.equal(getGameProgression(b5).features.marketDoubleTreasure, true);
   });
@@ -101,14 +122,22 @@ describe('全游统一 6-Band 渐进梯度规范验证（progressionLadder）', 
     assert.equal(offers2.some((o) => o.id === 'offer_charm'), false, 'Band 2 不得上架引魔香');
     assert.equal(offers2.some((o) => o.id === 'offer_rations' || o.id === 'offer_tea' || o.id === 'offer_fragments'), false, 'Band 2 不得提前上架秘境补给与器胚碎片');
 
-    const b3 = { ...b2, chapterCleared: 1 };
+    const b3 = {
+      ...b2,
+      chapterCleared: 1,
+      roster: { ...b2.roster, hero: { ...b2.roster.hero!, level: 40, breakthroughTier: 1 } },
+    };
     const offers3 = getCaveMarketStock(b3, Date.UTC(2026, 5, 1)).offers;
-    assert.equal(offers3.some((o) => o.kind === 'treasure'), true, 'Band 3 上架初阶地宝');
+    assert.equal(offers3.some((o) => o.kind === 'treasure'), true, 'Band 3（筑基）上架初阶地宝');
     assert.equal(offers3.some((o) => o.id === 'offer_rations'), true, 'Band 3 上架调息丹');
     assert.equal(offers3.some((o) => o.id === 'offer_charm'), false, 'Band 3 暂不上架引魔香');
     assert.equal(offers3.some((o) => o.kind === 'aspect_shard'), false, '未择法相道仍不上架残魂');
 
-    const b5 = { ...b3, chapterCleared: 4 };
+    const b5 = {
+      ...b3,
+      chapterCleared: 6,
+      roster: { ...b3.roster, hero: { ...b3.roster.hero!, level: 400, breakthroughTier: 4 } },
+    };
     const offers5 = getCaveMarketStock(b5, Date.UTC(2026, 5, 1)).offers;
     assert.ok(offers5.filter((o) => o.kind === 'treasure').length >= 2, 'Band 5 开放金丹双珍');
     assert.equal(offers5.some((o) => o.id === 'offer_charm'), true, 'Band 4+ 上架引魔香');
@@ -178,8 +207,14 @@ describe('全游统一 6-Band 渐进梯度规范验证（progressionLadder）', 
   });
 
   it('本命法宝四境梯度 & 道藏因果积木三阶梯度 & 天材地宝三阶纯度', () => {
-    // 本命法宝：Lv.1 凡器（Band 3）锁四态切换与四脉，升至 Lv.10 灵宝解封
-    const b3 = { ...createInitialPlayer(7003), wins: 3, chapterCleared: 1 };
+    // 本命法宝：Lv.1 凡器（Band 3 筑基）锁四态切换与四脉，升至 Lv.10 灵宝解封
+    const base7003 = createInitialPlayer(7003);
+    const b3 = {
+      ...base7003,
+      wins: 3,
+      chapterCleared: 1,
+      roster: { ...base7003.roster, hero: { ...base7003.roster.hero!, level: 40, breakthroughTier: 1 } },
+    };
     const art1 = awakenNatalArtifact(b3, 'hero', '青竹剑', 'sword').state;
     assert.equal(resolveNatalArtifactStage(1, art1).canSwitchForms, false);
     assert.equal(resolveNatalArtifactStage(1, art1).canShapeVeins, false);
@@ -190,19 +225,27 @@ describe('全游统一 6-Band 渐进梯度规范验证（progressionLadder）', 
     assert.equal(resolveNatalArtifactStage(10, art10).canShapeVeins, true);
     assert.equal(switchArtifactForm(art10, 'cauldron').ok, true, '灵宝 Lv.10 解封一宝四态');
 
-    // 道藏因果积木：Band 3 仅开 4因×5果×2律（2槽），Band 4 解进阶（3槽），Band 5 解终局禁忌
+    // 道藏因果积木：Band 3 仅开 4因×5果×2律（2槽），Band 4（开光）解进阶（3槽），Band 5（金丹）解终局禁忌
     assert.equal(unlockedLawSlotCount(b3), 2);
     assert.equal(CAUSAL_CAUSES.filter((c) => c.isUnlocked(b3)).length, 4);
     assert.equal(CAUSAL_EFFECTS.filter((e) => e.isUnlocked(b3)).length, 5);
     assert.equal(CAUSAL_MODIFIERS.filter((m) => m.isUnlocked(b3)).length, 2);
 
-    const b4 = { ...b3, chapterCleared: 2 };
+    const b4 = {
+      ...b3,
+      chapterCleared: 4,
+      roster: { ...b3.roster, hero: { ...b3.roster.hero!, level: 120, breakthroughTier: 2 } },
+    };
     assert.equal(unlockedLawSlotCount(b4), 3);
     assert.equal(CAUSAL_CAUSES.filter((c) => c.isUnlocked(b4)).length, 8);
     assert.equal(CAUSAL_EFFECTS.filter((e) => e.isUnlocked(b4)).length, 9);
     assert.equal(CAUSAL_MODIFIERS.filter((m) => m.isUnlocked(b4)).length, 5);
 
-    const b5 = { ...b4, chapterCleared: 4 };
+    const b5 = {
+      ...b4,
+      chapterCleared: 6,
+      roster: { ...b4.roster, hero: { ...b4.roster.hero!, level: 400, breakthroughTier: 4 } },
+    };
     assert.equal(CAUSAL_CAUSES.filter((c) => c.isUnlocked(b5)).length, 9);
     assert.equal(CAUSAL_EFFECTS.filter((e) => e.isUnlocked(b5)).length, 11);
     assert.equal(CAUSAL_MODIFIERS.filter((m) => m.isUnlocked(b5)).length, 6);

@@ -79,7 +79,7 @@ export function battleRecovery(player: PlayerState, battle: BattleState): Battle
         actions.push({
           kind: 'character',
           targetId: 'hero',
-          title: `仙途 · 可${heroCult.action === 'breakthrough' ? '破境飞升' : '周天吐纳冲重'}（全队共鸣）`,
+          title: `仙途 · 可${heroCult.action === 'breakthrough' ? '破境飞升' : '周天吐纳冲重'}（全队共享）`,
           cost: heroCult.cost,
           button: '前往修炼',
           detail: `消耗 ${heroCult.cost} 修为全队同步提升 · 主角攻击 +${displayStat(atk.after) - displayStat(atk.before)} · 生命 +${displayStat(hp.after) - displayStat(hp.before)}`,

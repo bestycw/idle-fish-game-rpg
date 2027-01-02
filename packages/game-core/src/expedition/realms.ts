@@ -246,7 +246,7 @@ export function previewDemonBoss(realmId: ExpeditionRealmId, infusions: readonly
       title: `${realm?.name ?? '秘境'}·守关魔主`,
       pressureMultiplier: 1,
       relicBonusChance: 0,
-      threats: ['常规秘境首领，未注入额外魔道法则。'],
+      threats: ['本卷终层守关首领，击破后即可满载凯旋。'],
     };
   }
 

@@ -9,10 +9,10 @@ import { realmStartLevel } from '../character/realmLadder.js';
  * 本命法宝四境、道藏因果积木与功能解锁节奏，全部挂靠本文件单一阶梯真源：
  * - Band 0 (初入仙途): 首探进行中 — 专注九宫首战、绿→蓝基础换装
  * - Band 1 (洞府初开): 首探完成 / 炼气3重(Lv.6) — 开放洞府摸鱼道场、装备强化、道友寻访（核心三板斧）
- * - Band 2 (坊市破劫): 炼气4重(Lv.10) / 胜3场 — 开放初阶坊市（日常核心）与破劫飞升（筹备第一劫）
- * - Band 3 (渡劫铸宝): 渡第一劫 / 筑基(Lv.40) — 开放本命法宝（凡器）、秘境灵枢、定向锻造、修炼塔、卷二/一煞、初阶地珍与道藏基础积木
- * - Band 4 (灵宝入道): 渡第二劫 / 开光(Lv.120) — 解封法宝四态与四脉、词缀洗炼、流派祈愿、雷纹渡劫、卷三~五/二煞、中阶玄珍、传说橙装与道藏进阶积木
- * - Band 5 (金丹万法): 渡第四劫 / 金丹(Lv.400) — 解封双奇珍坊市、传说天宝、三煞+鸿蒙秘宝与道藏终局禁忌（元婴Lv.600/七劫再启元婴云游与万法归墟）
+ * - Band 2 (坊市破劫): 炼气4重(Lv.10) / 胜3场 — 开放初阶坊市（日常核心）与破劫飞升（筹备并渡第一/二劫，启卷二油火丹窟）
+ * - Band 3 (筑基铸宝): 破入筑基境(Lv.40) / 渡第三劫 — 开放本命法宝（凡器）、天道四枝星盘、秘境灵枢、定向锻造、修炼塔、一煞、初阶地珍与道藏基础积木
+ * - Band 4 (灵宝入道): 破入开光境(Lv.120) / 渡第四劫 — 解封法宝四态与四脉、词缀洗炼、流派祈愿、雷纹渡劫、卷三~五/二煞、中阶玄珍、传说橙装与道藏进阶积木
+ * - Band 5 (金丹万法): 破入金丹境(Lv.400) / 渡第六劫 — 解封双奇珍坊市、传说天宝、三煞+鸿蒙秘宝与道藏终局禁忌（元婴Lv.600/七劫再启元婴云游与万法归墟）
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
@@ -92,21 +92,21 @@ export function getProgressionBand(state: PlayerState): ProgressionBand {
   );
   if (midFirstRunFreeze) return 0;
 
-  // Band 5: 金丹万法（渡第4劫 / 金丹 tier>=4 / 压境达金丹门槛 / 通万法归墟）
+  // Band 5: 金丹万法（金丹 tier>=4 / 渡第6劫 / 压境达元婴门槛 Lv.600 / 通万法归墟）
   if (
-    m.cleared >= 4 ||
     m.maxTier >= 4 ||
-    m.maxLevel >= realmStartLevel(4) ||
+    m.cleared >= 6 ||
+    m.maxLevel >= realmStartLevel(5) ||
     m.clearedRealms.includes('realm_void_abyss')
   ) {
     return 5;
   }
-  // Band 4: 灵宝入道（渡第2劫 / 开光 tier>=2 / 压境达开光门槛）
-  if (m.cleared >= 2 || m.maxTier >= 2 || m.maxLevel >= realmStartLevel(2)) {
+  // Band 4: 灵宝入道（开光 tier>=2 / 渡第4劫 / 压境达辟谷门槛 Lv.240）
+  if (m.maxTier >= 2 || m.cleared >= 4 || m.maxLevel >= realmStartLevel(3)) {
     return 4;
   }
-  // Band 3: 渡劫铸宝（渡第1劫 / 筑基 tier>=1 / 压境达筑基门槛 Lv.40）
-  if (m.cleared >= 1 || m.maxTier >= 1 || m.maxLevel >= realmStartLevel(1)) {
+  // Band 3: 筑基铸宝（严守破入筑基境 tier>=1 / 渡第3劫 / 炼气压境老怪 Lv.100+；绝不因炼气期渡第一劫提前 27 级引爆！）
+  if (m.maxTier >= 1 || m.cleared >= 3 || m.maxLevel >= 100) {
     return 3;
   }
   // Band 2: 坊市破劫（炼气 4 重 / Lv.10 / 累计 3 胜 — 与主卡「Lv.10 启 4 重」严丝合缝！）

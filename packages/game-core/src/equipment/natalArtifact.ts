@@ -237,7 +237,7 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     rarity: 'epic',
     tier: 1,
     tierLabel: TREASURE_TIER_LABELS[1],
-    unlockStageLabel: '第一劫 / 卷二油火丹窟 / 一煞+',
+    unlockStageLabel: '筑基境 / 卷二油火丹窟 / 一煞+',
     artifactExp: 180,
     affinityBias: { feng: 130, ling: 35 },
     powerName: '青金裂甲',
@@ -252,7 +252,7 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     rarity: 'epic',
     tier: 2,
     tierLabel: TREASURE_TIER_LABELS[2],
-    unlockStageLabel: '第二劫 / 筑基 / 卷三+ / 二煞+ / 心魔劫',
+    unlockStageLabel: '开光境 / 卷三+ / 二煞+ / 心魔劫',
     artifactExp: 195,
     affinityBias: { ling: 125, feng: 40 },
     powerName: '雷液九折',
@@ -267,7 +267,7 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     rarity: 'epic',
     tier: 1,
     tierLabel: TREASURE_TIER_LABELS[1],
-    unlockStageLabel: '第一劫 / 卷二油火丹窟 / 一煞+',
+    unlockStageLabel: '筑基境 / 卷二油火丹窟 / 一煞+',
     artifactExp: 180,
     affinityBias: { gang: 115, ling: 50 },
     powerName: '丹心回春',
@@ -282,7 +282,7 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     rarity: 'epic',
     tier: 2,
     tierLabel: TREASURE_TIER_LABELS[2],
-    unlockStageLabel: '第二劫 / 筑基 / 卷三+ / 二煞+ / 心魔劫',
+    unlockStageLabel: '开光境 / 卷三+ / 二煞+ / 心魔劫',
     artifactExp: 195,
     affinityBias: { sha: 130, feng: 35 },
     powerName: '血珠蚀心',
@@ -297,7 +297,7 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     rarity: 'epic',
     tier: 2,
     tierLabel: TREASURE_TIER_LABELS[2],
-    unlockStageLabel: '第二劫 / 筑基 / 卷三+ / 二煞+ / 心魔劫',
+    unlockStageLabel: '开光境 / 卷三+ / 二煞+ / 心魔劫',
     artifactExp: 195,
     affinityBias: { sha: 115, ling: 50 },
     powerName: '玄镜追影',
@@ -312,7 +312,7 @@ export const HEAVENLY_TREASURES: readonly HeavenlyTreasureDef[] = [
     rarity: 'epic',
     tier: 1,
     tierLabel: TREASURE_TIER_LABELS[1],
-    unlockStageLabel: '第一劫 / 卷二油火丹窟 / 一煞+',
+    unlockStageLabel: '筑基境 / 卷二油火丹窟 / 一煞+',
     artifactExp: 180,
     affinityBias: { gang: 135, ling: 30 },
     powerName: '建木护脉',
@@ -637,8 +637,8 @@ export function resolveExpeditionTreasureDropSpec(
       baseChance: 0,
       chance: 0,
       preferLegendary: false,
-      label: '渡第一劫后启封地珍',
-      lockReason: '渡过第一劫（或铸就本命入卷二）后开启天材地宝掉落',
+      label: '筑基境启封地珍',
+      lockReason: '破入筑基境（Lv.40）后开启天材地宝掉落',
     };
   }
   if (realmRank === 0 && sha <= 0) {
@@ -807,7 +807,7 @@ export function switchArtifactForm(
     return {
       ok: false,
       state: player,
-      message: '本命法宝升至 Lv.10 蜕变【灵宝】（或渡过第二劫）后，方可自由切换剑/鼎/镜/印四态！',
+      message: '本命法宝升至 Lv.10 蜕变【灵宝】（或破入开光境）后，方可自由切换剑/鼎/镜/印四态！',
     };
   }
   return {

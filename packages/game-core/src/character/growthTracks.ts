@@ -75,7 +75,7 @@ function levelTrack(): GrowthTrackDef {
         effectLine:
           over > 0
             ? `${pill.effectLine} · 压境夯基 +${over}（可无限升，破境凝底蕴）`
-            : `${pill.effectLine} · 道脉共鸣同步全队，解锁更高经脉重数`,
+            : `${pill.effectLine} · 全队同享等级，解锁更高经脉重数`,
         current: pill.haveExpFromPills,
         need: Math.max(1, pill.needExp || need),
         ready: pill.ready,

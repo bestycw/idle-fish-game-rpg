@@ -58,8 +58,8 @@ export const LOCALE_XIANXIA: ItemLocaleTable = {
   reroll_dust: { name: '洗练砂', desc: '重淬器纹余屑' },
   character_exp: { name: '经验', desc: '伙伴历练' },
   /** 培元系：全站统一培元丹口径，与破境修为清晰区分 */
-  exp_pill_1: { name: '小培元丹', desc: '服用提升道脉共鸣经验，全队同步升级' },
-  exp_pill_2: { name: '中培元丹', desc: '凝练灵气入丹，服之大涨道脉经验' },
+  exp_pill_1: { name: '小培元丹', desc: '服用提升全队经验，所有道友同步升级' },
+  exp_pill_2: { name: '中培元丹', desc: '凝练灵气入丹，服之大涨全队经验' },
   exp_pill_3: { name: '大培元丹', desc: '高阶培元灵丹，助推中后期稳步升级' },
   exp_pill_4: { name: '特级培元丹', desc: '元婴化神期极品培元丹，大跨度冲级' },
   gem_atk: { name: '力量灵珠' },

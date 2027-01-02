@@ -17,6 +17,7 @@ export function SettingsModal({
   onRenameHero,
   onClose,
   onToggleBossKey,
+  onReplayPrologue,
   onImportSave,
   onResetSave,
   pushNotice,
@@ -28,6 +29,7 @@ export function SettingsModal({
   onRenameHero?: (name: string) => void;
   onClose: () => void;
   onToggleBossKey: () => void;
+  onReplayPrologue?: () => void;
   onImportSave: (rawJson: string) => void;
   onResetSave: () => void;
   pushNotice: (msg: string) => void;
@@ -179,6 +181,24 @@ export function SettingsModal({
               ))}
             </div>
           </div>
+
+          {onReplayPrologue ? (
+            <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-2.5">
+              <div className="min-w-0">
+                <strong>前尘旧卷（完整双界序章）</strong>
+                <p className="mt-0.5 text-[10px] text-stone-400">
+                  随时重温午夜 23:58 蓝屏跨界与初遇名宿的九幕完整叙事，不影响当前存档进度。
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onReplayPrologue}
+                className="btn-subtle min-h-[36px] shrink-0 px-3 py-1 text-xs text-amber-200"
+              >
+                翻阅旧卷 →
+              </button>
+            </div>
+          ) : null}
 
           <div className="space-y-2 border-b border-white/[0.06] pb-2.5">
             <strong>天机玉简（存档备份）</strong>

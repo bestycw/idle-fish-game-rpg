@@ -18,6 +18,7 @@ import {
   displayPartyPower,
   formatPower,
   formatChapterBattleWaveProgress,
+  getCaveMarketStock,
   getDungeon,
   getGameProgression,
   getIdleDojoView,
@@ -198,6 +199,7 @@ export default function App() {
   );
   const formationCharacterReturnRef = useRef<{ templateId: string; back: typeof characterBack } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [prologueReplayMode, setPrologueReplayMode] = useState(false);
   const initialBossKey =
     typeof window !== 'undefined' && window.sessionStorage.getItem('moyu:boss-key') === '1';
   const [bossKeyActive, setBossKeyActive] = useState(initialBossKey);
@@ -288,15 +290,20 @@ export default function App() {
   const dojoNavBadge = useMemo(() => {
     if (!progression.tabs.workshop) return false;
     const view = getIdleDojoView(player);
-    // 新开洞府未启灵脉、首次解锁且带薪摸鱼未尝鲜、灵脉蓄满 ≥4 小时、尚未铸本命或行囊有新奇珍时亮标
+    // 新开洞府未启灵脉、首次解锁且带薪摸鱼未尝鲜、灵脉蓄满 ≥4 小时、坊市有未购可负担的 82 折丹匣、尚未铸本命或行囊有新奇珍时亮标
     const dojoSub =
       progression.features.idleDojo &&
       (!view.active || view.readyHours >= 4 || (!player.idleDojo?.quickDay && view.quickLeft > 0));
+    const marketSub =
+      progression.features.caveMarket &&
+      getCaveMarketStock(player).offers.some(
+        (o) => o.id === 'offer_plugin_destiny_pack_daily' && o.remaining > 0 && player.gold >= o.goldCost,
+      );
     const artifactSub =
       progression.features.natalArtifact &&
       (!player.natalArtifact || totalTreasureCount(player) > 0);
-    return dojoSub || artifactSub;
-  }, [player, progression.tabs.workshop, progression.features.idleDojo, progression.features.natalArtifact]);
+    return dojoSub || marketSub || artifactSub;
+  }, [player, progression.tabs.workshop, progression.features.idleDojo, progression.features.caveMarket, progression.features.natalArtifact]);
   const codexNavBadge = useMemo(() => {
     if (!progression.tabs.codex) return false;
     const activeCircuits = (player.customLaws ?? []).filter((l) => l && l.enabled !== false).length;
@@ -661,8 +668,16 @@ export default function App() {
     battleCtrl.stopPlayback();
     if (!savePlayerNow(clearBattleSession(clearParallelMainlineDefeatRipple(current)))) return;
     const prog = getGameProgression(playerRef.current);
-    if (action.kind === 'character') openCharacter(action.targetId!, back);
-    else if (action.kind === 'formation') openFormation(back);
+    if (action.kind === 'character') {
+      if (
+        action.targetId === 'hero' &&
+        (action.button.includes('服丹') || action.button.includes('修炼') || action.title.includes('仙途'))
+      ) {
+        setScreen('home');
+      } else {
+        openCharacter(action.targetId!, back);
+      }
+    } else if (action.kind === 'formation') openFormation(back);
     else if (action.kind === 'gacha') {
       if (prog.features.gacha) setScreen('gacha');
       else setScreen('characters');
@@ -802,7 +817,7 @@ export default function App() {
       hideBrand={screen === 'prologue' || combatFocus}
       notice={screen === 'result' || screen === 'battle' ? null : notice}
       notices={screen === 'result' || screen === 'battle' ? [] : notices}
-      toastLiftMobile={screen === 'gacha' || screen === 'result' || screen === 'trials'}
+      toastLiftMobile={screen === 'gacha' || screen === 'result' || player.expeditionRun?.phase === 'finished'}
       onDismissNotice={dismissNotice}
       dock={
         showDock ? (
@@ -858,9 +873,16 @@ export default function App() {
         <Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">正在开启序章…</div>}>
           <PrologueScreen
             player={player}
-            onStartFirstExpedition={handleStartFirstExpedition}
+            initialFullPrologue={prologueReplayMode}
+            onStartFirstExpedition={(fresh) => {
+              setPrologueReplayMode(false);
+              handleStartFirstExpedition(fresh);
+            }}
             setPlayer={setPlayer}
-            onComplete={() => setScreen('home')}
+            onComplete={() => {
+              setPrologueReplayMode(false);
+              setScreen('home');
+            }}
           />
         </Suspense>
       ) : null}
@@ -1013,7 +1035,7 @@ export default function App() {
               openExpeditions();
             }}
             onCultivate={() => {
-              if (savePlayerNow(clearBattleSession(playerRef.current))) openCharacter('hero', 'trials');
+              if (savePlayerNow(clearBattleSession(playerRef.current))) setScreen('home');
             }}
             onRecoverAction={(action) => {
               if (action.kind === 'formation' && playerRef.current.battleSession?.challenge) {
@@ -1166,6 +1188,11 @@ export default function App() {
             }}
             onClose={() => setSettingsOpen(false)}
             onToggleBossKey={openBossKey}
+            onReplayPrologue={() => {
+              setSettingsOpen(false);
+              setPrologueReplayMode(true);
+              setScreen('prologue');
+            }}
             onImportSave={importSaveJson}
             onResetSave={resetSave}
             pushNotice={pushNotice}

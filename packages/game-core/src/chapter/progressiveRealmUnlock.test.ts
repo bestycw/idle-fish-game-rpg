@@ -105,13 +105,13 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(prog5.features.marketDoubleTreasure, true);
   });
 
-  it('纵向境界阶梯全链验证（炼气→筑基→开光→辟谷→金丹→元婴→化神），且纯修炼不误跳 Act 3', () => {
+  it('纵向境界阶梯全链验证（炼气→筑基→开光→辟谷→金丹→元婴→化神），筑基正式启 Act 3 择道高潮', () => {
     const base = createInitialPlayer(1002);
 
-    // 筑基境（tier 1，Band 3，chapterCleared 仍为 0）→ 开启本命法宝、定向锻造、修炼塔、摸鱼赌局与卷二油火丹窟，但 act 严守 2！
+    // 筑基境（tier 1，Band 3）→ 正式步入 Act 3 筑基择道，开启本命法宝、定向锻造、修炼塔、摸鱼赌局与卷二油火丹窟
     const zhuji = withCompanionGrowth(base, { breakthroughTier: 1 });
     const pZhuji = getGameProgression(zhuji);
-    assert.equal(pZhuji.act, 2, '未渡首重天劫或未择枝时绝不可误跳 Act 3');
+    assert.equal(pZhuji.act, 3, '破入筑基境即进入 Act 3 筑基择道高潮');
     assert.equal(pZhuji.features.natalArtifact, true);
     assert.equal(pZhuji.features.gearForge, true);
     assert.equal(pZhuji.features.tower, true);
@@ -177,7 +177,7 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
   });
 
   it('老档无损继承：未初始化 daoOpen 但已有名宿法相的老档首次择选阵道后，法相绝不被锁回', () => {
-    let legacy: PlayerState = { ...createInitialPlayer(1004), chapterCleared: 2 };
+    let legacy: PlayerState = { ...withCompanionGrowth(createInitialPlayer(1004), { breakthroughTier: 2, level: 120 }), chapterCleared: 3 };
     legacy = unlockSoulAspect(legacy, 'aspect_libai').state;
     assert.equal(legacy.daoOpen, undefined);
     assert.equal(getGameProgression(legacy).features.soulAspects, true);
@@ -412,13 +412,13 @@ describe('红队回归：境界 × 等级渐进解锁引擎、防软锁与防白
     assert.equal(backed.ok, true);
     assert.equal(isMaidenExpeditionEligible(backed.state), true);
 
-    // 2) 再次首探、挑起手赐福、推进 1 步常规战斗后中途撤离 → 首探资格立即消耗，且不泄露「初悟·双生」与「天机劫气」
+    // 2) 再次首探（自动赐福免开局三选一墙）、推进 1 步常规战斗后中途撤离 → 首探资格立即消耗，且不泄露「初悟·双生」与「天机劫气」
     const enter2 = startExpedition(backed.state, 'realm_shield_corridor', { maidenRun: true, seed: 402 });
     assert.equal(enter2.ok, true);
-    const pick = pickExpeditionBlessing(enter2.state, enter2.state.expeditionRun!.pendingBlessingChoices![0]!);
-    assert.equal(pick.ok, true);
-    const skirmishNode = pick.state.expeditionRun!.currentChoices.find((n) => n.kind === 'skirmish');
-    let progressed = pick.state;
+    assert.equal(enter2.state.expeditionRun?.phase, 'choosing');
+    assert.equal(enter2.state.expeditionRun?.blessings.length, 1);
+    const skirmishNode = enter2.state.expeditionRun!.currentChoices.find((n) => n.kind === 'skirmish');
+    let progressed = enter2.state;
     if (skirmishNode) {
       const fought = chooseExpeditionNode(progressed, skirmishNode.id);
       if (fought.ok) progressed = fought.state;

@@ -1,3 +1,4 @@
+import { getProgressionBand } from './progressionLadder.js';
 import type { PlayerState } from '../shared/types.js';
 import { transactItems } from '../items/ledger.js';
 import { grantDaoSeals } from '../economy/resourceSpine.js';
@@ -428,12 +429,17 @@ export function effectiveChosenBranches(state: PlayerState): DaoBranchId[] {
   return [...set];
 }
 
-/** 当前待拍板的大道道果数（每破 1 重天劫得 1 枚；野生偷跑绝不侵占你的破境道果！） */
+/** 当前待拍板的大道道果数（破入筑基境获首枚道果；此后每升大境或渡高阶天劫再增 1 枚，绝不在炼气期 Lv.13 提前引爆！） */
 export function availableBranchPoints(state: PlayerState): number {
+  if (getProgressionBand(state) < 3) return 0;
   const cleared = Math.max(0, state.chapterCleared ?? 0);
+  let maxTier = 0;
+  for (const raw of Object.values(state.roster ?? {})) {
+    if (raw?.owned) maxTier = Math.max(maxTier, Math.floor(raw.breakthroughTier ?? 0));
+  }
   const eff = effectiveChosenBranches(state);
   if (eff.length >= DAO_BRANCHES.length) return 0;
-  const earned = Math.min(DAO_BRANCHES.length, cleared);
+  const earned = Math.min(DAO_BRANCHES.length, Math.max(1, maxTier, Math.max(0, cleared - 1)));
   const explicitSpent = state.daoOpen != null ? normalizeDaoOpen(state.daoOpen).chosenBranches.length : 0;
   return Math.max(0, Math.min(DAO_BRANCHES.length - eff.length, earned - explicitSpent));
 }
@@ -462,7 +468,7 @@ export function chooseDaoBranch(
     return { ok: false, state, message: `【${def.name}】已经解封。` };
   }
   if (availableBranchPoints(state) <= 0) {
-    return { ok: false, state, message: '暂无可用大道道果，请先渡过下一重破劫飞升。' };
+    return { ok: false, state, message: '暂无可用大道道果，请先破入筑基境（Lv.40）或继续破境飞升。' };
   }
   const open = normalizeDaoOpen(state.daoOpen);
   // 仅写入玩家亲手点选的枝干，避免老档推导值吃掉后续道果；

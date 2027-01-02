@@ -51,12 +51,17 @@ type PrologueScreenProps = {
   setPlayer: React.Dispatch<React.SetStateAction<PlayerState>>;
   onComplete: () => void;
   onStartFirstExpedition: (fresh: PlayerState) => void;
+  initialFullPrologue?: boolean;
 };
 
-export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpedition }: PrologueScreenProps) {
-  const [readFullPrologue, setReadFullPrologue] = useState(false);
-  /** V25 极速 3 拍双界摸鱼开场：null=落地页，0/1/2=3 拍极速入界 */
-  const [quickIntroBeat, setQuickIntroBeat] = useState<number | null>(null);
+export function PrologueScreen({
+  player,
+  setPlayer,
+  onComplete,
+  onStartFirstExpedition,
+  initialFullPrologue = false,
+}: PrologueScreenProps) {
+  const [readFullPrologue] = useState(initialFullPrologue);
   const [quickName, setQuickName] = useState('');
   const companionId = resolveStarterCompanionId(player.seed, player.starterCompanionId);
   const companionName = starterCompanionDisplayName(companionId);
@@ -141,112 +146,32 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
   const transitionLayer = transition ? <PrologueTransitionOverlay kind={transition} /> : null;
 
   if (!readFullPrologue) {
-    if (quickIntroBeat != null) {
-      const quickBeats = [
-        {
-          badge: '双界入场 · 1 / 3 · 凌晨工位',
-          title: '23:58 · 需求评审会还没散场',
-          lines: [
-            '群里又弹出一条 @所有人：「明早九点前把方案改完」。',
-            '你揉了揉发酸的眉心，电脑屏幕却在下一秒骤然蓝屏，一道古青色剑芒破屏而出——',
-          ],
-          cta: '屏息凝神 →',
-        },
-        {
-          badge: '双界入场 · 2 / 3 · 剑芒裂空',
-          title: '工位没变，你踏入了山海劫域',
-          lines: [
-            '现实里一小时，异界已是一场周天吐纳。',
-            '抬头望去，一座盾鸣古廊已在写字楼窗外铺开——古今名宿【' + companionName + '】正仗兵相候。',
-          ],
-          cta: '迎上前去 →',
-        },
-        {
-          badge: '双界入场 · 3 / 3 · 执剑同行',
-          title: `${quickName.trim() || '云行者'} × ${companionName} · 首战将启`,
-          lines: [
-            '「工位是你的洞府，摸鱼即是吐纳。」',
-            '先择一道开局秘宝，亲手打穿盾鸣古廊第一战——战利品、洞府灵脉与带薪摸鱼皆在身后展开！',
-          ],
-          cta: '✦ 执剑入界 · 开启首战 →',
-        },
-      ] as const;
-      const cur = quickBeats[Math.min(quickIntroBeat, quickBeats.length - 1)]!;
-      const isLast = quickIntroBeat >= quickBeats.length - 1;
-      return (
-        <section className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-xl flex-col items-center justify-center px-4 py-8 text-center">
-          <div key={quickIntroBeat} className="folio-frame reveal-up relative w-full overflow-hidden space-y-5 px-6 py-8 sm:px-8 sm:py-10">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="font-mono tracking-[0.18em] text-amber-300/85">{cur.badge}</span>
-              <button
-                type="button"
-                onClick={() => onStartFirstExpedition(finalizeQuickStart())}
-                className="min-h-[34px] rounded-lg px-2.5 py-1 text-stone-400 transition hover:bg-white/[0.05] hover:text-stone-100"
-              >
-                跳过 →
-              </button>
-            </div>
-            <div className="space-y-3 py-2 text-left sm:text-center">
-              <h2 className="font-display text-xl font-bold tracking-wide text-amber-100 sm:text-2xl">
-                {cur.title}
-              </h2>
-              <div className="space-y-2 text-sm leading-relaxed text-stone-200/95">
-                {cur.lines.map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </div>
-            </div>
-            <div className="flex items-center justify-center gap-1.5 pt-1" aria-hidden="true">
-              {quickBeats.map((_, i) => (
-                <span
-                  key={i}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === quickIntroBeat ? 'w-6 bg-amber-300' : i < quickIntroBeat ? 'w-2 bg-amber-300/45' : 'w-2 bg-white/15'
-                  }`}
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              className="btn-seal w-full py-3 text-sm"
-              onClick={() => {
-                if (isLast) onStartFirstExpedition(finalizeQuickStart());
-                else setQuickIntroBeat(quickIntroBeat + 1);
-              }}
-            >
-              {cur.cta}
-            </button>
-          </div>
-        </section>
-      );
-    }
-
     return (
-      <section className="mx-auto flex min-h-[72vh] w-full max-w-lg flex-col items-center justify-center px-4 py-8 text-center">
+      <section className="mx-auto flex min-h-[78vh] w-full max-w-lg flex-col items-center justify-center px-4 py-8 text-center">
         <div className="folio-frame reveal-up relative w-full overflow-hidden space-y-6 px-6 py-8 sm:px-8 sm:py-10">
           <div
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(226,185,108,0.12),transparent_62%)]"
             aria-hidden="true"
           />
-          <div className="relative z-10 space-y-2.5">
+          <div className="relative z-10 space-y-3">
             <span className="vermilion-seal mx-auto h-10 w-10 rounded-lg text-lg" aria-hidden="true">
               仙
             </span>
-            <p className="font-mono text-[11px] tracking-[0.26em] text-amber-300/80">
-              摸鱼修仙 · 双界独行
+            <p className="font-mono text-[11px] tracking-[0.24em] text-amber-300/85">
+              23:58 · 摸鱼修仙 · 双界独行
             </p>
-            <h2 className="font-display text-[18px] font-bold tracking-[0.06em] text-stone-100 sm:text-2xl">
+            <h2 className="font-display text-[19px] font-bold tracking-[0.06em] text-stone-100 sm:text-2xl">
               工位没变，你有了另一种活法。
             </h2>
-            <p className="text-xs leading-relaxed text-stone-300/90">
-              午夜电脑蓝屏的一瞬，盾鸣古廊已在眼前展开——古今名宿神魂应召同行。
+            <p className="text-xs leading-relaxed text-stone-300/95">
+              午夜电脑骤然蓝屏，古青剑芒破屏而出——
               <br />
-              你与初始道友【{companionName}】并肩而立，10 秒入界，亲手打响第一战。
+              窗外铺开「盾鸣古廊」，名宿【{companionName}】正执兵相候。
             </p>
           </div>
 
           <div className="relative z-10 flex w-full items-center gap-2 rounded-lg border border-amber-400/40 bg-[#0b171c] px-3.5 py-1.5 focus-within:border-amber-300/80">
-            <span className="shrink-0 text-xs text-stone-400">道号</span>
+            <span className="shrink-0 text-xs text-stone-300">道号</span>
             <input
               type="text"
               maxLength={12}
@@ -254,29 +179,23 @@ export function PrologueScreen({ player, setPlayer, onComplete, onStartFirstExpe
               onChange={(e) => setQuickName(e.target.value)}
               placeholder="默认：云行者（最多 12 字）"
               aria-label="修士道号"
-              className="min-h-[34px] w-full appearance-none !border-0 !bg-transparent py-1 text-center font-display text-sm text-stone-100 !shadow-none placeholder:text-stone-500 focus:outline-none focus:ring-0"
+              className="min-h-[34px] w-full appearance-none !border-0 !bg-transparent py-1 text-center font-display text-sm text-stone-100 !shadow-none placeholder:text-stone-400 focus:outline-none focus:ring-0"
             />
           </div>
 
           <div className="relative z-10 space-y-2.5 pt-1">
             <button
               type="button"
-              className="btn-seal w-full py-3 text-sm"
-              onClick={() => setQuickIntroBeat(0)}
+              data-start-first-battle="true"
+              className="btn-seal w-full py-3 text-sm font-semibold"
+              onClick={() => onStartFirstExpedition(finalizeQuickStart())}
             >
-              提剑入界 · 开启首战 →
+              ✦ 提剑入界 · 开启首战 →
             </button>
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-0.5 text-xs">
               <button
                 type="button"
-                className="min-h-[36px] rounded-lg px-3 py-1.5 text-stone-300 transition hover:bg-white/[0.05] hover:text-amber-100"
-                onClick={() => setReadFullPrologue(true)}
-              >
-                细读完整双界序章
-              </button>
-              <button
-                type="button"
-                className="min-h-[36px] rounded-lg px-3 py-1.5 text-stone-400 transition hover:bg-white/[0.04] hover:text-stone-200"
+                className="min-h-[36px] rounded-lg px-3 py-1.5 text-stone-300 transition hover:bg-white/[0.04] hover:text-amber-100"
                 onClick={skipAll}
               >
                 老修士直入仙途

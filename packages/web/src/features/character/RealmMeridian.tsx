@@ -114,8 +114,8 @@ export function RealmMeridian({
                 className={cn(
                   'font-display text-[12px] tracking-widest',
                   here && 'text-primary',
-                  done && !here && 'text-foreground/70',
-                  !here && !done && 'text-muted-foreground/35',
+                  done && !here && 'text-stone-200',
+                  !here && !done && 'text-stone-400',
                 )}
               >
                 {name}
@@ -201,8 +201,8 @@ export function RealmMeridian({
                         : next && unlocked
                           ? 'border-primary bg-card text-primary realm-breathe'
                           : unlocked
-                            ? 'border-primary/45 bg-card/70 text-primary/70'
-                            : 'border-border/70 bg-card text-muted-foreground/35',
+                            ? 'border-primary/45 bg-card/70 text-primary/80'
+                            : 'border-white/15 bg-card text-stone-400',
                     )}
                   >
                     {label}

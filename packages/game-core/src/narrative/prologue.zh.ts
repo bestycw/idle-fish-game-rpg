@@ -58,7 +58,7 @@ export interface ArrivalBeat {
 export const PROLOGUE_BEATS: PrologueBeat[] = [
   {
     id: 'p01',
-    title: '第0章 · 凌晨两点十七分',
+    title: '第0章 · 午夜 23:58',
     hook: '——如果成神也要先改一版 ppt，那神大概也加过班。',
     mood: 'office',
     lines: [

@@ -36,6 +36,10 @@ describe('save/player persistence round-trip', () => {
       gold: 5000,
       wins: 3,
       chapterCleared: 2,
+      roster: {
+        ...state.roster,
+        hero: { ...state.roster.hero!, level: 40, breakthroughTier: 1 },
+      },
       daoCodex: {
         discoveredResonances: ['shadowTempest', 'mirrorThunder'],
         revealedClues: ['enlighten_twin'],

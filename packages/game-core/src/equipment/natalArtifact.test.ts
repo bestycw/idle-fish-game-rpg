@@ -193,7 +193,14 @@ describe('天材地宝（一物三用）× 本命法宝 2.0（一宝四态 × �
     const fresh = { ...createInitialPlayer(404), gold: 2000 };
     assert.equal(getCaveMarketStock(fresh, Date.UTC(2026, 4, 10)).offers.some((o) => o.kind === 'treasure'), false);
 
-    const player = { ...fresh, chapterCleared: 1 };
+    // 仅渡第一劫未破筑基仍为 0 奇珍；破入筑基境（Lv.40 · breakthroughTier=1）后每日轮换初阶地宝并可购入
+    const qiAfterOrder1 = { ...fresh, chapterCleared: 1 };
+    assert.equal(getCaveMarketStock(qiAfterOrder1, Date.UTC(2026, 4, 10)).offers.some((o) => o.kind === 'treasure'), false);
+
+    const player = {
+      ...qiAfterOrder1,
+      roster: { ...qiAfterOrder1.roster, hero: { ...qiAfterOrder1.roster.hero!, level: 40, breakthroughTier: 1 } },
+    };
     const { offers } = getCaveMarketStock(player, Date.UTC(2026, 4, 10));
     const treasureOffer = offers.find((o) => o.kind === 'treasure');
     assert.ok(treasureOffer);

@@ -75,14 +75,21 @@ export function IdleDojoPanel({
   const brewablePills = brewPreview(player, BREW_PILL_ID).count;
   const rawProd = view.tier.multiplier * view.daoHeartMultiplier;
   const isCapped = rawProd > view.effectiveMultiplier + 0.01;
-  const sealsAtCap = computeIdleDojoYield(view.capHours, view.effectiveMultiplier, {
-    causalPrimary: progression.primaryBranches.includes('causal'),
-  }).daoSeals;
+  const sealsOpen = progression.features.expeditionTalents;
+  const sealsAtCap = sealsOpen
+    ? computeIdleDojoYield(view.capHours, view.effectiveMultiplier, {
+        causalPrimary: progression.primaryBranches.includes('causal'),
+      }).daoSeals
+    : 0;
 
   const onClaimDaily = () => {
     if (staminaFull && !confirmFullDaily) {
       setConfirmFullDaily(true);
-      pushNotice('当前体力已满（100/100），此时领取将仅获寻访帖 ×1 与悟道印 +5（不叠加 +20 体）；再点一次确认领取。');
+      pushNotice(
+        sealsOpen
+          ? '当前体力已满（100/100），此时领取将仅获寻访帖 ×1 与悟道印 +5（不叠加 +20 体）；再点一次确认领取。'
+          : '当前体力已满（100/100），此时领取将仅获寻访帖 ×1（不叠加 +20 体）；再点一次确认领取。',
+      );
       return;
     }
     setConfirmFullDaily(false);
@@ -215,7 +222,9 @@ export function IdleDojoPanel({
                   className="btn-jade btn-jade--gold min-h-[36px] px-3 py-2 text-center text-xs leading-tight"
                 >
                   {gambleStreak === 2
-                    ? `稳收 ${r2MultLabel} (+2印)`
+                    ? sealsOpen
+                      ? `稳收 ${r2MultLabel} (+2印)`
+                      : `稳收 ${r2MultLabel}`
                     : showKarmaHints
                       ? '稳收 ×1.0 (-10劫)'
                       : '稳收 ×1.0'}
@@ -234,7 +243,9 @@ export function IdleDojoPanel({
                     </>
                   ) : (
                     <>
-                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">孤注 {r3MultLabel}+淬灵印</span>
+                      <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">
+                        {sealsOpen ? `孤注 ${r3MultLabel}+淬灵印` : `孤注 ${r3MultLabel}+淬灵石`}
+                      </span>
                       <span className="whitespace-nowrap font-mono text-[10px] opacity-85">(爆×0.45)</span>
                     </>
                   )}
@@ -257,7 +268,15 @@ export function IdleDojoPanel({
               <button
                 type="button"
                 onClick={onClaimDaily}
-                title={staminaFull ? '当前体力已满，仍可立即领取每日免费寻访帖 ×1 与悟道印 +5（耗体后再领还可额外获 +20 体）' : '领取每日免费体力 +20、寻访帖 ×1 与悟道印 +5'}
+                title={
+                  sealsOpen
+                    ? staminaFull
+                      ? '当前体力已满，仍可立即领取每日免费寻访帖 ×1 与悟道印 +5（耗体后再领还可额外获 +20 体）'
+                      : '领取每日免费体力 +20、寻访帖 ×1 与悟道印 +5'
+                    : staminaFull
+                      ? '当前体力已满，仍可立即领取每日免费寻访帖 ×1（耗体后再领还可额外获 +20 体）'
+                      : '领取每日免费体力 +20 与寻访帖 ×1'
+                }
                 className="btn-jade btn-jade--gold min-h-[36px] whitespace-nowrap px-3 py-2 text-xs"
               >
                 {confirmFullDaily && staminaFull
@@ -322,7 +341,9 @@ export function IdleDojoPanel({
               {progression.features.gearForge ? (
                 <span>器胚碎片 <b className="text-stone-100">+{view.hourlyRates.fragments}</b></span>
               ) : null}
-              <span className="text-amber-200/90">每 3 小时 +1 培元丹 · 满仓({view.capHours}小时) +{sealsAtCap} 悟道印</span>
+              <span className="text-amber-200/90">
+                每 3 小时 +1 培元丹{sealsOpen && sealsAtCap > 0 ? ` · 满仓(${view.capHours}小时) +${sealsAtCap} 悟道印` : ''}
+              </span>
             </div>
           </div>
 

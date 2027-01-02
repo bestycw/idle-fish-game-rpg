@@ -50,10 +50,11 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     assert.equal(prog2.features.ascension, false);
     assert.equal(prog2.features.karmaTribulation, false);
 
-    const sealsBefore = getDaoSealBalance(p);
+    const goldBefore = p.gold;
     const c1 = claimNoviceGuideStep(p, 'guide_4_expedition');
     assert.equal(c1.ok, true);
-    assert.equal(getDaoSealBalance(c1.state), sealsBefore + 12);
+    assert.equal(c1.state.gold, goldBefore + 120);
+    assert.equal(getDaoSealBalance(c1.state), 0, 'Band 1 严禁提前产出无槽位悟道印');
     p = c1.state;
     assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_3_grow');
 
@@ -109,23 +110,38 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     assert.equal(progBand2.features.gearForge, false);
     assert.equal(getNoviceGuideView(p).currentStep?.target, 'trials:ascension');
 
-    // 渡过第一劫 → 进入 Band 3，领第 5 步【破劫飞升】拿初阶地宝太乙青金，并解锁本命法宝（凡器）！
+    // 渡过第一劫（仍在炼气期）严守 Band 2：启封卷二油火丹窟并拿实战重赏，绝不提前 27 级引爆筑基终局模块！
     p = { ...p, chapterCleared: 1 };
+    assert.equal(getGameProgression(p).act, 2, '炼气期渡第一劫严守 Act 2');
+    assert.equal(getGameProgression(p).features.natalArtifact, false, '炼气期渡第一劫不得提前解锁本命法宝');
+    assert.equal(getGameProgression(p).availableBranchPoints, 0, '炼气期渡第一劫不得提前发放天道道果');
+    assert.ok(getGameProgression(p).unlockedRealmIds.includes('realm_oil_cavern'), '渡第一劫应启封卷二油火丹窟');
+    const c5 = claimNoviceGuideStep(p, 'guide_7_ascension');
+    assert.equal(c5.ok, true);
+    assert.equal(getTreasureCount(c5.state, 'treasure_taiyi_gold'), 0, '炼气期第一劫不得早产初阶地珍');
+    p = c5.state;
+
+    // 破入筑基境（Lv.40 · breakthroughTier=1）→ 正式迈入 Band 3 / Act 3：启封本命法宝、天道四枝星盘与首枚道果！
+    p = {
+      ...p,
+      roster: {
+        ...p.roster,
+        hero: { ...p.roster.hero!, level: 40, breakthroughTier: 1, cultivationNodes: 0 },
+      },
+    };
     assert.equal(getGameProgression(p).act, 3);
     assert.equal(getGameProgression(p).features.natalArtifact, true);
     assert.equal(getGameProgression(p).availableBranchPoints, 1);
-    const c5 = claimNoviceGuideStep(p, 'guide_7_ascension');
-    assert.equal(c5.ok, true);
-    assert.equal(getTreasureCount(c5.state, 'treasure_taiyi_gold'), 1);
-    p = c5.state;
 
-    // 第 6 步【铸就本命】：步入刚启封的洞府·本命法宝滴血认主
+    // 第 6 步【铸就本命】：步入刚启封的洞府·本命法宝滴血认主，并获赠首枚初阶地珍【太乙青金】与悟道印 +15
     assert.equal(getNoviceGuideView(p).currentStep?.id, 'guide_2_artifact');
     assert.equal(getNoviceGuideView(p).currentStep?.target, 'workshop:artifact');
     p = awakenNatalArtifact(p, 'hero', '青锋').state;
     const c6 = claimNoviceGuideStep(p, 'guide_2_artifact');
     assert.equal(c6.ok, true);
-    assert.ok(getItemCount(c6.state, 'ticket') * 100 + getItemCount(c6.state, 'fate_token') >= 120);
+    assert.equal(getTreasureCount(c6.state, 'treasure_taiyi_gold'), 1);
+    assert.ok(getDaoSealBalance(c6.state) >= 15);
+    assert.ok(getItemCount(c6.state, 'ticket') * 100 + getItemCount(c6.state, 'fate_token') >= 100);
     p = c6.state;
 
     // 亲手拍板先开【因果阵道】→ 揭幕《道藏》并领第 6 步【破境择道】
@@ -144,8 +160,15 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     };
     p = claimNoviceGuideStep(p, 'guide_6_aspect').state;
 
-    // 渡过第 2 重破劫 → 择【诸圣法相道】验证按需开放
-    p = { ...p, chapterCleared: 2 };
+    // 破入开光境（tier 2）→ 择【诸圣法相道】验证按需开放
+    p = {
+      ...p,
+      chapterCleared: 3,
+      roster: {
+        ...p.roster,
+        hero: { ...p.roster.hero!, level: 120, breakthroughTier: 2, cultivationNodes: 0 },
+      },
+    };
     p = chooseDaoBranch(p, 'aspect').state;
     assert.equal(getGameProgression(p).features.soulAspects, true);
     p = unlockSoulAspect(p, 'aspect_libai').state;
@@ -155,8 +178,15 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     p = useHeavenlyTreasure(p, 'treasure_taiyi_gold', 'infuse_artifact').state;
     p = claimNoviceGuideStep(p, 'guide_8_treasure').state;
 
-    // 渡过第 3 重破劫 → 择【劫海魔修道】进入 Act 4
-    p = { ...p, chapterCleared: 3 };
+    // 破入辟谷境（tier 3）→ 择【劫海魔修道】进入 Act 4
+    p = {
+      ...p,
+      chapterCleared: 4,
+      roster: {
+        ...p.roster,
+        hero: { ...p.roster.hero!, level: 240, breakthroughTier: 3, cultivationNodes: 0 },
+      },
+    };
     p = chooseDaoBranch(p, 'demon').state;
     assert.equal(getGameProgression(p).act, 4);
     assert.equal(getGameProgression(p).features.karmaTribulation, true);
@@ -167,8 +197,13 @@ describe('炼气定锚 × 破境四枝择道 × 八步仙途引路引擎', () =>
     assert.equal(finalView.currentStep, null);
   });
 
-  it('老档兼容：已破 4 重或已有完整资产的老档自动全枝开放，绝不倒退锁回', () => {
-    const veteran = { ...createInitialPlayer(777), chapterCleared: 4 };
+  it('老档兼容：已破 4 重且入筑基/金丹的老档自动全枝开放，绝不倒退锁回', () => {
+    const baseVet = createInitialPlayer(777);
+    const veteran = {
+      ...baseVet,
+      chapterCleared: 6,
+      roster: { ...baseVet.roster, hero: { ...baseVet.roster.hero!, level: 400, breakthroughTier: 4 } },
+    };
     const prog = getGameProgression(veteran);
     assert.equal(prog.act, 4);
     assert.equal(prog.tabs.workshop, true);

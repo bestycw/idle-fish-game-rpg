@@ -253,7 +253,9 @@ export function getCaveMarketStock(
       id: 'offer_fate',
       kind: 'item',
       title: '寻访帖 ×1',
-      subtitle: '邀访名宿道友与唤醒古圣法相之凭信（每日限购 1 张）',
+      subtitle: prog.features.soulAspects
+        ? '邀访名宿道友与唤醒古圣法相之凭信（每日限购 1 张）'
+        : '邀访名宿道友之凭信（每日限购 1 张）',
       goldCost: 540,
       maxStock: 1,
       itemId: 'ticket',
@@ -288,7 +290,7 @@ export function getCaveMarketStock(
             id: `offer_treasure_${pickedTreasure.id}_${market.refreshCount}`,
             kind: 'treasure' as const,
             title: `${pickedTreasure.tierLabel} · ${pickedTreasure.name}`,
-            subtitle: `天材地宝（${pickedTreasure.schoolTag}系）· 可祭炼法宝解锁【${pickedTreasure.powerName}】，或吞服证道`,
+            subtitle: `${pickedTreasure.schoolTag}系奇珍 · 可祭炼法宝解锁【${pickedTreasure.powerName}】，或吞服证道`,
             goldCost: pickedTreasure.tier === 3 ? 620 : pickedTreasure.tier === 2 ? 480 : 420,
             maxStock: 1,
             treasureId: pickedTreasure.id,

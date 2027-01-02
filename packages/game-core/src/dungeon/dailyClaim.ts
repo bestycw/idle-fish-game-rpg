@@ -1,3 +1,4 @@
+import { getGameProgression } from '../chapter/progressiveDisclosure.js';
 import { grantDaoSeals } from '../economy/resourceSpine.js';
 import { grantFreeTicket } from '../reward/grantFreeTicket.js';
 import { syncStamina, STAMINA_MAX } from '../stamina/stamina.js';
@@ -50,12 +51,17 @@ export function tryClaimDaily(state: PlayerState, now = Date.now()): DailyClaimR
     staminaUpdatedAt: afterStamina >= STAMINA_MAX ? now : synced.staminaUpdatedAt,
   };
   next = grantFreeTicket(next, DAILY_CLAIM_TICKET, 'daily_moyu');
-  next = grantDaoSeals(next, DAILY_CLAIM_DAO_SEALS);
+  const sealsOpen = getGameProgression(next).features.expeditionTalents;
+  if (sealsOpen) {
+    next = grantDaoSeals(next, DAILY_CLAIM_DAO_SEALS);
+  }
   const staminaGot = (next.stamina ?? 0) - before;
   const staminaPart = staminaGot > 0 ? `体力 +${staminaGot} · ` : '体力已满 · ';
   return {
     ok: true,
     state: next,
-    message: `摸鱼补给：${staminaPart}寻访帖 +${DAILY_CLAIM_TICKET} · 悟道印 +${DAILY_CLAIM_DAO_SEALS}`,
+    message: sealsOpen
+      ? `摸鱼补给：${staminaPart}寻访帖 +${DAILY_CLAIM_TICKET} · 悟道印 +${DAILY_CLAIM_DAO_SEALS}`
+      : `摸鱼补给：${staminaPart}寻访帖 +${DAILY_CLAIM_TICKET}`,
   };
 }

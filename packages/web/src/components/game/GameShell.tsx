@@ -59,7 +59,7 @@ export function GameShell({
   notice,
   notices,
   onDismissNotice,
-  toastLiftMobile: _toastLiftMobile = false,
+  toastLiftMobile = false,
   dock,
   guideBar,
   children,
@@ -170,13 +170,20 @@ export function GameShell({
             <div
               role="status"
               aria-live="polite"
-              className="pointer-events-none fixed left-2.5 right-2.5 top-[86px] z-[75] flex flex-col items-center gap-1 sm:bottom-3 sm:left-1/2 sm:right-auto sm:top-auto sm:w-[min(44vw,26rem)] sm:-translate-x-1/2"
+              data-toast-region="true"
+              className={cn(
+                'pointer-events-none fixed left-2.5 right-2.5 z-[75] flex flex-col items-end gap-1.5 sm:bottom-3 sm:left-auto sm:right-4 sm:top-auto sm:w-[min(28vw,21rem)]',
+                toastLiftMobile
+                  ? 'bottom-[calc(9.25rem+env(safe-area-inset-bottom))]'
+                  : 'bottom-[calc(4.15rem+env(safe-area-inset-bottom))]',
+              )}
             >
               {list.map((item, idx) => (
                 <div
                   key={item.id}
+                  data-toast-item="true"
                   className={cn(
-                    'pointer-events-none w-full items-center justify-between gap-2 rounded-xl border border-amber-400/50 bg-[#0b1b22]/96 px-3 py-1.5 text-left shadow-[0_8px_24px_rgba(0,0,0,0.72)] backdrop-blur-md',
+                    'pointer-events-auto w-full items-center justify-between gap-2 rounded-xl border border-amber-400/50 bg-[#0b1b22]/96 px-3 py-1.5 text-left shadow-[0_8px_24px_rgba(0,0,0,0.72)] backdrop-blur-md',
                     idx < list.length - 1 ? 'hidden sm:flex' : 'flex',
                   )}
                 >

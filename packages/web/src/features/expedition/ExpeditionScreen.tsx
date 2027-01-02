@@ -487,12 +487,12 @@ export function ExpeditionScreen({
               .map((lockedR) => {
                 const unlockHint =
                   lockedR.id === 'realm_oil_cavern'
-                    ? '渡过第一劫启封'
+                    ? '渡过第一劫或筑基启封'
                     : lockedR.id === 'realm_raven_cliff' ||
                         lockedR.id === 'realm_blood_tomb' ||
                         lockedR.id === 'realm_mirror_realm'
-                      ? '渡过第二劫启封'
-                      : '渡过第七劫或元婴境启封';
+                      ? '破入开光境（Lv.120）启封'
+                      : '破入元婴境（Lv.600）启封';
                 return (
                   <button
                     key={lockedR.id}
@@ -556,12 +556,12 @@ export function ExpeditionScreen({
                 .map((lockedR) => {
                   const unlockHint =
                     lockedR.id === 'realm_oil_cavern'
-                      ? '渡过第一劫启封'
+                      ? '渡过第一劫或筑基启封'
                       : lockedR.id === 'realm_raven_cliff' ||
                           lockedR.id === 'realm_blood_tomb' ||
                           lockedR.id === 'realm_mirror_realm'
-                        ? '渡过第二劫启封'
-                        : '渡过第七劫或元婴境启封';
+                        ? '破入开光境（Lv.120）启封'
+                        : '破入元婴境（Lv.600）启封';
                   return (
                     <div
                       key={lockedR.id}
@@ -686,14 +686,16 @@ export function ExpeditionScreen({
                   const totalBossPressure = Number((boss.pressureMultiplier * (1 + shaSpecNow.pressureBonus)).toFixed(2));
                   return (
                     <>
-                      <div className="hidden shrink-0 sm:block">
-                        <DemonForgeAltarSvg
-                          infusedCount={activeInfusions.length}
-                          maxCap={Math.max(1, effectiveInfusionCap)}
-                          pressureMultiplier={totalBossPressure}
-                          relicBonusChance={boss.relicBonusChance}
-                        />
-                      </div>
+                      {effectiveInfusionCap > 0 || selectedSha > 0 ? (
+                        <div className="hidden shrink-0 sm:block">
+                          <DemonForgeAltarSvg
+                            infusedCount={activeInfusions.length}
+                            maxCap={Math.max(1, effectiveInfusionCap)}
+                            pressureMultiplier={totalBossPressure}
+                            relicBonusChance={boss.relicBonusChance}
+                          />
+                        </div>
+                      ) : null}
                       <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
                         <div className="flex flex-wrap items-baseline justify-between gap-1">
                           <strong className="font-display text-sm font-bold text-amber-100 sm:text-base">
@@ -1231,7 +1233,14 @@ export function ExpeditionScreen({
       } else if (act.kind === 'gacha') {
         onNavigate?.('gacha');
       } else if (act.kind === 'character' && act.targetId) {
-        onOpenCharacter?.(act.targetId);
+        if (
+          act.targetId === 'hero' &&
+          (act.button.includes('服丹') || act.button.includes('修炼') || act.title.includes('仙途'))
+        ) {
+          onNavigate?.('home');
+        } else {
+          onOpenCharacter?.(act.targetId);
+        }
       } else if (act.kind === 'workshop') {
         onNavigate?.('workshop:dojo');
       }
@@ -1381,7 +1390,7 @@ export function ExpeditionScreen({
                           >
                             去附体法相 →
                           </button>
-                        ) : onNavigate && /寻访/.test(firstClearText) ? (
+                        ) : onNavigate && /寻访/.test(firstClearText) && !run.maidenFree ? (
                           <button
                             type="button"
                             onClick={() => {
@@ -1820,9 +1829,15 @@ export function ExpeditionScreen({
   const hasCampfireForge = getExpeditionTalentLevel(player, 'talent_campfire_forge') > 0;
   const hasThirdReserve = getExpeditionTalentLevel(player, 'talent_third_reserve') > 0;
 
+  const isMaidenFirstFloor = Boolean(run.maidenFree && run.depth === 1);
+  const autoOpeningBlessingDef =
+    isMaidenFirstFloor && run.blessings.length > 0
+      ? EXPEDITION_BLESSING_MAP.get(run.blessings[0]!)
+      : undefined;
+
   return (
-    <section className="space-y-4 pb-20 sm:pb-6">
-      {/* 1. 无框山海画布顶栏 + 悬浮星图（消除框套框） */}
+    <section className="space-y-4 pb-20 sm:pb-16">
+      {/* 1. 无框山海画布顶栏 + 悬浮星图（首探第 1 层隐藏进阶控件，兑现 3 秒看懂、2 步出剑！） */}
       <header className="reveal-up space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -1849,7 +1864,7 @@ export function ExpeditionScreen({
               {runShaTier > 0 ? (
                 <span className="meta-pill meta-pill--gold">{getShaTierSpec(runShaTier).label}</span>
               ) : null}
-              {runRealmLaw ? (
+              {!isMaidenFirstFloor && runRealmLaw ? (
                 <InfoTip
                   label={runRealmLaw.shortTag}
                   title={`本卷天道 · ${runRealmLaw.shortTag}`}
@@ -1861,64 +1876,77 @@ export function ExpeditionScreen({
                 <span className="meta-pill">祈愿·{run.focusTag}</span>
               ) : null}
               <span className="text-xs text-muted-foreground">
-                第 {run.depth}/{run.maxDepth} 层 · 倍率 <b className="font-mono text-stone-100">×{run.riskMultiplier.toFixed(2)}</b>
+                第 {run.depth}/{run.maxDepth} 层
+                {!isMaidenFirstFloor ? (
+                  <> · 倍率 <b className="font-mono text-stone-100">×{run.riskMultiplier.toFixed(2)}</b></>
+                ) : null}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <span className="text-[11px] text-stone-300">
-              暂存 灵石 <b className="font-mono text-amber-300">{run.bag.gold}</b>
-              {progression.features.gearForge ? (
-                <> · 器胚碎片 <b className="font-mono">{run.bag.fragments}</b></>
-              ) : null}{' '}
-              · 装备 <b className="font-mono">{run.bag.equipment.length}</b>
-            </span>
-            <div className="jade-segment text-[11px]" role="group" aria-label="战况演播模式">
+          {!isMaidenFirstFloor ? (
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="text-[11px] text-stone-300">
+                暂存 灵石 <b className="font-mono text-amber-300">{run.bag.gold}</b>
+                {progression.features.gearForge ? (
+                  <> · 器胚碎片 <b className="font-mono">{run.bag.fragments}</b></>
+                ) : null}{' '}
+                · 装备 <b className="font-mono">{run.bag.equipment.length}</b>
+              </span>
+              <div className="jade-segment text-[11px]" role="group" aria-label="战况演播模式">
+                <button
+                  type="button"
+                  aria-pressed={liveWatchMode}
+                  onClick={() => setLiveWatchPref(true)}
+                  className="min-h-[36px]"
+                >
+                  实况
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!liveWatchMode}
+                  onClick={() => setLiveWatchPref(false)}
+                  className="min-h-[36px]"
+                >
+                  瞬算
+                </button>
+              </div>
               <button
                 type="button"
-                aria-pressed={liveWatchMode}
-                onClick={() => setLiveWatchPref(true)}
-                className="min-h-[36px]"
+                onClick={() => setFormationOpen(true)}
+                className="btn-jade min-h-[36px] px-2.5 py-1 text-[11px]"
               >
-                实况
-              </button>
-              <button
-                type="button"
-                aria-pressed={!liveWatchMode}
-                onClick={() => setLiveWatchPref(false)}
-                className="min-h-[36px]"
-              >
-                瞬算
+                ❖ 阵盘
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setFormationOpen(true)}
-              className="btn-jade min-h-[36px] px-2.5 py-1 text-[11px]"
-            >
-              ❖ 阵盘
-            </button>
-          </div>
+          ) : autoOpeningBlessingDef ? (
+            <span className="meta-pill meta-pill--gold text-[11px]">
+              ✦ 开局获赐：{autoOpeningBlessingDef.name}
+            </span>
+          ) : null}
         </div>
 
-        <ExpeditionStarMap
-          depth={run.depth}
-          maxDepth={run.maxDepth}
-          choices={run.phase === 'choosing' ? run.currentChoices : []}
-          canClickChoices={run.phase === 'choosing'}
-          onPickNode={(nodeId) => applyResult(chooseExpeditionNode(player, nodeId))}
-        />
+        {!isMaidenFirstFloor ? (
+          <ExpeditionStarMap
+            depth={run.depth}
+            maxDepth={run.maxDepth}
+            choices={run.phase === 'choosing' ? run.currentChoices : []}
+            canClickChoices={run.phase === 'choosing'}
+            onPickNode={(nodeId) => applyResult(chooseExpeditionNode(player, nodeId))}
+          />
+        ) : null}
       </header>
 
-      {/* 2. 主交互焦点区：手机单手竹签选单（三签同屏零滚屏），桌面舒展三列命签 */}
+      {/* 2. 主交互焦点区：首探第 1 层单卡直击首战，后续层展露三列迷雾命签 */}
       {run.phase === 'choosing' && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="font-display text-sm font-bold text-amber-100 sm:text-base">
-              {run.currentChoices.length === 1 && run.currentChoices[0]?.kind === 'boss'
-                ? `第 ${CN_NUM[run.depth] ?? run.depth} 层 · 守关魔主现身`
-                : `第 ${CN_NUM[run.depth] ?? run.depth} 层迷雾岔路 · 择签前行`}
+              {isMaidenFirstFloor
+                ? '首探初锋 · 点击即刻开战'
+                : run.currentChoices.length === 1 && run.currentChoices[0]?.kind === 'boss'
+                  ? `第 ${CN_NUM[run.depth] ?? run.depth} 层 · 守关魔主现身`
+                  : `第 ${CN_NUM[run.depth] ?? run.depth} 层迷雾岔路 · 择签前行`}
             </strong>
             {teaCount >= 1 && run.currentChoices.length > 1 ? (
               <button
@@ -1943,7 +1971,9 @@ export function ExpeditionScreen({
               const dynamicTag =
                 node.kind === 'stele' && optCount >= 2
                   ? `${optCount === 2 ? '二' : optCount === 3 ? '三' : optCount}选一机缘`
-                  : style.summaryTag;
+                  : node.kind === 'skirmish' && !progression.features.gearForge
+                    ? '灵石与灵器'
+                    : style.summaryTag;
               return (
                 <button
                   key={node.id}
@@ -2214,7 +2244,9 @@ export function ExpeditionScreen({
                   <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] text-amber-200">倍率 +40%</span>
                 </div>
                 <p className="mt-1.5 text-[11px] text-stone-300">
-                  倍率跃升至 ×{(run.riskMultiplier * 1.4).toFixed(2)}，通关必夺魔主神装与高阶奇珍
+                  {resolveExpeditionTreasureDropSpec(player, run.realmId, run.shaTier ?? 0).eligible
+                    ? `倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，通关必夺魔主高阶灵器与奇珍`
+                    : `倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，通关必夺魔主精良灵器与丰厚灵石`}
                 </p>
               </div>
               <p className="mt-2 font-mono text-[10px] text-amber-300/80">风险提示：战败仅保底 40% 基础材 + 1 件最高品质装备</p>
@@ -2306,7 +2338,7 @@ export function ExpeditionScreen({
                 <button
                   key={bid}
                   type="button"
-                  aria-label={`领悟此秘宝：${def.name}`}
+                  aria-label={`择取此秘宝：${def.name}`}
                   onClick={() => applyResult(pickExpeditionBlessing(player, bid))}
                   style={{ animationDelay: `${idx * 35}ms` }}
                   className={`omen-card reveal-up flex h-full w-full items-stretch overflow-hidden rounded-xl p-0 text-left sm:flex-col ${tierStyle.row}`}

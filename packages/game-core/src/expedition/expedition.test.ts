@@ -397,14 +397,15 @@ describe('Phase 1b: Short-Run Expedition & Demon Forge', () => {
     assert.equal(typeof applyExpeditionBlessingsOnStart, 'function');
   });
 
-  it('Wave 1 fixes: maiden draft excludes curse pacts/locked traps, Demon Forge targets true boss & spawns borrow shades, replay snapshot captured', () => {
-    // 1. 新手首探三选一绝不刷出魔契或未解锁机制陷阱
+  it('Wave 1 fixes: maiden auto-blessing excludes curse pacts/locked traps, Demon Forge targets true boss & spawns borrow shades, replay snapshot captured', () => {
+    // 1. 新手首探开局自动赐福（免三选一墙）且绝不为魔契或未解锁机制陷阱
     for (let seed = 101; seed <= 125; seed += 1) {
       const fresh = grantStarterEquipmentKit(createInitialPlayer(seed));
       const started = startExpedition(fresh, 'realm_shield_corridor', { maidenRun: true, seed });
       assert.equal(started.ok, true);
-      const picks = started.state.expeditionRun?.pendingBlessingChoices ?? [];
-      assert.equal(picks.length, 3);
+      assert.equal(started.state.expeditionRun?.phase, 'choosing');
+      const picks = started.state.expeditionRun?.blessings ?? [];
+      assert.equal(picks.length, 1);
       for (const bid of picks) {
         const def = EXPEDITION_BLESSING_MAP.get(bid);
         assert.ok(def, `unknown blessing ${bid}`);

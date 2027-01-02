@@ -1,4 +1,4 @@
-import { CORE_EQUIP_SLOTS, characterPower, displayCharacterPower, isItemWorn, previewEnhanceTo, tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
+import { CORE_EQUIP_SLOTS, characterPower, displayCharacterPower, getCaveMarketStock, isItemWorn, previewEnhanceTo, tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
 import { useState } from 'react';
 import { unitDisplayName } from '@/lib/unitName';
 import { EquipmentForgePanel } from './EquipmentForgePanel';
@@ -86,6 +86,11 @@ export function WorkshopScreen({
   const dojo = getIdleDojoView(player);
   const dojoReady = dojo.readyHours >= 2 || dojo.quickLeft > 0;
   const treasureCount = totalTreasureCount(player);
+  const marketDealReady =
+    progression.features.caveMarket &&
+    getCaveMarketStock(player).offers.some(
+      (o) => o.id === 'offer_plugin_destiny_pack_daily' && o.remaining > 0 && player.gold >= o.goldCost,
+    );
   const canEnhanceWorn =
     progression.features.gearEnhance &&
     player.inventory.some(
@@ -104,6 +109,9 @@ export function WorkshopScreen({
             {progression.features.caveMarket ? (
               <button type="button" className="shrink-0 whitespace-nowrap" aria-pressed={tab === 'market'} onClick={() => setTab('market')}>
                 坊市货栈
+                {marketDealReady ? (
+                  <span className="ml-1 font-mono text-[10px] font-semibold text-amber-300">·82折</span>
+                ) : null}
               </button>
             ) : null}
             {progression.features.idleDojo ? (
@@ -195,7 +203,7 @@ export function WorkshopScreen({
                     ◦ 定向锻造（耗器胚碎片）：渡过第一劫启封
                   </span>
                 ) : !progression.features.gearWash ? (
-                  <span className="ml-1 text-[11px] text-stone-400">◦ 词缀洗炼：渡过第二劫启封</span>
+                  <span className="ml-1 text-[11px] text-stone-400">◦ 词缀洗炼：破入开光境（Lv.120）启封</span>
                 ) : null}
               </div>
             );

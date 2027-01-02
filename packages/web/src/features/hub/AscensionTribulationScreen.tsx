@@ -5,7 +5,9 @@ import {
   ascensionOrderRealmGate,
   chapterFirstClearReward,
   daoFoundationSummary,
+  displayPartyPower,
   formatFirstClearRewardLine,
+  formatPower,
   formatStat,
   getDailyTrialSpec,
   getDojoRealmTier,
@@ -17,6 +19,7 @@ import {
   hasClaimedChapterFirstClear,
   listRegionChallenges,
   normalizeDaoOpen,
+  normalizeFormation,
   overLevelThunderRelief,
   regionChallengeDetails,
   resolveThunderMarkMultipliers,
@@ -51,55 +54,55 @@ const TRIBULATION_LADDER: readonly TribulationMeta[] = [
   },
   {
     order: 2,
-    realmTitle: '第二劫 · 破障 (Lv.30)',
+    realmTitle: '第二劫 · 破障 (Lv.24)',
     tierLabel: '第二劫',
     mortalEcho: '面对甩锅需求一眼看穿症结，三句话定住全场节奏。',
   },
   {
     order: 3,
-    realmTitle: '第三劫 · 试锋 (筑基)',
+    realmTitle: '第三劫 · 试锋 (筑基 Lv.40)',
     tierLabel: '第三劫',
     mortalEcho: '核心方案一次过审，开始真正掌握自己的时间主权。',
   },
   {
     order: 4,
-    realmTitle: '第四劫 · 凝魂 (开光)',
+    realmTitle: '第四劫 · 凝魂 (开光 Lv.120)',
     tierLabel: '第四劫',
     mortalEcho: '副业与灵石双丰收，账户数字第一次带来踏实松弛感。',
   },
   {
     order: 5,
-    realmTitle: '第五劫 · 渡尘 (辟谷)',
+    realmTitle: '第五劫 · 渡尘 (辟谷 Lv.240)',
     tierLabel: '第五劫',
     mortalEcho: '告别精神内耗，面对不合理加班拥有随时说“不”的底气。',
   },
   {
     order: 6,
-    realmTitle: '第六劫 · 明镜 (金丹)',
+    realmTitle: '第六劫 · 明镜 (金丹 Lv.400)',
     tierLabel: '第六劫',
     mortalEcho: '看透职场博弈表象，把精力只留给真正值得的人与事。',
   },
   {
     order: 7,
-    realmTitle: '第七劫 · 踏罡 (元婴)',
+    realmTitle: '第七劫 · 踏罡 (元婴 Lv.600)',
     tierLabel: '第七劫',
     mortalEcho: '工位不再是谋生牢笼，而是随手调度的日常试炼场。',
   },
   {
     order: 8,
-    realmTitle: '第八劫 · 归元 (元婴)',
+    realmTitle: '第八劫 · 归元 (元婴 Lv.720)',
     tierLabel: '第八劫',
     mortalEcho: '作息与心境高度自洽，精力充沛到同事怀疑你偷偷换了人生。',
   },
   {
     order: 9,
-    realmTitle: '第九劫 · 问道 (元婴)',
+    realmTitle: '第九劫 · 问道 (元婴 Lv.800)',
     tierLabel: '第九劫',
     mortalEcho: '彻底掌控生活节奏，在喧嚣城市里辟出一方安静道场。',
   },
   {
     order: 10,
-    realmTitle: '第十劫 · 劫域门 (化神)',
+    realmTitle: '第十劫 · 劫域门 (化神 Lv.860)',
     tierLabel: '第十劫',
     mortalEcho: '工位没变，你已彻底活在另一层维度。',
   },
@@ -157,6 +160,8 @@ export function AscensionTribulationScreen({
   const realmGate = ascensionOrderRealmGate(player, selectedOrder);
   const canAttemptOrder = isOpen && realmGate.unlocked;
   const isCleared = clearedSet.has(selectedOrder);
+  const partyPower = useMemo(() => displayPartyPower(player), [player]);
+  const deployedCount = useMemo(() => Object.keys(normalizeFormation(player.formation)).length, [player.formation]);
 
   const bossChoice = useMemo(() => {
     const list = listRegionChallenges(player, selectedOrder, 0);
@@ -237,7 +242,7 @@ export function AscensionTribulationScreen({
                 onClick={() => setSelectedOrder(tier.order)}
                 className={`btn-tablet shrink-0 px-3 py-1.5 text-xs ${
                   isFrontier ? 'btn-tablet--crimson' : ''
-                } ${!open && !active ? 'opacity-55' : ''}`}
+                } ${!open && !active ? 'border-white/15 bg-white/[0.03] text-stone-300' : ''}`}
               >
                 <span className="font-display">{tier.tierLabel}</span>
                 {cleared ? (
@@ -266,6 +271,7 @@ export function AscensionTribulationScreen({
             const primaryTiers = TRIBULATION_LADDER.filter((t) => t.order <= visibleMax);
             const futureTiers = TRIBULATION_LADDER.filter((t) => t.order > visibleMax);
             const renderTierBtn = (tier: TribulationMeta) => {
+              const tierGate = ascensionOrderRealmGate(player, tier.order);
               const cleared = clearedSet.has(tier.order);
               const open = worldRegionOpen(player, tier.order);
               const isFrontier = tier.order === frontier && !cleared;
@@ -284,7 +290,7 @@ export function AscensionTribulationScreen({
                         ? 'border-l-2 border-l-transparent text-stone-200 hover:bg-white/[0.03]'
                         : isFrontier
                           ? 'border-l-2 border-l-amber-400/35 text-stone-100 hover:bg-white/[0.04]'
-                          : 'border-l-2 border-l-transparent text-muted-foreground opacity-55 hover:opacity-80'
+                          : 'border-l-2 border-l-transparent text-stone-300 hover:bg-white/[0.03]'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2">
@@ -294,14 +300,14 @@ export function AscensionTribulationScreen({
                           ? 'bg-white/[0.06] text-stone-300'
                           : isFrontier
                             ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
-                            : 'bg-white/[0.04] text-stone-500'
+                            : 'bg-white/[0.06] text-stone-300'
                       }`}
                     >
                       {cleared ? '✓' : tier.order}
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate font-display text-sm font-medium">{tier.realmTitle}</div>
-                      <div className="truncate text-[10px] text-muted-foreground">
+                      <div className="truncate font-display text-sm font-medium">{tierGate.realmTitle}</div>
+                      <div className="truncate text-[10px] text-stone-400">
                         {region?.name} · {region?.theme}
                       </div>
                     </div>
@@ -314,7 +320,7 @@ export function AscensionTribulationScreen({
                     ) : open ? (
                       <span className="text-stone-300">可战</span>
                     ) : (
-                      <span className="text-stone-500">未启</span>
+                      <span className="text-stone-400">未启</span>
                     )}
                   </span>
                 </button>
@@ -352,10 +358,10 @@ export function AscensionTribulationScreen({
               </span>
               <div>
                 <div className="text-[10px] font-mono text-stone-400 sm:text-[11px]">
-                  {currentMeta.tierLabel} · {currentRegion.name} · 0 体力验构筑
+                  {realmGate.tierLabel} · {currentRegion.name} · 免费验构筑
                 </div>
                 <h3 className="font-display text-lg font-bold tracking-wide text-stone-100 sm:text-2xl">
-                  {currentMeta.realmTitle}
+                  {realmGate.realmTitle}
                 </h3>
               </div>
             </div>
@@ -394,18 +400,32 @@ export function AscensionTribulationScreen({
               </div>
             </div>
 
-            <div className="space-y-1 text-[11px] text-stone-400">
+            <div className="space-y-1 text-[11px] text-stone-300/90">
+              {realmGate.recommendedPower ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
+                  <span className={partyPower >= realmGate.recommendedPower ? 'text-emerald-300' : 'text-amber-200'}>
+                    推荐战力 {formatPower(realmGate.recommendedPower)}+（当前 {formatPower(partyPower)}）
+                  </span>
+                  {realmGate.recommendedPartySize ? (
+                    <span className={deployedCount >= realmGate.recommendedPartySize ? 'text-emerald-300' : 'text-amber-200'}>
+                      · 建议 {realmGate.recommendedPartySize} 人满阵（当前 {deployedCount} 人）
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span>
-                  <b className="font-medium text-stone-300">{firstClearPack ? '首渡证道礼：' : isCleared ? '✓ 已领证道礼' : '境界收益：'}</b>
+                  <b className="font-medium text-stone-200">{firstClearPack ? '首渡证道礼：' : isCleared ? '✓ 已领证道礼' : '境界收益：'}</b>
                   {firstClearPack
                     ? formatFirstClearRewardLine(firstClearPack)
                     : isCleared
-                      ? '可随时 0 体力重战验招'
+                      ? '可随时免费重战验招'
                       : '永久抬升装备品阶与灵脉产率'}
                 </span>
-                {!isCleared && selectedOrder <= 4 ? (
-                  <span className="text-amber-300/90">· 首通赠大道道果 +1</span>
+                {!isCleared && selectedOrder === 1 ? (
+                  <span className="text-amber-300/95">· 首通启封卷二「油火丹窟」</span>
+                ) : !isCleared && selectedOrder >= 3 && selectedOrder <= 5 ? (
+                  <span className="text-amber-300/95">· 首通赠大道道果 +1</span>
                 ) : null}
               </div>
               {isCleared ? (
@@ -501,7 +521,7 @@ export function AscensionTribulationScreen({
               data-guide-id="guide-ascension-go"
               disabled={!canAttemptOrder || !bossChoice}
               onClick={handleChallengeBoss}
-              className="btn-seal flex-1 cursor-pointer whitespace-nowrap px-3.5 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-45 sm:flex-initial sm:min-w-[260px] sm:px-6 sm:py-3 sm:text-sm"
+              className="btn-seal flex-1 cursor-pointer whitespace-nowrap px-3.5 py-2 text-xs disabled:cursor-not-allowed disabled:!border-white/15 disabled:!bg-[#241b1b] disabled:!text-stone-200 disabled:!shadow-none disabled:opacity-100 sm:flex-initial sm:min-w-[260px] sm:px-6 sm:py-3 sm:text-sm"
             >
               {!isOpen
                 ? '需先渡过前一重天劫'

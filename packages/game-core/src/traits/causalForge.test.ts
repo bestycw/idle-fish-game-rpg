@@ -51,7 +51,13 @@ describe('traits/causalForge zero-enumeration Cause×Effect×Modifier engine', (
     assert.equal(CAUSAL_EFFECTS.length, 11);
     assert.equal(CAUSAL_MODIFIERS.length, 6);
 
-    let p = { ...createInitialPlayer(77), wins: 4, chapterCleared: 2 };
+    const base77 = createInitialPlayer(77);
+    let p: PlayerState = {
+      ...base77,
+      wins: 4,
+      chapterCleared: 4,
+      roster: { ...base77.roster, hero: { ...base77.roster.hero!, level: 120, breakthroughTier: 2 } },
+    };
     // 玩家自创开发者未枚举的套路：暴击 → 全队回血（产溢疗）→ 溢疗 → 叠流血·十字（产挂异常）→ 挂异常 → 引爆异常
     p = setCustomLawAtSlot(p, 0, { cause: 'on_crit', effect: 'heal_party', modifier: 'none' }).state;
     p = setCustomLawAtSlot(p, 1, { cause: 'on_overheal', effect: 'apply_bleed', modifier: 'cross' }).state;
@@ -63,7 +69,13 @@ describe('traits/causalForge zero-enumeration Cause×Effect×Modifier engine', (
     assert.ok(graph.longestChain.length >= 3);
 
     // 玩家自创闭环永动机：己盾碎 → 唤影分身 ♻ 分身散 → 续命护盾
-    let loopP = { ...createInitialPlayer(88), wins: 4, chapterCleared: 2 };
+    const base88 = createInitialPlayer(88);
+    let loopP: PlayerState = {
+      ...base88,
+      wins: 4,
+      chapterCleared: 4,
+      roster: { ...base88.roster, hero: { ...base88.roster.hero!, level: 120, breakthroughTier: 2 } },
+    };
     loopP = setCustomLawAtSlot(loopP, 0, { cause: 'on_ally_shield_break', effect: 'summon_shade', modifier: 'none' }).state;
     loopP = setCustomLawAtSlot(loopP, 1, { cause: 'on_shadow_vanish', effect: 'grant_shield', modifier: 'none' }).state;
     const loopGraph = buildCausalGraph(loopP);
@@ -72,7 +84,13 @@ describe('traits/causalForge zero-enumeration Cause×Effect×Modifier engine', (
 
   it('persists customLaws across save reload and supports slot removal', () => {
     const adapter = createMemoryAdapter();
-    let p = { ...createInitialPlayer(55), wins: 3, chapterCleared: 2 };
+    const base55 = createInitialPlayer(55);
+    let p: PlayerState = {
+      ...base55,
+      wins: 3,
+      chapterCleared: 4,
+      roster: { ...base55.roster, hero: { ...base55.roster.hero!, level: 120, breakthroughTier: 2 } },
+    };
     p = setCustomLawAtSlot(p, 0, { cause: 'on_crit', effect: 'apply_bleed', modifier: 'cross' }).state;
     p = setCustomLawAtSlot(p, 1, { cause: 'on_dot_apply', effect: 'grant_qi', modifier: 'none' }).state;
     persistPlayer(adapter, p);

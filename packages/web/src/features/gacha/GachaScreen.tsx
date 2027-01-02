@@ -441,14 +441,14 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                   className={cn(
                     'flex min-h-[52px] flex-col items-center justify-center rounded-xl px-2 py-2 text-center text-sm font-semibold leading-tight transition',
                     oneDisabled
-                      ? 'cursor-not-allowed border border-white/10 bg-white/[0.03] text-stone-500'
+                      ? 'cursor-not-allowed border border-white/15 bg-[#122229] text-stone-300'
                       : cn('btn-seal', teachPull && 'ring-1 ring-amber-300/60'),
                   )}
                 >
                   <span className="whitespace-nowrap">
                     {teachPull ? '✦ 教学寻访 ×1' : banner === 'aspect' ? '✦ 唤醒法相 ×1' : '✦ 寻访名宿 ×1'}
                   </span>
-                  <span className="mt-0.5 whitespace-nowrap text-[10px] font-normal opacity-90">
+                  <span className="mt-0.5 whitespace-nowrap text-[10px] font-normal text-stone-200/95">
                     {tickets < 1 ? `缺 ${GACHA_TICKET_COST} ${ticketName}` : `${GACHA_TICKET_COST} ${ticketName}`}
                   </span>
                 </button>
@@ -464,12 +464,12 @@ export function GachaScreen({ player, setPlayer, onBack, pushNotice, onOpenChara
                   className={cn(
                     'flex min-h-[52px] flex-col items-center justify-center rounded-xl px-2 py-2 text-center text-sm font-semibold leading-tight transition',
                     tenDisabled
-                      ? 'cursor-not-allowed border border-white/10 bg-white/[0.03] text-stone-500'
+                      ? 'cursor-not-allowed border border-white/15 bg-[#122229] text-stone-300'
                       : 'btn-gilt',
                   )}
                 >
                   <span className="whitespace-nowrap">✦ 十连寻访</span>
-                  <span className="mt-0.5 whitespace-nowrap text-[10px] font-normal opacity-85">
+                  <span className="mt-0.5 whitespace-nowrap text-[10px] font-normal text-stone-200/95">
                     {tickets < 10 ? `缺 ${GACHA_TICKET_COST * 10 - tickets} ${ticketName}` : `${GACHA_TICKET_COST * 10} ${ticketName}`}
                   </span>
                 </button>

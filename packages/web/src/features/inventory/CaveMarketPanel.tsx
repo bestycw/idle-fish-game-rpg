@@ -17,6 +17,8 @@ import { useMemo } from 'react';
 import { InfoTip } from '@/components/game/InfoTip';
 import { playSfx } from '@/lib/sfx';
 
+const DISCOUNT_PILL_OFFER_ID = 'offer_plugin_destiny_pack_daily';
+
 function offerTag(
   offer: CaveMarketOffer,
   wishlist: readonly MechanismTagId[],
@@ -24,13 +26,10 @@ function offerTag(
   const alignedAspect =
     offer.kind === 'aspect_shard' && offer.aspectId && isAspectAlignedWithMechanisms(offer.aspectId, wishlist);
   if (offer.kind === 'treasure') {
-    return { label: '奇珍黑货', cls: 'seal-tag', featured: true };
+    return { label: '奇珍', cls: 'seal-tag', featured: true };
   }
   if (alignedAspect) {
     return { label: '★ 契合心愿', cls: 'meta-pill meta-pill--gold', featured: true };
-  }
-  if (offer.id.startsWith('plugin_')) {
-    return { label: '宿命特供', cls: 'seal-tag', featured: true };
   }
   if (offer.kind === 'aspect_shard') {
     return { label: '残魂', cls: 'meta-pill', featured: true };
@@ -69,6 +68,7 @@ export function CaveMarketPanel({
       if (offerTag(o, wishlist)?.featured) featured.push(o);
       else daily.push(o);
     }
+    daily.sort((a, b) => Number(b.id === DISCOUNT_PILL_OFFER_ID) - Number(a.id === DISCOUNT_PILL_OFFER_ID));
     return { featuredOffers: featured, dailyOffers: daily };
   }, [visibleOffers, wishlist]);
 
@@ -104,8 +104,8 @@ export function CaveMarketPanel({
                 progression.features.soulAspects
                   ? '上卷为每日轮换稀珍（天材地宝、名宿残魂、六槽秘藏）；下卷为日常补给。勾选心愿标签可高亮契合残魂。'
                   : progression.features.natalArtifact
-                    ? '上卷为每日轮换稀珍（初阶地珍与六槽秘藏）；下卷为日常补给与淬灵资材。渡第二劫后解封中阶玄珍，金丹境再享双珍席位。'
-                    : '初阶货栈供应日常硬通货（培元丹、修为囊、淬灵石、寻访帖与当境过渡装）。渡第一劫后扩充奇珍黑货与秘境补给。'
+                    ? '上卷为每日轮换稀珍（初阶地珍与六槽秘藏）；下卷为日常补给与淬灵资材。破入开光境（Lv.120）后解封中阶玄珍，金丹境再享双珍席位。'
+                    : '初阶货栈供应日常硬通货（82 折特惠培元丹匣、培元丹、修为囊、淬灵石、寻访帖与当境过渡装）。破入筑基境（Lv.40）后扩充奇珍与秘境补给。'
               }
             />
           </div>
@@ -182,9 +182,9 @@ export function CaveMarketPanel({
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="font-display text-sm text-stone-100">{offer.title}</strong>
                       {tag ? <span className={`shrink-0 ${tag.cls}`}>{tag.label}</span> : null}
-                      <span className="font-mono text-[10px] text-stone-500">余 {offer.remaining}/{offer.maxStock}</span>
+                      <span className="font-mono text-[10px] text-stone-400">余 {offer.remaining}/{offer.maxStock}</span>
                     </div>
-                    <p className="line-clamp-2 text-[11px] leading-snug text-stone-400" title={cleanSub}>{cleanSub}</p>
+                    <p className="line-clamp-2 text-[11px] leading-snug text-stone-300/90" title={cleanSub}>{cleanSub}</p>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
@@ -198,7 +198,7 @@ export function CaveMarketPanel({
                       onClick={() => handleBuy(offer.id)}
                       className={
                         soldOut || cantAfford
-                          ? 'min-h-[34px] cursor-not-allowed rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-stone-500'
+                          ? 'min-h-[34px] cursor-not-allowed rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs text-stone-300'
                           : isTreasure
                             ? 'btn-gilt min-h-[34px] px-3.5 py-1.5 text-xs'
                             : 'btn-jade min-h-[34px] px-3.5 py-1.5 text-xs'
@@ -214,8 +214,8 @@ export function CaveMarketPanel({
         </section>
       ) : null}
 
-      {/* 下卷：常备补给（直显精炼用途，无需逐条点问号） */}
-      <section className="space-y-1.5">
+      {/* 下卷：常备补给（每日 82 折特惠丹匣置顶高亮，直显精炼用途） */}
+      <section className="space-y-1.5 pb-14 sm:pb-16">
         <div className="flex items-baseline justify-between px-1">
           <strong className="font-display text-sm text-stone-200">常备补给</strong>
           <span className="text-[10px] text-muted-foreground">每日补货</span>
@@ -225,28 +225,41 @@ export function CaveMarketPanel({
           {dailyOffers.map((offer) => {
             const soldOut = offer.remaining <= 0;
             const cantAfford = player.gold < offer.goldCost;
+            const isDiscountDeal = offer.id === DISCOUNT_PILL_OFFER_ID;
             const cleanSub = progression.features.soulAspects
               ? offer.subtitle
               : offer.subtitle.replace(/\/?法相残魂/g, '').replace(/、\s*$/, '');
             return (
               <div
                 key={offer.id}
-                className="flex items-center justify-between gap-3 py-2.5 text-xs transition hover:bg-white/[0.02] lg:border-b lg:border-white/[0.07]"
+                data-offer-id={offer.id}
+                className={
+                  isDiscountDeal && !soldOut
+                    ? 'my-1 flex items-center justify-between gap-3 rounded-xl border border-amber-400/50 bg-amber-500/[0.08] px-3 py-2.5 text-xs transition hover:bg-amber-500/[0.12] lg:col-span-2'
+                    : 'flex items-center justify-between gap-3 py-2.5 text-xs transition hover:bg-white/[0.02] lg:border-b lg:border-white/[0.07]'
+                }
               >
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <strong className="truncate font-display text-sm text-stone-100">{offer.title}</strong>
-                    <span className="shrink-0 font-mono text-[10px] text-stone-500">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {isDiscountDeal ? (
+                      <span className="shrink-0 rounded border border-amber-300/60 bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                        82折特惠
+                      </span>
+                    ) : null}
+                    <strong className={`truncate font-display text-sm ${isDiscountDeal && !soldOut ? 'text-amber-100' : 'text-stone-100'}`}>
+                      {offer.title}
+                    </strong>
+                    <span className="shrink-0 font-mono text-[10px] text-stone-400">
                       {offer.remaining}/{offer.maxStock}
                     </span>
                   </div>
-                  <p className="line-clamp-2 whitespace-normal text-[11px] leading-snug text-stone-400" title={cleanSub}>{cleanSub}</p>
+                  <p className="line-clamp-2 whitespace-normal text-[11px] leading-snug text-stone-300/90" title={cleanSub}>{cleanSub}</p>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-3">
                   <span className="font-mono text-sm font-semibold text-amber-300">
                     {offer.goldCost}
-                    <small className="ml-0.5 font-body text-[10px] font-normal text-amber-200/70">石</small>
+                    <small className="ml-0.5 font-body text-[10px] font-normal text-amber-200/80">石</small>
                   </span>
                   <button
                     type="button"
@@ -254,8 +267,10 @@ export function CaveMarketPanel({
                     onClick={() => handleBuy(offer.id)}
                     className={
                       soldOut || cantAfford
-                        ? 'min-h-[34px] cursor-not-allowed rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-stone-500'
-                        : 'btn-jade btn-jade--gold min-h-[34px] px-3 py-1 text-xs'
+                        ? 'min-h-[34px] cursor-not-allowed rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1 text-xs text-stone-300'
+                        : isDiscountDeal
+                          ? 'btn-gilt min-h-[34px] px-3.5 py-1 text-xs font-semibold'
+                          : 'btn-jade btn-jade--gold min-h-[34px] px-3 py-1 text-xs'
                     }
                   >
                     {soldOut ? '售罄' : cantAfford ? `差 ${offer.goldCost - player.gold}石` : '购入'}

@@ -40,15 +40,15 @@ export function getExpPillDef(itemId: string): ExpPillDef | undefined {
 }
 
 /**
- * V22.1 双轨培元丹效：max(保底经验, round(当前级所需经验 × 丹阶比例))
- * - 全等级段生效，确保小培元丹恒定约 4 颗升 1 级（绝不在 Lv.4~15 贬值成 32 颗 1 级！）
- * - 小丹≈25%级、中丹≈60%级、大丹=1颗稳升1.2级、特级丹=1颗连升3级！
+ * V22.1 双轨培元丹效：max(保底经验, ceil(当前级所需经验 × 丹阶比例))
+ * - 全等级段采用 Math.ceil 向上取整，杜绝 1 点经验尾差引发的 4 丹/5 丹抖动！
+ * - 小丹恒定 ≤4 颗升 1 级、中丹≈90%级、大丹=1颗稳升1.5级、特级丹=1颗连升3.4级！
  */
 export function effectivePillExp(itemId: string, level: number, breakthroughTier?: number): number {
   const def = getExpPillDef(itemId);
   if (!def) return 0;
   const stepExp = expToNextLevel(level, breakthroughTier);
-  return Math.max(def.exp, Math.round(stepExp * def.levelRatio));
+  return Math.max(def.exp, Math.ceil(stepExp * def.levelRatio));
 }
 
 /** 按境界/等级选择对应品阶培元丹 ID 与中文名（挂靠 realmLadder 唯一真源：化神/金丹/开光/炼气筑基） */
@@ -247,8 +247,8 @@ export function levelUpWithExpPills(
     .join(' ');
   const baseMsg =
     leveled.levelsGained > 0
-      ? `道脉共鸣升至 Lv.${after.level}${usedLine ? `（${usedLine}）` : ''}${unlockBit}`
-      : `已服用培元丹，经验 +${plan.totalExpGained}`;
+      ? `全队共升至 Lv.${after.level}${usedLine ? `（${usedLine}）` : ''}${unlockBit}`
+      : `已服用培元丹，全队经验 +${plan.totalExpGained}`;
   return {
     ok: true,
     state: finalState,

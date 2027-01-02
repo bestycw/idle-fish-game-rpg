@@ -3,6 +3,7 @@ import {
   DAO_BRANCHES,
   NATAL_ARTIFACT_FORM_MAP,
   SECRET_DISCOVERIES,
+  ascensionOrderRealmGate,
   autoEquipBest,
   breakthroughCost,
   breakthroughLabel,
@@ -39,6 +40,7 @@ import {
   overLevelCount,
   overLevelFoundationGain,
   previewPillLevelUp,
+  realmStartLevel,
   resolveArtifactTemperament,
   totalTreasureCount,
   tryBreakthrough,
@@ -56,7 +58,7 @@ import { playSfx } from '@/lib/sfx';
 
 const REALM_SCROLL_TIERS: readonly { order: number; name: string }[] = [
   { order: 1, name: '一重·炼气初境' },
-  { order: 2, name: '二重·炼气 6 重' },
+  { order: 2, name: '二重·炼气后期' },
   { order: 3, name: '三重·筑基境' },
   { order: 4, name: '四重·开光境' },
   { order: 5, name: '五重·辟谷境' },
@@ -82,15 +84,15 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     label: '炼气',
     minLevel: 1,
     unlockTitle: '洞府初开 · 引气入体',
-    unlockDetail: '首探启洞府摸鱼道场、装备强化与道友寻访；炼气 4 重（Lv.10）启初阶坊市与破劫飞升；渡第一劫启本命法宝（凡器）、秘境灵枢、卷二「油火丹窟」与初阶地珍；十重圆满且满 Lv.40 破入筑基。',
+    unlockDetail: '首探启洞府摸鱼道场、装备强化与道友寻访；炼气 4 重（Lv.10）启初阶坊市与第一劫（启卷二「油火丹窟」）；十重圆满且满 Lv.40 破入筑基。',
     echo: '初引灵气入体，工位方寸之间已悄然生变。',
   },
   {
     tier: 1,
     label: '筑基',
     minLevel: 40,
-    unlockTitle: '铸宝灵枢 · 定向神锻 · 修炼塔',
-    unlockDetail: 'Lv.40 破入筑基（或渡过第一劫）解锁本命法宝、定向神锻、修炼塔、摸鱼高倍加码、卷二「油火丹窟」与初阶地珍，第三劫随之启封。',
+    unlockTitle: '本命法宝 · 天道四枝 · 修炼塔',
+    unlockDetail: 'Lv.40 破入筑基解锁本命法宝（凡器）、天道四枝星盘、秘境灵枢、定向神锻、修炼塔、煞阶、初阶地珍与高阶摸鱼加码，第三劫随之启封。',
     echo: '筑就道基，杂务纷扰已难乱你分毫心神。',
   },
   {
@@ -98,7 +100,7 @@ const REALM_JOURNEY_MILESTONES: readonly RealmJourneyMilestone[] = [
     label: '开光',
     minLevel: 120,
     unlockTitle: '灵宝四态 · 洗炼祈愿 · 中段三卷',
-    unlockDetail: 'Lv.120 破入开光（或渡过第二劫）解封本命法宝四态四脉、词缀洗炼、流派祈愿、雷纹渡劫、道藏进阶积木，以及「落鸦绝壁」「血煞古陵」「镜花幻界」与中阶玄珍。',
+    unlockDetail: 'Lv.120 破入开光（或渡第四劫）解封本命法宝四态四脉、词缀洗炼、流派祈愿、雷纹渡劫、道藏进阶积木，以及「落鸦绝壁」「血煞古陵」「镜花幻界」与中阶玄珍。',
     echo: '灵目初开，利害局势一眼洞穿。',
   },
   {
@@ -272,7 +274,7 @@ export function HomeSanctuaryScreen({
   const [inspectedTier, setInspectedTier] = useState<number | null>(null);
   const initialHeroProg = getProgress(player, 'hero');
   const [upgradeMode, setUpgradeMode] = useState<1 | 10 | 'max'>(() =>
-    initialHeroProg.breakthroughTier >= 1 || initialHeroProg.level >= 100 ? 10 : 1,
+    initialHeroProg.breakthroughTier >= 1 || initialHeroProg.level >= realmStartLevel(1) ? 10 : 1,
   );
   const [powerGainFlash, setPowerGainFlash] = useState<number | null>(null);
   const [ceremonyBanner, setCeremonyBanner] = useState<{ title: string; detail: string } | null>(null);
@@ -332,7 +334,8 @@ export function HomeSanctuaryScreen({
         : 1;
   const pillStep = previewPillLevelUp(player, 'hero', wantSteps);
   const infuseCost = xiuweiInfuseCost(heroProg.breakthroughTier, nodes);
-  const canInfuseXiuwei = !nodesFull && !nodeLevelMet && !meetsBreakLevel && xiuwei >= infuseCost;
+  // 与 game-core tryInfuseXiuweiToLevel 100% 同源：十脉圆满但等级尚未满 Lv.40（如 Lv.38~39）仍可化修为冲刺筑基！
+  const canInfuseXiuwei = !nodeLevelMet && !meetsBreakLevel && !atMaxRealm && xiuwei >= infuseCost;
   const totalExpPills =
     getItemCount(player, 'exp_pill_1') +
     getItemCount(player, 'exp_pill_2') +
@@ -370,9 +373,7 @@ export function HomeSanctuaryScreen({
   const nodePctHint = !nodesFull ? formatMainPct(cultivationNodeMainPct(heroProg.breakthroughTier)) : null;
   const showDaoScroll =
     progression.availableBranchPoints <= 0 &&
-    (progression.act >= 3 ||
-      progression.chosenBranches.length > 0 ||
-      (player.chapterCleared ?? 0) >= 1);
+    (progression.act >= 3 || progression.chosenBranches.length > 0);
 
   useEffect(() => {
     if (prevPowerRef.current != null && power > prevPowerRef.current) {
@@ -458,11 +459,11 @@ export function HomeSanctuaryScreen({
       const gain = Math.max(0, afterPow - beforePow);
       setPlayer(res.state);
       playSfx('win');
+      // 突破成功仅展示高光金色仪式横幅，不再叠弹黑底常规 Toast 造成双条冲突！
       triggerCeremonyBanner(
         `✦ 经脉贯通 · ${realmName} ${nextLayerLabel}`,
         gain > 0 ? `周天灵流灌体，全队战力跃升 +${formatPower(gain)}！` : res.message,
       );
-      pushNotice(res.message);
       return;
     }
     playSfx('click');
@@ -534,9 +535,9 @@ export function HomeSanctuaryScreen({
         `✦ 天道定契 · 【${def?.name ?? branchId}】启封`,
         def ? `${def.unlocksSummary} · ${def.primaryBonus}` : res.message,
       );
-    } else {
-      playSfx('click');
+      return;
     }
+    playSfx('click');
     pushNotice(res.message);
   };
 
@@ -580,20 +581,25 @@ export function HomeSanctuaryScreen({
 
   const curStep = guide.currentStep;
   const showFullDojoBanner = progression.tabs.workshop && dojo.active && dojo.readyHours >= dojo.capHours;
+  const guidePointsToFirstTrib = Boolean(curStep && !curStep.ready && curStep.target === 'trials:ascension');
   const readyForFirstTribulation =
     heroProg.breakthroughTier === 0 &&
     heroProg.level >= 20 &&
     (player.chapterCleared ?? 0) === 0 &&
-    progression.features.ascension;
+    progression.features.ascension &&
+    !guidePointsToFirstTrib;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 py-0.5 sm:space-y-6">
+    <div className="mx-auto max-w-4xl space-y-5 py-0.5 pb-14 sm:space-y-6 sm:pb-16">
       {showFullDojoBanner ? (
         <div className="reveal-up flex items-center justify-between gap-2 rounded-xl border border-amber-400/55 bg-gradient-to-r from-amber-500/18 via-[#192018]/90 to-[#0e1a20]/90 px-3 py-2 text-xs shadow-[0_0_18px_rgba(245,158,11,0.2)]">
           <div className="min-w-0 flex-1 whitespace-nowrap overflow-hidden text-ellipsis text-amber-100">
             <strong className="font-display text-amber-200">✦ 灵脉满仓</strong>
             <span className="ml-1.5 font-mono text-[11px] text-amber-100/90">
-              {dojo.readyHours}h · 丹×{dojo.pendingYield.expPills} 悟道印+{dojo.pendingYield.daoSeals}
+              {dojo.readyHours}h · 丹×{dojo.pendingYield.expPills}
+              {progression.features.expeditionTalents && dojo.pendingYield.daoSeals > 0
+                ? ` 悟道印+${dojo.pendingYield.daoSeals}`
+                : ` 灵石+${dojo.pendingYield.gold}`}
             </span>
           </div>
           <button
@@ -725,9 +731,7 @@ export function HomeSanctuaryScreen({
                 const pillNeed = Math.max(1, pillStep.pillsNeeded || 1);
                 const pillCostTag = pillStep.ready
                   ? `(耗${pillNeed}丹 · 余${totalExpPills})`
-                  : totalExpPills > 0
-                    ? `(需${pillNeed}丹 · 余${totalExpPills})`
-                    : `(需${pillNeed}丹 · 缺丹)`;
+                  : `(需${pillNeed}丹 · 余${totalExpPills})`;
                 const renderPillControl = (isPrimary: boolean) =>
                   showBatchSelector ? (
                     <div className="inline-flex items-center overflow-hidden rounded-full border border-emerald-400/30 bg-white/[0.03]">
@@ -844,24 +848,43 @@ export function HomeSanctuaryScreen({
                       type="button"
                       data-guide-id="guide-char-grow"
                       disabled
-                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-300 opacity-80"
+                      className="btn-subtle min-h-[38px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-200"
                     >
-                      {meetsBreakLevel ? `破入${nextRealmName} · 差 ${Math.max(0, breakCost - xiuwei)} 修为` : `破入${nextRealmName} · 待 Lv.${minLv}`}
+                      {meetsBreakLevel
+                        ? `破入${nextRealmName}（修为 ${xiuwei}/${breakCost} · 缺 ${Math.max(0, breakCost - xiuwei)}）`
+                        : `破入${nextRealmName} · 待 Lv.${minLv}`}
                     </button>
                   ) : null;
 
-                const showSecondaryPill = primaryKind !== 'pill' && (pillStep.ready || totalExpPills > 0);
-                // 化修为独立稳定展示：修为够可直接化修为，不足且未满重待升等级时亦标明差几修为，绝不凭空蒸发！
+                // 境界破境待修为引导钮：哪怕当前持有培元丹使主钮切为「服丹」，主庭仍常驻禁用态「破入筑基（修为 X/Y · 缺 Z）」绝不蒸发！
+                const showBreakShortfallBtn =
+                  meetsBreakLevel && !canBreak && Boolean(nextRealmName) && primaryKind !== 'wait_cultivate';
+                // 0 丹时仍保持禁用透明可见「服丹 +1 级 (需X丹 · 余0)」，绝不凭空消失！
+                const showSecondaryPill = primaryKind !== 'pill';
+                // 化修为独立稳定展示（含 Lv.38~39 十脉圆满冲 Lv.40 筑基）：修为够可直接点，不足亦透明标明差几修为！
                 const infuseShort = Math.max(0, infuseCost - xiuwei);
                 const showSecondaryInfuse =
                   primaryKind !== 'infuse' &&
                   !canBreak &&
                   !canCultivateNode &&
+                  !meetsBreakLevel &&
+                  !atMaxRealm &&
                   (canInfuseXiuwei || (!nodeLevelMet && infuseShort > 0 && infuseShort <= infuseCost));
 
                 return (
                   <>
                     {primaryBtn}
+                    {showBreakShortfallBtn && nextRealmName ? (
+                      <button
+                        type="button"
+                        data-guide-id="guide-char-grow"
+                        disabled
+                        className="btn-subtle min-h-[38px] cursor-not-allowed border-amber-400/30 bg-amber-500/[0.06] px-3.5 py-1.5 text-xs text-amber-100"
+                        title={`已达破入${nextRealmName}等级，积攒至 ${breakCost} 修为即可一键破境`}
+                      >
+                        破入{nextRealmName}（修为 {xiuwei}/{breakCost} · 缺 {Math.max(0, breakCost - xiuwei)}）
+                      </button>
+                    ) : null}
                     {showSecondaryPill ? renderPillControl(false) : null}
                     {showSecondaryInfuse ? (
                       <button
@@ -871,7 +894,7 @@ export function HomeSanctuaryScreen({
                         className={
                           canInfuseXiuwei
                             ? 'btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-amber-200/95'
-                            : 'btn-subtle min-h-[38px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-400 opacity-80'
+                            : 'btn-subtle min-h-[38px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-300'
                         }
                         title={`以修为凝气淬体升 1 级（需 ${infuseCost} 修为，当前持有 ${xiuwei}）`}
                       >
@@ -1098,7 +1121,7 @@ export function HomeSanctuaryScreen({
       {/* ═══════════════════════════════════════════════════════════════════════
        * 三、极简底栏（九宫阵盘 / 境界脉络折叠抽屉 / 已解锁的天道长卷·秘闻·本命法宝）
        * ═══════════════════════════════════════════════════════════════════════ */}
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3 text-[11px]">
+      <footer className="flex flex-wrap items-center justify-start gap-2 border-t border-white/[0.06] pt-3 text-[11px]">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -1259,13 +1282,13 @@ export function HomeSanctuaryScreen({
                           : passed
                             ? 'text-stone-200 group-hover:text-amber-100'
                             : isNext
-                              ? 'text-stone-300 group-hover:text-amber-100'
-                              : 'text-stone-500 group-hover:text-stone-300'
+                              ? 'text-stone-200 group-hover:text-amber-100'
+                              : 'text-stone-300 group-hover:text-stone-100'
                       }`}
                     >
                       {m.label}
                     </span>
-                    <span className="font-mono text-[10px] leading-none text-stone-500">
+                    <span className="font-mono text-[10px] leading-none text-stone-400">
                       {passed ? '已越' : current ? `${progression.cultivation.maxNodes}/10` : `≥Lv.${m.minLevel}`}
                     </span>
                   </button>
@@ -1335,6 +1358,7 @@ export function HomeSanctuaryScreen({
           </div>
           <div className="flex flex-wrap gap-1.5 pt-1">
             {REALM_SCROLL_TIERS.map((t) => {
+              const gate = ascensionOrderRealmGate(player, t.order);
               const g = getRealmGrade(player, t.order);
               const cleared = (player.chapterCleared ?? 0) >= t.order;
               return (
@@ -1355,10 +1379,10 @@ export function HomeSanctuaryScreen({
                         ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
                         : cleared
                           ? 'border-white/15 bg-white/[0.06] text-stone-200'
-                          : 'border-white/8 bg-black/20 text-stone-500'
+                          : 'border-white/12 bg-black/20 text-stone-300'
                   }`}
                 >
-                  {t.name}
+                  {gate.scrollLabel}
                   {g ? `·${gradeLabelForOrder(t.order, g).slice(0, 2)}` : cleared ? '·✓' : ''}
                 </button>
               );

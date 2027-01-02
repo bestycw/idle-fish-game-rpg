@@ -81,8 +81,14 @@ describe('Phase 1d & Phase 2: 6 Core Slots, Cave Market, Progressive Disclosure,
       false,
     );
 
-    // Band 3（渡第一劫）开放秘境补给、器胚与初阶地宝黑货
-    let p = { ...createInitialPlayer(202), wins: 3, chapterCleared: 1 };
+    // Band 3（破入筑基境 Lv.40）开放秘境补给、器胚与初阶地宝黑货
+    const base202 = createInitialPlayer(202);
+    let p: ReturnType<typeof createInitialPlayer> = {
+      ...base202,
+      wins: 3,
+      chapterCleared: 1,
+      roster: { ...base202.roster, hero: { ...base202.roster.hero!, level: 40, breakthroughTier: 1 } },
+    };
     p = transactItems(p, { gain: [{ itemId: 'gold', count: 3000 }] }).state;
     const { offers } = getCaveMarketStock(p, now);
     assert.ok(offers.length >= 9);

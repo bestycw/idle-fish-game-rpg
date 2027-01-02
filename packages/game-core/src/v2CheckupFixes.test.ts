@@ -315,24 +315,15 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       p = pull.state;
     }
 
-    // 2. Maiden run opening draft & reroll strictly capped at mystic (no earth/immortal/primordial)
+    // 2. Maiden run auto-grants a mystic-or-lower offensive opening blessing (no earth/immortal/primordial, no opening wall)
     const s = startExpedition(createInitialPlayer(404), 'realm_shield_corridor', { maidenRun: true, seed: 404 });
     assert.equal(s.ok, true);
-    let rState = s.state;
-    for (const bid of rState.expeditionRun?.pendingBlessingChoices ?? []) {
+    assert.equal(s.state.expeditionRun?.phase, 'choosing');
+    assert.equal(s.state.expeditionRun?.blessings.length, 1);
+    for (const bid of s.state.expeditionRun?.blessings ?? []) {
       const tier = EXPEDITION_BLESSING_MAP.get(bid)?.poolTier;
       assert.ok(tier === 'mortal' || tier === 'spirit' || tier === 'mystic', `maiden opening leaked ${tier}`);
     }
-    const rerolled = rerollExpeditionBlessings({ ...rState, gold: 500 });
-    if (rerolled.ok) {
-      for (const bid of rerolled.state.expeditionRun?.pendingBlessingChoices ?? []) {
-        const tier = EXPEDITION_BLESSING_MAP.get(bid)?.poolTier;
-        assert.ok(tier === 'mortal' || tier === 'spirit' || tier === 'mystic', `maiden reroll leaked ${tier}`);
-      }
-      rState = rerolled.state;
-    }
-    assert.equal(rState.expeditionRun?.pendingPoolOdds?.primordial, 0);
-    assert.equal(rState.expeditionRun?.pendingPoolOdds?.immortal, 0);
 
     // 3. Normal 0-sha non-VoidAbyss run opening draft has 0% primordial & 0% immortal
     const s2 = startExpedition({ ...createInitialPlayer(505), wins: 2, gold: 200 }, 'realm_shield_corridor', { mode: 'empowered', seed: 505 });
@@ -792,8 +783,17 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     assert.equal(pAsp.ok, true);
     assert.equal(pAsp.state.currencies.ticket, 0);
 
-    // 2. ISS-025: Idle Dojo 12h yield is strictly identical across 1min×720, 10min×72, 20min×36, 60min×12, 720min×1
-    const baseDojo = startIdleDojo({ ...createInitialPlayer(961), wins: 2, stamina: 100 }, 1_000_000);
+    // 2. ISS-025: Idle Dojo 12h yield is strictly identical across 1min×720, 10min×72, 20min×36, 60min×12, 720min×1 (Band 3 筑基验证全 7 项资源守恒)
+    const p961 = createInitialPlayer(961);
+    const baseDojo = startIdleDojo(
+      {
+        ...p961,
+        wins: 2,
+        stamina: 100,
+        roster: { ...p961.roster, hero: { ...p961.roster.hero!, level: 40, breakthroughTier: 1 } },
+      },
+      1_000_000,
+    );
     const snapshotRes = (p: ReturnType<typeof createInitialPlayer>) => ({
       xiuwei: p.currencies.xiuwei,
       gold: p.gold,
@@ -1377,10 +1377,18 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       'ISS-103: forgeMasterEquipment with advanced T3 must record discoveredNamedGearIds',
     );
 
-    // 引魔香于 Band 4（第二劫）上架坊市，且单价 ≤ 40 灵石（不超游商 3.6 倍）
+    // 引魔香于 Band 4（开光境 Lv.120 / 第四劫）上架坊市，且单价 ≤ 40 灵石（不超游商 3.6 倍）
     const mOffersBand2 = getCaveMarketStock({ ...createInitialPlayer(2036), wins: 3 }, Date.UTC(2026, 8, 3, 12, 0, 0)).offers;
     assert.equal(mOffersBand2.some((o) => o.id === 'offer_charm'), false, 'Band 2 不得提前上架引魔香');
-    const mOffers = getCaveMarketStock({ ...createInitialPlayer(2036), chapterCleared: 2 }, Date.UTC(2026, 8, 3, 12, 0, 0)).offers;
+    const p2036 = createInitialPlayer(2036);
+    const mOffers = getCaveMarketStock(
+      {
+        ...p2036,
+        chapterCleared: 4,
+        roster: { ...p2036.roster, hero: { ...p2036.roster.hero!, level: 120, breakthroughTier: 2 } },
+      },
+      Date.UTC(2026, 8, 3, 12, 0, 0),
+    ).offers;
     const charmOffer = mOffers.find((o) => o.id === 'offer_charm')!;
     assert.ok(charmOffer.goldCost / (charmOffer.itemCount ?? 1) <= 40, 'ISS-081: Cave Market charm per-unit cost must not be 3.6x peddler');
 
@@ -1476,7 +1484,16 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     assert.equal(emp2.expeditionRun!.pendingBlessingChoices!.join(','), hand1, 'ISS-031: free_explore must not unlock empowered seed');
 
     // 7. ISS-039, ISS-034, ISS-041 & ISS-026 syncExpeditionRunFormation
-    const pArt = chooseDaoBranch({ ...createInitialPlayer(3005), chapterCleared: 1, wins: 3 }, 'artifact');
+    const p3005 = createInitialPlayer(3005);
+    const pArt = chooseDaoBranch(
+      {
+        ...p3005,
+        chapterCleared: 1,
+        wins: 3,
+        roster: { ...p3005.roster, hero: { ...p3005.roster.hero!, level: 40, breakthroughTier: 1 } },
+      },
+      'artifact',
+    );
     assert.equal(pArt.ok, true);
     assert.equal(pArt.state.twin?.hasTwin, true);
     const p9 = createInitialPlayer(3006);
@@ -1601,12 +1618,29 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     const pAct2 = { ...createInitialPlayer(6003), wins: 1 };
     assert.equal(canUseMoyuGamble(pAct2), true, 'ISS-001/A2: canUseMoyuGamble must be true in Act 2');
     assert.equal(hasUpgradedMoyuGamble(pAct2), false);
-    assert.equal(hasUpgradedMoyuGamble({ ...pAct2, chapterCleared: 1 }), true);
+    assert.equal(hasUpgradedMoyuGamble({ ...pAct2, chapterCleared: 1 }), false, '炼气期渡第一劫暂不提前升格高阶摸鱼');
+    assert.equal(
+      hasUpgradedMoyuGamble({
+        ...pAct2,
+        roster: { ...pAct2.roster, hero: { ...pAct2.roster.hero!, level: 40, breakthroughTier: 1 } },
+      }),
+      true,
+      '破入筑基境解锁高阶摸鱼加码',
+    );
     const gStart = pushMoyuGamble(pAct2);
     assert.equal(gStart.ok, true);
     const gSettle = cashOutMoyuGamble(gStart.state);
     assert.equal(gSettle.ok, true);
-    const pDemonBranch = chooseDaoBranch({ ...createInitialPlayer(6004), chapterCleared: 1, wins: 4 }, 'demon').state;
+    const p6004 = createInitialPlayer(6004);
+    const pDemonBranch = chooseDaoBranch(
+      {
+        ...p6004,
+        chapterCleared: 1,
+        wins: 4,
+        roster: { ...p6004.roster, hero: { ...p6004.roster.hero!, level: 40, breakthroughTier: 1 } },
+      },
+      'demon',
+    ).state;
     const baseDemon = startIdleDojo(pDemonBranch, 2_000_000);
     const simHeat = (stepMin: number) => {
       let s = structuredClone(baseDemon);
@@ -1722,8 +1756,13 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       'Stage 0 Cave Market must never sell Heavenly Treasures',
     );
 
-    const pStage1 = { ...pStage0, chapterCleared: 1 };
-    assert.equal(getTreasureProgressionStage(pStage1), 1, 'Post-Order-1 must be Stage 1');
+    const pStage0Order1 = { ...pStage0, chapterCleared: 1 };
+    assert.equal(getTreasureProgressionStage(pStage0Order1), 0, 'Qi-stage Post-Order-1 must remain Stage 0');
+    const pStage1 = {
+      ...pStage0Order1,
+      roster: { ...pStage0.roster, hero: { ...pStage0.roster.hero!, level: 40, breakthroughTier: 1 } },
+    };
+    assert.equal(getTreasureProgressionStage(pStage1), 1, 'Zhuji Lv.40 (breakthroughTier=1) must be Stage 1');
     assert.equal(
       resolveExpeditionTreasureDropSpec(pStage1, 'realm_shield_corridor', 0).eligible,
       false,
@@ -1743,7 +1782,15 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     assert.equal(clampTreasureToMaxTier('treasure_primordial_marrow', 2), 'treasure_thunder_dew');
     assert.equal(HEAVENLY_TREASURE_MAP.get('treasure_chaos_embryo')?.tier, 3);
     assert.equal(HEAVENLY_TREASURE_MAP.get('treasure_primordial_marrow')?.tier, 3);
-    const abyssSpec = resolveExpeditionTreasureDropSpec({ ...pStage0, chapterCleared: 4 }, 'realm_void_abyss', 3);
+    const abyssSpec = resolveExpeditionTreasureDropSpec(
+      {
+        ...pStage0,
+        chapterCleared: 6,
+        roster: { ...pStage0.roster, hero: { ...pStage0.roster.hero!, level: 400, breakthroughTier: 4 } },
+      },
+      'realm_void_abyss',
+      3,
+    );
     assert.equal(abyssSpec.eligible, true);
     assert.equal(abyssSpec.maxTier, 3);
 

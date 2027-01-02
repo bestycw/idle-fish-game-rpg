@@ -61,9 +61,19 @@ function createMemoryAdapter(): SaveAdapter {
   };
 }
 
+function withRealmTier(base: PlayerState, tier: number, level: number): PlayerState {
+  return {
+    ...base,
+    roster: {
+      ...base.roster,
+      hero: { ...base.roster.hero!, level, breakthroughTier: tier },
+    },
+  };
+}
+
 describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
   it('破境择道四枝星盘：玩家可自由先选魔修道或法相道，前两枝成为主修并享跨系统特权', () => {
-    let p = { ...createInitialPlayer(901), wins: 2, chapterCleared: 1 };
+    let p = { ...withRealmTier(createInitialPlayer(901), 1, 40), wins: 2, chapterCleared: 1 };
     assert.equal(getGameProgression(p).availableBranchPoints, 1);
 
     // 玩家 A 选择先开【劫海魔修道】，不必排队等金丹！
@@ -77,7 +87,7 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     assert.equal(p.twin?.hasTwin, true); // 自动赠种子防炼魔台空壳
 
     // 玩家 B 选择先开【因果阵道】为主修，立刻享 3 槽提前解锁！
-    let p2 = { ...createInitialPlayer(902), wins: 1, chapterCleared: 1 };
+    let p2 = { ...withRealmTier(createInitialPlayer(902), 1, 40), wins: 1, chapterCleared: 1 };
     p2 = chooseDaoBranch(p2, 'causal').state;
     assert.equal(unlockedLawSlotCount(p2), 3);
   });
@@ -113,7 +123,7 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
   });
 
   it('隐秘②：沉睡的因果拓扑图自动点亮隐藏牌型（太极闭环 / 三脉贯通 / 天衣无缝）', () => {
-    let p = { ...createInitialPlayer(904), wins: 4, chapterCleared: 2 };
+    let p = { ...withRealmTier(createInitialPlayer(904), 2, 120), wins: 4, chapterCleared: 4 };
     p = setCustomLawAtSlot(p, 0, { cause: 'on_ally_shield_break', effect: 'summon_shade', modifier: 'none' }).state;
     p = setCustomLawAtSlot(p, 1, { cause: 'on_shadow_vanish', effect: 'grant_shield', modifier: 'none' }).state;
     const graph = buildCausalGraph(p);
@@ -151,8 +161,8 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
   });
 
   it('隐秘① + 带薪摸鱼赌局：假文档静默热区日限 3 次 + 暗度陈仓蓄盾 + 连押见好就收', () => {
-    // 筑基境（或破劫一重）起开放带薪摸鱼连押加码赌局
-    let p = { ...createInitialPlayer(906), chapterCleared: 1 };
+    // 洞府初开（Act 2+ / 筑基境）开放带薪摸鱼连押加码赌局
+    let p = { ...withRealmTier(createInitialPlayer(906), 1, 40), wins: 1, chapterCleared: 1 };
     const now = Date.UTC(2026, 4, 15, 10, 0, 0);
 
     // 1. 带薪摸鱼赌局连押 1 → 2 → 见好就收 ×1.8
@@ -254,7 +264,7 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
 
     // 验证存盘读档 100% 完整保留新字段
     const adapter = createMemoryAdapter();
-    p = { ...p, chapterCleared: 1 };
+    p = { ...withRealmTier(p, 1, 40), chapterCleared: 1 };
     p = chooseDaoBranch(p, 'causal').state;
     p = settleTribulationGrade(p, 1, 3).state;
     persistPlayer(adapter, p);
@@ -265,15 +275,15 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
   });
 
   it('审查回归：选劫海魔修道绝不误占器道主修槽、早开双神通读档不抹槽、心魔每日全额上限与双界推轴生效', () => {
-    // 1. 新档先选【劫海魔修道】获赠炼魔种子，第 2 重破劫后仍稳拿完整第 2 枚道果（绝不被 twin.hasTwin 劫持为 artifact！）
-    let p = { ...createInitialPlayer(911), wins: 2, chapterCleared: 1 };
+    // 1. 新档筑基先选【劫海魔修道】获赠炼魔种子，破入开光（或渡第三劫）后稳拿完整第 2 枚道果（绝不被 twin.hasTwin 劫持为 artifact！）
+    let p = { ...withRealmTier(createInitialPlayer(911), 1, 40), wins: 2, chapterCleared: 1 };
     p = chooseDaoBranch(p, 'demon').state;
     assert.deepEqual(getGameProgression(p).chosenBranches, ['demon']);
-    p = { ...p, chapterCleared: 2 };
+    p = { ...withRealmTier(p, 2, 120), chapterCleared: 3 };
     assert.equal(getGameProgression(p).availableBranchPoints, 1);
 
     // 2. 全职业 Lv.1 本命法宝立开 1 槽（确保第 9 步祭炼首颗血煞魔珠立即可装生效），主修【本命器道】再提前 +1 槽直开双神通！
-    let pArt = { ...createInitialPlayer(912), wins: 2, chapterCleared: 1 };
+    let pArt = { ...withRealmTier(createInitialPlayer(912), 1, 40), wins: 2, chapterCleared: 1 };
     pArt = chooseDaoBranch(pArt, 'artifact').state;
     pArt = awakenNatalArtifact(pArt, 'hero', '青莲鼎').state;
     assert.equal(artifactPowerSlotCount(1, pArt), 2);
@@ -312,14 +322,16 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     }
   });
 
-  it('新手首探心流节奏：免体力满额 + 必赠起手三选一赐福 + 秘境途中不乱跳 Act 2 + 归卷后分浪解锁', () => {
+  it('新手首探心流节奏：免体力满额 + 开局自动赐福直奔首战 + 秘境途中不乱跳 Act 2 + 归卷后分浪解锁', () => {
     const p = createInitialPlayer(909);
     const maiden = startExpedition(p, 'realm_shield_corridor', { maidenRun: true, seed: 99 });
     assert.equal(maiden.ok, true);
     assert.equal(maiden.state.stamina, p.stamina); // 免扣 10 体力
     assert.equal(maiden.state.expeditionRun?.mode, 'empowered'); // 却享满额修为/经验丹/经验收益
-    assert.equal(maiden.state.expeditionRun?.phase, 'blessing_pick'); // 进门即尝起手三选一赐福
-    assert.equal(maiden.state.expeditionRun?.pendingBlessingChoices?.length, 3);
+    assert.equal(maiden.state.expeditionRun?.phase, 'choosing'); // 免三选一墙，自动赐福直奔第 1 战
+    assert.equal(maiden.state.expeditionRun?.blessings.length, 1);
+    assert.equal(maiden.state.expeditionRun?.currentChoices.length, 1);
+    assert.equal(maiden.state.expeditionRun?.currentChoices[0]?.kind, 'skirmish');
 
     // 推进到第 2 层中途仍保持 Act 1，绝不在秘境行进中弹窗打断玩家
     const midRun: PlayerState = {
@@ -361,11 +373,15 @@ describe('开放修仙外挂系统 × 六大隐藏天机秘闻', () => {
     assert.equal(getGameProgression(atLv20).features.natalArtifact, false);
     assert.equal(getGameProgression(atLv20).features.expeditionTalents, false);
 
-    // 渡过第一劫进入 Band 3：解封本命法宝与秘境灵枢
-    const afterOrder1: PlayerState = { ...atLv20, chapterCleared: 1 };
-    assert.equal(getGameProgression(afterOrder1).features.natalArtifact, true);
-    assert.equal(getGameProgression(afterOrder1).features.expeditionTalents, true);
-    const afterArtifact = awakenNatalArtifact(afterOrder1, 'hero', '青锋').state;
+    // 破入筑基境（Lv.40 · tier=1）进入 Band 3：解封本命法宝与秘境灵枢（炼气期渡第一劫不提前引爆！）
+    const afterOrder1Qi: PlayerState = { ...atLv20, chapterCleared: 1 };
+    assert.equal(getGameProgression(afterOrder1Qi).features.natalArtifact, false);
+    assert.equal(getGameProgression(afterOrder1Qi).features.expeditionTalents, false);
+
+    const afterZhuji: PlayerState = withRealmTier(afterOrder1Qi, 1, 40);
+    assert.equal(getGameProgression(afterZhuji).features.natalArtifact, true);
+    assert.equal(getGameProgression(afterZhuji).features.expeditionTalents, true);
+    const afterArtifact = awakenNatalArtifact(afterZhuji, 'hero', '青锋').state;
     assert.equal(getGameProgression(afterArtifact).features.caveMarket, true);
     assert.equal(getGameProgression(afterArtifact).features.expeditionTalents, true);
   });
