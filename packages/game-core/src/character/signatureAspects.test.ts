@@ -120,7 +120,6 @@ describe('Phase 2b: 15 Signature Aspect Overdrives, Void Abyss Realm 4, Onboardi
     assert.equal(m2.ok, true);
     p = m2.state;
     assert.equal(getItemCount(p, 'ticket'), 2);
-    assert.equal(getItemCount(p, 'fate_token'), 50);
     assert.equal(getItemCount(p, 'cons_wudao_tea'), 2);
 
     // Milestone 3: unlock & mount first Soul Aspect

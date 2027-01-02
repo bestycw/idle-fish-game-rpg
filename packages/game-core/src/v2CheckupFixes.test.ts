@@ -496,8 +496,8 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     const stock1 = getCaveMarketStock(mp, now).offers;
     const herbOffer = stock1.find((o) => o.id === 'offer_plugin_destiny_pack_daily')!;
     const pillOffer = stock1.find((o) => o.id === 'offer_exp_pills')!;
-    // Wave 2 ISS-042: 坊市平价灵草匣严格锚定当前大境直购丹匣单级价，Lv.460（38草=19小丹或6.33中丹）定价 304 石，高于炼气 112 石且严格比直购丹匣更省灵石
-    assert.ok(herbOffer && herbOffer.goldCost >= 260 && herbOffer.goldCost <= 380, `Lv.460 over-level herb pack must be dynamically anchored (~304g), got ${herbOffer?.goldCost}`);
+    // Wave 5 V25: 坊市每日特惠直供当境培元丹匣（彻底移除纯 2:1 灵草中转），Lv.460 对应大培元丹 ×2 售价 180 石（82 折于 330/3=110 石/颗）
+    assert.ok(herbOffer && herbOffer.itemId === 'exp_pill_3' && herbOffer.goldCost === 180, `Lv.460 daily discounted pill pack should be 180g, got ${herbOffer?.goldCost}`);
     assert.ok(pillOffer && pillOffer.goldCost === 330, `Lv.460 large pill box should be 330g (73.3g/lv), got ${pillOffer?.goldCost}`);
     const boughtHerb = buyCaveMarketOffer(mp, herbOffer.id, now);
     assert.equal(boughtHerb.ok, true);
@@ -741,7 +741,7 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     const gearOffer = stock460.find((o) => o.kind === 'equipment')!;
     const herbOffer = stock460.find((o) => o.id === 'offer_plugin_destiny_pack_daily')!;
     assert.ok((gearOffer.equipLevel ?? 0) >= 41 && (gearOffer.equipLevel ?? 0) <= 60, `overlevel Lv.460 market gear should be ilvl 41..60, got ${gearOffer.equipLevel}`);
-    assert.ok((herbOffer.itemCount ?? 0) >= 24 && !herbOffer.subtitle.includes('扩展包'), 'herb box must scale count & have zero plugin copy leak');
+    assert.ok((herbOffer.itemCount ?? 0) === 2 && herbOffer.itemId === 'exp_pill_3' && !herbOffer.subtitle.includes('扩展包'), 'daily discounted pill pack must scale tier & have zero plugin copy leak');
 
     // 8. Shield + corrupted_shatter causal BD fires meaningfully (>= 20% causal share) and clears dummies
     let pBD = make640('set_tiebi');
@@ -810,12 +810,13 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       };
     };
     const baseline12h = simulateDojo(720);
-    assert.ok(baseline12h.xiuwei > 0 && baseline12h.herbs > 0 && baseline12h.expPills >= 2 && baseline12h.daoSeals > 0);
+    // V25 取消雾露灵草中转，道场直出培元丹提速至 3h/颗（12h = 4 颗，herbs = 0）且 1m..720m 严格守恒！
+    assert.ok(baseline12h.xiuwei > 0 && baseline12h.herbs === 0 && baseline12h.expPills >= 4 && baseline12h.daoSeals > 0);
     for (const stepMin of [1, 10, 20, 30, 60]) {
       assert.deepEqual(simulateDojo(stepMin), baseline12h, `step=${stepMin}min diverged from 12h baseline`);
     }
     const rates = computeIdleDojoHourlyRates(1.0);
-    assert.ok(rates.xiuwei > 0 && rates.herbs > 0);
+    assert.ok(rates.xiuwei > 0 && rates.herbs === 0 && rates.expPills >= 0.33);
 
     // 3. ISS-026: free_explore caps daily rewards at 2 runs & NEVER grants fateToken/herbs/xiuwei/pills
     let pFree = { ...createInitialPlayer(962), wins: 3, stamina: 0 };
@@ -1238,7 +1239,7 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       }
     }
 
-    // 5. P1 ISS-042: Monotonic pill-box per-level pricing & strictly cheaper herb box across T0..T7
+    // 5. P1 ISS-042 + V25: Monotonic pill-box per-level pricing & strictly cheaper daily discounted pill pack across T0..T7
     let prevPillPerLevel = Infinity;
     for (const [tier, lv] of [[0, 22], [1, 110], [2, 210], [3, 330], [4, 470], [5, 650], [6, 870], [7, 1120]] as const) {
       const mp = {
@@ -1247,12 +1248,13 @@ describe('V2 checkup P0 & P1 regression suite', () => {
       };
       const offers = getCaveMarketStock(mp, Date.UTC(2026, 8, 2, 12, 0, 0)).offers;
       const pill = offers.find((o) => o.id === 'offer_exp_pills')!;
-      const herb = offers.find((o) => o.id === 'offer_plugin_destiny_pack_daily')!;
+      const dailyPill = offers.find((o) => o.id === 'offer_plugin_destiny_pack_daily')!;
       const pillLvEquiv = pill.itemId === 'exp_pill_1' ? 0.75 : pill.itemId === 'exp_pill_2' ? 2.7 : pill.itemId === 'exp_pill_3' ? 4.5 : 10.2;
       const pillPerLv = pill.goldCost / pillLvEquiv;
-      const herbPerLv = (herb.goldCost / herb.itemCount!) * (6 / 0.9); // 6 herbs = 1 mid pill = 0.9 lv
+      const pillUnitCost = pill.goldCost / (pill.itemCount ?? 3);
+      const dailyUnitCost = dailyPill.goldCost / (dailyPill.itemCount ?? 2);
       assert.ok(pillPerLv <= prevPillPerLevel + 0.01, `T${tier} pill cost/lv inverted: ${pillPerLv} > ${prevPillPerLevel}`);
-      assert.ok(herbPerLv < pillPerLv, `T${tier} herb brew (${herbPerLv.toFixed(1)}/lv) must be strictly cheaper than pill box (${pillPerLv.toFixed(1)}/lv)`);
+      assert.ok(dailyUnitCost < pillUnitCost, `T${tier} daily discounted pill (${dailyUnitCost.toFixed(1)}/pill) must be strictly cheaper than regular pill box (${pillUnitCost.toFixed(1)}/pill)`);
       prevPillPerLevel = pillPerLv;
     }
 
@@ -1530,6 +1532,13 @@ describe('V2 checkup P0 & P1 regression suite', () => {
     const infuseBlocked = useHeavenlyTreasure(pNoArt, 'treasure_blood_orb', 'infuse_artifact');
     assert.equal(infuseBlocked.ok, false, 'ISS-035: must refuse infuse_artifact when natalArtifact not forged');
     assert.equal(infuseBlocked.state.natalArtifact, undefined);
+
+    // 9. Wave 5 V25 Product Subtraction: Act 2 moyuGamble, zero herbs, Three Kingdoms era & clean bajie skill
+    const act2 = { ...createInitialPlayer(3015), wins: 1 };
+    const prog2 = getGameProgression(act2);
+    assert.equal(prog2.features.idleDojo, true);
+    assert.equal(prog2.features.moyuGamble, true, 'V25: moyuGamble must unlock immediately with Cave Dojo in Act 2');
+    assert.equal(getSkill('skill_bajie').name, '九齿镇岳');
   });
 });
 

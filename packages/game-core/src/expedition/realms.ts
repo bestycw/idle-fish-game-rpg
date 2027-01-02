@@ -130,7 +130,7 @@ export const EXPEDITION_REALMS: ExpeditionRealmDef[] = [
     pressureStep: 0.23,
     baseGoldPerDepth: 30,
     baseFragmentsPerDepth: 4,
-    themeBlurb: '终极 8 层万法深渊：炼魔台最多可注入 4 条魔道法则，通关必掉大量寻访缘分与名宿残魂！',
+    themeBlurb: '终极 8 层万法深渊：炼魔台最多可注入 4 条魔道法则，通关必掉整张寻访帖与名宿残魂！',
   },
 ];
 

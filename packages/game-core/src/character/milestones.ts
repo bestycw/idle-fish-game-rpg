@@ -15,6 +15,8 @@ import type { PlayerState } from '../shared/types.js';
 export interface RealmMilestoneSpec {
   tier: number;
   realmName: string;
+  tickets: number;
+  /** @deprecated 保留字段为 0 */
   fateToken: number;
   daoSeals: number;
   pillId: string;
@@ -24,6 +26,8 @@ export interface RealmMilestoneSpec {
 
 export interface LevelMilestoneSpec {
   level: number;
+  tickets: number;
+  /** @deprecated 保留字段为 0 */
   fateToken: number;
   daoSeals: number;
   gold: number;
@@ -44,7 +48,8 @@ export function realmMilestoneReward(tier: number): RealmMilestoneSpec | null {
   return {
     tier: t,
     realmName: breakthroughLabel(t),
-    fateToken: Math.min(150, 80 + (t - 1) * 10),
+    tickets: t >= 4 ? 2 : 1,
+    fateToken: 0,
     daoSeals: Math.min(30, 15 + (t - 1) * 2),
     pillId: pill.id,
     pillLabel: pill.label,
@@ -57,7 +62,8 @@ export function levelMilestoneReward(milestoneLevel: number): LevelMilestoneSpec
   if (lv < 100 || lv % 100 !== 0) return null;
   return {
     level: lv,
-    fateToken: 50,
+    tickets: 1,
+    fateToken: 0,
     daoSeals: 10,
     gold: 200,
     enhanceStones: 4,
@@ -119,7 +125,7 @@ function applyMilestoneList(
   const claimedLevels = new Set(state.claimedLevelMilestones ?? []);
   const gains: ItemStack[] = [];
   let totalSeals = 0;
-  let totalFate = 0;
+  let totalTickets = 0;
   let totalGold = 0;
   let totalStones = 0;
   const labels: string[] = [];
@@ -129,9 +135,9 @@ function applyMilestoneList(
     const spec = realmMilestoneReward(t);
     if (!spec) continue;
     claimedRealms.add(t);
-    totalFate += spec.fateToken;
+    totalTickets += spec.tickets;
     totalSeals += spec.daoSeals;
-    gains.push({ itemId: 'fate_token', count: spec.fateToken });
+    gains.push({ itemId: 'ticket', count: spec.tickets });
     gains.push({ itemId: spec.pillId, count: spec.pillCount });
     labels.push(`首破${spec.realmName}`);
   }
@@ -141,11 +147,11 @@ function applyMilestoneList(
     const spec = levelMilestoneReward(lv);
     if (!spec) continue;
     claimedLevels.add(lv);
-    totalFate += spec.fateToken;
+    totalTickets += spec.tickets;
     totalSeals += spec.daoSeals;
     totalGold += spec.gold;
     totalStones += spec.enhanceStones;
-    gains.push({ itemId: 'fate_token', count: spec.fateToken });
+    gains.push({ itemId: 'ticket', count: spec.tickets });
     gains.push({ itemId: 'gold', count: spec.gold });
     gains.push({ itemId: 'enhance_stone', count: spec.enhanceStones });
     labels.push(`Lv.${lv}`);
@@ -169,11 +175,8 @@ function applyMilestoneList(
     claimedLevelMilestones: [...claimedLevels].sort((a, b) => a - b),
   };
 
-  const wholeTickets = Math.floor(totalFate / 100);
-  const remFate = totalFate % 100;
   const parts = [
-    ...(wholeTickets > 0 ? [`寻访帖 +${wholeTickets}`] : []),
-    ...(remFate > 0 ? [`寻访缘分 +${remFate}`] : []),
+    ...(totalTickets > 0 ? [`寻访帖 +${totalTickets}`] : []),
     ...(totalSeals > 0 ? [`悟道印 +${totalSeals}`] : []),
     ...(totalGold > 0 ? [`灵石 +${totalGold}`] : []),
     ...(totalStones > 0 ? [`淬灵石 +${totalStones}`] : []),

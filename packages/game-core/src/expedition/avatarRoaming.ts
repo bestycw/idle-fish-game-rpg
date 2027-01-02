@@ -357,7 +357,7 @@ export function fightRogueAvatar(
   const tx = transactItems(next, {
     gain: [
       { itemId: 'gold', count: rogue.stolenGold },
-      { itemId: 'fate_token', count: 80 },
+      { itemId: 'ticket', count: 1 },
     ],
   });
   if (tx.ok) next = tx.state;

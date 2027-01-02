@@ -982,24 +982,26 @@ export function useHeavenlyTreasure(
     };
   }
 
-  // auction_market
-  const bonusMult = def.rarity === 'legendary' ? 1.4 : 1;
-  const goldGain = Math.round(TREASURE_AUCTION_GOLD * bonusMult);
-  const fateGain = Math.round(TREASURE_AUCTION_FATE * bonusMult);
+  // auction_market（V25 单通货收敛：寄拍产灵石 + 悟道印，彻底移除寻访缘分碎片）
+  const bonusMult = def.rarity === 'legendary' ? 1.45 : 1;
+  const goldGain = Math.round((TREASURE_AUCTION_GOLD + 60) * bonusMult);
+  const sealGain = def.rarity === 'legendary' ? 12 : 8;
   const tx = transactItems(
     { ...player, treasures: nextBag },
     {
-      gain: [
-        { itemId: 'gold', count: goldGain },
-        { itemId: 'fate_token', count: fateGain },
-      ],
+      gain: [{ itemId: 'gold', count: goldGain }],
     },
   );
   if (!tx.ok) return { ok: false, state: player, message: tx.message };
+  const prevMeta = tx.state.expeditionMeta ?? { seals: 0, highestClearedTierByRealm: {}, talents: {} };
+  const nextState: PlayerState = {
+    ...tx.state,
+    expeditionMeta: { ...prevMeta, seals: (prevMeta.seals ?? 0) + sealGain },
+  };
   return {
     ok: true,
-    state: tx.state,
-    message: `✦ 【${def.name}】在云游坊市高价拍出：灵石 +${goldGain} · 寻访缘分 +${fateGain}！`,
+    state: nextState,
+    message: `✦ 【${def.name}】在云游坊市高价拍出：灵石 +${goldGain} · 悟道印 +${sealGain}！`,
   };
 }
 

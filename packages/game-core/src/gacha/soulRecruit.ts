@@ -150,7 +150,12 @@ function applyCoreOnePull(
   progress.cardShards = (progress.cardShards ?? 0) + (atMax ? 0 : 1);
   let next: PlayerState = { ...state, roster: { ...state.roster, [templateId]: progress } };
   if (dust > 0) {
-    const tx = transactItems(next, { gain: [{ itemId: 'fate_token', count: dust }] });
+    // V25 单通货收敛：满星绝品直接返还寻访帖 ×1，珍/良品返灵石与悟道印
+    const gains =
+      t.rarity === 'legendary'
+        ? [{ itemId: 'ticket', count: 1 }]
+        : [{ itemId: 'gold', count: t.rarity === 'epic' ? 180 : 100 }];
+    const tx = transactItems(next, { gain: gains });
     if (tx.ok) next = tx.state;
   }
   return {
@@ -312,7 +317,7 @@ export function pullSoulAspects(
       it.kind === 'new'
         ? `唤醒·${it.shortTitle}`
         : it.kind === 'max_refund'
-          ? `证道返还·${it.shortTitle}+${it.fateTokenGained}寻访缘分`
+          ? `证道返还·${it.shortTitle}（${it.rarity === 'legendary' ? '寻访帖 +1' : '灵石礼赏'}）`
           : `残魂·${it.shortTitle}+1`,
     )
     .join('、');

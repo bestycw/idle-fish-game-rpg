@@ -1,4 +1,4 @@
-import { BREW_PILL_ID, CORE_EQUIP_SLOTS, brewPreview, characterPower, displayCharacterPower, isItemWorn, previewEnhanceTo, tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
+import { CORE_EQUIP_SLOTS, characterPower, displayCharacterPower, isItemWorn, previewEnhanceTo, tItem, resolveWorldPreset, getGameProgression, getIdleDojoView, totalTreasureCount, type PlayerState } from '@moyu/game-core';
 import { useState } from 'react';
 import { unitDisplayName } from '@/lib/unitName';
 import { EquipmentForgePanel } from './EquipmentForgePanel';
@@ -84,10 +84,7 @@ export function WorkshopScreen({
   }
   const heroPowerScale = displayCharacterPower(player, 'hero') / Math.max(1, characterPower(player, 'hero'));
   const dojo = getIdleDojoView(player);
-  const dojoReady =
-    dojo.readyHours > 0 ||
-    dojo.quickLeft > 0 ||
-    brewPreview(player, BREW_PILL_ID).count > 0;
+  const dojoReady = dojo.readyHours >= 2 || dojo.quickLeft > 0;
   const treasureCount = totalTreasureCount(player);
   const canEnhanceWorn =
     progression.features.gearEnhance &&
@@ -139,10 +136,12 @@ export function WorkshopScreen({
         </div>
 
         <div className={`${tab === 'gear' ? 'flex' : 'hidden sm:flex'} flex-wrap items-center gap-3 pb-1.5 text-xs`}>
-          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-            <ResourceArt itemId="equipment_fragments" preset={preset} />
-            器胚碎片 <b className="font-mono text-amber-200">{player.equipmentFragments ?? 0}</b>
-          </span>
+          {progression.features.gearForge ? (
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <ResourceArt itemId="equipment_fragments" preset={preset} />
+              器胚碎片 <b className="font-mono text-amber-200">{player.equipmentFragments ?? 0}</b>
+            </span>
+          ) : null}
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <ResourceArt itemId="enhance_stone" preset={preset} />
             {tItem('enhance_stone', preset)} <b className="font-mono text-amber-200">{player.enhanceStones ?? 0}</b>

@@ -694,17 +694,20 @@ export function unlockSoulAspect(
     };
   }
   if (existing.rank >= 3) {
-    const refund = ASPECT_MAX_DUPLICATE_FATE_TOKEN[def.rarity];
-    const beforeTickets = getItemCount(state, 'ticket');
-    const tx = transactItems(state, { gain: [{ itemId: 'fate_token', count: refund }] });
+    const isLeg = def.rarity === 'legendary';
+    const goldRefund = def.rarity === 'epic' ? 220 : def.rarity === 'rare' ? 140 : 80;
+    const tx = transactItems(state, {
+      gain: isLeg ? [{ itemId: 'ticket', count: 1 }] : [{ itemId: 'gold', count: goldRefund }],
+    });
     const nextState = tx.ok ? { ...tx.state, soulAspects: cur } : { ...state, soulAspects: cur };
-    const condensed = getItemCount(nextState, 'ticket') - beforeTickets;
     return {
       ok: true,
       state: nextState,
       kind: 'max_refund',
-      fateTokenGained: refund,
-      message: `【${def.shortTitle}】已证道满阶，化作寻访缘分 +${refund}${condensed > 0 ? `（满100凝成 寻访帖 +${condensed}！）` : ''}。`,
+      fateTokenGained: 0,
+      message: isLeg
+        ? `【${def.shortTitle}】已证道满阶，化作寻访帖 +1！`
+        : `【${def.shortTitle}】已证道满阶，化作灵石 +${goldRefund}。`,
     };
   }
   const next: PlayerState = {

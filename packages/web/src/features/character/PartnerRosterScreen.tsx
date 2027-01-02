@@ -1,12 +1,10 @@
 import {
-  CORE_PULL_FATE_COST,
   DESTINY_DUOS,
   DESTINY_DUOS_PLUGIN,
   displayCharacterPower,
   formatPower,
   compareRosterTemplates,
   getGameProgression,
-  getItemCount,
   getMountedSoulAspect,
   isCoreBodyId,
   isPluginInstalled,
@@ -96,9 +94,7 @@ export function PartnerRosterScreen({
   const progression = getGameProgression(player);
   const owned = summaries.filter((summary) => summary.owned);
   const deployedCount = Object.keys(normalizeFormation(player.formation)).length;
-  const availableGachaPulls =
-    (player.currencies?.ticket ?? 0) +
-    Math.floor(getItemCount(player, 'fate_token') / CORE_PULL_FATE_COST);
+  const availableGachaPulls = player.currencies?.ticket ?? 0;
   const hasCustomFilter =
     filters.owned !== 'owned' ||
     filters.query !== '' ||

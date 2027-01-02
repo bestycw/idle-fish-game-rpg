@@ -8,7 +8,7 @@ import type { BlessingTag } from '../expedition/blessings.js';
  * ═══════════════════════════════════════════════════════════════════════════
  * 《摸鱼修仙》五大核心资源总纲（Single Source of Truth）
  * 1. 灵石 (gold)         : 通用软通货（坊市、强化/洗练、行脚商、法相升阶）
- * 2. 寻访帖 (ticket)     : 横向广度唯一通货（名宿寻访 + 法相唤醒；零碎寻访缘分满 100 自动凝帖）
+ * 2. 寻访帖 (ticket)     : 横向广度唯一抽卡通货（名宿寻访 + 法相唤醒，全游彻底移除寻访缘分双轨）
  * 3. 修为 (xiuwei)       : 纵向冲脉（周天吐纳十重经脉、境界突破与道友追赶）
  * 4. 器魂材 (碎片+淬灵石): 纵向养装（6槽定向锻造、强化、洗练）
  * 5. 悟道印 (灵印+心境)  : 策略探索（秘境灵枢、道藏揭秘、开局祈愿、宝库换寻访帖）
@@ -39,8 +39,8 @@ export const CORE_RESOURCE_PILLARS: readonly CoreResourcePillarDef[] = [
     id: 'ticket',
     name: '寻访帖',
     shortName: '帖',
-    role: '名宿与法相唯一抽卡通货（寻访缘分满 100 自动凝 1 帖）',
-    sources: '秘境通关、每日补给、破劫首通、悟道宝库兑换、坊市',
+    role: '名宿与法相唯一抽卡通货',
+    sources: '秘境历练攒帖、每日补给、破劫首通、悟道宝库兑换、坊市',
     sinks: '寻访核心道友、唤醒名宿法相（均 1 帖/抽）',
   },
   {
@@ -281,8 +281,9 @@ export function consolidateLegacyResources(player: PlayerState): {
   const gains: ItemStack[] = [];
   const notes: string[] = [];
   if (stardust > 0) {
-    gains.push({ itemId: 'fate_token', count: stardust });
-    notes.push(`寻访缘分 +${stardust}`);
+    const tix = Math.max(1, Math.ceil(stardust / 100));
+    gains.push({ itemId: 'ticket', count: tix });
+    notes.push(`寻访帖 +${tix}`);
   }
   const stonesGained = rerollDust + gemTotal * 2 + morphTotal * 3;
   if (stonesGained > 0) {

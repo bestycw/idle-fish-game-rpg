@@ -13,18 +13,18 @@ export interface ChapterFirstClearReward {
   enhanceStones?: number;
 }
 
-/** 卷一破劫首通包（统一改发寻访帖/寻访缘分 + 随重数递增灵石/修为/淬灵石/道脉经验，彻底告别 +25 经验毛毛雨） */
+/** 卷一破劫首通包（V25 彻底收敛为整张寻访帖，绝不再双轨并列寻访缘分！） */
 export const CHAPTER_FIRST_CLEAR: Record<number, ChapterFirstClearReward> = {
-  1: { stardust: 0, fateToken: 45, gold: 120, xiuwei: 120, ticket: 1, enhanceStones: 4 },
-  2: { stardust: 0, fateToken: 60, gold: 240, xiuwei: 220, ticket: 1, enhanceStones: 6 },
-  3: { stardust: 0, fateToken: 75, gold: 380, xiuwei: 360, ticket: 1, enhanceStones: 8 },
-  4: { stardust: 0, fateToken: 90, gold: 560, xiuwei: 520, enhanceStones: 10 },
-  5: { stardust: 0, fateToken: 105, gold: 780, xiuwei: 720, enhanceStones: 12 },
-  6: { stardust: 0, fateToken: 120, gold: 1100, xiuwei: 960, ticket: 1, enhanceStones: 15 },
-  7: { stardust: 0, fateToken: 135, gold: 1500, xiuwei: 1280, enhanceStones: 18 },
-  8: { stardust: 0, fateToken: 150, gold: 2000, xiuwei: 1680, enhanceStones: 22 },
-  9: { stardust: 0, fateToken: 165, gold: 2600, xiuwei: 2150, enhanceStones: 26 },
-  10: { stardust: 0, fateToken: 180, gold: 3500, xiuwei: 2800, ticket: 2, enhanceStones: 35 },
+  1: { stardust: 0, gold: 120, xiuwei: 120, ticket: 1, enhanceStones: 4 },
+  2: { stardust: 0, gold: 240, xiuwei: 220, ticket: 1, enhanceStones: 6 },
+  3: { stardust: 0, gold: 380, xiuwei: 360, ticket: 1, enhanceStones: 8 },
+  4: { stardust: 0, gold: 560, xiuwei: 520, ticket: 1, enhanceStones: 10 },
+  5: { stardust: 0, gold: 780, xiuwei: 720, ticket: 1, enhanceStones: 12 },
+  6: { stardust: 0, gold: 1100, xiuwei: 960, ticket: 1, enhanceStones: 15 },
+  7: { stardust: 0, gold: 1500, xiuwei: 1280, ticket: 2, enhanceStones: 18 },
+  8: { stardust: 0, gold: 2000, xiuwei: 1680, ticket: 2, enhanceStones: 22 },
+  9: { stardust: 0, gold: 2600, xiuwei: 2150, ticket: 2, enhanceStones: 26 },
+  10: { stardust: 0, gold: 3500, xiuwei: 2800, ticket: 3, enhanceStones: 35 },
 };
 
 export function chapterFirstClearReward(order: number): ChapterFirstClearReward | null {
@@ -55,8 +55,6 @@ export function applyChapterFirstClear(
   const isRealAscension = hero.level >= 14 || order >= 3;
   if (pack.gold > 0) next = { ...next, gold: next.gold + pack.gold };
   if (isRealAscension && pack.xiuwei && pack.xiuwei > 0) next = grantCurrency(next, 'xiuwei', pack.xiuwei);
-  const fateBonus = 30 + order * 15;
-  next = grantCurrency(next, 'fateToken', fateBonus);
   if (pack.ticket && pack.ticket > 0) {
     next = grantFreeTicket(next, pack.ticket, 'first_clear_chapter');
   }

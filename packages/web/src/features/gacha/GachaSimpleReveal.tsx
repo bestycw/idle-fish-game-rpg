@@ -55,11 +55,12 @@ function pickSpotlightItem(items: GachaPullItem[]): GachaPullItem | undefined {
 
 function flipDelayMs(item: GachaPullItem, index: number, total: number): number {
   if (total === 1) {
-    if (item.rarity === 'legendary') return 950;
-    if (item.rarity === 'epic') return 480;
-    return 300;
+    // V25 单抽蓄力悬念拍：出紫/出金前留足 0.45s~0.75s 色光聚气心跳拍（点击空白仍可一键跳过）
+    if (item.rarity === 'legendary') return 1050;
+    if (item.rarity === 'epic') return 780;
+    return 480;
   }
-  const base = item.rarity === 'legendary' ? 420 : item.rarity === 'epic' ? 240 : 170;
+  const base = item.rarity === 'legendary' ? 440 : item.rarity === 'epic' ? 280 : 180;
   return base + index * 95;
 }
 
@@ -112,6 +113,7 @@ export function GachaSimpleReveal({
   const [flippedCount, setFlippedCount] = useState(0);
   const [revealReady, setRevealReady] = useState(false);
   const [chargingIndex, setChargingIndex] = useState<number | null>(null);
+  const [chargingRarity, setChargingRarity] = useState<'epic' | 'legendary' | null>(null);
   const isSingle = items.length === 1;
   const isTen = items.length === 10;
   const peak = useMemo(() => peakRarity(items), [items]);
@@ -146,19 +148,25 @@ export function GachaSimpleReveal({
     setFlippedCount(0);
     setRevealReady(false);
     setChargingIndex(null);
+    setChargingRarity(null);
     const timers: number[] = [];
     let maxDelay = 0;
     items.forEach((item, index) => {
       const delay = flipDelayMs(item, index, items.length);
       if (delay > maxDelay) maxDelay = delay;
-      if (item.rarity === 'legendary') {
+      if (item.rarity === 'legendary' || (isSingle && item.rarity === 'epic')) {
+        const rarity = item.rarity as 'epic' | 'legendary';
         timers.push(
-          window.setTimeout(() => setChargingIndex(index), Math.max(0, isSingle ? 120 : delay - 240)),
+          window.setTimeout(() => {
+            setChargingIndex(index);
+            setChargingRarity(rarity);
+          }, Math.max(0, isSingle ? 160 : delay - 240)),
         );
       }
       timers.push(
         window.setTimeout(() => {
           setChargingIndex((cur) => (cur === index ? null : cur));
+          setChargingRarity(null);
           setFlippedCount((c) => Math.max(c, index + 1));
         }, delay),
       );
@@ -175,16 +183,24 @@ export function GachaSimpleReveal({
         ? '◈ 紫气东来 · 史诗道友现身 ◈'
         : revealReady
           ? '寻访揭晓'
-          : chargingIndex != null
+          : chargingRarity === 'legendary'
             ? '✦ 金芒蓄势 · 传说名宿将至 ✦'
-            : '灵卷启封中…';
+            : chargingRarity === 'epic'
+              ? '◈ 紫气汇聚 · 史诗名宿将临 ◈'
+              : '灵卷启封中…';
   const subHint = !revealReady ? '开卷中… 点击空白可立即揭晓' : `共寻得 ${items.length} 位道友`;
 
   return createPortal(
     <div
       className={cn(
         'fixed inset-0 z-[85] flex flex-col backdrop-blur-md transition-colors duration-500',
-        revealReady ? backdropClass(peak) : chargingIndex != null ? 'gacha-simple-bg gacha-simple-bg--legendary' : 'gacha-simple-bg',
+        revealReady
+          ? backdropClass(peak)
+          : chargingRarity === 'legendary'
+            ? 'gacha-simple-bg gacha-simple-bg--legendary'
+            : chargingRarity === 'epic'
+              ? 'gacha-simple-bg gacha-simple-bg--epic'
+              : 'gacha-simple-bg',
       )}
       style={
         revealReady && peak === 'legendary'

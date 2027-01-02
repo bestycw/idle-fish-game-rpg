@@ -502,14 +502,14 @@ export function loadOrCreatePlayer(adapter: SaveAdapter): PlayerState {
     const normalizedKarma = loaded.karma ? normalizeKarmaState(loaded.karma) : undefined;
     const normalizedDaoOpen = loaded.daoOpen ? normalizeDaoOpen(loaded.daoOpen) : undefined;
     const normalizedRealmGrades = loaded.realmGrades ? normalizeRealmGrades(loaded.realmGrades) : undefined;
-    // 无损迁移旧版命缘币：每满 100 自动凝成 1 张寻访帖，余数留作寻访缘分（0~99）
+    // V25 单通货无损迁移：历史存档中残留的寻访缘分/命缘币向上取整折算为整张寻访帖并清零，全游只保留唯一抽卡凭证「寻访帖」
     const rawFate = Math.max(0, Math.floor(withDojo.currencies?.fateToken ?? 0));
     const migratedCurrencies =
-      rawFate >= 100
+      rawFate > 0
         ? {
             ...withDojo.currencies,
-            ticket: (withDojo.currencies?.ticket ?? 0) + Math.floor(rawFate / 100),
-            fateToken: rawFate % 100,
+            ticket: (withDojo.currencies?.ticket ?? 0) + Math.ceil(rawFate / 100),
+            fateToken: 0,
           }
         : withDojo.currencies;
     const baseLoaded: PlayerState = {

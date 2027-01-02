@@ -75,10 +75,11 @@ describe('Phase 1d & Phase 2: 6 Core Slots, Cave Market, Progressive Disclosure,
     p = buyTea.state;
     assert.equal(getItemCount(p, 'cons_wudao_tea'), 1);
 
+    const ticketsBefore = getItemCount(p, 'ticket');
     const buyFate = buyCaveMarketOffer(p, 'offer_fate', now);
     assert.equal(buyFate.ok, true);
     p = buyFate.state;
-    assert.equal(getItemCount(p, 'fate_token'), 50);
+    assert.equal(getItemCount(p, 'ticket'), ticketsBefore + 1);
 
     // Buy curated 6-core-slot equipment
     const gearOffer = offers.find((o) => o.kind === 'equipment')!;
@@ -111,12 +112,13 @@ describe('Phase 1d & Phase 2: 6 Core Slots, Cave Market, Progressive Disclosure,
         sourceRarity: 'rare',
       },
     };
+    const salvagedTicketsBefore = getItemCount(p, 'ticket');
     const salvaged = salvageLegacyNoise(p);
     assert.equal(salvaged.ok, true);
     assert.equal(salvaged.state.gems?.length, 0);
     assert.equal(salvaged.state.rerollDust, 0);
     assert.equal(salvaged.state.sealStamp, undefined);
-    assert.ok(salvaged.goldGained > 0 && salvaged.stonesGained > 0 && salvaged.fateTokenGained > 0);
+    assert.ok(salvaged.goldGained > 0 && salvaged.stonesGained > 0 && getItemCount(salvaged.state, 'ticket') > salvagedTicketsBefore);
   });
 
   it('tracks 3-stage progressive disclosure and round-trips build share codes', () => {

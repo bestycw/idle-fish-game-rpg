@@ -1756,23 +1756,13 @@ function finalizeExpeditionPayout(
   const gold = freeExploreCapped ? 0 : Math.max(0, Math.round(run.bag.gold * totalMult));
   const fragments = freeExploreCapped ? 0 : Math.max(0, Math.round(run.bag.fragments * totalMult));
   const enhanceStones = freeExploreCapped ? 0 : Math.max(0, Math.round(run.bag.enhanceStones * totalMult));
-  // 0 体力自由探索严格不产灵草（防炼丹刷级）与寻访缘分（防白嫖抽卡）
-  const herbs = isEmpowered ? Math.max(0, Math.round(run.bag.herbs * totalMult)) : 0;
+  const herbs = 0;
   const spiritOre = !isEmpowered || outcome === 'defeated' ? 0 : run.bag.spiritOre;
-  const abyssBonus = run.realmId === 'realm_void_abyss' ? 1.5 : 1;
-  const fateTokens = !isEmpowered
-    ? 0
-    : outcome === 'defeated'
-      ? Math.max(0, Math.floor(run.depth * 3 * modeMult))
-      : Math.max(
-          10,
-          Math.round(
-            (run.depth * 7 + (outcome === 'cleared' ? 22 : 0)) *
-              abyssBonus *
-              modeMult *
-              Math.min(2.0, run.riskMultiplier),
-          ),
-        );
+  // V25 单通货收敛：秘境常态通过「历练赠帖 0/60」攒整张寻访帖；深渊/三煞及以上通关额外直赠寻访帖 ×1，彻底移除寻访缘分碎片
+  const bonusClearTickets =
+    isEmpowered && outcome === 'cleared' && (run.realmId === 'realm_void_abyss' || (run.shaTier ?? 0) >= 3)
+      ? 1
+      : 0;
   const realmOrderMap: Record<ExpeditionRealmId, number> = {
     realm_shield_corridor: 0,
     realm_oil_cavern: 1,
@@ -1815,8 +1805,8 @@ function finalizeExpeditionPayout(
         : '小培元丹';
   const expPillCount = isEmpowered
     ? outcome === 'cleared'
-      ? Math.max(1, Math.min(3, Math.floor((run.depth + (run.shaTier ?? 0)) / 3)))
-      : outcome === 'retreated' && run.depth >= 3
+      ? Math.max(2, Math.min(4, Math.floor((run.depth + (run.shaTier ?? 0) + 2) / 3)))
+      : outcome === 'retreated' && run.depth >= 2
         ? 1
         : 0
     : 0;
@@ -1837,9 +1827,8 @@ function finalizeExpeditionPayout(
     ...(gold > 0 ? [{ itemId: 'gold', count: gold }] : []),
     ...(fragments > 0 ? [{ itemId: 'equipment_fragments', count: fragments }] : []),
     ...(enhanceStones > 0 ? [{ itemId: 'enhance_stone', count: enhanceStones }] : []),
-    ...(herbs > 0 ? [{ itemId: 'mat_herb_mist', count: herbs }] : []),
     ...(spiritOre > 0 ? [{ itemId: 'mat_ore_spirit', count: spiritOre }] : []),
-    ...(fateTokens > 0 ? [{ itemId: 'fate_token', count: fateTokens }] : []),
+    ...(bonusClearTickets > 0 ? [{ itemId: 'ticket', count: bonusClearTickets }] : []),
     ...(xiuweiGain > 0 ? [{ itemId: 'xiuwei', count: xiuweiGain }] : []),
     ...(expPillCount > 0 ? [{ itemId: expPillItemId, count: expPillCount }] : []),
   ];
@@ -2070,8 +2059,8 @@ function finalizeExpeditionPayout(
           ? `折戟撤退（保底抢回基础材与【${equipmentDisplayName(keptEquip[0]!)}】）`
           : '折戟撤退（保底带出基础材）';
   const fateNote =
-    fateTokens > 0
-      ? `，寻访缘分 +${fateTokens}${ticketsCondensed > 0 ? `（满100凝成 寻访帖 +${ticketsCondensed}！）` : ''}`
+    bonusClearTickets > 0
+      ? `，寻访帖 +${bonusClearTickets}`
       : '';
   const freePracticeNote = freeExploreCapped
     ? `（今日 0 体力探索赏金已领满 ${FREE_EXPLORE_DAILY_REWARD_LIMIT}/${FREE_EXPLORE_DAILY_REWARD_LIMIT} · 试阵模式 0 掉落）`
@@ -2580,7 +2569,7 @@ function executeExpeditionBattle(
   const deltaGold = freeExploreHasRewardNow ? realm.baseGoldPerDepth * (isBoss ? 3 : isElite ? 2 : 1) : 0;
   const deltaFragments = freeExploreHasRewardNow ? realm.baseFragmentsPerDepth * (isBoss ? 3 : isElite ? 2 : 1) : 0;
   const deltaEnhanceStones = freeExploreHasRewardNow ? (isBoss ? 4 : isElite ? 2 : 1) : 0;
-  const deltaHerbs = isEmpoweredBattle ? (isBoss ? 3 : 1) : 0;
+  const deltaHerbs = 0;
   const droppedEquipThisBattle: Equipment[] = [];
   const droppedTreasureNamesThisBattle: string[] = [];
   const nextBag: ExpeditionBagLoot = {

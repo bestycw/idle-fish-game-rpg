@@ -12,6 +12,7 @@ export const FREE_TICKET_GRANT_LABELS: Record<FreeTicketGrantSource, string> = {
   teach_ch1_elite: '首次精锐试炼',
   first_clear_chapter: '破劫首通封赏',
   daily_moyu: '摸鱼补给',
+  tower_milestone: '修炼塔五层守关',
 };
 
 /** 破劫飞升首通包内寻访帖（与 `CHAPTER_FIRST_CLEAR` 同步维护） */
@@ -19,8 +20,13 @@ export const CHAPTER_FIRST_CLEAR_TICKETS: Record<number, number> = {
   1: 1,
   2: 1,
   3: 1,
+  4: 1,
+  5: 1,
   6: 1,
-  10: 1,
+  7: 2,
+  8: 2,
+  9: 2,
+  10: 3,
 };
 
 export type FreeTicketSourceStatus = 'ready' | 'progress' | 'done';

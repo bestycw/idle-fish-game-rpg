@@ -46,9 +46,9 @@ export function BottomNav({
         const hasBadge = Boolean(badges?.[id]);
         const badgeTip =
           id === 'home'
-            ? ' · 可吐纳或升级'
+            ? ' · 可破境或择道'
             : id === 'trials'
-              ? ' · 灵枢可强化'
+              ? ' · 秘境进行中或可破劫'
               : id === 'characters'
                 ? ' · 可寻访新名宿'
                 : ' · 洞府有可办事项';

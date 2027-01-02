@@ -564,7 +564,8 @@ export function getGameProgression(state: PlayerState): GameProgressionView {
       natalArtifact: stage2Open,
       idleDojo: true,
       idleDojoCap24h,
-      moyuGamble: stage3Open || demonOpen,
+      // V25 摸鱼高光前移：洞府首开（Act 2）即可体验「带薪摸鱼 · 连押加码（突发需求评审会）」！
+      moyuGamble: true,
       caveMarket: stage2Open,
       marketDoubleTreasure,
       gearWorkshop: gearEnhance || gearForge || gearWash,
@@ -666,11 +667,10 @@ export const ONBOARDING_MILESTONES: readonly OnboardingMilestoneDef[] = [
     id: 'ob_first_dao',
     title: '二 · 初悟道韵',
     goal: '触发任意《道藏》共鸣或领悟万物赋予',
-    rewardLabel: '悟道茶 ×2 · 寻访帖 ×1 · 寻访缘分 +50',
+    rewardLabel: '悟道茶 ×2 · 寻访帖 ×1',
     rewards: [
       { itemId: 'cons_wudao_tea', count: 2 },
       { itemId: 'ticket', count: 1 },
-      { itemId: 'fate_token', count: 50 },
     ],
     checkReady(state) {
       return (
@@ -873,10 +873,9 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     actionHint: '步入「洞府 · 本命法宝」，免费滴血认主铸就一宝四态随战器',
     target: 'workshop:artifact',
     targetLabel: '去铸本命',
-    rewardLabel: '寻访帖 ×1 · 寻访缘分 +20 · 调息丹 ×2',
+    rewardLabel: '寻访帖 ×1 · 调息丹 ×2',
     rewards: [
       { itemId: 'ticket', count: 1 },
-      { itemId: 'fate_token', count: 20 },
       { itemId: 'cons_battle_rations', count: 2 },
     ],
     checkReady(state) {
@@ -924,13 +923,12 @@ export const NOVICE_GUIDE_STEPS: readonly NoviceGuideStepDef[] = [
     order: 8,
     act: 3,
     title: '施展本道',
-    actionHint: '体验所选大道核心：编 1 条因果法阵 / 附体 1 尊名宿法相 / 斩破 1 次活体心魔 / 铭刻万物道韵均可达成！',
+    actionHint: '体验所选大道核心：编 1 条法阵 / 附体 1 尊名宿 / 斩破 1 次心魔 / 铭刻道韵均可达成！',
     target: 'home',
     targetLabel: '前往体验',
-    rewardLabel: '寻访帖 ×1 · 寻访缘分 +50 · 淬灵石 ×8',
+    rewardLabel: '寻访帖 ×2 · 淬灵石 ×8',
     rewards: [
-      { itemId: 'ticket', count: 1 },
-      { itemId: 'fate_token', count: 50 },
+      { itemId: 'ticket', count: 2 },
       { itemId: 'enhance_stone', count: 8 },
     ],
     checkReady(state) {

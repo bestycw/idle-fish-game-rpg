@@ -1,14 +1,16 @@
-import { grantCurrency } from '../character/growth.js';
+import { grantDaoSeals } from '../economy/resourceSpine.js';
 import { grantFreeTicket } from '../reward/grantFreeTicket.js';
 import { syncStamina, STAMINA_MAX } from '../stamina/stamina.js';
 import type { PlayerState } from '../shared/types.js';
 
 /** 摸鱼补给 · 体力 */
 export const DAILY_CLAIM_STAMINA = 20;
-/** 摸鱼补给 · 召唤券 */
+/** 摸鱼补给 · 寻访帖 */
 export const DAILY_CLAIM_TICKET = 1;
-/** 摸鱼补给 · 命缘币（替代旧版星尘，保持五大核心资源纯净） */
-export const DAILY_CLAIM_FATE_TOKENS = 30;
+/** 摸鱼补给 · 悟道印（V25 移除寻访缘分双轨，改为直发悟道印） */
+export const DAILY_CLAIM_DAO_SEALS = 5;
+/** @deprecated 保留导出兼容为 0，不再发放寻访缘分 */
+export const DAILY_CLAIM_FATE_TOKENS = 0;
 
 export function localDayKey(now = Date.now()): string {
   const d = new Date(now);
@@ -48,15 +50,12 @@ export function tryClaimDaily(state: PlayerState, now = Date.now()): DailyClaimR
     staminaUpdatedAt: afterStamina >= STAMINA_MAX ? now : synced.staminaUpdatedAt,
   };
   next = grantFreeTicket(next, DAILY_CLAIM_TICKET, 'daily_moyu');
-  const ticketsBeforeFate = next.currencies?.ticket ?? 0;
-  next = grantCurrency(next, 'fateToken', DAILY_CLAIM_FATE_TOKENS);
-  const extraTickets = (next.currencies?.ticket ?? 0) - ticketsBeforeFate;
+  next = grantDaoSeals(next, DAILY_CLAIM_DAO_SEALS);
   const staminaGot = (next.stamina ?? 0) - before;
   const staminaPart = staminaGot > 0 ? `体力 +${staminaGot} · ` : '体力已满 · ';
-  const extraPart = extraTickets > 0 ? `（缘分满100再凝 寻访帖 +${extraTickets}！）` : '';
   return {
     ok: true,
     state: next,
-    message: `摸鱼补给：${staminaPart}寻访帖 +${DAILY_CLAIM_TICKET} · 寻访缘分 +${DAILY_CLAIM_FATE_TOKENS}${extraPart}`,
+    message: `摸鱼补给：${staminaPart}寻访帖 +${DAILY_CLAIM_TICKET} · 悟道印 +${DAILY_CLAIM_DAO_SEALS}`,
   };
 }

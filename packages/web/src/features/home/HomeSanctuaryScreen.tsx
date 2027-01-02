@@ -1,5 +1,4 @@
 import {
-  BREW_PILL_ID,
   CULTIVATION_NODES_PER_TIER,
   DAO_BRANCHES,
   NATAL_ARTIFACT_FORM_MAP,
@@ -7,7 +6,6 @@ import {
   autoEquipBest,
   breakthroughCost,
   breakthroughLabel,
-  brewPreview,
   checkOverLevelSecrets,
   chooseDaoBranch,
   claimNoviceGuideStep,
@@ -323,7 +321,6 @@ export function HomeSanctuaryScreen({
   const canCultivateNode = nodeLevelMet && xiuwei >= nextNodeCost;
   const meetsBreakLevel = nodesFull && heroProg.level >= minLv && !atMaxRealm;
   const canBreak = meetsBreakLevel && xiuwei >= breakCost;
-  const cultivateTakesFocus = canCultivateNode || canBreak;
   const maxAffordLevels = maxAffordablePillLevels(player, 'hero');
   const showBatchSelector = maxAffordLevels >= 2;
   const effectiveUpgradeMode = showBatchSelector ? upgradeMode : 1;
@@ -369,7 +366,6 @@ export function HomeSanctuaryScreen({
     }
     return 0;
   })();
-  const brewablePills = progression.tabs.workshop ? brewPreview(player, BREW_PILL_ID).count : 0;
   const nodePowerDelta = nodeLevelMet || meetsBreakLevel ? cultivatePowerDelta : nextLvPowerDelta;
   const nodePctHint = !nodesFull ? formatMainPct(cultivationNodeMainPct(heroProg.breakthroughTier)) : null;
   const showDaoScroll =
@@ -704,161 +700,192 @@ export function HomeSanctuaryScreen({
               </p>
             </div>
 
-            {/* 流派 1 双节拍操作栏：吐纳冲重/破境 × 服丹升级（达标流金抢镜，平时清爽克制） */}
+            {/* V25 极简「1 主 + 1 次」操作栏（彻底消灭 4 按钮同义撞车与灵草中转噪音） */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:justify-start">
-              {!nodesFull ? (
-                <button
-                  type="button"
-                  data-guide-id="guide-char-grow"
-                  disabled={!canCultivateNode}
-                  onClick={onCultivateNode}
-                  className={
-                    canCultivateNode
-                      ? 'btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold'
-                      : nodeLevelMet
-                        ? 'btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-400'
-                        : 'btn-subtle min-h-[38px] px-3 py-1.5 text-xs text-stone-500 opacity-70'
-                  }
-                  title={
-                    nodeLevelMet
-                      ? `消耗 ${nextNodeCost} 修为点亮 ${realmName} ${nextLayerLabel}（${nodePctHint} · 持有 ${xiuwei}）`
-                      : `需升至 Lv.${nextNodeMinLv} 启脉（当前 Lv.${heroProg.level}）`
-                  }
-                >
-                  {nodeLevelMet
-                    ? `✦ 周天吐纳 · 冲 ${realmName} ${nextLayerLabel} (${nextNodeCost}修为)`
-                    : `周天吐纳 · 待 Lv.${nextNodeMinLv} 启 ${nextLayerLabel}`}
-                </button>
-              ) : nextRealmName ? (
-                <button
-                  type="button"
-                  data-guide-id="guide-char-grow"
-                  disabled={!canBreak}
-                  onClick={onBreakthrough}
-                  className={
-                    canBreak
-                      ? 'btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold'
-                      : 'btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-400'
-                  }
-                  title={
-                    meetsBreakLevel
-                      ? `破入${nextRealmName}需 ${breakCost} 修为（持有 ${xiuwei}）`
-                      : `十脉已圆满 · 需升至 Lv.${minLv} 破入${nextRealmName}`
-                  }
-                >
-                  {meetsBreakLevel
-                    ? `✦ 破入${nextRealmName} (${breakCost}修为)`
-                    : `破入${nextRealmName} · 待 Lv.${minLv}`}
-                </button>
-              ) : null}
+              {(() => {
+                // 确定唯一金色主按钮：破境 > 冲重吐纳 > 渡一重劫 > 服丹升1级 > 化修为淬体 > 待升级状态
+                const primaryKind:
+                  | 'break'
+                  | 'cultivate'
+                  | 'tribulation'
+                  | 'pill'
+                  | 'infuse'
+                  | 'wait_cultivate' = canBreak
+                  ? 'break'
+                  : canCultivateNode
+                    ? 'cultivate'
+                    : readyForFirstTribulation && !canBreak
+                      ? 'tribulation'
+                      : pillStep.ready
+                        ? 'pill'
+                        : canInfuseXiuwei
+                          ? 'infuse'
+                          : 'wait_cultivate';
 
-              {showBatchSelector ? (
-                <div className="inline-flex items-center overflow-hidden rounded-full border border-emerald-400/30 bg-white/[0.03]">
-                  <button
-                    type="button"
-                    data-guide-id="guide-char-level"
-                    disabled={!pillStep.ready}
-                    onClick={onLevelUp}
-                    className={
-                      pillStep.ready
-                        ? cultivateTakesFocus
-                          ? 'btn-jade min-h-[36px] rounded-none border-0 px-3.5 py-1.5 text-xs font-medium'
-                          : 'btn-jade btn-jade--gold min-h-[36px] rounded-none border-0 px-3.5 py-1.5 text-xs font-semibold'
-                        : 'min-h-[36px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-500'
-                    }
-                    title={pillStep.costLine}
-                  >
-                    服丹升 {pillStep.actualLevels} 级
-                    {totalExpPills > 0 ? ` (${totalExpPills}丹)` : ''}
-                  </button>
-                  <div className="flex items-center border-l border-white/[0.1] px-1 text-[11px] font-mono">
-                    {([1, 10, 'max'] as const).map((mode) => (
+                const renderPillControl = (isPrimary: boolean) =>
+                  showBatchSelector ? (
+                    <div className="inline-flex items-center overflow-hidden rounded-full border border-emerald-400/30 bg-white/[0.03]">
                       <button
-                        key={String(mode)}
                         type="button"
-                        onClick={() => setUpgradeMode(mode)}
-                        className={`min-h-[36px] min-w-[34px] rounded px-2 py-1 transition ${
-                          effectiveUpgradeMode === mode
-                            ? 'bg-amber-400/20 font-semibold text-amber-200'
-                            : 'text-stone-400 hover:text-stone-200'
-                        }`}
+                        data-guide-id="guide-char-level"
+                        disabled={!pillStep.ready}
+                        onClick={onLevelUp}
+                        className={
+                          pillStep.ready
+                            ? isPrimary
+                              ? 'btn-gilt min-h-[38px] rounded-none border-0 px-4 py-1.5 text-xs font-semibold'
+                              : 'btn-jade min-h-[38px] rounded-none border-0 px-3.5 py-1.5 text-xs font-medium'
+                            : 'min-h-[38px] cursor-not-allowed px-3.5 py-1.5 text-xs text-stone-500'
+                        }
+                        title={pillStep.costLine}
                       >
-                        {mode === 'max' ? '满' : `×${mode}`}
+                        服丹升 {pillStep.actualLevels} 级
+                        {totalExpPills > 0 ? ` (${totalExpPills}丹)` : ''}
                       </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  data-guide-id="guide-char-level"
-                  disabled={!pillStep.ready}
-                  onClick={onLevelUp}
-                  className={
-                    pillStep.ready
-                      ? cultivateTakesFocus
-                        ? 'btn-jade min-h-[36px] px-3.5 py-1.5 text-xs font-medium'
-                        : 'btn-jade btn-jade--gold min-h-[36px] px-3.5 py-1.5 text-xs font-semibold'
-                      : 'btn-subtle min-h-[36px] px-3.5 py-1.5 text-xs text-stone-500 opacity-75'
-                  }
-                  title={pillStep.costLine}
-                >
-                  {pillStep.ready
-                    ? `服丹升 ${pillStep.actualLevels} 级${totalExpPills > 0 ? ` (${totalExpPills}丹)` : ''}`
-                    : `服丹升级${totalExpPills > 0 ? ` (${totalExpPills}丹·经验不足)` : ' (缺丹)'}`}
-                </button>
-              )}
+                      <div className="flex items-center border-l border-white/[0.1] px-1 text-[11px] font-mono">
+                        {([1, 10, 'max'] as const).map((mode) => (
+                          <button
+                            key={String(mode)}
+                            type="button"
+                            onClick={() => setUpgradeMode(mode)}
+                            className={`min-h-[36px] min-w-[34px] rounded px-2 py-1 transition ${
+                              effectiveUpgradeMode === mode
+                                ? 'bg-amber-400/20 font-semibold text-amber-200'
+                                : 'text-stone-400 hover:text-stone-200'
+                            }`}
+                          >
+                            {mode === 'max' ? '满' : `×${mode}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      data-guide-id="guide-char-level"
+                      disabled={!pillStep.ready}
+                      onClick={onLevelUp}
+                      className={
+                        pillStep.ready
+                          ? isPrimary
+                            ? 'btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold'
+                            : 'btn-jade min-h-[38px] px-3.5 py-1.5 text-xs font-medium'
+                          : 'btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-500 opacity-75'
+                      }
+                      title={pillStep.costLine}
+                    >
+                      {pillStep.ready
+                        ? `服丹升 ${pillStep.actualLevels} 级${totalExpPills > 0 ? ` (${totalExpPills}丹)` : ''}`
+                        : `服丹升级${totalExpPills > 0 ? ` (${totalExpPills}丹·不足)` : ' (缺丹)'}`}
+                    </button>
+                  );
 
-              {canInfuseXiuwei ? (
-                <button
-                  type="button"
-                  onClick={onInfuseXiuwei}
-                  className="btn-jade btn-jade--gold min-h-[36px] px-3.5 py-1.5 text-xs font-semibold"
-                  title={`下一重经脉需 Lv.${nextNodeMinLv}，可先以盈余修为凝气淬体升 1 级（持有 ${xiuwei} 修为）`}
-                >
-                  ✦ 化修为淬体 +1 级 ({infuseCost}修为)
-                </button>
-              ) : null}
+                const primaryBtn =
+                  primaryKind === 'break' && nextRealmName ? (
+                    <button
+                      type="button"
+                      data-guide-id="guide-char-grow"
+                      onClick={onBreakthrough}
+                      className="btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold"
+                      title={`破入${nextRealmName}需 ${breakCost} 修为（持有 ${xiuwei}）`}
+                    >
+                      ✦ 破入{nextRealmName} ({breakCost}修为)
+                    </button>
+                  ) : primaryKind === 'cultivate' ? (
+                    <button
+                      type="button"
+                      data-guide-id="guide-char-grow"
+                      onClick={onCultivateNode}
+                      className="btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold"
+                      title={`消耗 ${nextNodeCost} 修为点亮 ${realmName} ${nextLayerLabel}（${nodePctHint} · 持有 ${xiuwei}）`}
+                    >
+                      ✦ 周天吐纳 · 冲 {realmName} {nextLayerLabel} ({nextNodeCost}修为)
+                    </button>
+                  ) : primaryKind === 'tribulation' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('click');
+                        onNavigate('trials:ascension');
+                      }}
+                      className="btn-seal min-h-[38px] px-4 py-1.5 text-xs font-semibold"
+                    >
+                      ✦ 渡一重 · 问心劫 →
+                    </button>
+                  ) : primaryKind === 'pill' ? (
+                    renderPillControl(true)
+                  ) : primaryKind === 'infuse' ? (
+                    <button
+                      type="button"
+                      onClick={onInfuseXiuwei}
+                      className="btn-gilt min-h-[38px] px-4 py-1.5 text-xs font-semibold"
+                      title={`以盈余修为凝气淬体升 1 级（持有 ${xiuwei} 修为）`}
+                    >
+                      ✦ 化修为淬体 +1 级 ({infuseCost}修为)
+                    </button>
+                  ) : !nodesFull ? (
+                    <button
+                      type="button"
+                      data-guide-id="guide-char-grow"
+                      disabled
+                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-400"
+                    >
+                      {nodeLevelMet
+                        ? `周天吐纳 · 差 ${Math.max(0, nextNodeCost - xiuwei)} 修为`
+                        : `周天吐纳 · 待 Lv.${nextNodeMinLv} 启 ${nextLayerLabel}`}
+                    </button>
+                  ) : nextRealmName ? (
+                    <button
+                      type="button"
+                      data-guide-id="guide-char-grow"
+                      disabled
+                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-stone-400"
+                    >
+                      {meetsBreakLevel ? `破入${nextRealmName} · 差修为` : `破入${nextRealmName} · 待 Lv.${minLv}`}
+                    </button>
+                  ) : null;
 
-              {!pillStep.ready && brewablePills > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSfx('click');
-                    onNavigate('workshop:dojo');
-                  }}
-                  className="btn-subtle px-3 py-1.5 text-xs text-emerald-300"
-                >
-                  灵草可炼丹 ×{brewablePills} → 洞府
-                </button>
-              ) : null}
+                // 最多只配 1 个次级辅助按钮，绝不再堆叠 3~4 个同义按钮！
+                const secondaryBtn =
+                  autoEquipCount > 0 && autoEquipDelta > 0 ? (
+                    <button
+                      type="button"
+                      onClick={onQuickAutoEquip}
+                      className="btn-jade min-h-[38px] px-3.5 py-1.5 text-xs"
+                    >
+                      一键披挂 (+{formatPower(autoEquipDelta)})
+                    </button>
+                  ) : primaryKind !== 'pill' && pillStep.ready ? (
+                    renderPillControl(false)
+                  ) : primaryKind !== 'infuse' && canInfuseXiuwei ? (
+                    <button
+                      type="button"
+                      onClick={onInfuseXiuwei}
+                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-amber-200/90"
+                      title={`以盈余修为凝气淬体升 1 级（持有 ${xiuwei} 修为）`}
+                    >
+                      化修为 +1 级 ({infuseCost}修为)
+                    </button>
+                  ) : primaryKind !== 'tribulation' && readyForFirstTribulation ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('click');
+                        onNavigate('trials:ascension');
+                      }}
+                      className="btn-subtle min-h-[38px] px-3.5 py-1.5 text-xs text-amber-200"
+                    >
+                      渡一重 · 问心劫 →
+                    </button>
+                  ) : null;
 
-              {readyForFirstTribulation && !canBreak ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSfx('click');
-                    onNavigate('trials:ascension');
-                  }}
-                  className="btn-seal px-4 py-1.5 text-xs font-semibold"
-                >
-                  ✦ 渡一重 · 问心劫 →
-                </button>
-              ) : null}
-
-              {autoEquipCount > 0 && autoEquipDelta > 0 ? (
-                <button
-                  type="button"
-                  onClick={onQuickAutoEquip}
-                  className={
-                    cultivateTakesFocus
-                      ? 'btn-subtle px-3 py-1.5 text-xs text-amber-200/90'
-                      : 'btn-jade px-3.5 py-1.5 text-xs'
-                  }
-                >
-                  一键披挂 (+{formatPower(autoEquipDelta)})
-                </button>
-              ) : null}
+                return (
+                  <>
+                    {primaryBtn}
+                    {secondaryBtn}
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>

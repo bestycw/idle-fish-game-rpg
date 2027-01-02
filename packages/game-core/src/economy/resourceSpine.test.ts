@@ -84,9 +84,10 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     const before = getCoreResourceSnapshot(p);
     assert.ok(before.legacyClutterCount > 0);
 
+    const ticketsBefore = getItemCount(p, 'ticket');
     const res = consolidateLegacyResources(p);
     assert.equal(res.ok, true);
-    assert.equal(getItemCount(res.state, 'fate_token'), 40);
+    assert.equal(getItemCount(res.state, 'ticket'), ticketsBefore + 1);
     assert.equal(res.state.enhanceStones, 7 + 3 * 2);
     assert.equal(res.state.currencies.xiuwei, 10);
     // 经验丹作为合法养人资产被完整保留，不再被一键归并销毁！
@@ -243,7 +244,7 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
     assert.equal(cross100.ok, true);
     if (cross100.ok) {
       assert.ok(cross100.state.claimedLevelMilestones?.includes(100));
-      assert.ok(getItemCount(cross100.state, 'fate_token') >= 50);
+      assert.ok(getItemCount(cross100.state, 'ticket') >= 1);
       assert.ok(getDaoSealBalance(cross100.state) >= 10);
       const node10 = tryCultivateNode(cross100.state, 'hero');
       assert.equal(node10.ok, true);
@@ -252,8 +253,8 @@ describe('Unified Resource Spine & Idle Dojo Foundation', () => {
       if (bt.ok) {
         assert.ok(bt.state.claimedRealmMilestones?.includes(1));
         assert.ok(
-          getItemCount(bt.state, 'ticket') * 100 + getItemCount(bt.state, 'fate_token') >= 130,
-          '百级 50 + 首破筑基 80 = 130 寻访缘分（自动凝成 1 寻访帖 + 30 缘分）',
+          getItemCount(bt.state, 'ticket') >= 2,
+          '百级 +1 帖 + 首破筑基 +1 帖 = ≥2 张整张寻访帖（V25 单通货）',
         );
         // 不可重复领取
         assert.equal(getProgressionMilestoneView(bt.state).pendingCount, 0);

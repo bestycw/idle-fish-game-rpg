@@ -46,7 +46,9 @@ function karmaDayKey(now = Date.now()): string {
 
 export const HEART_DEMON_REWARDS = {
   gold: 260,
-  fateToken: 60,
+  ticket: 1,
+  /** @deprecated 保留字段为 0 */
+  fateToken: 0,
   enhanceStones: 6,
   daoSeals: 18,
 } as const;
@@ -659,7 +661,7 @@ export function challengeHeartDemon(
     const tx = transactItems(next, {
       gain: [
         { itemId: 'gold', count: HEART_DEMON_REWARDS.gold },
-        { itemId: 'fate_token', count: HEART_DEMON_REWARDS.fateToken },
+        { itemId: 'ticket', count: HEART_DEMON_REWARDS.ticket },
         { itemId: 'enhance_stone', count: HEART_DEMON_REWARDS.enhanceStones },
       ],
     });
@@ -694,7 +696,7 @@ export function challengeHeartDemon(
   const stripChoices = CORRUPTED_DEMON_PARTS.map((p) => p.id);
   const rewardNote =
     fullPayout && treasure
-      ? `天材地宝【${treasure.name}】· 可剥离 1 枚【魔化破格零件】进《道藏》· 灵石 +${HEART_DEMON_REWARDS.gold} · 寻访缘分 +${HEART_DEMON_REWARDS.fateToken} · 悟道印 +${HEART_DEMON_REWARDS.daoSeals}`
+      ? `天材地宝【${treasure.name}】· 可剥离 1 枚【魔化破格零件】进《道藏》· 灵石 +${HEART_DEMON_REWARDS.gold} · 寻访帖 +${HEART_DEMON_REWARDS.ticket} · 悟道印 +${HEART_DEMON_REWARDS.daoSeals}`
       : `今日 ${HEART_DEMON_DAILY_LIMIT} 次全额赏金已领满（劫气已归零，仍可剥离/更换魔化零件！）`;
   const nextKarma: KarmaTribulationState = {
     heat: 0,

@@ -184,7 +184,8 @@ export interface IdleDojoYield {
   expPills: number;
 }
 
-export const DOJO_PILL_PERIOD_HOURS = 6;
+/** 每 N 小时稳产 1 颗当境培元丹（V25 合并原雾露灵草 2:1 中转产能，6h→3h 直出培元丹，告别多余灵草中转） */
+export const DOJO_PILL_PERIOD_HOURS = 3;
 export const GATHER_MINUTE = 60_000;
 
 export interface IdleDojoHourlyRates {
@@ -208,7 +209,7 @@ export function computeIdleDojoHourlyRates(multiplier: number, causalPrimary = f
     gold: Number((60 * multiplier).toFixed(2)),
     enhanceStones: Number((1.2 * multiplier).toFixed(2)),
     fragments: Number((0.9 * multiplier).toFixed(2)),
-    herbs: 1.8,
+    herbs: 0,
     daoSeals: Number(sealRatePerHour(multiplier, causalPrimary).toFixed(2)),
     expPills: Number((1 / DOJO_PILL_PERIOD_HOURS).toFixed(3)),
   };
@@ -542,9 +543,9 @@ function scaleDojoYield(base: IdleDojoYield, factor: number): IdleDojoYield {
     gold: Math.max(1, Math.round(base.gold * factor)),
     enhanceStones: Math.round(base.enhanceStones * factor),
     fragments: Math.round(base.fragments * factor),
-    herbs: Math.round(base.herbs * factor),
+    herbs: 0,
     daoSeals: Math.max(0, Math.round(base.daoSeals * factor)),
-    expPills: Math.min(2, Math.max(1, Math.round(base.expPills * factor))),
+    expPills: Math.min(3, Math.max(1, Math.round(Math.max(1, base.expPills) * factor))),
   };
 }
 

@@ -183,7 +183,7 @@ export function EquipmentForgePanel({ player, setPlayer, pushNotice }: {
             <select
               value={desiredT3}
               onChange={(e) => setDesiredT3(e.target.value)}
-              className="w-full max-w-md rounded border border-white/15 bg-[#0e1e23] px-2.5 py-1.5 text-xs text-stone-100"
+              className="w-full max-w-xl rounded border border-white/15 bg-[#0e1e23] px-2.5 py-2 text-xs text-stone-100"
             >
               <option value="">随机器纹</option>
               {masterT3Pool.map((t3) => (

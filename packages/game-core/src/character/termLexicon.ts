@@ -143,7 +143,7 @@ export const TERM_LEXICON: TermEntry[] = [
     id: 'fortune',
     name: '气运',
     family: 'rating',
-    blurb: '影响部分状态判定和猎装掉落，不直接加伤害。面板比例不等于掉率。',
+    blurb: '影响部分状态判定与秘境奇遇气运，不直接加伤害。面板比例不等于掉率。',
   },
   {
     id: 'main_stat',

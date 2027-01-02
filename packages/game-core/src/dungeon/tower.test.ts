@@ -22,16 +22,16 @@ describe('tower thin shell', () => {
     assert.equal(getTowerFloor(r2.state), 3);
   });
 
-  it('grants fate tokens on milestone floors without legacy stardust clutter', () => {
+  it('grants whole ticket on milestone floors without legacy stardust or fate clutter', () => {
     let state = createInitialPlayer(2);
     state = { ...state, towerFloor: 5 };
-    const beforeFate = state.currencies.fateToken ?? 0;
+    const beforeTickets = state.currencies.ticket ?? 0;
     const beforeDust = state.currencies.stardust ?? 0;
     const r = climbTower(state);
     assert.equal(r.milestone, true);
-    assert.ok(r.gainedFateTokens > 0);
+    assert.equal(r.gainedTickets, 1);
     assert.equal(r.gainedStardust, 0);
-    assert.equal(r.state.currencies.fateToken, beforeFate + r.gainedFateTokens);
+    assert.equal(r.state.currencies.ticket, beforeTickets + 1);
     assert.equal(r.state.currencies.stardust, beforeDust);
   });
 });

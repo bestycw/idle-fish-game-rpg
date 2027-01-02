@@ -207,7 +207,7 @@ export function AscensionTribulationScreen({
   };
 
   return (
-    <section className="grid grid-cols-1 items-start gap-2.5 sm:gap-4 lg:grid-cols-[268px_minmax(0,1fr)]">
+    <section className="grid grid-cols-1 items-start gap-2.5 sm:gap-4 lg:grid-cols-[296px_minmax(0,1fr)]">
       {/* 移动端：顶部横滑十重天阶玉简书签（一排收拢，绝不把渡劫按钮挤到屏底！） */}
       <div className="min-w-0 space-y-1 lg:hidden">
         <div className="flex items-baseline justify-between px-0.5 text-xs">

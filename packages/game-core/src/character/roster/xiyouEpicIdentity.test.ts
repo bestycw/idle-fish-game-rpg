@@ -24,7 +24,7 @@ describe('xiyou epic expand identity', () => {
 
   it('bajie is taunt guard not first_strike kit', () => {
     const sk = getSkill('skill_bajie');
-    assert.match(sk.name, /高老庄/);
+    assert.match(sk.name, /九齿镇岳/);
     assert.ok(sk.applyStatus.some((s) => s.statusId === 'taunt'));
     assert.equal(sk.effects?.some((e) => e.kind === 'first_cast'), false);
     assert.match(sk.softModes?.[0]?.copy ?? '', /残血|反噬/);

@@ -148,39 +148,29 @@ export const DESTINY_DUOS_PLUGIN: GamePlugin = {
       },
     });
 
-    // 3. 洞府坊市扩展钩子：每日特供炼丹灵草秘匣（单级灵石成本严格锚定当阶直购丹匣 84折以下，全境永不倒挂）
+    // 3. 洞府坊市扩展钩子：每日特惠当境培元丹匣（V25 移除纯 2:1 雾露灵草中转，直接 82 折直供当境培元丹）
     ctx.registerCaveMarketOfferProvider((state, _marketCtx) => {
       const heroTier = Math.max(0, state.roster?.hero?.breakthroughTier ?? 0);
       const heroLevel = Math.max(1, state.roster?.hero?.level ?? 1);
       const effectiveTier = Math.max(heroTier, tierForLevel(heroLevel));
-      // 与坊市直购丹匣（133.3 / 81.5 / 73.3 / 64.7 石/级）严格挂钩，保证 2 草炼小丹与 6 草炼中丹均恒省 13%~28% 灵石
-      const tierUnitHerbPrice =
-        effectiveTier >= 6 ? 7 : effectiveTier >= 4 ? 8 : effectiveTier >= 2 ? 9 : 14;
-      const herbCount =
+      const pill =
         effectiveTier >= 6
-          ? 56
-          : effectiveTier === 5
-            ? 46
-            : effectiveTier === 4
-              ? 38
-              : effectiveTier === 3
-                ? 30
-                : effectiveTier === 2
-                  ? 24
-                  : effectiveTier === 1
-                    ? 14
-                    : 8;
-      const scaledCost = Math.round(herbCount * tierUnitHerbPrice);
+          ? { id: 'exp_pill_4', label: '特级培元丹', cost: 360 }
+          : effectiveTier >= 4
+            ? { id: 'exp_pill_3', label: '大培元丹', cost: 180 }
+            : effectiveTier >= 2
+              ? { id: 'exp_pill_2', label: '中培元丹', cost: 120 }
+              : { id: 'exp_pill_1', label: '小培元丹', cost: 56 };
       return [
         {
           id: 'offer_plugin_destiny_pack_daily',
           kind: 'item',
-          title: `平价灵草匣 (+${herbCount})`,
-          subtitle: '洞府每日平价炼丹灵草（炼丹恒比直购丹匣省灵石 · 每日限购 1 份）',
-          goldCost: scaledCost,
+          title: `特惠${pill.label}匣 ×2`,
+          subtitle: '洞府每日 82 折直供培元丹（省去灵草中转 · 每日限购 1 份）',
+          goldCost: pill.cost,
           maxStock: 1,
-          itemId: 'mat_herb_mist',
-          itemCount: herbCount,
+          itemId: pill.id,
+          itemCount: 2,
         },
       ];
     }, 50);

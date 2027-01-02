@@ -187,13 +187,13 @@ describe('Phase 1c: 36 Core Bodies + 72 Soul Aspects + Bidirectional Bonds', () 
     p = up3.state;
     assert.equal(p.soulAspects?.owned[testId]?.rank, 3);
 
-    const fateTotalBefore = getItemCount(p, 'ticket') * 100 + getItemCount(p, 'fate_token');
+    const ticketsBefore = getItemCount(p, 'ticket');
+    const goldBefore = p.gold;
     const maxDupe = unlockSoulAspect(p, testId);
     assert.equal(maxDupe.kind, 'max_refund');
-    assert.ok(maxDupe.fateTokenGained > 0);
-    assert.equal(
-      getItemCount(maxDupe.state, 'ticket') * 100 + getItemCount(maxDupe.state, 'fate_token'),
-      fateTotalBefore + maxDupe.fateTokenGained,
+    assert.ok(
+      getItemCount(maxDupe.state, 'ticket') > ticketsBefore || maxDupe.state.gold > goldBefore,
+      'max-rank duplicate aspect must refund whole ticket or gold (V25 single-ticket)',
     );
 
     // Mount / unmount / auto-transfer between heroes

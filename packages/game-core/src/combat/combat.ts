@@ -2141,13 +2141,13 @@ export function buildDefeatHint(state: BattleState): string {
     return '战败提示：敌方前排很肉，试试群体攻击或终伤磨盾，术士沉默掐禁疗。';
   }
   if (state.encounterId === 'archers') {
-    return '战败提示：后排被点爆了。穿透反打或撕前排；猎装刷量、镜渊补对症 T3。';
+    return '战败提示：后排被点爆了。调整九宫站位让护卫挡前排，或去秘境/工坊补强装备。';
   }
   if (state.encounterId === 'raiders') {
     return '战败提示：敌方身法太快且有控制/混乱。给坦克开护盾，或调整站位优先秒脆皮。';
   }
   if (state.encounterId === 'spirit_wall') {
-    return '战败提示：物防极高，力队吃瘪。上灵伤或破甲/裂甲 T3，解法装→镜渊试炼；别纯力硬凿。';
+    return '战败提示：敌方物防极高，纯力队吃瘪。换灵伤输出或带破甲/裂甲器纹破防。';
   }
   if (state.encounterId === 'chaos_rite') {
     return '战败提示：敌方群乱心。优先斩祭师，上净化治疗或护盾稳住阵脚。';
@@ -2162,10 +2162,10 @@ export function buildDefeatHint(state: BattleState): string {
     return '双医位于后排8、9号；尝试同号对位点杀，或给受治疗的目标施加禁疗。';
   }
   if (state.encounterId === 'oil_cask') {
-    return '战败提示：后排在抬血。禁疗/斩杀或穿透点医士；净疗/禁疗 T3→镜渊试炼。';
+    return '战败提示：敌方后排持续抬血。带禁疗/斩杀或穿透直切医士，也可配因果连携集火。';
   }
   if (state.encounterId === 'shield_stack') {
-    return '战败提示：敌方反复叠盾。带对盾增伤/破盾 T3，解法装→镜渊试炼，别和盾墙对磨。';
+    return '战败提示：敌方反复叠盾。带破盾器纹或破盾因果连携，别和盾墙硬磨。';
   }
   if (highDefFront) {
     return '战败提示：敌方前排很肉，试试群体攻击或终伤磨盾，术士沉默掐禁疗。';

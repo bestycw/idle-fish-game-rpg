@@ -94,11 +94,11 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
   {
     id: 'gate_skirmish',
     name: '关前前锋',
-    prepHint: '两名关丁练手：熟悉破阵与换位，下一波才是盾墙',
+    prepHint: '两名玄铁哨卒练手：熟悉破阵与换位，下一波才是重盾防线',
     maxTurns: 18,
     enemies: [
       {
-        name: '关丁甲',
+        name: '玄铁哨卒',
         role: 'tank',
         job: 'vanguard',
         slot: 1,
@@ -111,7 +111,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
         skillId: 'mob_smash',
       },
       {
-        name: '关丁乙',
+        name: '重盾卫士',
         role: 'tank',
         job: 'vanguard',
         slot: 3,
@@ -124,7 +124,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
         skillId: 'mob_smash',
       },
       {
-        name: '关丁弓',
+        name: '暗廊弓手',
         role: 'st_burst',
         job: 'ranger',
         slot: 9,
@@ -140,7 +140,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
   {
     id: 'wall',
     name: '盾墙巡逻',
-    prepHint: '前排极肉：破甲/群攻磨盾，术士可禁疗 · 猎装刷装',
+    prepHint: '前排厚盾：破甲/群攻磨盾，术士可禁疗',
     enemies: [
       {
         name: '铁壁恶徒',
@@ -176,7 +176,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
   {
     id: 'archers',
     name: '后排伏击',
-    prepHint: '先撕前排否则后排点杀：穿透/切后 · 猎装量、镜渊对症 T3',
+    prepHint: '先撕前排否则后排点杀：穿透/切后破阵',
     maxTurns: 20,
     enemies: [
       {
@@ -291,7 +291,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
   {
     id: 'spirit_wall',
     name: '铁壁灵阵',
-    prepHint: '物防极高：灵伤或裂甲/破甲 T3 · 解法装→镜渊试炼',
+    prepHint: '物防极高：优先上灵伤或带破甲/裂甲器纹',
     enemies: [
       {
         name: '铁壁灵卫',
@@ -455,7 +455,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
   {
     id: 'oil_cask',
     name: '油桶续命',
-    prepHint: '后排双医抬血：禁疗/斩杀/穿透点医 · 净疗/禁疗 T3→镜渊',
+    prepHint: '后排双医抬血：禁疗/斩杀或穿透直切医士',
     enemies: [
       {
         name: '油桶门板',
@@ -517,7 +517,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
   {
     id: 'shield_stack',
     name: '叠盾铁阵',
-    prepHint: '反复叠盾：对盾增伤/破盾 T3 · 解法装→镜渊试炼',
+    prepHint: '反复叠盾：上对盾增伤或破盾器纹速破',
     enemies: [
       {
         name: '叠盾甲',
@@ -1561,7 +1561,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
     maxTurns: 16,
     enemies: [
       {
-        name: '挑阵关丁甲',
+        name: '破阵前锋',
         role: 'tank',
         job: 'vanguard',
         slot: 1,
@@ -1573,7 +1573,7 @@ const BASE_ENCOUNTERS: EncounterDef[] = [
         skillId: 'mob_smash',
       },
       {
-        name: '挑阵关丁乙',
+        name: '护阵铁卫',
         role: 'tank',
         job: 'vanguard',
         slot: 3,

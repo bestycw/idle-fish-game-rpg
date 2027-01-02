@@ -327,7 +327,7 @@ export function BattlePrepScreen({
         {!scavenge && !mirror && !mirrorBait && !config.challenge && <BagTrialPanel player={player} setPlayer={setPlayer}
           dungeonId={config.dungeonId} encounterIndex={config.encounterIndex} mutation={config.huntMutation} pushNotice={pushNotice} />}
         {showTwin && !mutation && !hasTrait(player) && <p className="night-clue">{normalHunt
-          ? '异种随机出没 · 击败有机会领悟特性' : '在普通猎装领悟特性后，可带入本场'}</p>}
+          ? '异种随机出没 · 击败有机会领悟特性' : '在山海秘境领悟道韵特性后，可带入本场'}</p>}
         {canUseMirrorBait && <button type="button" className="mirror-switch mirror-bait-switch" aria-pressed={mirrorBait}
           onClick={() => setBaited(on => !on)}>
           <strong>◇ 镜饵</strong><span>敌方携带一具镜铸剑灵<br />胜利另有 {(MIRROR_BAIT_BONUS_DROP_CHANCE * 100).toFixed(0)}% 装备判定</span>
@@ -398,7 +398,7 @@ export function BattlePrepScreen({
             {realityPrep.kind === 'study'
               ? '现实准备：下场胜利集中经验给指定伙伴，其他伙伴本场经验为0，总经验不变。'
               : `装备目标：${SLOT_NAMES[realityPrep.slot]}，${config.kind === 'dungeon'
-                ? '随机槽位池包含目标，不保证掉落。' : '仅下次猎装胜利执行，本场不会消耗整理安排。'}`}
+                ? '随机槽位池包含目标，不保证掉落。' : '仅下次秘境胜利执行，本场不会消耗整理安排。'}`}
           </p> : null}
           <BattlePrepBrief
             encounterId={encounter.id}

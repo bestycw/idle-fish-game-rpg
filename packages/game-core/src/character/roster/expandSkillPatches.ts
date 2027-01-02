@@ -32,8 +32,8 @@ export const EXPAND_SKILL_PATCHES: Record<string, Partial<SkillDef>> = {
     ],
   },
   bajie: {
-    name: '高老庄',
-    blurb: '怒喝锁住焦点并筑盾；自己残血时盾更厚，并按挨打回血。',
+    name: '九齿镇岳',
+    blurb: '挥舞九齿钉耙锁敌筑盾；残血时盾更厚，并按挨打回血。',
     targetPattern: 'single',
     tags: ['guard', 'damage'],
     multiplier: 1.12,

@@ -58,13 +58,13 @@ it('milestone reward is first-clear only, revisit preserves floor and cannot far
   // 边界夹具仅验证奖励事务；真实守关胜率另做规则模拟和浏览器实战。
   const result = settleBattleSession(opened.state, { ...battle, status: 'won' }, 'tower-milestone');
   assert.equal(result.state.towerFloor, 6);
-  assert.equal(result.state.currencies.fateToken ?? 0, (initial.currencies.fateToken ?? 0) + 25);
+  assert.equal(result.state.currencies.ticket ?? 0, (initial.currencies.ticket ?? 0) + 1);
   assert.equal(result.state.currencies.stardust ?? 0, initial.currencies.stardust ?? 0);
   assert.equal(settleBattleSession(result.state, { ...battle, status: 'won' }, 'tower-milestone').applied, false);
   const revisit = revisitTower(clearBattleSession(result.state));
   assert.ok(revisit.ok);
   assert.equal(revisit.state.towerFloor, 6);
-  assert.equal(revisit.state.currencies.fateToken ?? 0, result.state.currencies.fateToken ?? 0);
+  assert.equal(revisit.state.currencies.ticket ?? 0, result.state.currencies.ticket ?? 0);
   assert.equal(revisit.gainedXiuwei, towerRevisitReward(result.state));
   assert.equal(revisit.state.stamina, result.state.stamina - 5);
   // 日限 3 次复修：第 2、3 次成功，第 4 次拦截

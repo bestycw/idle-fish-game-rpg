@@ -34,10 +34,10 @@ export const DAO_BRANCHES: readonly DaoBranchDef[] = [
     name: '因果阵道',
     shortLabel: '阵道',
     sealChar: '阵',
-    tag: '自编法阵 · 木桩试剑',
-    poeticLine: '以【因×果×律】焊连天地脉络，连携成环即引雷火轰鸣。',
-    unlocksSummary: '开启第 5 主栏《道藏》自编因果法阵与 0 体力演武木桩',
-    primaryBonus: '主修特权：提前解锁第 3 因果槽，且摸鱼道场悟道印产率 +0.25/小时（每 4 小时额外 +1 印）',
+    tag: '自编连招 · 连锁轰炸',
+    poeticLine: '亲手把暴击、破盾、回血串成连环炮，一击炸出满屏连携。',
+    unlocksSummary: '立得：开启《道藏》自编连招阵盘 + 0 体力木桩试刀',
+    primaryBonus: '主修特权：提前开第 3 法阵槽，摸鱼每 4 小时额外 +1 悟道印',
     ctaTarget: 'codex',
   },
   {
@@ -45,10 +45,10 @@ export const DAO_BRANCHES: readonly DaoBranchDef[] = [
     name: '诸圣法相道',
     shortLabel: '法相',
     sealChar: '圣',
-    tag: '72尊名宿 · 零养成附体',
-    poeticLine: '请华夏古圣先贤残魂降世，无需重练即刻改写技能机制。',
-    unlocksSummary: '开启 72 尊名宿法相神龛、法相寻访与秘境残魂掉落',
-    primaryBonus: '主修特权：洞府坊市每日额外刷新 1 尊高品名宿残魂',
+    tag: '名宿附体 · 零养成变身',
+    poeticLine: '请李白、项羽等古圣英灵附身，不花一分升级费直接改写技能。',
+    unlocksSummary: '立得：开启名宿附体神龛 + 秘境通关掉落名宿残魂',
+    primaryBonus: '主修特权：洞府坊市每日额外多刷 1 尊高品名宿残魂',
     ctaTarget: 'gacha',
   },
   {
@@ -56,10 +56,10 @@ export const DAO_BRANCHES: readonly DaoBranchDef[] = [
     name: '劫海魔修道',
     shortLabel: '魔修',
     sealChar: '劫',
-    tag: '活体心魔 · 煞境炼魔',
-    poeticLine: '拉满天机劫气迎战盗版自己的心魔，从魔尸剥离禁忌零件。',
-    unlocksSummary: '开启天机劫盘（活体心魔劫）、秘境煞阶攀登与炼魔养主',
-    primaryBonus: '主修特权：挂机摸鱼暗聚劫气，炼魔台免费开首槽爆奇珍',
+    tag: '以战养战 · 高危高爆',
+    poeticLine: '越敢拉高难度与心魔对拼，越能从魔主身上扒出绝版禁忌件。',
+    unlocksSummary: '立得：开启心魔劫（高爆奇珍）+ 秘境高煞阶与魔主加码',
+    primaryBonus: '主修特权：挂机暗聚劫势，魔主加码免费开首槽爆奇珍',
     ctaTarget: 'trials:expedition',
   },
   {
@@ -67,10 +67,10 @@ export const DAO_BRANCHES: readonly DaoBranchDef[] = [
     name: '万物器灵道',
     shortLabel: '器灵',
     sealChar: '器',
-    tag: '万物赋予 · 秘境登仙',
-    poeticLine: '万物皆可铭刻道韵，本命四态圆满、通天登仙验阵无阻。',
-    unlocksSummary: '开启万物赋予台与 20 项三才共鸣、本命神通槽进阶与山海秘境纵深',
-    primaryBonus: '主修特权：本命法宝神通槽 +1（1→2 槽），吞装塑灵收益 +25%',
+    tag: '法宝觉醒 · 器灵助战',
+    poeticLine: '让本命法宝长出双神通、兵器自主斩敌，站着也能打穿深渊。',
+    unlocksSummary: '立得：开启《道藏》器灵赋予台 + 本命法宝神通进阶',
+    primaryBonus: '主修特权：本命法宝提前开双神通槽，喂装升阶收益 +25%',
     ctaTarget: 'workshop:artifact',
   },
 ] as const;
@@ -119,7 +119,7 @@ export const THUNDER_MARK_SPECS: readonly ThunderMarkSpec[] = [
     gradeTitle: '地品·上乘',
     pressureMult: THUNDER_MARK_MULTIPLIERS[2]!.pressureMult,
     ruleAffixCount: 2,
-    rewardSummary: '地品道基 + 额外寻访缘分与悟道印嘉奖（血×1.98 · 攻×1.48）',
+    rewardSummary: '地品道基 + 额外寻访帖 ×1 与悟道印嘉奖（血×1.98 · 攻×1.48）',
   },
   {
     marks: 3,
@@ -242,7 +242,7 @@ export const SECRET_DISCOVERIES: readonly SecretDiscoveryDef[] = [
     title: '绝境血契 · 死里逃生',
     rumor: '全队垂死一线仍逆转战局之人，方有资格执掌禁忌血律……',
     discoveryText: '全队残血低于二成仍反败为胜，破格解封禁忌律【以血换威】！',
-    rewardNote: '《道藏》提前解封【以血换威】改写律，寻访缘分 +60',
+    rewardNote: '《道藏》提前解封【以血换威】改写律，寻访帖 +1',
   },
   {
     id: 'secret_greed_rift',
@@ -566,7 +566,7 @@ export function grantSecretDiscovery(
   if (!already) {
     const gains = [
       ...(opts.bonusGold ? [{ itemId: 'gold', count: opts.bonusGold }] : []),
-      ...(opts.bonusFate ? [{ itemId: 'fate_token', count: opts.bonusFate }] : []),
+      ...(opts.bonusFate ? [{ itemId: 'ticket', count: Math.max(1, Math.round(opts.bonusFate / 60)) }] : []),
     ];
     if (gains.length) {
       const tx = transactItems(next, { gain: gains });
@@ -679,13 +679,13 @@ export function settleTribulationGrade(
     next = { ...next, daoOpen: { ...open, pendingLawReward: true } };
   }
 
-  // 引 1~3 纹雷劫证地/天品道基时额外赐予修为/寻访缘分/悟道印（0纹凡品保持原版基准平衡）
+  // 引 1~3 纹雷劫证地/天品道基时额外赐予修为/整张寻访帖/悟道印（0纹凡品保持原版基准平衡）
   const gradeXiuwei = spec.grade === 'heaven' ? 160 : spec.grade === 'earth' ? 80 : 0;
-  const fateBonus = spec.grade === 'heaven' ? 80 : spec.grade === 'earth' ? 40 : 0;
+  const ticketBonus = spec.grade === 'heaven' ? 2 : spec.grade === 'earth' ? 1 : 0;
   const sealBonus = spec.grade === 'heaven' ? 12 : spec.grade === 'earth' ? 6 : 0;
   const gains = [
     ...(gradeXiuwei > 0 ? [{ itemId: 'xiuwei', count: gradeXiuwei }] : []),
-    ...(fateBonus > 0 ? [{ itemId: 'fate_token', count: fateBonus }] : []),
+    ...(ticketBonus > 0 ? [{ itemId: 'ticket', count: ticketBonus }] : []),
   ];
   if (gains.length > 0) {
     const tx = transactItems(next, { gain: gains });
@@ -702,7 +702,7 @@ export function settleTribulationGrade(
         : '';
   const bonusParts = [
     ...(gradeXiuwei > 0 ? [`修为 +${gradeXiuwei}`] : []),
-    ...(fateBonus > 0 ? [`寻访缘分 +${fateBonus}`] : []),
+    ...(ticketBonus > 0 ? [`寻访帖 +${ticketBonus}`] : []),
     ...(sealBonus > 0 ? [`悟道印 +${sealBonus}`] : []),
   ];
   const bonusStr = bonusParts.length > 0 ? `（${bonusParts.join(' · ')}）` : '';

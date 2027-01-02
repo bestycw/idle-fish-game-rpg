@@ -186,6 +186,7 @@ export function ExpeditionScreen({
   onNavigate?: (target: NoviceGuideTarget) => void;
 }) {
   const [selectedRealm, setSelectedRealm] = useState<ExpeditionRealmId>('realm_shield_corridor');
+  const progression = getGameProgression(player);
   const [shaTierByRealm, setShaTierByRealm] = useState<Partial<Record<ExpeditionRealmId, number>>>({});
   const [focusTag, setFocusTag] = useState<Exclude<BlessingTag, '贪婪'> | undefined>(undefined);
   const [mode, setMode] = useState<ExpeditionMode>('empowered');
@@ -290,9 +291,8 @@ export function ExpeditionScreen({
       const lootParts: string[] = [];
       if (delta) {
         if (delta.gold > 0) lootParts.push(`灵石 +${delta.gold}`);
-        if (delta.fragments > 0) lootParts.push(`器胚碎片 +${delta.fragments}`);
+        if (progression.features.gearForge && delta.fragments > 0) lootParts.push(`器胚碎片 +${delta.fragments}`);
         if (delta.enhanceStones > 0) lootParts.push(`淬灵石 +${delta.enhanceStones}`);
-        if (delta.herbs > 0) lootParts.push(`灵草 +${delta.herbs}`);
         if (delta.equipmentNames.length > 0) lootParts.push(`装备【${delta.equipmentNames.join('、')}】`);
         if (delta.treasureNames && delta.treasureNames.length > 0) {
           lootParts.push(`奇珍【${delta.treasureNames.join('、')}】`);
@@ -832,7 +832,7 @@ export function ExpeditionScreen({
                       <b className="font-medium text-emerald-300">0 体力探索</b> · 今日轻量赏金余{' '}
                       <b className="font-mono text-stone-100">{freeLeft}/{FREE_EXPLORE_DAILY_REWARD_LIMIT}</b>
                       {freeLeft > 0
-                        ? '（35% 灵石/器胚碎片 · 不产修为/灵草/寻访缘分）'
+                        ? '（35% 灵石/淬灵材 · 不产修为/培元丹/赠帖进度）'
                         : '（已领满 · 无限 0 产试阵演练）'}
                     </span>
                   );
@@ -842,8 +842,12 @@ export function ExpeditionScreen({
                   const estFrags = Math.max(activeRealm.baseFragmentsPerDepth, Math.round(activeRealm.baseFragmentsPerDepth * shaLootMult));
                   return (
                   <span>
-                    每层 灵石 <b className="font-mono text-stone-100">{estGold}+</b> · 器胚碎片{' '}
-                    <b className="font-mono text-stone-100">{estFrags}+</b>
+                    每层 灵石 <b className="font-mono text-stone-100">{estGold}+</b>
+                    {progression.features.gearForge ? (
+                      <> · 器胚碎片 <b className="font-mono text-stone-100">{estFrags}+</b></>
+                    ) : (
+                      <> · 培元丹 / 装备直掉</>
+                    )}
                     {selectedSha > 0 ? (
                       <span className="font-mono text-amber-300/90">
                         {' '}· {shaSpec.label} ×{shaLootMult.toFixed(2)}
@@ -1771,7 +1775,11 @@ export function ExpeditionScreen({
 
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
             <span className="text-[11px] text-stone-300">
-              暂存 灵石 <b className="font-mono text-amber-300">{run.bag.gold}</b> · 器胚碎片 <b className="font-mono">{run.bag.fragments}</b> · 装备 <b className="font-mono">{run.bag.equipment.length}</b>
+              暂存 灵石 <b className="font-mono text-amber-300">{run.bag.gold}</b>
+              {progression.features.gearForge ? (
+                <> · 器胚碎片 <b className="font-mono">{run.bag.fragments}</b></>
+              ) : null}{' '}
+              · 装备 <b className="font-mono">{run.bag.equipment.length}</b>
             </span>
             <div className="jade-segment text-[11px]" role="group" aria-label="战况演播模式">
               <button
@@ -2071,7 +2079,7 @@ export function ExpeditionScreen({
                   <span className="rounded bg-emerald-500/18 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200">零风险</span>
                 </div>
                 <p className="mt-1.5 text-[11px] text-stone-300">
-                  100% 稳拿当前暂存（灵石 {run.bag.gold} · 器胚碎片 {run.bag.fragments} · 装备 {run.bag.equipment.length} 件）
+                  100% 稳拿当前暂存（灵石 {run.bag.gold}{progression.features.gearForge ? ` · 器胚碎片 ${run.bag.fragments}` : ''} · 装备 {run.bag.equipment.length} 件）
                 </p>
               </div>
               <p className="mt-2 font-mono text-[10px] text-stone-400">当前倍率 ×{run.riskMultiplier.toFixed(2)} · 立刻结算归卷</p>
@@ -2083,7 +2091,8 @@ export function ExpeditionScreen({
                 if (res.ok) {
                   setPlayer(res.state);
                   playSfx('win');
-                  pushNotice(`✦ 定契加码！战利品倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，直闯关底魔主！`);
+                  onClearNotice?.();
+                  pushNotice(`✦ 定契加码！倍率跃升至 ×${(run.riskMultiplier * 1.4).toFixed(2)}，直闯关底魔主！`);
                 } else {
                   pushNotice(res.message);
                 }
@@ -2553,7 +2562,7 @@ export function ExpeditionScreen({
             </header>
             <div className="flex flex-wrap gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 font-mono text-[11px] text-stone-200">
               <span>暂存 灵石 {run.bag.gold}</span>
-              <span>· 器胚碎片 {run.bag.fragments}</span>
+              {progression.features.gearForge ? <span>· 器胚碎片 {run.bag.fragments}</span> : null}
               <span>· 装备 {run.bag.equipment.length}件</span>
             </div>
             <div className="grid grid-cols-2 gap-2.5">

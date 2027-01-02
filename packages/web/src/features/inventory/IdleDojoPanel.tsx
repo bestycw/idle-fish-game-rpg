@@ -81,7 +81,7 @@ export function IdleDojoPanel({
   const onClaimDaily = () => {
     if (staminaFull && !confirmFullDaily) {
       setConfirmFullDaily(true);
-      pushNotice('当前体力已满（100/100），此时领取将仅获寻访帖 ×1 与缘分 +30（不叠加 +20 体）；再点一次确认领取。');
+      pushNotice('当前体力已满（100/100），此时领取将仅获寻访帖 ×1 与悟道印 +5（不叠加 +20 体）；再点一次确认领取。');
       return;
     }
     setConfirmFullDaily(false);
@@ -250,7 +250,7 @@ export function IdleDojoPanel({
               <button
                 type="button"
                 onClick={onClaimDaily}
-                title={staminaFull ? '当前体力已满，仍可立即领取每日免费寻访帖 ×1 与寻访缘分 +30（耗体后再领还可额外获 +20 体）' : '领取每日免费体力 +20、寻访帖 ×1 与寻访缘分 +30'}
+                title={staminaFull ? '当前体力已满，仍可立即领取每日免费寻访帖 ×1 与悟道印 +5（耗体后再领还可额外获 +20 体）' : '领取每日免费体力 +20、寻访帖 ×1 与悟道印 +5'}
                 className="btn-jade btn-jade--gold whitespace-nowrap px-3 py-2 text-xs"
               >
                 {confirmFullDaily && staminaFull
@@ -308,9 +308,10 @@ export function IdleDojoPanel({
               <span>修为 <b className="text-stone-100">+{view.hourlyRates.xiuwei}</b></span>
               <span>灵石 <b className="text-stone-100">+{view.hourlyRates.gold}</b></span>
               <span>淬灵石 <b className="text-stone-100">+{view.hourlyRates.enhanceStones}</b></span>
-              <span>器胚碎片 <b className="text-stone-100">+{view.hourlyRates.fragments}</b></span>
-              <span>灵草 <b className="text-stone-100">+{view.hourlyRates.herbs}</b></span>
-              <span className="text-amber-200/90">满仓({view.capHours}小时) +{sealsAtCap} 悟道印 · 6小时 +1 丹</span>
+              {progression.features.gearForge ? (
+                <span>器胚碎片 <b className="text-stone-100">+{view.hourlyRates.fragments}</b></span>
+              ) : null}
+              <span className="text-amber-200/90">每 3 小时 +1 培元丹 · 满仓({view.capHours}小时) +{sealsAtCap} 悟道印</span>
             </div>
           </div>
 
@@ -334,8 +335,7 @@ export function IdleDojoPanel({
                 {view.pendingYield.expPills > 0 ? <span>丹 ×{view.pendingYield.expPills}</span> : null}
                 <span>灵石 +{view.pendingYield.gold}</span>
                 {view.pendingYield.enhanceStones > 0 ? <span>淬 +{view.pendingYield.enhanceStones}</span> : null}
-                {view.pendingYield.fragments > 0 ? <span>器胚碎片 +{view.pendingYield.fragments}</span> : null}
-                {view.pendingYield.herbs > 0 ? <span>灵草 +{view.pendingYield.herbs}</span> : null}
+                {progression.features.gearForge && view.pendingYield.fragments > 0 ? <span>器胚碎片 +{view.pendingYield.fragments}</span> : null}
                 {view.pendingYield.daoSeals > 0 ? <span className="text-amber-200">悟道印 +{view.pendingYield.daoSeals}</span> : null}
               </div>
             ) : (

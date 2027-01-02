@@ -387,6 +387,7 @@ function summarizeSkillEffectBody(
 export type StarEffectSpeakCtx = {
   /** 这一星打磨的状态；有则「眩晕多1回」而不是「状态+1回」 */
   statusIds?: string[];
+  isHeal?: boolean;
 };
 
 export function summarizeStarEffect(fx: StarNodeEffect, ctx?: StarEffectSpeakCtx): string {
@@ -424,7 +425,7 @@ export function summarizeStarEffect(fx: StarNodeEffect, ctx?: StarEffectSpeakCtx
   }
   if (fx.kind === 'skill_mult') {
     const d = `${fx.delta >= 0 ? '+' : ''}${fx.delta.toFixed(2)}`;
-    return `伤害倍率${d}`;
+    return `${ctx?.isHeal ? '治疗倍率' : '伤害倍率'}${d}`;
   }
   if (fx.kind === 'qi_cost') {
     return fx.delta < 0 ? `耗气减少${-fx.delta}` : `耗气增加${fx.delta}`;

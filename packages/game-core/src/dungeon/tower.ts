@@ -1,5 +1,6 @@
 import { grantCurrency } from '../character/growth.js';
 import { deployedHasT3 } from '../equipment/loadout.js';
+import { grantFreeTicket } from '../reward/grantFreeTicket.js';
 import type { PlayerState } from '../shared/types.js';
 
 /** 当前层数（从 1 起）；缺省按 1 */
@@ -16,10 +17,11 @@ export function xiuweiForFloor(floor: number): number {
   return base + endlessBonus;
 }
 
-/** 每 N 层里程碑额外命缘币 */
+/** 每 N 层里程碑赠整张寻访帖（V25 取消寻访缘分碎片） */
 export const TOWER_MILESTONE_EVERY = 5;
-/** 里程碑命缘币（替代旧版星尘，纳入五大核心资源闭环） */
-export const TOWER_MILESTONE_FATE_TOKENS = 25;
+export const TOWER_MILESTONE_TICKETS = 1;
+/** @deprecated 保留导出兼容为 0 */
+export const TOWER_MILESTONE_FATE_TOKENS = 0;
 
 export function isTowerMilestone(floor: number): boolean {
   return floor > 0 && floor % TOWER_MILESTONE_EVERY === 0;
@@ -31,6 +33,8 @@ export type ClimbTowerResult = {
   /** 刚打通的层号 */
   clearedFloor: number;
   gainedXiuwei: number;
+  gainedTickets: number;
+  /** @deprecated 保留字段为 0 */
   gainedFateTokens: number;
   /** @deprecated 保留字段为 0，不再产出旧货币星尘 */
   gainedStardust: number;
@@ -41,7 +45,7 @@ export type ClimbTowerResult = {
 
 /**
  * 爬塔薄壳：不进战斗，直接结算一层修为并推进层数。
- * 每 5 层额外发放统一命缘币。
+ * 每 5 层额外发放整张寻访帖。
  */
 export function climbTower(state: PlayerState): ClimbTowerResult {
   const clearedFloor = getTowerFloor(state);
@@ -49,10 +53,10 @@ export function climbTower(state: PlayerState): ClimbTowerResult {
     xiuweiForFloor(clearedFloor) * (deployedHasT3(state, 'fx_tower_xp') ? 1.1 : 1),
   );
   const milestone = isTowerMilestone(clearedFloor);
-  const gainedFateTokens = milestone ? TOWER_MILESTONE_FATE_TOKENS : 0;
+  const gainedTickets = milestone ? TOWER_MILESTONE_TICKETS : 0;
   const nextFloor = clearedFloor + 1;
   let next = grantCurrency(state, 'xiuwei', gainedXiuwei);
-  if (gainedFateTokens > 0) next = grantCurrency(next, 'fateToken', gainedFateTokens);
+  if (gainedTickets > 0) next = grantFreeTicket(next, gainedTickets, 'tower_milestone');
   next = {
     ...next,
     towerFloor: nextFloor,
@@ -63,7 +67,8 @@ export function climbTower(state: PlayerState): ClimbTowerResult {
     state: next,
     clearedFloor,
     gainedXiuwei,
-    gainedFateTokens,
+    gainedTickets,
+    gainedFateTokens: 0,
     gainedStardust: 0,
     nextFloor,
     milestone,

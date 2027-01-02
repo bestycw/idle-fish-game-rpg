@@ -70,7 +70,7 @@ const DEFS: T3Def[] = [
   { id: 'fx_dust_find', name: '拾尘', group: 'accessory', scope: 'out_of_combat', actionScope: 'battle_party', sourceOnly: true, description: `结束 8% +1 ${tItem('reroll_dust')}` },
   { id: 'fx_mine_gem', name: '探脉', group: 'accessory', scope: 'out_of_combat', actionScope: 'mine', sourceOnly: true, description: '本次探索灵矿额外 +1' },
   { id: 'fx_tower_xp', name: '登塔', group: 'accessory', scope: 'out_of_combat', actionScope: 'tower', description: '本次修炼塔修为 +10%' },
-  { id: 'fx_star_dust', name: '观星', group: 'accessory', scope: 'out_of_combat', actionScope: 'stardust', sourceOnly: true, description: '本次秘境寻访缘分 +10%' },
+  { id: 'fx_star_dust', name: '观星', group: 'accessory', scope: 'out_of_combat', actionScope: 'stardust', sourceOnly: true, description: '本次秘境灵石产出 +10%' },
   { id: 'fx_disassemble', name: '拆骨', group: 'accessory', scope: 'out_of_combat', actionScope: 'disassemble', description: '点分解的当前角色额外 +1 石' },
 ];
 

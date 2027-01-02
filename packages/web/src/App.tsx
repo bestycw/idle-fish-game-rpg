@@ -1,10 +1,7 @@
 import {
   ALL_SLOTS,
   BREW_PILL_ID,
-  CORE_EQUIP_SLOTS,
-  CORE_PULL_FATE_COST,
   CULTIVATION_NODES_PER_TIER,
-  EXPEDITION_TALENTS,
   MAX_PARTY_SIZE,
   UNIT_TEMPLATES,
   adventureProgressLabel,
@@ -21,17 +18,13 @@ import {
   displayPartyPower,
   formatPower,
   formatChapterBattleWaveProgress,
-  getDaoSealBalance,
   getDungeon,
-  getExpeditionTalentLevel,
   getGameProgression,
   getIdleDojoView,
-  getItemCount,
   getNoviceGuideView,
   getProgress,
   isContentUnlocked,
   isGearDungeonId,
-  isItemWorn,
   isOwned,
   needsPrologue,
   normalizeFormation,
@@ -41,12 +34,9 @@ import {
   performBossKeySilentAction,
   placeUnit,
   previewCultivationStep,
-  previewEnhanceTo,
-  previewPillLevelUp,
   recordBossKeyStealth,
   resolveWorldPreset,
   startExpedition,
-  talentUpgradeCost,
   tGearDungeonName,
   totalTreasureCount,
   type GachaPullItem,
@@ -289,43 +279,26 @@ export default function App() {
   const progression = useMemo(() => getGameProgression(player), [player]);
   const homeNavBadge = useMemo(() => {
     const cultReady = previewCultivationStep(player, 'hero').ready;
-    const pillReady = previewPillLevelUp(player, 'hero', 1).ready;
     const branchReady = progression.availableBranchPoints > 0;
-    return cultReady || pillReady || branchReady;
+    return cultReady || branchReady;
   }, [player, progression.availableBranchPoints]);
   const trialsNavBadge = useMemo(() => {
-    if (!progression.features.expeditionTalents) return false;
-    const seals = getDaoSealBalance(player);
-    return EXPEDITION_TALENTS.some((t) => {
-      const lv = getExpeditionTalentLevel(player, t.id);
-      return lv < t.maxLevel && seals >= talentUpgradeCost(t, lv);
-    });
-  }, [player, progression.features.expeditionTalents]);
+    return Boolean(player.expeditionRun && player.expeditionRun.phase !== 'finished');
+  }, [player.expeditionRun]);
   const dojoNavBadge = useMemo(() => {
     if (!progression.tabs.workshop) return false;
     const view = getIdleDojoView(player);
-    const dojoSub = progression.features.idleDojo && ((view.active && view.readyMinutes >= 15) || view.quickLeft > 0);
+    // 严格收敛黄点疲劳：仅在灵脉蓄满 ≥4 小时、尚未铸本命或行囊有新奇珍时亮标
+    const dojoSub = progression.features.idleDojo && view.active && view.readyHours >= 4;
     const artifactSub =
       progression.features.natalArtifact &&
       (!player.natalArtifact || totalTreasureCount(player) > 0);
-    const enhanceSub =
-      progression.features.gearEnhance &&
-      player.inventory.some(
-        (item) =>
-          CORE_EQUIP_SLOTS.includes(item.slot) &&
-          isItemWorn(player, item.id) &&
-          previewEnhanceTo(player, item.id, item.enhanceLevel + 1).ready,
-      );
-    const brewSub = progression.features.idleDojo && brewPreview(player, BREW_PILL_ID).count > 0;
-    return dojoSub || artifactSub || enhanceSub || brewSub;
-  }, [player, progression.tabs.workshop, progression.features.idleDojo, progression.features.natalArtifact, progression.features.gearEnhance]);
+    return dojoSub || artifactSub;
+  }, [player, progression.tabs.workshop, progression.features.idleDojo, progression.features.natalArtifact]);
   const gachaNavBadge = useMemo(() => {
     if (!progression.features.gacha) return false;
-    const pulls =
-      (player.currencies?.ticket ?? 0) +
-      Math.floor(getItemCount(player, 'fate_token') / CORE_PULL_FATE_COST);
-    return pulls >= 1;
-  }, [player, progression.features.gacha]);
+    return (player.currencies?.ticket ?? 0) >= 1;
+  }, [player.currencies?.ticket, progression.features.gacha]);
   const visiblePrimaryTabs = useMemo<PrimaryNavTab[]>(() => {
     const order: PrimaryNavTab[] = ['home', 'trials', 'characters', 'workshop', 'codex'];
     return order.filter((t) => progression.tabs[t]);

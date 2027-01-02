@@ -1,7 +1,7 @@
 import {
   getStaminaView, getTowerFloor, isContentUnlocked, towerStage, towerRevisitReward, revisitTower,
   getTowerRevisitRemaining, TOWER_MAX_REVISIT_PER_DAY,
-  TOWER_MILESTONE_FATE_TOKENS, type PlayerState,
+  TOWER_MILESTONE_TICKETS, type PlayerState,
   getEncounterModifier,
 } from '@moyu/game-core';
 
@@ -31,16 +31,16 @@ export function TowerTrialPanel({ player, setPlayer, onChallenge, onCharacter, p
         <div className="tower-enemy-mechanic"><span>守敌机制</span><p>{stage.hint}</p></div>
         {stage.modifierIds.length ? <p className="stage-help">本层固定环境：{stage.modifierIds.map(id => getEncounterModifier(id)?.label).join(' · ')}</p> : null}
         <dl className="stage-facts"><div><dt>消耗</dt><dd>体力 5</dd></div><div><dt>通层修为</dt><dd>基础 +{stage.xiuwei}</dd></div>
-          <div><dt>{stage.milestone ? '本层首通' : `第${milestone}层首通`}</dt><dd>寻访缘分 +{TOWER_MILESTONE_FATE_TOKENS} · 培元丹 ×2</dd></div></dl>
+          <div><dt>{stage.milestone ? '本层首通' : `第${milestone}层首通`}</dt><dd>寻访帖 +{TOWER_MILESTONE_TICKETS} · 培元丹 ×2</dd></div></dl>
         <p className="stage-help">
           {floor > 30
             ? '已踏入 30 层之上的无尽天劫域：敌势随层数持续攀升，通层兼得丰厚修为与道脉经验。'
-            : '真实布阵战斗。胜利升层，失败不发奖；30 层之上开启无尽天劫，刷宝请去山海秘境。'}
+            : '按当前九宫阵型迎战守敌，通层即得修为与道脉经验；第 30 层之上开启无尽天劫域。'}
         </p>
         <button type="button" className="stage-primary" disabled={!open || stamina.current < 5} onClick={onChallenge}>
           {!open ? '尚未开放' : stamina.current < 5 ? '体力不足' : `挑战第${floor}层 →`}</button>
         <div className="tower-revisit">
-          <div><strong>已通层复修（今日余 {revisitLeft}/{TOWER_MAX_REVISIT_PER_DAY}）</strong><p>{highest ? `第${highest}层 · 体力5换修为${towerRevisitReward(player)}，不升层、不重复首通缘分` : '击败第一层后开放；卡关时也能继续积累修为'}</p></div>
+          <div><strong>已通层复修（今日余 {revisitLeft}/{TOWER_MAX_REVISIT_PER_DAY}）</strong><p>{highest ? `第${highest}层 · 体力5换修为${towerRevisitReward(player)}，不升层、不重复首通寻访帖` : '击败第一层后开放；卡关时也能继续积累修为'}</p></div>
           <button type="button" className="stage-ghost" disabled={!highest || stamina.current < 5 || revisitLeft <= 0} onClick={() => {
             const result = revisitTower(player);
             if (result.ok) { setPlayer(result.state); pushObtain(player, result.state); }

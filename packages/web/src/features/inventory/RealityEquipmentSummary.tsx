@@ -21,7 +21,7 @@ export function RealityEquipmentSummary({ player, setPlayer, onClose }: {
     <div className="battle-log-backdrop" role="presentation" onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label="装备目标摘要"
         className="reality-compare-dialog" onClick={event => event.stopPropagation()}>
-        <header><h3>{SLOT_NAMES[comparison.slot]} · 本次猎装摘要</h3><button onClick={onClose}>关闭</button></header>
+        <header><h3>{SLOT_NAMES[comparison.slot]} · 本次装备摘要</h3><button onClick={onClose}>关闭</button></header>
         <label className="reality-comparison-target">与谁的装备比较？
           <select value={targetId} onChange={event => setTargetId(event.target.value)}>
             {owned.map(([id]) => <option key={id} value={id}>{getTemplate(id)?.name ?? id}</option>)}

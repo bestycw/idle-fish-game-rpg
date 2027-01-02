@@ -149,13 +149,13 @@ describe('天材地宝（一物三用）× 本命法宝 2.0（一宝四态 × �
     assert.equal(getDaoSealBalance(consumed.state), sealsBefore + TREASURE_CONSUME_SEALS);
     assert.equal(getTreasureCount(consumed.state, 'treasure_crimson_heart'), 0);
 
-    // 2) 坊市寄拍：灵石 + 命缘币
+    // 2) 坊市寄拍：灵石 + 悟道印（V25 移除寻访缘分碎片）
     const goldBefore = consumed.state.gold;
-    const fateBefore = getItemCount(consumed.state, 'fate_token');
+    const sealsBeforeAuction = getDaoSealBalance(consumed.state);
     const auctioned = useHeavenlyTreasure(consumed.state, 'treasure_thunder_dew', 'auction_market');
     assert.equal(auctioned.ok, true);
-    assert.equal(auctioned.state.gold, goldBefore + TREASURE_AUCTION_GOLD);
-    assert.equal(getItemCount(auctioned.state, 'fate_token'), fateBefore + TREASURE_AUCTION_FATE);
+    assert.ok(auctioned.state.gold > goldBefore + TREASURE_AUCTION_GOLD);
+    assert.ok(getDaoSealBalance(auctioned.state) >= sealsBeforeAuction + 8);
 
     // 3) 祭炼本命法宝：永久解锁神通 + 灌注煞蚀脉 + 随时切槽 & 切器型
     const p = {

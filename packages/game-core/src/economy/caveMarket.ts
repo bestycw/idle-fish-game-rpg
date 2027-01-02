@@ -225,12 +225,12 @@ export function getCaveMarketStock(
     {
       id: 'offer_fate',
       kind: 'item',
-      title: '寻访缘分匣 (+50)',
-      subtitle: '注入 50 点寻访缘分（满 100 自动凝成 1 张寻访帖）',
-      goldCost: 340,
-      maxStock: 2,
-      itemId: 'fate_token',
-      itemCount: 50,
+      title: '寻访帖 ×1',
+      subtitle: '唯一抽卡凭证 · 寻访名宿道友或唤醒古圣法相（每日限购 1 张）',
+      goldCost: 540,
+      maxStock: 1,
+      itemId: 'ticket',
+      itemCount: 1,
     },
     {
       id: `offer_aspect_${pickedAspect.id}`,
@@ -458,6 +458,7 @@ export function salvageLegacyNoise(state: PlayerState): {
   const goldGained = gemCount * 60 + dustCount * 25 + (hasSeal ? 180 : 0);
   const stonesGained = gemCount * 2 + Math.ceil(dustCount / 2) + (hasSeal ? 4 : 0);
   const fateTokenGained = gemCount * 10 + (hasSeal ? 30 : 0);
+  const bonusTickets = fateTokenGained > 0 ? Math.max(1, Math.ceil(fateTokenGained / 100)) : 0;
 
   const cleared: PlayerState = {
     ...state,
@@ -468,7 +469,7 @@ export function salvageLegacyNoise(state: PlayerState): {
   const gains: { itemId: string; count: number }[] = [];
   if (goldGained > 0) gains.push({ itemId: 'gold', count: goldGained });
   if (stonesGained > 0) gains.push({ itemId: 'enhance_stone', count: stonesGained });
-  if (fateTokenGained > 0) gains.push({ itemId: 'fate_token', count: fateTokenGained });
+  if (bonusTickets > 0) gains.push({ itemId: 'ticket', count: bonusTickets });
   const tx = transactItems(cleared, { gain: gains });
   const next = tx.ok ? tx.state : cleared;
   return {
@@ -476,8 +477,8 @@ export function salvageLegacyNoise(state: PlayerState): {
     state: next,
     goldGained,
     stonesGained,
-    fateTokenGained,
-    message: `已清退冗余耗材，折算灵石 +${goldGained}、淬灵石 +${stonesGained}${fateTokenGained ? `、寻访缘分 +${fateTokenGained}` : ''}。`,
+    fateTokenGained: 0,
+    message: `已清退冗余耗材，折算灵石 +${goldGained}、淬灵石 +${stonesGained}${bonusTickets ? `、寻访帖 +${bonusTickets}` : ''}。`,
   };
 }
 

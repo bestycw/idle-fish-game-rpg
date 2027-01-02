@@ -149,7 +149,9 @@ function effectSummary(node: StarNodeDef, templateId?: string): string {
     (a, b) => starEffectPriority(a) - starEffectPriority(b),
   );
   const statusIds = templateId ? statusIdsForStar(templateId, node) : undefined;
-  const bits = ordered.map((fx) => summarizeStarEffect(fx, { statusIds })).filter(Boolean);
+  const tplRole = templateId ? getTemplate(templateId)?.role : undefined;
+  const isHeal = tplRole === 'st_heal' || tplRole === 'aoe_heal';
+  const bits = ordered.map((fx) => summarizeStarEffect(fx, { statusIds, isHeal })).filter(Boolean);
   if (!bits.length) return node.label;
   return `${bits.map((s) => s.replace(/[。]+$/, '')).join('。')}。`;
 }

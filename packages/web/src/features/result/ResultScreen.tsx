@@ -613,7 +613,7 @@ export function ResultScreen({
           <button
             type="button"
             onClick={() => setLogOpen(true)}
-            className="block w-full py-1 text-center text-xs tracking-[0.2em] text-muted-foreground/80 transition hover:text-foreground/70"
+            className="mx-auto inline-flex min-h-[34px] items-center justify-center rounded-lg px-4 py-1.5 text-center text-xs tracking-[0.2em] text-muted-foreground/80 transition hover:bg-white/[0.04] hover:text-foreground/80"
           >
             本场战报
           </button>

@@ -65,7 +65,7 @@ const ALL_ROWS: Array<[
   ['tieshan', '铁扇公主', 'xiyou', 'legendary', 'aoe_ctrl', '芭蕉扇灭火', '芭蕉扇', 'mass_silence', 'flex_bleed', 'first_strike'],
   ['honghaier', '红孩儿', 'xiyou', 'epic', 'aoe_dps', '三昧真火', '红诀', 'row_smash', 'first_strike', 'slow_pin'],
   ['zhenyuanzi', '镇元子', 'xiyou', 'epic', 'group_amp', '人参果园', '镇诀', 'amp_qi', 'high_hp', 'surround_aoe'],
-  ['bajie', '猪八戒', 'xiyou', 'epic', 'tank', '高老庄变', '猪诀', 'hp_guard', 'first_strike', 'slow_pin'],
+  ['bajie', '猪八戒', 'xiyou', 'epic', 'tank', '九齿镇岳', '猪诀', 'hp_guard', 'first_strike', 'slow_pin'],
   ['bailongma', '白龙马', 'xiyou', 'rare', 'flex', '西海龙驹', '白诀', 'flex_stun', 'flex_qi', 'high_hp'],
   ['jinjiao', '金角', 'xiyou', 'rare', 'st_burst', '紫金葫芦', '金诀', 'bleed_pierce', 'amp_def', 'flex_bleed'],
   ['yinjiao', '银角', 'xiyou', 'rare', 'st_burst', '羊脂玉净', '银诀', 'execute', 'slow_pin', 'flex_qi'],
